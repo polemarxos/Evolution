@@ -21,7 +21,7 @@ their knowledge survives them.
 - **Life**: couples, pregnancy, babies who are carried and nursed, childhood, aging and death.
   Children inherit a mix of their parents' traits, and inbreeding has visible effects.
   When the band grows too big, a group leaves to found a new home.
-- **Optional AI thoughts**: the game can download a local Qwen3 model sized to your graphics card
+- **Optional AI thoughts**: the game can download (into an `AI` folder next to Evolution.exe) a local Qwen3 model sized to your graphics card
   (1.7B / 4B / 8B) plus llama.cpp's server. It then writes each person's thoughts every evening.
   It needs no Ollama and no internet after the download.
 

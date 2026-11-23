@@ -37,7 +37,47 @@ namespace Evolution.Game
         readonly Queue<(int personId, string prompt)> queue = new Queue<(int, string)>();
         bool busy;
 
-        string Root => Path.Combine(Application.persistentDataPath, "AI");
+        string root;
+        /// <summary>The AI lives in an "AI" folder next to Evolution.exe (falls back to the user data folder if that is not writable).</summary>
+        public string Root => root ??= ChooseRoot();
+
+        static string ChooseRoot()
+        {
+            string gameFolder = Directory.GetParent(Application.dataPath).FullName;   // folder with Evolution.exe (project folder in the editor)
+            string local = Path.Combine(gameFolder, "AI");
+            string old = Path.Combine(Application.persistentDataPath, "AI");
+            try
+            {
+                Directory.CreateDirectory(local);
+                string probe = Path.Combine(local, ".write-test");
+                File.WriteAllText(probe, "ok");
+                File.Delete(probe);
+            }
+            catch (Exception)
+            {
+                Debug.LogWarning("[Evolution AI] Game folder is read-only; using " + old);
+                return old;
+            }
+            // Move a model downloaded by an older version into the game folder.
+            try
+            {
+                if (Directory.Exists(old))
+                {
+                    foreach (var f in Directory.GetFiles(old))
+                    {
+                        string dst = Path.Combine(local, Path.GetFileName(f));
+                        if (!File.Exists(dst)) File.Move(f, dst);
+                    }
+                    foreach (var d in Directory.GetDirectories(old))
+                    {
+                        string dst = Path.Combine(local, Path.GetFileName(d));
+                        if (!Directory.Exists(dst)) Directory.Move(d, dst);
+                    }
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("[Evolution AI] Could not move the old AI files: " + e.Message); }
+            return local;
+        }
         string ServerDir => Path.Combine(Root, "llama-" + LlamaTag);
         string ServerExe => Path.Combine(ServerDir, "llama-server.exe");
         string ModelPath => Path.Combine(Root, model.fileName);

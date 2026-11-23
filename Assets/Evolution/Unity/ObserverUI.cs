@@ -175,6 +175,7 @@ namespace Evolution.Game
                 GUI.DrawTexture(pr, Tex2(new Color(0.2f, 0.2f, 0.2f)));
                 GUI.DrawTexture(new Rect(pr.x, pr.y, pr.width * mind.progress, pr.height), Tex2(new Color(0.4f, 0.75f, 0.4f)));
             }
+            GUILayout.Label("Saved in: " + mind.Root, small);
             GUILayout.Label("Without the AI, people still think in their own simple words. The AI runs only on your PC.", small);
         }
 
