@@ -9,6 +9,7 @@ Shader "Evolution/Triplanar"
         _Color ("Tint", Color) = (1,1,1,1)
         _Scale ("Metres per tile", Float) = 2
         _Glossiness ("Smoothness", Range(0,1)) = 0.1
+        _SpecColor ("Specular colour", Color) = (0.3,0.3,0.3,1)
         _Cavity ("Crevice shading", Range(0,2)) = 0.8
         _Emission ("Glow", Color) = (0,0,0,0)
     }
@@ -17,7 +18,7 @@ Shader "Evolution/Triplanar"
         Tags { "RenderType"="Opaque" }
         LOD 300
         CGPROGRAM
-        #pragma surface surf Standard fullforwardshadows addshadow
+        #pragma surface surf BlinnPhong fullforwardshadows addshadow
         #pragma multi_compile_instancing
         #pragma target 3.0
         sampler2D _MainTex, _BumpMap;
@@ -29,7 +30,7 @@ Shader "Evolution/Triplanar"
         UNITY_INSTANCING_BUFFER_END(Props)
         struct Input { float3 worldPos; float3 worldNormal; };
 
-        void surf (Input IN, inout SurfaceOutputStandard o)
+        void surf (Input IN, inout SurfaceOutput o)
         {
             float3 n = normalize(IN.worldNormal);
             float3 w = pow(abs(n), 4); w /= (w.x + w.y + w.z);
@@ -42,7 +43,8 @@ Shader "Evolution/Triplanar"
             c *= UNITY_ACCESS_INSTANCED_PROP(Props, _Color).rgb;
             float snow = _EvoSnow * saturate(n.y * 2.2 - 0.9);
             o.Albedo = lerp(c, fixed3(0.92, 0.94, 0.98), snow);
-            o.Smoothness = lerp(_Glossiness, 0.35, snow);
+            o.Specular = 0.1 + lerp(_Glossiness, 0.35, snow) * 0.5;
+            o.Gloss = lerp(_Glossiness, 0.35, snow) * 0.5;
             o.Emission = _Emission.rgb;
             o.Alpha = 1;
         }

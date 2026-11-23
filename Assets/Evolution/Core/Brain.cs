@@ -275,12 +275,20 @@ namespace Evolution.Core
             float dist = Vec2.Dist(p.pos, target);
             Vec2 dir = (target - p.pos).Normalized;
             Vec2 next = p.pos + dir * Math.Min(step, dist);
-            if (p.onBoat && !world.IsWalkable(next) && world.BiomeAt(next) != Biome.Pond)
+            // Sea crossings: with dugouts, people push off from the shore and paddle; on reaching land the boat is pulled up.
+            var nb = world.BiomeAt(next);
+            bool seaAhead = !world.IsWalkable(next) && nb != Biome.Pond;
+            if (seaAhead && !p.onBoat && p.IsAdult && TribeHas(p, Idea.Boats) && (p.action.kind == ActionKind.Voyage || p.action.kind == ActionKind.GoHome || !OnSameLand(p.pos, target)))
+                p.onBoat = true;
+            if (p.onBoat && seaAhead)
             {
                 float boat = (TribeHas(p, Idea.Sail) ? 90f : 50f) * (world.IsDark ? 0.5f : 1f);
                 p.pos = p.pos + dir * Math.Min(boat, dist);
+                // children and babies ride along with their mother
+                foreach (var c in people) if (c.alive && c.motherId == p.id && c.AgeYears < 12 && Vec2.SqrDist(c.pos, p.pos) < 60 * 60) c.pos = p.pos;
                 return;
             }
+            if (p.onBoat && world.IsWalkable(next)) p.onBoat = false;
             if (world.IsWalkable(next)) { p.pos = next; return; }
             var ak = p.action.kind;
             if ((ak == ActionKind.Drink || ak == ActionKind.Fish) && dist < 70f) { p.action.arrived = true; p.action.workMinutes = Math.Max(p.action.workMinutes, 5); return; }
@@ -297,6 +305,13 @@ namespace Evolution.Core
             // Wade through shallow water; never into the deep sea.
             if (world.BiomeAt(next) != Biome.DeepSea) p.pos = p.pos + dir * Math.Min(step * 0.4f, dist);
             else p.action.arrived = true;
+        }
+
+        /// <summary>True if both points are on the main island, or both on the same small island.</summary>
+        bool OnSameLand(Vec2 a, Vec2 b)
+        {
+            int Isle(Vec2 v) { for (int k = 0; k < world.islets.Count; k++) if (Vec2.Dist(world.islets[k].center, v) < world.islets[k].radius * 1.6f) return k; return -1; }
+            return Isle(a) == Isle(b);
         }
 
         bool OnArrive(Person p)

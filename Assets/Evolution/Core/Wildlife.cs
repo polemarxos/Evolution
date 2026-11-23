@@ -149,7 +149,9 @@ namespace Evolution.Core
             foreach (var d in world.animals)
             {
                 if (!d.alive || (d.species != Species.Deer && d.species != Species.Alpaca) || Vec2.SqrDist(d.pos, w.pos) > 6 * 6) continue;
-                if (rng.Chance(0.25f))
+                // When prey is scarce the last animals are the wariest; wolves mostly fail and go hungry.
+                int prey = 0; foreach (var o in world.animals) if (o.alive && o.species == d.species && o.ownerTribe < 0) prey++;
+                if (rng.Chance(d.ownerTribe >= 0 ? 0.25f : 0.25f * Math.Min(1f, prey / 30f)))
                 {
                     d.alive = false;
                     var carcass = world.AddNode(NodeKind.Carcass, Item.RawMeat, d.pos, 10, 0, Item.Hide, 1);

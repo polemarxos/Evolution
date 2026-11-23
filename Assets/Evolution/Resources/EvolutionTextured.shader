@@ -1,4 +1,5 @@
 // Photo-scanned rocks, logs, bark: albedo + normal map, GPU instanced.
+// Uses the same simple lighting path as the foliage shader, which is known to survive Unity's build stripping.
 Shader "Evolution/Textured"
 {
     Properties
@@ -7,14 +8,17 @@ Shader "Evolution/Textured"
         _BumpMap ("Normal", 2D) = "bump" {}
         _Color ("Tint", Color) = (1,1,1,1)
         _Glossiness ("Smoothness", Range(0,1)) = 0.15
+        _SpecColor ("Specular colour", Color) = (0.3,0.3,0.3,1)
         _BumpScale ("Normal strength", Float) = 1
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }
     SubShader
     {
         Tags { "RenderType"="Opaque" }
         LOD 300
+        Cull [_Cull]
         CGPROGRAM
-        #pragma surface surf Standard fullforwardshadows addshadow vertex:vert
+        #pragma surface surf BlinnPhong fullforwardshadows addshadow vertex:vert
         #pragma multi_compile_instancing
         #pragma target 3.0
         sampler2D _MainTex, _BumpMap;
@@ -29,14 +33,14 @@ Shader "Evolution/Textured"
             UNITY_INITIALIZE_OUTPUT(Input, o);
             o.up = UnityObjectToWorldNormal(v.normal).y;
         }
-        void surf (Input IN, inout SurfaceOutputStandard o)
+        void surf (Input IN, inout SurfaceOutput o)
         {
             fixed4 c = tex2D(_MainTex, IN.uv_MainTex) * UNITY_ACCESS_INSTANCED_PROP(Props, _Color);
             float snow = _EvoSnow * saturate(IN.up * 2.0 - 0.6);
             o.Albedo = lerp(c.rgb, fixed3(0.92, 0.94, 0.98), snow);
             o.Normal = UnpackScaleNormal(tex2D(_BumpMap, IN.uv_MainTex), _BumpScale);
-            o.Smoothness = _Glossiness;
-            o.Metallic = 0;
+            o.Specular = 0.08 + _Glossiness * 0.6;
+            o.Gloss = _Glossiness * 0.5;
         }
         ENDCG
     }

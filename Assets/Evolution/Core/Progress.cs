@@ -86,10 +86,19 @@ namespace Evolution.Core
             }
         }
 
+        /// <summary>How many minds an idea can draw on: the band itself plus friendly neighbours it trades and marries with.</summary>
+        public int NetworkSize(int tribe)
+        {
+            int n = Members(tribe).Count;
+            foreach (var o in tribes)
+                if (o.id != tribe && !o.extinct && Attitude(tribe, o.id) > 0.2f) n += Members(o.id).Count;
+            return n;
+        }
+
         public IEnumerable<IdeaDef> InsightCandidates(Person p)
         {
             var t = TribeOf(p);
-            int members = Members(p.tribe).Count;
+            int members = NetworkSize(p.tribe);
             foreach (var d in Ideas.Defs)
             {
                 if (d == null || !d.insight || p.Knows(d.id)) continue;
@@ -113,7 +122,7 @@ namespace Evolution.Core
             if (p.inspiredBy == d.id && p.inspiredUntil > world.Day) { }   // dream boost handled below
             float ease = 1f - d.difficulty;
             float eraFactor = d.era switch { 0 => 1f, 1 => 0.35f, 2 => 0.15f, 3 => 0.08f, 4 => 0.05f, _ => 0.03f };
-            int members = Members(p.tribe).Count;
+            int members = NetworkSize(p.tribe);
             float crowd = (float)Math.Sqrt(Math.Max(1f, members / (float)Math.Max(2, d.minPeople)));
             float mind = MathUtil.Clamp01((p.IQ - 60f) / 70f);
             float chance = 0.0035f * options.discovery * eraFactor * ease * ease * (0.2f + mind * 1.6f) * (0.5f + p.genes.curiosity) * crowd * InventionBoost(p.tribe);

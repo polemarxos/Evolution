@@ -874,9 +874,11 @@ namespace Evolution.Core
             {
                 if (t.extinct) continue;
                 var members = people.Where(p => p.alive && p.tribe == t.id).ToList();
-                if (members.Count < 30) continue;
+                // Bands split; farming villages and towns hold together much longer.
+                int splitAt = t.era == Era.OldStoneAge ? 30 : t.era == Era.NewStoneAge ? 55 : 90;
+                if (members.Count < splitAt) continue;
                 int capacity = (t.homeStructure?.capacity ?? 0) + world.structures.Count(s => s.kind == StructureKind.Hut && s.tribe == t.id) * 4;
-                if (members.Count < capacity + 6 && members.Count < 40) continue;
+                if (members.Count < capacity + 6 && members.Count < splitAt + 10) continue;
 
                 // A young couple leads a group away to find a new home.
                 var leader = members.Where(p => p.partnerId >= 0 && p.AgeYears >= 18 && p.AgeYears < 35).OrderByDescending(p => p.genes.curiosity + rng.Value() * 0.3f).FirstOrDefault();

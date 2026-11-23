@@ -496,6 +496,28 @@ namespace Evolution.Core
             }
         }
 
+        void Regrow(Species sp, int cap, Biome home, int herdBase, Rng r)
+        {
+            int count = 0;
+            Animal parent = null;
+            foreach (var a in animals) if (a.alive && a.species == sp && a.ownerTribe < 0) { count++; if (parent == null || r.Chance(0.2f)) parent = a; }
+            if (count >= cap) return;
+            if (count == 0)
+            {
+                if (r.Chance(0.01f))
+                {
+                    if (sp == Species.Deer) SpawnHerd(r.Range(0, 7), 5);
+                    else SpawnGrazers(sp, home, 1, 4, herdBase + r.Range(0, 20));
+                }
+                return;
+            }
+            if (Season != Season.Spring) return;
+            // about one young per two adults each spring, slowing as the land fills up
+            float chance = Math.Min(0.9f, count * 0.006f * (1f - count / (float)cap) * 4f + (count < cap / 4 ? 0.1f : 0.03f));
+            if (r.Chance(chance))
+                animals.Add(new Animal { id = NewId(), species = sp, pos = parent.pos + r.InCircle(5), target = parent.target, herd = parent.herd });
+        }
+
         void SpawnHerd(int herd, int n)
         {
             Vec2 c = RandomLand(Biome.Grassland);
@@ -636,15 +658,12 @@ namespace Evolution.Core
                 if (s.kind == StructureKind.Hut) s.condition = Math.Max(0, s.condition - 0.002f);
             structures.RemoveAll(s => s.kind == StructureKind.Hut && s.condition <= 0);
 
-            // Wildlife slowly recovers
-            int deer = 0;
-            foreach (var a in animals) if (a.alive && a.species == Species.Deer) deer++;
-            if (deer < 60 && season == Season.Spring && r.Chance(0.25f))
-            {
-                var parent = animals.Find(a => a.alive && a.species == Species.Deer);
-                if (parent != null) animals.Add(new Animal { id = NewId(), species = Species.Deer, pos = parent.pos + r.InCircle(5), target = parent.target, herd = parent.herd });
-                else SpawnHerd(r.Range(0, 7), 4);   // a new herd wanders in from beyond the hills
-            }
+            // Wildlife recovers: each species breeds in spring up to what the island can feed,
+            // and if hunters wipe one out, a new herd eventually wanders in or swims across.
+            Regrow(Species.Deer, 70, Biome.Grassland, 0, r);
+            Regrow(Species.Alpaca, 18, Biome.Hills, 300, r);
+            Regrow(Species.Horse, 16, Biome.Grassland, 400, r);
+            Regrow(Species.Aurochs, 12, Biome.Grassland, 500, r);
             int wolves = 0;
             foreach (var a in animals) if (a.alive && a.species == Species.Wolf) wolves++;
             if (wolves < 8 && season == Season.Spring && r.Chance(0.03f))

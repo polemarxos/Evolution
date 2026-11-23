@@ -694,12 +694,23 @@ namespace Evolution.Core
 
         // ================================================================ hunting & fishing
 
+        readonly int[] wildCount = new int[16];
+        long wildCountMinute = -1;
+
         Animal NearestPrey(Vec2 p, float range)
         {
+            // Rare animals are wary and hard to find: a species with only a few left is left alone, so it can recover.
+            if (wildCountMinute != world.minute / 60)
+            {
+                wildCountMinute = world.minute / 60;
+                Array.Clear(wildCount, 0, wildCount.Length);
+                foreach (var a in world.animals) if (a.alive && a.ownerTribe < 0) wildCount[(int)a.species]++;
+            }
             Animal best = null; float bd = range * range;
             foreach (var a in world.animals)
             {
                 if (!a.alive || a.ownerTribe >= 0) continue;
+                if (wildCount[(int)a.species] < (a.species == Species.Deer ? 25 : 6)) continue;
                 if (a.species != Species.Deer && a.species != Species.Alpaca && a.species != Species.Horse && a.species != Species.Aurochs) continue;
                 float d = Vec2.SqrDist(a.pos, p);
                 if (a.species == Species.Aurochs) d *= 6f;        // hunters prefer smaller, safer prey when there is a choice

@@ -522,7 +522,7 @@ namespace Evolution.Game
 
         // ------------------------------------------------------------ animals
 
-        class Beast { public Rig rig; public Species species; public float idleSeed; }
+        class Beast { public Rig rig; public Species species; public bool owned; public float idleSeed; }
         readonly Dictionary<int, Beast> beasts = new Dictionary<int, Beast>();
         GameObject deerPrefab, stagPrefab, wolfPrefab, foxPrefab, koiPrefab, cardinalPrefab, parrotPrefab, alpacaPrefab, horsePrefab, bullPrefab, cowPrefab, dogPrefab;
         readonly Dictionary<GameObject, float> prefabScale = new Dictionary<GameObject, float>();
@@ -577,7 +577,7 @@ namespace Evolution.Game
                     bool stag = a.id % 3 == 0;
                     prefab = stag ? stagPrefab : deerPrefab; h = stag ? 1.95f : 1.55f; break;
             }
-            var bst = new Beast { species = a.species, idleSeed = (a.id * 0.37f) % 7f };
+            var bst = new Beast { species = a.species, owned = a.ownerTribe >= 0, idleSeed = (a.id * 0.37f) % 7f };
             bst.rig = MakeRig(prefab, transform, a.species.ToString());
             bst.rig.scale = ScaleFor(prefab, h) * (0.9f + (a.id % 10) * 0.02f);
             if (bst.rig.model != null)
@@ -718,7 +718,8 @@ namespace Evolution.Game
             foreach (var a in world.animals)
             {
                 if (!a.alive) continue;
-                if (!beasts.TryGetValue(a.id, out var bst)) { bst = MakeBeast(a); beasts[a.id] = bst; bst.rig.lastPos = WorldView.ToWorld(world, a.pos); }
+                if (beasts.TryGetValue(a.id, out var bst) && (bst.species != a.species || bst.owned != (a.ownerTribe >= 0))) { Destroy(bst.rig.root); beasts.Remove(a.id); bst = null; }   // a dog gone wild, a tamed herd
+                if (bst == null) { bst = MakeBeast(a); beasts[a.id] = bst; bst.rig.lastPos = WorldView.ToWorld(world, a.pos); }
                 bool near = (WorldView.ToWorld(world, a.pos) - camPos).sqrMagnitude < far2;
                 if (bst.rig.root.activeSelf != near) bst.rig.root.SetActive(near);
                 if (near) UpdateBeast(a, bst, dt);

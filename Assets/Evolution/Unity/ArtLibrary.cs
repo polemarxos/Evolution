@@ -64,9 +64,9 @@ namespace Evolution.Game
             return m;
         }
 
-        public static Material TexturedMat(string diff, string nor, Color tint, float smooth = 0.12f)
+        public static Material TexturedMat(string diff, string nor, Color tint, float smooth = 0.12f, bool twoSided = false)
         {
-            string key = $"T:{diff}:{tint}:{smooth}";
+            string key = $"T:{diff}:{tint}:{smooth}:{twoSided}";
             if (materials.TryGetValue(key, out var m)) return m;
             m = new Material(textured) { enableInstancing = true, name = key };
             m.SetTexture("_MainTex", Tex(diff));
@@ -74,6 +74,8 @@ namespace Evolution.Game
             if (n != null) m.SetTexture("_BumpMap", n);
             m.SetColor("_Color", tint);
             m.SetFloat("_Glossiness", smooth);
+            // Generated branches are open tubes whose winding is not always consistent: draw both sides so no trunk vanishes.
+            m.SetFloat("_Cull", twoSided ? 0f : 2f);
             materials[key] = m;
             return m;
         }
@@ -97,8 +99,8 @@ namespace Evolution.Game
             int dot = n.IndexOf('.'); if (dot > 0) n = n.Substring(0, dot);
             switch (n)
             {
-                case "Bark": return TexturedMat("Art/Textures/bark_broad_diff", "Art/Textures/bark_broad_nor", tint, 0.05f);
-                case "BarkFir": return TexturedMat("Art/Textures/bark_fir_diff", "Art/Textures/bark_fir_nor", tint, 0.05f);
+                case "Bark": return TexturedMat("Art/Textures/bark_broad_diff", "Art/Textures/bark_broad_nor", tint, 0.05f, true);
+                case "BarkFir": return TexturedMat("Art/Textures/bark_fir_diff", "Art/Textures/bark_fir_nor", tint, 0.05f, true);
                 case "Leaves": return FoliageMat("Art/Textures/leafcard_broad", tint, 1f, windHeight, 0.4f, true);
                 case "Leaves2": return FoliageMat("Art/Textures/leafcard_broad2", tint, 1f, windHeight, 0.4f, true);
                 case "LeavesSmall": return FoliageMat("Art/Textures/leafcard_small", tint, 0.8f, windHeight, 0.4f, true);
