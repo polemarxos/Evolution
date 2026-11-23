@@ -1,0 +1,567 @@
+using System;
+using System.Collections.Generic;
+
+namespace Evolution.Core
+{
+    public enum Biome : byte { DeepSea, Sea, Beach, Grassland, Forest, Hills, Mountain, Pond }
+
+    public enum NodeKind : byte
+    {
+        Tree, AppleTree, HazelBush, BerryBush, PoisonBerryBush, Willow, GrassPatch, FiberPlants, Reeds,
+        RootPatch, MushroomPatch, ToadstoolPatch, GrainPatch, Field,
+        FlintRocks, GraniteRocks, LimestoneRocks, ObsidianRocks, PyriteRocks, CopperRocks, ClayBank,
+        Pond, Shore, ShellfishBed, FishShoal, Carcass
+    }
+
+    [Serializable]
+    public class ResourceNode
+    {
+        public int id;
+        public NodeKind kind;
+        public Item item;          // main thing you get by gathering
+        public Item extra;         // second thing (logs from trees with an axe, hide/bone from a carcass)
+        public Vec2 pos;
+        public float amount, max, regrowPerDay;
+        public int extraAmount;
+        public bool infinite;      // water
+        public bool alive = true;
+        public float radius = 1.5f;
+        public int plantedByTribe = -1;
+        public int expiresDay = -1;
+
+        public bool Has => alive && (infinite || amount >= 1f);
+        public bool IsWater => item == Item.FreshWater || item == Item.SeaWater;
+    }
+
+    public enum FireKind : byte { Wild, Camp, Kiln }
+
+    [Serializable]
+    public class Fire
+    {
+        public int id;
+        public FireKind kind;
+        public Vec2 pos;
+        public float fuelMinutes;
+        public int tribe = -1;
+        public bool alive = true;
+        public float TempC => kind == FireKind.Kiln ? 1150f : 750f;
+    }
+
+    public enum StructureKind : byte { Cave, Hut, Kiln }
+
+    [Serializable]
+    public class Structure
+    {
+        public int id;
+        public StructureKind kind;
+        public Vec2 pos;
+        public int tribe = -1;
+        public int capacity;
+        public float condition = 1f;
+        public float progress = 1f;   // 0-1 while being built
+        public bool Complete => progress >= 1f;
+    }
+
+    public enum Species : byte { Deer, Wolf }
+
+    [Serializable]
+    public class Animal
+    {
+        public int id;
+        public Species species;
+        public Vec2 pos, target;
+        public float health = 1f;
+        public int herd;
+        public bool alive = true;
+        public float hunger;      // wolves only
+        public int fleeUntil;     // minute
+        public float ageDays;
+    }
+
+    public enum Season { Spring, Summer, Autumn, Winter }
+
+    /// <summary>The land, its resources, weather and wildlife.</summary>
+    public class World
+    {
+        public const int Grid = 256;
+        public const float Cell = 16f;
+        public const float Size = Grid * Cell;   // 4096 m
+        public const float SeaLevel = 20f;
+        public const int MinutesPerDay = 1440;
+        public const int DaysPerYear = 360;
+
+        public readonly int seed;
+        public readonly float[,] height = new float[Grid + 1, Grid + 1];
+        public readonly Biome[,] biome = new Biome[Grid, Grid];
+        public readonly float[,] moisture = new float[Grid, Grid];
+
+        public readonly List<ResourceNode> nodes = new List<ResourceNode>();
+        public readonly Dictionary<int, ResourceNode> nodeById = new Dictionary<int, ResourceNode>();
+        public readonly List<ResourceNode> volunteers = new List<ResourceNode>();
+        public readonly List<Fire> fires = new List<Fire>();
+        public readonly List<Structure> structures = new List<Structure>();
+        public readonly List<Animal> animals = new List<Animal>();
+        public readonly List<(Vec2 center, float radius)> ponds = new List<(Vec2, float)>();
+
+        // Spatial hash for nodes (128 m buckets)
+        const float Bucket = 128f;
+        const int Buckets = (int)(Size / Bucket);
+        readonly List<ResourceNode>[,] nodeGrid = new List<ResourceNode>[Buckets, Buckets];
+
+        public long minute;            // game minutes since start
+        public bool raining, storm;
+        public float rainHours;
+        public Vec2 caveEntrance;
+        public Structure cave;
+
+        int nextId = 1;
+        public int NewId() => nextId++;
+        readonly Rng rng;
+
+        public int Day => (int)(minute / MinutesPerDay);
+        public int Year => Day / DaysPerYear + 1;
+        public int DayOfYear => Day % DaysPerYear;
+        public float HourOfDay => (minute % MinutesPerDay) / 60f;
+        public Season Season => (Season)(DayOfYear / 90);
+        public bool IsNight => HourOfDay < 6f || HourOfDay >= 20.5f;
+        public bool IsDark => HourOfDay < 5.5f || HourOfDay >= 21f;
+
+        public World(int seed)
+        {
+            this.seed = seed;
+            rng = new Rng(seed * 31 + 7);
+            for (int x = 0; x < Buckets; x++)
+                for (int y = 0; y < Buckets; y++)
+                    nodeGrid[x, y] = new List<ResourceNode>();
+            Generate();
+        }
+
+        // ---------------------------------------------------------------- terrain
+
+        void Generate()
+        {
+            var hn = new Noise(seed);
+            var mn = new Noise(seed + 101);
+            var rn = new Noise(seed + 202);
+            Vec2 c = new Vec2(Size / 2, Size / 2);
+
+            for (int x = 0; x <= Grid; x++)
+                for (int y = 0; y <= Grid; y++)
+                {
+                    float wx = x * Cell, wy = y * Cell;
+                    float d = Vec2.Dist(new Vec2(wx, wy), c) / (Size * 0.5f);
+                    float coastWobble = (hn.Fbm(wx / 900f + 50, wy / 900f + 50, 3) - 0.5f) * 0.35f;
+                    float island = MathUtil.Clamp01(1f - (float)Math.Pow(MathUtil.Clamp01((d + coastWobble - 0.35f) / 0.55f), 1.6));
+                    float n = hn.Fbm(wx / 1400f, wy / 1400f, 5);
+                    float ridge = 1f - Math.Abs(rn.Fbm(wx / 1100f, wy / 1100f, 4) * 2f - 1f);
+                    float h = island * (35f + n * 140f + ridge * ridge * 150f * island) - 18f;
+                    height[x, y] = h;
+                }
+
+            // Fresh-water ponds in low inland hollows
+            int pondTries = 0;
+            while (ponds.Count < 6 && pondTries++ < 4000)
+            {
+                Vec2 p = new Vec2(rng.Range(400f, Size - 400f), rng.Range(400f, Size - 400f));
+                float h = HeightAt(p);
+                if (h < SeaLevel + 8 || h > 110) continue;
+                bool far = true;
+                foreach (var q in ponds) if (Vec2.Dist(q.center, p) < 600) far = false;
+                if (!far) continue;
+                float r = rng.Range(28f, 60f);
+                ponds.Add((p, r));
+                CarvePond(p, r);
+            }
+
+            for (int x = 0; x < Grid; x++)
+                for (int y = 0; y < Grid; y++)
+                {
+                    float wx = (x + 0.5f) * Cell, wy = (y + 0.5f) * Cell;
+                    float h = HeightAt(new Vec2(wx, wy));
+                    float m = mn.Fbm(wx / 700f, wy / 700f, 4);
+                    moisture[x, y] = m;
+                    biome[x, y] = Classify(new Vec2(wx, wy), h, m);
+                }
+
+            PlaceCave();
+            PopulateNodes();
+            SpawnAnimals();
+        }
+
+        void CarvePond(Vec2 p, float r)
+        {
+            float bottom = HeightAt(p) - 4f;
+            int cx = (int)(p.x / Cell), cy = (int)(p.y / Cell);
+            int rad = (int)(r * 2.2f / Cell) + 2;
+            for (int x = cx - rad; x <= cx + rad; x++)
+                for (int y = cy - rad; y <= cy + rad; y++)
+                {
+                    if (x < 0 || y < 0 || x > Grid || y > Grid) continue;
+                    float d = Vec2.Dist(new Vec2(x * Cell, y * Cell), p);
+                    float t = MathUtil.Clamp01(d / (r * 2.2f));
+                    float target = MathUtil.Lerp(bottom, height[x, y], t * t);
+                    if (target < height[x, y]) height[x, y] = target;
+                }
+        }
+
+        Biome Classify(Vec2 p, float h, float m)
+        {
+            foreach (var pd in ponds) if (Vec2.Dist(pd.center, p) < pd.radius) return Biome.Pond;
+            if (h < SeaLevel - 12) return Biome.DeepSea;
+            if (h < SeaLevel) return Biome.Sea;
+            if (h < SeaLevel + 3.5f) return Biome.Beach;
+            if (h > 230) return Biome.Mountain;
+            if (h > 150) return Biome.Hills;
+            if (m > 0.5f) return Biome.Forest;
+            return Biome.Grassland;
+        }
+
+        public float HeightAt(Vec2 p)
+        {
+            float gx = MathUtil.Clamp(p.x / Cell, 0, Grid - 0.001f), gy = MathUtil.Clamp(p.y / Cell, 0, Grid - 0.001f);
+            int x = (int)gx, y = (int)gy;
+            float fx = gx - x, fy = gy - y;
+            float a = height[x, y], b = height[x + 1, y], c = height[x, y + 1], d = height[x + 1, y + 1];
+            return MathUtil.Lerp(MathUtil.Lerp(a, b, fx), MathUtil.Lerp(c, d, fx), fy);
+        }
+
+        public Biome BiomeAt(Vec2 p)
+        {
+            int x = (int)MathUtil.Clamp(p.x / Cell, 0, Grid - 1), y = (int)MathUtil.Clamp(p.y / Cell, 0, Grid - 1);
+            return biome[x, y];
+        }
+
+        public bool IsWaterAt(Vec2 p) { var b = BiomeAt(p); return b == Biome.Sea || b == Biome.DeepSea || b == Biome.Pond; }
+        public bool IsWalkable(Vec2 p) { var b = BiomeAt(p); return b != Biome.DeepSea && b != Biome.Sea && b != Biome.Pond && p.x > 0 && p.y > 0 && p.x < Size && p.y < Size; }
+
+        void PlaceCave()
+        {
+            // A rocky hillside near fresh water and woods.
+            Vec2 best = new Vec2(Size / 2, Size / 2);
+            float bestScore = float.MinValue;
+            for (int i = 0; i < 6000; i++)
+            {
+                Vec2 p = new Vec2(rng.Range(500f, Size - 500f), rng.Range(500f, Size - 500f));
+                float h = HeightAt(p);
+                if (h < 70 || h > 170 || !IsWalkable(p)) continue;
+                float pondD = float.MaxValue;
+                foreach (var pd in ponds) pondD = Math.Min(pondD, Vec2.Dist(pd.center, p) - pd.radius);
+                if (pondD < 60) continue;
+                float slope = Math.Abs(HeightAt(p + new Vec2(20, 0)) - HeightAt(p - new Vec2(20, 0))) + Math.Abs(HeightAt(p + new Vec2(0, 20)) - HeightAt(p - new Vec2(0, 20)));
+                int forest = 0;
+                for (int k = 0; k < 16; k++) if (BiomeAt(p + rng.InCircle(300)) == Biome.Forest) forest++;
+                float score = -pondD * 0.02f + slope * 0.4f + forest * 0.6f;
+                if (score > bestScore) { bestScore = score; best = p; }
+            }
+            caveEntrance = best;
+            cave = new Structure { id = NewId(), kind = StructureKind.Cave, pos = best, capacity = 12, tribe = 0 };
+            structures.Add(cave);
+        }
+
+        // ---------------------------------------------------------------- resources
+
+        public ResourceNode AddNode(NodeKind kind, Item item, Vec2 pos, float max, float regrowPerDay, Item extra = Item.None, int extraAmount = 0)
+        {
+            var n = new ResourceNode { id = NewId(), kind = kind, item = item, pos = pos, max = max, amount = max, regrowPerDay = regrowPerDay, extra = extra, extraAmount = extraAmount };
+            nodes.Add(n);
+            nodeById[n.id] = n;
+            BucketOf(pos).Add(n);
+            return n;
+        }
+
+        List<ResourceNode> BucketOf(Vec2 p)
+        {
+            int bx = (int)MathUtil.Clamp(p.x / Bucket, 0, Buckets - 1), by = (int)MathUtil.Clamp(p.y / Bucket, 0, Buckets - 1);
+            return nodeGrid[bx, by];
+        }
+
+        public IEnumerable<ResourceNode> NodesNear(Vec2 p, float radius)
+        {
+            int x0 = (int)MathUtil.Clamp((p.x - radius) / Bucket, 0, Buckets - 1), x1 = (int)MathUtil.Clamp((p.x + radius) / Bucket, 0, Buckets - 1);
+            int y0 = (int)MathUtil.Clamp((p.y - radius) / Bucket, 0, Buckets - 1), y1 = (int)MathUtil.Clamp((p.y + radius) / Bucket, 0, Buckets - 1);
+            float r2 = radius * radius;
+            for (int x = x0; x <= x1; x++)
+                for (int y = y0; y <= y1; y++)
+                    foreach (var n in nodeGrid[x, y])
+                        if (n.alive && Vec2.SqrDist(n.pos, p) <= r2) yield return n;
+        }
+
+        void Scatter(Biome b, int count, Action<Vec2> place)
+        {
+            int placed = 0, tries = 0;
+            while (placed < count && tries++ < count * 60)
+            {
+                Vec2 p = new Vec2(rng.Range(0f, Size), rng.Range(0f, Size));
+                if (BiomeAt(p) != b) continue;
+                place(p);
+                placed++;
+            }
+        }
+
+        void PopulateNodes()
+        {
+            Scatter(Biome.Forest, 2600, p => AddNode(NodeKind.Tree, Item.Stick, p, 6, 1.5f, Item.Log, 4));
+            Scatter(Biome.Grassland, 350, p => AddNode(NodeKind.Tree, Item.Stick, p, 4, 1f, Item.Log, 3));
+            Scatter(Biome.Forest, 140, p => AddNode(NodeKind.AppleTree, Item.Apples, p, 25, 0, Item.Stick, 3));
+            Scatter(Biome.Forest, 160, p => AddNode(NodeKind.HazelBush, Item.Hazelnuts, p, 20, 0));
+            Scatter(Biome.Grassland, 160, p => AddNode(NodeKind.BerryBush, Item.BlueBerries, p, 20, 0));
+            Scatter(Biome.Forest, 120, p => AddNode(NodeKind.BerryBush, Item.BlueBerries, p, 20, 0));
+            Scatter(Biome.Grassland, 110, p => AddNode(NodeKind.PoisonBerryBush, Item.RedBerries, p, 20, 0));
+            Scatter(Biome.Forest, 90, p => AddNode(NodeKind.PoisonBerryBush, Item.RedBerries, p, 20, 0));
+            Scatter(Biome.Grassland, 400, p => AddNode(NodeKind.GrassPatch, Item.DryGrass, p, 30, 6));
+            Scatter(Biome.Grassland, 200, p => AddNode(NodeKind.FiberPlants, Item.PlantFiber, p, 20, 2));
+            Scatter(Biome.Forest, 160, p => AddNode(NodeKind.FiberPlants, Item.PlantFiber, p, 20, 2));
+            Scatter(Biome.Grassland, 160, p => AddNode(NodeKind.RootPatch, Item.Roots, p, 12, 0.3f));
+            Scatter(Biome.Forest, 110, p => AddNode(NodeKind.MushroomPatch, Item.Mushrooms, p, 8, 0));
+            Scatter(Biome.Forest, 90, p => AddNode(NodeKind.ToadstoolPatch, Item.Toadstools, p, 8, 0));
+            Scatter(Biome.Grassland, 120, p => AddNode(NodeKind.GrainPatch, Item.WildGrain, p, 20, 0));
+            Scatter(Biome.Hills, 140, p => AddNode(NodeKind.FlintRocks, Item.Flint, p, 40, 0.2f));
+            Scatter(Biome.Beach, 60, p => AddNode(NodeKind.FlintRocks, Item.Flint, p, 20, 0.2f));
+            Scatter(Biome.Grassland, 40, p => AddNode(NodeKind.FlintRocks, Item.Flint, p, 15, 0.1f));
+            Scatter(Biome.Hills, 260, p => AddNode(NodeKind.GraniteRocks, Item.Granite, p, 60, 0.5f));
+            Scatter(Biome.Grassland, 120, p => AddNode(NodeKind.GraniteRocks, Item.Granite, p, 30, 0.3f));
+            Scatter(Biome.Mountain, 120, p => AddNode(NodeKind.GraniteRocks, Item.Granite, p, 60, 0.5f));
+            Scatter(Biome.Hills, 80, p => AddNode(NodeKind.LimestoneRocks, Item.Limestone, p, 40, 0.3f));
+            Scatter(Biome.Mountain, 25, p => AddNode(NodeKind.ObsidianRocks, Item.Obsidian, p, 20, 0.05f));
+            Scatter(Biome.Hills, 30, p => AddNode(NodeKind.PyriteRocks, Item.Pyrite, p, 15, 0.05f));
+            Scatter(Biome.Mountain, 25, p => AddNode(NodeKind.PyriteRocks, Item.Pyrite, p, 15, 0.05f));
+            Scatter(Biome.Mountain, 30, p => AddNode(NodeKind.CopperRocks, Item.CopperOre, p, 30, 0.05f));
+            Scatter(Biome.Hills, 12, p => AddNode(NodeKind.CopperRocks, Item.CopperOre, p, 20, 0.05f));
+            Scatter(Biome.Beach, 140, p => AddNode(NodeKind.ShellfishBed, Item.Shellfish, p, 15, 2));
+
+            // Things that cluster around ponds; ponds themselves; shore water
+            foreach (var pd in ponds)
+            {
+                for (int i = 0; i < 6; i++)
+                {
+                    float a = rng.Range(0f, 6.283f);
+                    Vec2 edge = pd.center + new Vec2((float)Math.Cos(a), (float)Math.Sin(a)) * (pd.radius + 4);
+                    var w = AddNode(NodeKind.Pond, Item.FreshWater, edge, 1, 0); w.infinite = true;
+                }
+                for (int i = 0; i < 4; i++) AddNode(NodeKind.Reeds, Item.Reed, EdgeOf(pd, 3), 25, 3);
+                for (int i = 0; i < 3; i++) AddNode(NodeKind.ClayBank, Item.Clay, EdgeOf(pd, 6), 50, 0.5f);
+                for (int i = 0; i < 2; i++) AddNode(NodeKind.Willow, Item.WillowBark, EdgeOf(pd, 12), 10, 0.3f, Item.Stick, 4);
+                for (int i = 0; i < 2; i++) AddNode(NodeKind.FishShoal, Item.Fish, pd.center + rng.InCircle(pd.radius * 0.6f), 12, 1.2f);
+            }
+            int shoreCount = 0;
+            for (int i = 0; i < 40000 && shoreCount < 120; i++)
+            {
+                Vec2 p = new Vec2(rng.Range(0f, Size), rng.Range(0f, Size));
+                if (BiomeAt(p) != Biome.Beach) continue;
+                var w = AddNode(NodeKind.Shore, Item.SeaWater, p, 1, 0); w.infinite = true;
+                shoreCount++;
+                if (shoreCount % 4 == 0) AddNode(NodeKind.FishShoal, Item.Fish, p + rng.InCircle(25), 10, 1.5f);
+            }
+
+            // Make sure the cave has what a first family needs within reach of a curious walker.
+            Vec2 cv = caveEntrance;
+            AddNode(NodeKind.FlintRocks, Item.Flint, NearLand(cv, 250), 25, 0.2f);
+            AddNode(NodeKind.GraniteRocks, Item.Granite, NearLand(cv, 60), 40, 0.3f);
+            AddNode(NodeKind.BerryBush, Item.BlueBerries, NearLand(cv, 200), 20, 0);
+            AddNode(NodeKind.PoisonBerryBush, Item.RedBerries, NearLand(cv, 150), 20, 0);
+            AddNode(NodeKind.GrassPatch, Item.DryGrass, NearLand(cv, 80), 30, 6);
+            AddNode(NodeKind.FiberPlants, Item.PlantFiber, NearLand(cv, 120), 20, 2);
+            AddNode(NodeKind.RootPatch, Item.Roots, NearLand(cv, 180), 12, 0.3f);
+            AddNode(NodeKind.Tree, Item.Stick, NearLand(cv, 60), 6, 1.5f, Item.Log, 4);
+            AddNode(NodeKind.Tree, Item.Stick, NearLand(cv, 90), 6, 1.5f, Item.Log, 4);
+            AddNode(NodeKind.AppleTree, Item.Apples, NearLand(cv, 300), 25, 0, Item.Stick, 3);
+            AddNode(NodeKind.HazelBush, Item.Hazelnuts, NearLand(cv, 260), 20, 0);
+        }
+
+        Vec2 EdgeOf((Vec2 center, float radius) pd, float outward)
+        {
+            float a = rng.Range(0f, 6.283f);
+            return pd.center + new Vec2((float)Math.Cos(a), (float)Math.Sin(a)) * (pd.radius + outward + rng.Range(0f, 6f));
+        }
+
+        public Vec2 NearLand(Vec2 c, float radius)
+        {
+            for (int i = 0; i < 200; i++)
+            {
+                Vec2 p = c + rng.InCircle(radius);
+                if (IsWalkable(p) && Vec2.Dist(p, c) > 15) return p;
+            }
+            return c + new Vec2(10, 10);
+        }
+
+        // ---------------------------------------------------------------- animals
+
+        void SpawnAnimals()
+        {
+            for (int h = 0; h < 7; h++) SpawnHerd(h, rng.Range(4, 8));
+            for (int pk = 0; pk < 2; pk++)
+            {
+                Vec2 c = RandomLand(Biome.Forest);
+                int n = rng.Range(3, 5);
+                for (int i = 0; i < n; i++)
+                    animals.Add(new Animal { id = NewId(), species = Species.Wolf, pos = c + rng.InCircle(20), target = c, herd = 100 + pk, ageDays = rng.Range(400, 1500) });
+            }
+        }
+
+        void SpawnHerd(int herd, int n)
+        {
+            Vec2 c = RandomLand(Biome.Grassland);
+            if (Vec2.Dist(c, caveEntrance) < 400) c = RandomLand(Biome.Grassland);
+            for (int i = 0; i < n; i++)
+                animals.Add(new Animal { id = NewId(), species = Species.Deer, pos = c + rng.InCircle(25), target = c, herd = herd, ageDays = rng.Range(200, 2000) });
+        }
+
+        public Vec2 RandomLand(Biome preferred)
+        {
+            for (int i = 0; i < 5000; i++)
+            {
+                Vec2 p = new Vec2(rng.Range(200f, Size - 200f), rng.Range(200f, Size - 200f));
+                if (BiomeAt(p) == preferred) return p;
+            }
+            return caveEntrance;
+        }
+
+        // ---------------------------------------------------------------- climate
+
+        /// <summary>Air temperature in °C at a place, now.</summary>
+        public float TemperatureAt(Vec2 p)
+        {
+            // Warmest mid-summer (day 135), coldest mid-winter (day 315): about 24 °C to -2 °C.
+            float seasonal = 11f + 13f * (float)Math.Cos((DayOfYear - 135) / (float)DaysPerYear * 6.2831853f);
+            float daily = -5f * (float)Math.Cos((HourOfDay - 3f) / 24f * 6.2831853f);
+            float altitude = -Math.Max(0, HeightAt(p) - SeaLevel) * 0.0065f;
+            float rain = raining ? -3f : 0f;
+            return seasonal + daily + altitude + rain;
+        }
+
+        public void TickWeather(Rng r)
+        {
+            if (minute % 60 != 0) return;
+            float rainChance = Season switch { Season.Spring => 0.035f, Season.Summer => 0.018f, Season.Autumn => 0.045f, _ => 0.04f };
+            if (!raining)
+            {
+                if (r.Chance(rainChance))
+                {
+                    raining = true;
+                    rainHours = r.Range(2f, 14f);
+                    storm = (Season == Season.Summer && r.Chance(0.45f)) || r.Chance(0.12f);
+                }
+            }
+            else
+            {
+                rainHours -= 1f;
+                if (rainHours <= 0) { raining = false; storm = false; }
+            }
+        }
+
+        // ---------------------------------------------------------------- fires & structures
+
+        public Fire StartFire(FireKind kind, Vec2 p, float fuel, int tribe)
+        {
+            var f = new Fire { id = NewId(), kind = kind, pos = p, fuelMinutes = fuel, tribe = tribe };
+            fires.Add(f);
+            return f;
+        }
+
+        public Fire NearestFire(Vec2 p, float maxDist, bool campOnly = false)
+        {
+            Fire best = null;
+            float bd = maxDist * maxDist;
+            foreach (var f in fires)
+            {
+                if (!f.alive || (campOnly && f.kind == FireKind.Wild)) continue;
+                float d = Vec2.SqrDist(f.pos, p);
+                if (d < bd) { bd = d; best = f; }
+            }
+            return best;
+        }
+
+        public Structure NearestStructure(Vec2 p, StructureKind kind, float maxDist, int tribe = -1)
+        {
+            Structure best = null;
+            float bd = maxDist * maxDist;
+            foreach (var s in structures)
+            {
+                if (s.kind != kind || (tribe >= 0 && s.tribe != tribe && s.kind != StructureKind.Cave)) continue;
+                float d = Vec2.SqrDist(s.pos, p);
+                if (d < bd) { bd = d; best = s; }
+            }
+            return best;
+        }
+
+        public void TickDaily(Rng r)
+        {
+            var season = Season;
+            foreach (var n in nodes)
+            {
+                if (!n.alive) continue;
+                if (n.expiresDay >= 0 && Day >= n.expiresDay) { n.alive = false; continue; }
+                switch (n.kind)
+                {
+                    case NodeKind.BerryBush:
+                    case NodeKind.PoisonBerryBush:
+                        if (season == Season.Summer || (season == Season.Autumn && DayOfYear < 220)) n.amount = Math.Min(n.max, n.amount + 2.5f);
+                        else if (season == Season.Winter) n.amount = Math.Max(0, n.amount - 3f);
+                        break;
+                    case NodeKind.AppleTree:
+                        if (season == Season.Autumn) n.amount = Math.Min(n.max, n.amount + 2f);
+                        else if (season == Season.Winter || season == Season.Spring) n.amount = Math.Max(0, n.amount - 1f);
+                        break;
+                    case NodeKind.HazelBush:
+                        if (season == Season.Autumn) n.amount = Math.Min(n.max, n.amount + 1.5f);
+                        break;
+                    case NodeKind.MushroomPatch:
+                    case NodeKind.ToadstoolPatch:
+                        if (season == Season.Autumn || (season == Season.Spring && raining)) n.amount = Math.Min(n.max, n.amount + 1.5f);
+                        else n.amount = Math.Max(0, n.amount - 1f);
+                        break;
+                    case NodeKind.GrainPatch:
+                        if (season == Season.Summer && DayOfYear > 150) n.amount = Math.Min(n.max, n.amount + 1.5f);
+                        break;
+                    case NodeKind.Field:
+                        if (season == Season.Summer || (season == Season.Autumn && DayOfYear < 210)) n.amount = Math.Min(n.max, n.amount + 2.5f);
+                        break;
+                    case NodeKind.RootPatch:
+                        if (season != Season.Winter) n.amount = Math.Min(n.max, n.amount + n.regrowPerDay);
+                        break;
+                    case NodeKind.Tree:
+                        n.amount = Math.Min(n.max, n.amount + n.regrowPerDay * (raining || storm ? 2 : 1));
+                        break;
+                    default:
+                        if (n.regrowPerDay > 0) n.amount = Math.Min(n.max, n.amount + n.regrowPerDay);
+                        break;
+                }
+            }
+
+            foreach (var s in structures)
+                if (s.kind == StructureKind.Hut) s.condition = Math.Max(0, s.condition - 0.002f);
+            structures.RemoveAll(s => s.kind == StructureKind.Hut && s.condition <= 0);
+
+            // Wildlife slowly recovers
+            int deer = 0;
+            foreach (var a in animals) if (a.alive && a.species == Species.Deer) deer++;
+            if (deer < 60 && season == Season.Spring && r.Chance(0.25f))
+            {
+                var parent = animals.Find(a => a.alive && a.species == Species.Deer);
+                if (parent != null) animals.Add(new Animal { id = NewId(), species = Species.Deer, pos = parent.pos + r.InCircle(5), target = parent.target, herd = parent.herd });
+                else SpawnHerd(r.Range(0, 7), 4);   // a new herd wanders in from beyond the hills
+            }
+            int wolves = 0;
+            foreach (var a in animals) if (a.alive && a.species == Species.Wolf) wolves++;
+            if (wolves < 8 && season == Season.Spring && r.Chance(0.03f))
+            {
+                var parent = animals.Find(a => a.alive && a.species == Species.Wolf);
+                if (parent != null) animals.Add(new Animal { id = NewId(), species = Species.Wolf, pos = parent.pos, target = parent.target, herd = parent.herd });
+            }
+            animals.RemoveAll(a => !a.alive);
+            fires.RemoveAll(f => !f.alive);
+            foreach (var n in nodes) if (!n.alive && n.kind == NodeKind.Carcass) nodeById.Remove(n.id);
+            nodes.RemoveAll(n => !n.alive && n.kind == NodeKind.Carcass);
+            if (Day % 30 == 0) RebuildBuckets();
+        }
+
+        void RebuildBuckets()
+        {
+            foreach (var n in nodes) if (!n.alive) nodeById.Remove(n.id);
+            nodes.RemoveAll(n => !n.alive);
+            volunteers.RemoveAll(n => !n.alive);
+            for (int x = 0; x < Buckets; x++) for (int y = 0; y < Buckets; y++) nodeGrid[x, y].Clear();
+            foreach (var n in nodes) BucketOf(n.pos).Add(n);
+        }
+    }
+}

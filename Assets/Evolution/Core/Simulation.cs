@@ -1,0 +1,750 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Evolution.Core
+{
+    /// <summary>A band living together around one home, sharing a store and a fire.</summary>
+    [Serializable]
+    public class Tribe
+    {
+        public int id;
+        public string name;
+        public Vec2 home;
+        public Structure homeStructure;      // the cave, or null for an open camp
+        public Fire fire;                    // the home fire, if any
+        public int woodpile;                 // sticks stacked by the fire
+        public long fireLitMinute;
+        public int fireLostDay = -999;
+        public readonly Dictionary<Item, int> store = new Dictionary<Item, int>();
+        public int foundedDay;
+        public bool extinct;
+
+        public int Stock(Item i) => store.TryGetValue(i, out var c) ? c : 0;
+        public void Put(Item i, int n) { if (n > 0) store[i] = Stock(i) + n; }
+        public bool Take(Item i, int n = 1)
+        {
+            int c = Stock(i);
+            if (c < n) return false;
+            if (c == n) store.Remove(i); else store[i] = c - n;
+            return true;
+        }
+        public bool HasFire => fire != null && fire.alive;
+    }
+
+    /// <summary>
+    /// The whole simulated history. One Step() = one game minute. Pure C#, no engine code,
+    /// so it can run headless for centuries in tests and inside Unity for the observer.
+    /// </summary>
+    public partial class Simulation
+    {
+        public readonly World world;
+        public readonly Rng rng;
+        public readonly Chronicle chronicle = new Chronicle();
+        public readonly List<Person> people = new List<Person>();
+        public readonly Dictionary<int, Person> byId = new Dictionary<int, Person>();
+        public readonly List<Tribe> tribes = new List<Tribe>();
+        public readonly HashSet<Idea> everDiscovered = new HashSet<Idea>();
+        public readonly HashSet<string> usedNames = new HashSet<string>();
+        public int births, deaths;
+        public int peakPopulation;
+
+        /// <summary>Raised once a day per living person with a summary of the day (for AI-written thoughts).</summary>
+        public event Action<Person> OnDayEnded;
+
+        int nextPersonId = 1;
+
+        public Simulation(int seed)
+        {
+            world = new World(seed);
+            rng = new Rng(seed * 7919 + 13);
+            world.minute = 50 * World.MinutesPerDay + 7 * 60;   // late spring, early morning
+
+            var t = new Tribe { id = 0, name = "The Cave People", home = world.caveEntrance, homeStructure = world.cave, foundedDay = world.Day };
+            tribes.Add(t);
+
+            // Two couples who know nothing.
+            var a = Spawn(Sex.Female, 21, 0); var b = Spawn(Sex.Male, 23, 0);
+            var c = Spawn(Sex.Female, 19, 0); var d = Spawn(Sex.Male, 22, 0);
+            Bond(a, b, false); Bond(c, d, false);
+            foreach (var p in people)
+            {
+                p.pos = world.caveEntrance + rng.InCircle(6);
+                p.Think(world.minute, "Cold stone. Light outside. I am hungry.");
+            }
+            chronicle.Add(world, EventKind.Milestone, $"Two couples wake in a cave with nothing: {a.name} & {b.name}, {c.name} & {d.name}.");
+            peakPopulation = people.Count;
+        }
+
+        Person Spawn(Sex sex, float ageYears, int tribe)
+        {
+            var p = new Person
+            {
+                id = nextPersonId++, sex = sex, ageDays = ageYears * World.DaysPerYear, tribe = tribe,
+                genes = Genome.Random(rng), name = Names.Make(sex, rng, usedNames)
+            };
+            p.bornDay = world.Day - (int)p.ageDays;
+            usedNames.Add(p.name);
+            people.Add(p);
+            byId[p.id] = p;
+            return p;
+        }
+
+        public Person Get(int id) => id >= 0 && byId.TryGetValue(id, out var p) ? p : null;
+        public Tribe TribeOf(Person p) => tribes[p.tribe];
+        public IEnumerable<Person> Living => people.Where(p => p.alive);
+        public int Population { get { int n = 0; foreach (var p in people) if (p.alive) n++; return n; } }
+
+        // ================================================================ main loop
+
+        public void Step()
+        {
+            world.minute++;
+            world.TickWeather(rng);
+            if (world.minute % 60 == 0) Lightning();
+            TickFires();
+            TickAnimals();
+
+            for (int i = 0; i < people.Count; i++)
+            {
+                var p = people[i];
+                if (!p.alive) continue;
+                TickPerson(p);
+            }
+
+            long m = world.minute % World.MinutesPerDay;
+            if (m == 19 * 60) EveningGathering();
+            if (m == 0) Daily();
+        }
+
+        public void StepMinutes(int n) { for (int i = 0; i < n; i++) Step(); }
+
+        // ================================================================ nature
+
+        void Lightning()
+        {
+            if (!world.storm) return;
+            if (!rng.Chance(0.3f)) return;
+            // Strike somewhere on the island, often on trees.
+            for (int i = 0; i < 20; i++)
+            {
+                Vec2 p = new Vec2(rng.Range(0f, World.Size), rng.Range(0f, World.Size));
+                var b = world.BiomeAt(p);
+                if (b != Biome.Forest && b != Biome.Grassland && b != Biome.Hills) continue;
+                if (world.raining && rng.Chance(0.5f)) return;    // the rain smothers it
+                var f = world.StartFire(FireKind.Wild, p, rng.Range(360f, 900f), -1);
+                foreach (var person in people)
+                {
+                    if (!person.alive || IsAsleep(person)) continue;
+                    float d = Vec2.Dist(person.pos, p);
+                    if (d < 1200)
+                    {
+                        person.Think(world.minute, d < 300 ? "Fire fell from the sky into the tree! It eats the wood. It is hot." : "A light from the sky... smoke over the trees.", "lightning");
+                        person.Log("saw lightning set a tree on fire");
+                        person.fear = Math.Max(person.fear, d < 150 ? 0.4f : 0.1f);
+                    }
+                }
+                if (Vec2.Dist(p, tribes[0].home) < 1500)
+                    chronicle.Add(world, EventKind.Nature, "Lightning sets a tree ablaze.", null, p);
+                return;
+            }
+        }
+
+        void TickFires()
+        {
+            foreach (var f in world.fires)
+            {
+                if (!f.alive) continue;
+                float burn = 1f;
+                bool sheltered = false;
+                foreach (var t in tribes) if (t.fire == f && t.homeStructure != null && Vec2.Dist(f.pos, t.homeStructure.pos) < 25) sheltered = true;
+                if (world.raining && !sheltered && f.kind != FireKind.Kiln) burn = f.kind == FireKind.Wild ? 3f : 2f;
+                if (f.kind == FireKind.Camp && world.IsNight) burn *= 0.5f;   // banked embers at night
+                f.fuelMinutes -= burn;
+                if (f.fuelMinutes < 30)
+                {
+                    foreach (var t in tribes)
+                        if (t.fire == f && t.woodpile > 0) { t.woodpile--; f.fuelMinutes += Items.Get(Item.Stick).fuelMinutes; }
+                }
+                if (f.fuelMinutes <= 0)
+                {
+                    f.alive = false;
+                    foreach (var t in tribes)
+                        if (t.fire == f)
+                        {
+                            t.fire = null;
+                            if (world.minute - t.fireLitMinute > World.MinutesPerDay * 3 && world.Day - t.fireLostDay > 3)
+                                chronicle.Add(world, EventKind.Danger, $"The fire of {t.name} has gone out.", null, f.pos);
+                            t.fireLostDay = world.Day;
+                            foreach (var p in people) if (p.alive && p.tribe == t.id && Vec2.Dist(p.pos, t.home) < 80) p.Think(world.minute, "The fire is dead. Only grey dust.", "firedied");
+                        }
+                }
+            }
+        }
+
+        // ================================================================ people: body
+
+        public bool IsAsleep(Person p) => p.action.kind == ActionKind.Sleep && p.action.arrived;
+
+        public bool AtHome(Person p, float radius = 30f) => Vec2.Dist(p.pos, TribeOf(p).home) < radius;
+
+        /// <summary>How warm a person actually feels, °C.</summary>
+        public float FeltTemperature(Person p)
+        {
+            float t = world.TemperatureAt(p.pos);
+            var tribe = TribeOf(p);
+            bool inCave = tribe.homeStructure != null && tribe.homeStructure.kind == StructureKind.Cave && Vec2.Dist(p.pos, tribe.homeStructure.pos) < 18;
+            if (!inCave)
+            {
+                var cave = world.NearestStructure(p.pos, StructureKind.Cave, 18);
+                if (cave != null) inCave = true;
+            }
+            if (inCave) t = MathUtil.Lerp(t, 12f, 0.8f);
+            else
+            {
+                var hut = world.NearestStructure(p.pos, StructureKind.Hut, 8);
+                if (hut != null && hut.Complete) t = MathUtil.Lerp(t, 14f, 0.7f);
+                else if (world.raining) t -= 4f;
+            }
+            var fire = world.NearestFire(p.pos, 30);
+            if (fire != null)
+            {
+                float d = Vec2.Dist(fire.pos, p.pos);
+                float heat = fire.kind == FireKind.Wild ? 10f : 16f;
+                if (d < 8) t += heat; else t += heat * (1f - (d - 8f) / 22f);
+            }
+            if (p.wearsClothes) t += 10f;
+            if (p.Count(Item.Torch) > 0) t += 3f;
+            if (p.action.kind != ActionKind.Sleep && p.action.kind != ActionKind.Idle && p.action.kind != ActionKind.Socialize) t += 3f;
+            if (p.Stage == LifeStage.Baby) t = Math.Max(t, FeltTemperatureOf(Get(p.motherId)) - 2f);
+            return t;
+        }
+
+        float FeltTemperatureOf(Person m) => m != null && m.alive ? FeltTemperatureNoBaby(m) : -50f;
+        float FeltTemperatureNoBaby(Person m) { var s = m.Stage; return s == LifeStage.Baby ? 0 : FeltTemperature(m); }
+
+        int HuddleCount(Person p)
+        {
+            int n = 0;
+            foreach (var o in people) if (o != p && o.alive && Vec2.SqrDist(o.pos, p.pos) < 9f) n++;
+            return n;
+        }
+
+        void TickPerson(Person p)
+        {
+            p.ageDays += 1f / World.MinutesPerDay;
+            bool asleep = IsAsleep(p);
+            float kid = p.AgeYears < 10 ? 0.65f : 1f;
+
+            // Needs
+            float temp = world.TemperatureAt(p.pos);
+            p.hunger = Math.Min(1f, p.hunger + 0.00058f * kid * (p.pregnant ? 1.2f : 1f) * (asleep ? 0.6f : 1f));
+            p.thirst = Math.Min(1f, p.thirst + 0.0008f * (temp > 24 ? 1.35f : 1f) * (asleep ? 0.5f : 1f) * (world.raining && !asleep ? 0.5f : 1f));
+            if (asleep) p.fatigue = Math.Max(0f, p.fatigue - 0.0019f);
+            else p.fatigue = Math.Min(1f, p.fatigue + 0.00068f);
+            p.fear = Math.Max(0f, p.fear - 0.004f);
+
+            // Warmth
+            if (world.minute % 5 == 0)
+            {
+                float felt = FeltTemperature(p);
+                if (asleep) felt += Math.Min(3, HuddleCount(p)) * 2f;
+                if (felt < 12f) p.bodyHeat = Math.Min(1f, p.bodyHeat + (12f - felt) * 0.00028f * (p.AgeYears < 3 ? 1.4f : 1f) * (1.3f - p.genes.resilience * 0.6f));
+                else p.bodyHeat = Math.Max(0f, p.bodyHeat - 0.006f);
+                p.cold = p.bodyHeat;
+            }
+
+            // Babies are carried and nursed by their mother.
+            if (p.Stage == LifeStage.Baby)
+            {
+                var mom = Get(p.motherId);
+                if (mom == null || !mom.alive) mom = FindWetNurse(p);
+                if (mom != null)
+                {
+                    p.pos = mom.pos + new Vec2(0.4f, 0.2f);
+                    if ((p.AgeYears < 1.5f || p.hunger > 0.4f) && mom.hunger < 0.85f && p.hunger > 0.2f) { p.hunger -= 0.002f; mom.hunger = Math.Min(1f, mom.hunger + 0.0006f); }
+                    if (p.thirst > 0.2f && mom.thirst < 0.9f) { p.thirst -= 0.002f; mom.thirst = Math.Min(1f, mom.thirst + 0.0004f); }
+                }
+                else if (p.AgeYears < 1f)
+                {
+                    p.hunger = Math.Min(1f, p.hunger + 0.0015f);   // no milk
+                }
+                else if (world.minute % 120 == 0) BabyFedByTribe(p);
+            }
+
+            // Health
+            float dmg = 0f;
+            if (p.hunger >= 0.99f) dmg += 0.00005f;
+            if (p.thirst >= 0.99f) dmg += 0.00025f;
+            if (p.bodyHeat > 0.6f) dmg += (p.bodyHeat - 0.6f) * 0.0012f;
+            if (p.sickness > 0) { dmg += p.sickness * 0.00022f; p.sickness = Math.Max(0, p.sickness - (asleep ? 0.0005f : 0.00025f) * (0.5f + p.genes.resilience)); }
+            if (p.injury > 0) { dmg += p.injury * 0.00003f; p.injury = Math.Max(0, p.injury - (asleep ? 0.00015f : 0.00008f)); }
+            if (dmg > 0) p.health -= dmg;
+            else if (p.hunger < 0.7f && p.thirst < 0.7f && p.bodyHeat < 0.3f) p.health = Math.Min(1f, p.health + 0.0004f * (asleep ? 2f : 1f));
+
+            if (p.health <= 0f)
+            {
+                string cause = p.thirst >= 0.99f ? "thirst" : p.bodyHeat > 0.6f ? "cold" : p.hunger >= 0.99f ? "starvation" : p.sickness > 0.2f ? "sickness" : p.injury > 0.2f ? "wounds" : "weakness";
+                Die(p, cause);
+                return;
+            }
+
+            if (p.Stage == LifeStage.Baby) return;
+
+            // Torches burn down.
+            if (p.Count(Item.Torch) > 0 && world.minute % 90 == 0 && rng.Chance(world.raining ? 0.6f : 0.25f))
+            {
+                p.Remove(Item.Torch);
+                p.Think(world.minute, "The burning stick died in my hand.", "torchdied");
+            }
+
+            // Spoilage of carried food (checked hourly)
+            if (world.minute % 60 == 0) SpoilCarried(p);
+
+            Perceive(p);
+            RunBrain(p);
+        }
+
+        Person FindWetNurse(Person baby)
+        {
+            foreach (var w in people)
+                if (w.alive && w.tribe == baby.tribe && w.sex == Sex.Female && w.IsAdult && world.Day - w.lastBirthDay < 900 && w.id != baby.motherId)
+                    return w;
+            return null;
+        }
+
+        void BabyFedByTribe(Person baby)
+        {
+            var t = TribeOf(baby);
+            if (baby.hunger > 0.4f)
+            {
+                foreach (var it in new[] { Item.Bread, Item.CookedFish, Item.CookedMeat, Item.BlueBerries, Item.Apples })
+                    if (t.Take(it)) { baby.hunger = Math.Max(0, baby.hunger - Items.Get(it).kcal / 1200f); break; }
+            }
+            baby.thirst = Math.Max(0, baby.thirst - 0.3f);
+            // Someone carries the toddler.
+            foreach (var o in people) if (o.alive && o.tribe == baby.tribe && o.IsAdult) { baby.pos = o.pos + new Vec2(0.4f, 0.2f); break; }
+        }
+
+        void SpoilCarried(Person p)
+        {
+            foreach (var it in p.inventory.Keys.ToList())
+            {
+                var d = Items.Get(it);
+                if (!d.spoils && !(d.isFood && d.spoilDays < 100)) continue;
+                float chancePerHour = p.Count(it) / (d.spoilDays * 24f);
+                if (rng.Chance(Math.Min(0.5f, chancePerHour))) p.Remove(it);
+            }
+        }
+
+        // ================================================================ life & death
+
+        public void Die(Person p, string cause)
+        {
+            if (!p.alive) return;
+            p.alive = false;
+            p.causeOfDeath = cause;
+            p.diedDay = world.Day;
+            deaths++;
+            string age = p.AgeYears < 1 ? $"{(int)(p.ageDays)} days old" : $"aged {(int)p.AgeYears}";
+            chronicle.Add(world, EventKind.Death, $"{p.name} died of {cause}, {age}.", p);
+            if (p.partnerId >= 0) { var partner = Get(p.partnerId); if (partner != null && partner.partnerId == p.id) partner.partnerId = -1; }
+            // Drop what they carried at home if close, otherwise it lies where they fell.
+            if (AtHome(p, 60)) foreach (var kv in p.inventory) TribeOf(p).Put(kv.Key, kv.Value);
+            p.inventory.Clear();
+
+            foreach (var o in people)
+            {
+                if (!o.alive || o.tribe != p.tribe) continue;
+                float aff = o.Affinity(p.id);
+                bool kin = o.motherId == p.id || o.fatherId == p.id || p.motherId == o.id || p.fatherId == o.id || o.partnerId == p.id;
+                if (kin || aff > 0.3f || Vec2.Dist(o.pos, p.pos) < 50)
+                {
+                    o.Think(world.minute, kin ? $"{p.name} does not wake. {p.Pronoun} is cold and still. Why?" : $"{p.name} is gone.", "death" + p.id);
+                    o.Log($"{p.name} died");
+                    o.loneliness = Math.Min(1f, o.loneliness + (kin ? 0.5f : 0.2f));
+                }
+            }
+
+            // Knowledge only lives in heads.
+            foreach (var idea in p.skills.Keys)
+            {
+                bool someoneKnows = people.Any(o => o.alive && o.Knows(idea));
+                if (!someoneKnows)
+                    chronicle.Add(world, EventKind.Lost, $"The knowledge of {Ideas.Name(idea).ToLower()} died with {p.name}.", p);
+            }
+
+            var tribe = TribeOf(p);
+            if (!people.Any(o => o.alive && o.tribe == tribe.id))
+            {
+                tribe.extinct = true;
+                chronicle.Add(world, EventKind.Tribe, $"{tribe.name} are no more.", p);
+            }
+            if (Population == 0) chronicle.Add(world, EventKind.Milestone, "No humans remain. The island is quiet.");
+        }
+
+        void Bond(Person a, Person b, bool announce)
+        {
+            a.partnerId = b.id; b.partnerId = a.id;
+            a.AddAffinity(b.id, 0.6f); b.AddAffinity(a.id, 0.6f);
+            if (announce)
+            {
+                chronicle.Add(world, EventKind.Bond, $"{a.name} and {b.name} became a couple.", a);
+                a.Think(world.minute, $"I want to stay near {b.name}. Always.");
+                b.Think(world.minute, $"{a.name} sleeps beside me now.");
+            }
+        }
+
+        /// <summary>Coefficient of kinship (probability two random alleles are identical by descent).</summary>
+        public float Kinship(Person a, Person b, int depth = 0)
+        {
+            if (a == null || b == null || depth > 6) return 0f;
+            if (a == b) return 0.5f * (1f + a.inbreeding);
+            // Recurse through the younger one's parents.
+            Person younger = a.bornDay >= b.bornDay ? a : b, other = younger == a ? b : a;
+            var m = Get(younger.motherId); var f = Get(younger.fatherId);
+            if (m == null && f == null) return 0f;
+            return 0.5f * (Kinship(m, other, depth + 1) + Kinship(f, other, depth + 1));
+        }
+
+        void Daily()
+        {
+            world.TickDaily(rng);
+            var season = world.Season;
+            if (world.DayOfYear == 0) chronicle.Add(world, EventKind.Info, $"Year {world.Year} begins. {Population} people live.");
+
+            foreach (var p in people.ToList())
+            {
+                if (!p.alive) continue;
+
+                // Aging and background dangers of a world without medicine.
+                float y = p.AgeYears;
+                float hazard = 0.00003f;
+                if (y < 5) hazard += 0.0001f * (1.6f - p.genes.resilience) * (1f + p.inbreeding * 4f);
+                if (y > 35) hazard += 0.00002f * (float)Math.Exp(0.085 * (y - 35)) * (1.6f - p.genes.longevity);
+                if (p.hunger > 0.8f) hazard *= 2f;
+                if (rng.Chance(hazard))
+                {
+                    Die(p, y > 50 ? "old age" : y < 5 ? "a childhood fever" : rng.Chance(0.5f) ? "a fever" : "an accident");
+                    continue;
+                }
+
+                // Birthdays
+                if ((int)p.ageDays % World.DaysPerYear == 0 && p.ageDays > 1)
+                {
+                    int yy = (int)Math.Round(p.AgeYears);
+                    if (yy == 15) chronicle.Add(world, EventKind.Info, $"{p.name} is now grown.", p);
+                }
+
+                // Pregnancy
+                if (p.pregnant && world.Day - p.conceivedDay >= 270) GiveBirth(p);
+
+                // Day summary for the mind writer, then reset.
+                if (p.todayLog.Count > 0 && p.Stage != LifeStage.Baby) OnDayEnded?.Invoke(p);
+                p.todayLog.Clear();
+            }
+
+            FormCouples();
+            SpoilStores();
+            CheckTribeSplit();
+
+            int pop = Population;
+            peakPopulation = Math.Max(peakPopulation, pop);
+            if (world.DayOfYear % 30 == 0 || world.Day % 30 == 0)
+            {
+                var c = chronicle.census;
+                if (c.Count == 0 || c[c.Count - 1].year != world.Year || world.DayOfYear % 90 == 0)
+                    c.Add((world.Year, pop, everDiscovered.Count));
+            }
+        }
+
+        void FormCouples()
+        {
+            var single = people.Where(p => p.alive && p.AgeYears >= 16 && p.partnerId < 0).ToList();
+            foreach (var a in single)
+            {
+                if (a.partnerId >= 0 || !rng.Chance(0.04f + a.genes.sociability * 0.03f)) continue;
+                Person best = null; float bestScore = float.MinValue;
+                foreach (var b in single)
+                {
+                    if (b == a || b.partnerId >= 0 || b.sex == a.sex) continue;
+                    if (Vec2.Dist(TribeOf(a).home, TribeOf(b).home) > 2500) continue;
+                    float kin = Kinship(a, b);
+                    if (kin >= 0.2f) continue;              // never parent/child or full siblings
+                    float ageGap = Math.Abs(a.AgeYears - b.AgeYears);
+                    float score = a.Affinity(b.id) - kin * 6f - ageGap * 0.03f + rng.Value() * 0.3f - (b.AgeYears > 45 ? 0.5f : 0);
+                    if (score > bestScore) { bestScore = score; best = b; }
+                }
+                if (best != null)
+                {
+                    Bond(a, best, true);
+                    if (best.tribe != a.tribe)
+                    {
+                        var mover = a.sex == Sex.Female ? a : best;
+                        var stay = mover == a ? best : a;
+                        mover.tribe = stay.tribe;
+                        chronicle.Add(world, EventKind.Tribe, $"{mover.name} leaves home to live with {TribeOf(stay).name}.", mover);
+                    }
+                }
+            }
+        }
+
+        public void TryConceive(Person f)
+        {
+            if (f.sex != Sex.Female || f.pregnant || f.partnerId < 0) return;
+            float y = f.AgeYears;
+            if (y < 16 || y > 44) return;
+            if (world.Day - f.lastBirthDay < 600) return;      // still nursing
+            var m = Get(f.partnerId);
+            if (m == null || !m.alive || Vec2.Dist(m.pos, f.pos) > 40) return;
+            if (f.health < 0.5f || f.hunger > 0.75f) return;
+            float fert = (f.genes.fertility + m.genes.fertility) * 0.5f;
+            float ageFactor = y > 38 ? 0.4f : y > 33 ? 0.75f : 1f;
+            if (rng.Chance(0.012f * (0.4f + fert * 1.2f) * ageFactor))
+            {
+                f.pregnant = true;
+                f.conceivedDay = world.Day;
+                f.pregnantById = m.id;
+            }
+        }
+
+        void GiveBirth(Person mother)
+        {
+            mother.pregnant = false;
+            mother.lastBirthDay = world.Day;
+            var father = Get(mother.pregnantById);
+            float inbreeding = Kinship(mother, father);
+            float risk = 0.012f + (mother.AgeYears > 38 ? 0.02f : 0f) + (1f - mother.health) * 0.08f + (mother.hunger > 0.7f ? 0.02f : 0);
+            if (world.NearestFire(mother.pos, 20) != null) risk *= 0.8f;
+
+            var child = Spawn(rng.Chance(0.51f) ? Sex.Male : Sex.Female, 0, mother.tribe);
+            child.ageDays = 0;
+            child.bornDay = world.Day;
+            child.motherId = mother.id;
+            child.fatherId = father?.id ?? -1;
+            child.inbreeding = inbreeding;
+            child.genes = Genome.Inherit(mother.genes, father?.genes ?? mother.genes, inbreeding, rng);
+            child.generation = Math.Max(mother.generation, father?.generation ?? 0) + 1;
+            child.pos = mother.pos;
+            child.hunger = 0.1f; child.thirst = 0.1f;
+            births++;
+
+            string parents = father != null ? $"{mother.name} and {father.name}" : mother.name;
+            chronicle.Add(world, EventKind.Birth, $"{child.name} is born to {parents}." + (inbreeding >= 0.06f ? " (close kin parents)" : ""), child);
+            mother.Think(world.minute, $"Pain... then a small crying one. {child.name}. Mine.");
+            mother.Log($"gave birth to {child.name}");
+            if (father != null && father.alive) { father.Think(world.minute, $"A new small one: {child.name}. I must find more food now."); father.Log($"became father of {child.name}"); }
+            foreach (var o in people) if (o.alive && o.tribe == mother.tribe && o != mother) o.AddAffinity(mother.id, 0.05f);
+
+            if (rng.Chance(0.035f + inbreeding * 0.5f + (1f - mother.health) * 0.1f)) Die(child, "a hard birth");
+            if (rng.Chance(risk)) Die(mother, "childbirth");
+        }
+
+        void SpoilStores()
+        {
+            foreach (var t in tribes)
+            {
+                int pots = t.Stock(Item.ClayPot);
+                foreach (var it in t.store.Keys.ToList())
+                {
+                    var d = Items.Get(it);
+                    if (!d.isFood && !d.spoils && it != Item.Hide) continue;
+                    int c = t.Stock(it);
+                    float rate = 1f / d.spoilDays;
+                    if (pots > 0 && (it == Item.WildGrain || it == Item.Hazelnuts || it == Item.Bread || it == Item.Roots)) rate *= Math.Max(0.25f, 1f - pots * 0.15f);
+                    if (world.Season == Season.Winter) rate *= 0.6f;
+                    float expected = c * rate;
+                    int lost = (int)expected + (rng.Chance(expected - (int)expected) ? 1 : 0);
+                    if (lost > 0) t.Take(it, Math.Min(c, lost));
+                }
+            }
+        }
+
+        // ================================================================ social life
+
+        void EveningGathering()
+        {
+            foreach (var t in tribes)
+            {
+                if (t.extinct) continue;
+                var here = people.Where(p => p.alive && p.tribe == t.id && Vec2.Dist(p.pos, t.home) < 60).ToList();
+                if (here.Count == 0) continue;
+
+                // Share food: everyone brings what they carry into the store, then the hungriest eat first.
+                foreach (var p in here)
+                    foreach (var it in p.inventory.Keys.ToList())
+                        if (Items.Get(it).isFood) { t.Put(it, p.Count(it)); p.inventory.Remove(it); }
+                foreach (var p in here.OrderByDescending(x => x.hunger + (x.AgeYears < 10 ? 0.3f : 0)))
+                {
+                    int guard = 0;
+                    while (p.hunger > 0.3f && guard++ < 6)
+                    {
+                        Item food = BestStoreFood(p, t);
+                        if (food == Item.None) break;
+                        t.Take(food);
+                        Consume(p, food, true);
+                    }
+                }
+
+                // Talk, bond, teach.
+                foreach (var a in here)
+                {
+                    a.loneliness = Math.Max(0, a.loneliness - 0.3f);
+                    foreach (var b in here)
+                        if (a != b && rng.Chance(0.3f)) a.AddAffinity(b.id, 0.01f + a.genes.sociability * 0.02f);
+                }
+                Teach(here);
+                ShareFoodBeliefs(here);
+                ShareMaps(here);
+            }
+
+            // Night: couples sleep together.
+            foreach (var p in people) if (p.alive && p.sex == Sex.Female) TryConceive(p);
+        }
+
+        public Item BestStoreFood(Person p, Tribe t)
+        {
+            Item best = Item.None; float bestScore = 0;
+            foreach (var kv in t.store)
+            {
+                var d = Items.Get(kv.Key);
+                if (!d.isFood || kv.Value <= 0) continue;
+                var belief = p.Belief(kv.Key);
+                if (belief == FoodBelief.Harmful) continue;
+                float score = d.kcal / 1000f + (belief == FoodBelief.Safe ? 1f : 0f) + (d.spoils ? 0.3f : 0);
+                if (belief == FoodBelief.Unknown && p.hunger < 0.85f) continue;
+                if (score > bestScore) { bestScore = score; best = kv.Key; }
+            }
+            return best;
+        }
+
+        void Teach(List<Person> group)
+        {
+            foreach (var teacher in group)
+            {
+                if (teacher.AgeYears < 8 || teacher.skills.Count == 0) continue;
+                if (!rng.Chance(0.25f + teacher.genes.sociability * 0.4f)) continue;
+                // Prefer own children, then the young, then anyone.
+                var learners = group.Where(l => l != teacher && l.AgeYears >= 4).OrderByDescending(l =>
+                    (l.motherId == teacher.id || l.fatherId == teacher.id ? 2f : 0f) + (l.AgeYears < 16 ? 1f : 0f) + teacher.Affinity(l.id) + rng.Value()).ToList();
+                foreach (var l in learners)
+                {
+                    var unknown = teacher.skills.Where(kv => !l.Knows(kv.Key) && kv.Value > 0.15f).Select(kv => kv.Key).ToList();
+                    if (unknown.Count == 0) continue;
+                    var idea = rng.Pick(unknown);
+                    float chance = 0.22f * l.LearnRate * (0.5f + teacher.Skill(idea));
+                    if (rng.Chance(chance))
+                    {
+                        Learn(l, idea, 0.08f + teacher.Skill(idea) * 0.15f, $"taught by {teacher.name}");
+                        teacher.AddAffinity(l.id, 0.03f); l.AddAffinity(teacher.id, 0.05f);
+                        teacher.Log($"showed {l.name} how to do {Ideas.Name(idea).ToLower()}");
+                    }
+                    else if (teacher.skills.ContainsKey(idea) && l.skills.ContainsKey(idea) == false)
+                        l.Think(world.minute, $"{teacher.name} shows me {Ideas.Name(idea).ToLower()}. My hands don't understand yet.", "teachfail");
+                    break;
+                }
+            }
+        }
+
+        void ShareFoodBeliefs(List<Person> group)
+        {
+            foreach (var a in group)
+                foreach (var kv in a.foodBeliefs)
+                    foreach (var b in group)
+                    {
+                        if (a == b || b.Belief(kv.Key) != FoodBelief.Unknown || kv.Value == FoodBelief.Unknown) continue;
+                        float chance = kv.Value == FoodBelief.Harmful ? 0.5f : 0.3f;   // warnings spread fast
+                        if (rng.Chance(chance * (0.5f + a.genes.sociability)))
+                        {
+                            b.foodBeliefs[kv.Key] = kv.Value;
+                            if (kv.Value == FoodBelief.Harmful) b.Think(world.minute, $"{a.name} says {Items.Name(kv.Key)} make the belly scream. I will not eat them.", "warn" + kv.Key);
+                        }
+                    }
+        }
+
+        void ShareMaps(List<Person> group)
+        {
+            // People describe places they found (food, water, stones).
+            foreach (var a in group)
+                foreach (var b in group)
+                {
+                    if (a == b || !rng.Chance(0.15f)) continue;
+                    int shared = 0;
+                    foreach (var id in a.knownNodes)
+                        if (b.knownNodes.Add(id) && ++shared > 40) break;
+                }
+        }
+
+        public void Learn(Person p, Idea idea, float skill, string how)
+        {
+            if (p.Knows(idea)) { p.skills[idea] = Math.Min(1f, p.skills[idea] + skill * 0.5f); return; }
+            p.skills[idea] = MathUtil.Clamp(skill, 0.05f, 1f);
+            p.learnedDay[idea] = world.Day;
+            p.learnedFrom[idea] = how;
+            p.Log($"learned {Ideas.Name(idea).ToLower()} ({how})");
+            if (how != "discovered")
+                chronicle.Add(world, EventKind.Learned, $"{p.name} learned {Ideas.Name(idea).ToLower()}, {how}.", p);
+        }
+
+        // ================================================================ tribes
+
+        void CheckTribeSplit()
+        {
+            if (world.Day % 30 != 0) return;
+            foreach (var t in tribes.ToList())
+            {
+                if (t.extinct) continue;
+                var members = people.Where(p => p.alive && p.tribe == t.id).ToList();
+                if (members.Count < 22) continue;
+                int capacity = (t.homeStructure?.capacity ?? 0) + world.structures.Count(s => s.kind == StructureKind.Hut && s.tribe == t.id) * 4;
+                if (members.Count < capacity + 6 && members.Count < 30) continue;
+
+                // A young couple leads a group away to find a new home.
+                var leader = members.Where(p => p.partnerId >= 0 && p.AgeYears >= 18 && p.AgeYears < 35).OrderByDescending(p => p.genes.curiosity + rng.Value() * 0.3f).FirstOrDefault();
+                if (leader == null) continue;
+                var leavers = new HashSet<Person> { leader };
+                var partner = Get(leader.partnerId); if (partner != null) leavers.Add(partner);
+                foreach (var m in members) if (leavers.Contains(Get(m.motherId)) || leavers.Contains(Get(m.fatherId))) leavers.Add(m);
+                foreach (var m in members.Where(m => m.partnerId >= 0 && !leavers.Contains(m) && m.genes.curiosity > 0.5f).Take(2))
+                {
+                    leavers.Add(m); var mp = Get(m.partnerId); if (mp != null) leavers.Add(mp);
+                    foreach (var k in members) if (k.motherId == m.id || k.fatherId == m.id) leavers.Add(k);
+                }
+                if (leavers.Count < 5 || members.Count - leavers.Count < 6) continue;
+
+                Vec2 home = FindNewHome(t.home);
+                var nt = new Tribe { id = tribes.Count, name = $"{leader.name}'s People", home = home, foundedDay = world.Day };
+                tribes.Add(nt);
+                foreach (var it in t.store.Keys.ToList()) { int half = t.Stock(it) / 3; if (half > 0) { t.Take(it, half); nt.Put(it, half); } }
+                bool canMakeFire = leavers.Any(p => p.Knows(Idea.FireBySparks) || p.Knows(Idea.FireByFriction));
+                foreach (var p in leavers)
+                {
+                    p.tribe = nt.id;
+                    p.action = new PersonAction { kind = ActionKind.GoHome, target = home, reason = "new home" };
+                    p.Think(world.minute, "Too many mouths here. We walk to a new place, near water.");
+                }
+                if (t.HasFire && !canMakeFire) { leader.Add(Item.Torch); }
+                chronicle.Add(world, EventKind.Tribe, $"The people have grown too many. {leader.name} leads {leavers.Count} people away to found {nt.name}.", leader, home);
+            }
+        }
+
+        Vec2 FindNewHome(Vec2 from)
+        {
+            Vec2 best = from; float bestScore = float.MinValue;
+            for (int i = 0; i < 800; i++)
+            {
+                Vec2 p = world.NearLand(from, 2200);
+                float d = Vec2.Dist(p, from);
+                if (d < 900) continue;
+                bool tooClose = tribes.Any(t => !t.extinct && Vec2.Dist(t.home, p) < 800);
+                if (tooClose) continue;
+                float water = float.MaxValue;
+                foreach (var pd in world.ponds) water = Math.Min(water, Vec2.Dist(pd.center, p) - pd.radius);
+                var b = world.BiomeAt(p);
+                float score = -water * 0.01f + (b == Biome.Forest ? 1 : b == Biome.Grassland ? 1.5f : 0) - d * 0.0005f + rng.Value();
+                if (score > bestScore) { bestScore = score; best = p; }
+            }
+            return best;
+        }
+    }
+}

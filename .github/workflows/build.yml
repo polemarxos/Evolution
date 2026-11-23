@@ -1,0 +1,75 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    name: Check code (no Unity license needed)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Compile game scripts against Unity reference assemblies
+        run: dotnet build Tools/UnityCheck -c Release -nologo
+      - name: Run 2 worlds for 15 simulated years
+        run: dotnet run --project Tools/CoreTest -c Release -- 2 15
+
+  windows:
+    name: Build Windows EXE
+    needs: check
+    runs-on: ubuntu-latest
+    env:
+      HAS_LICENSE: ${{ secrets.UNITY_LICENSE != '' }}
+    steps:
+      - name: Unity license missing
+        if: env.HAS_LICENSE != 'true'
+        run: |
+          echo "::warning::Add the UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD secrets to build the .exe (see README)."
+      - uses: jlumbroso/free-disk-space@v1.3.1
+        if: env.HAS_LICENSE == 'true'
+        with:
+          tool-cache: false
+      - uses: actions/checkout@v4
+        if: env.HAS_LICENSE == 'true'
+      - uses: actions/cache@v4
+        if: env.HAS_LICENSE == 'true'
+        with:
+          path: Library
+          key: Library-Windows-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-Windows-
+      - uses: game-ci/unity-builder@v4
+        if: env.HAS_LICENSE == 'true'
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: StandaloneWindows64
+          buildName: Evolution
+          buildMethod: Evolution.EditorTools.BuildTools.BuildWindowsCI
+      - name: Zip the game
+        if: env.HAS_LICENSE == 'true'
+        run: |
+          cd build/StandaloneWindows64
+          sudo zip -qr ../../Evolution-Windows.zip .
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_LICENSE == 'true'
+        with:
+          name: Evolution-Windows
+          path: Evolution-Windows.zip
+      - name: Publish as the latest release
+        if: env.HAS_LICENSE == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.${{ github.run_number }}
+          name: Evolution 0.1.${{ github.run_number }} (Alpha)
+          files: Evolution-Windows.zip
+          make_latest: true

@@ -1,0 +1,147 @@
+using System;
+using System.Linq;
+
+namespace Evolution.Core
+{
+    /// <summary>Deer graze and flee; wolves hunt deer and, rarely, a lone human in the dark.</summary>
+    public partial class Simulation
+    {
+        void TickAnimals()
+        {
+            bool night = world.IsNight;
+            foreach (var a in world.animals)
+            {
+                if (!a.alive) continue;
+                a.ageDays += 1f / World.MinutesPerDay;
+                if (a.species == Species.Deer) TickDeer(a); else TickWolf(a, night);
+            }
+        }
+
+        void TickDeer(Animal d)
+        {
+            float speed = 25f;
+            // Flee from people walking close (unless very still).
+            if (world.minute % 3 == 0)
+                foreach (var p in people)
+                {
+                    if (!p.alive || p.Stage == LifeStage.Baby) continue;
+                    float dist2 = Vec2.SqrDist(p.pos, d.pos);
+                    bool stalking = p.action.kind == ActionKind.Hunt;
+                    if (dist2 < (stalking ? 14 * 14 : 35 * 35))
+                    {
+                        Vec2 away = (d.pos - p.pos).Normalized;
+                        d.target = d.pos + away * 150;
+                        d.fleeUntil = (int)world.minute + 10;
+                        break;
+                    }
+                }
+            if (world.minute < d.fleeUntil) speed = 110f;
+            else if (Vec2.SqrDist(d.pos, d.target) < 9 || world.minute % 240 == d.id % 240)
+            {
+                // Graze near the herd.
+                Vec2 center = d.pos;
+                int n = 0; Vec2 sum = new Vec2(0, 0);
+                foreach (var o in world.animals) if (o.alive && o.herd == d.herd && o.species == Species.Deer) { sum += o.pos; n++; }
+                if (n > 0) center = sum * (1f / n);
+                Vec2 t = center + rng.InCircle(60);
+                if (rng.Chance(0.05f)) t = center + rng.InCircle(400);
+                if (world.IsWalkable(t)) d.target = t;
+            }
+            Vec2 next = Vec2.MoveTowards(d.pos, d.target, speed * (world.minute < d.fleeUntil ? 1f : 0.3f));
+            if (world.IsWalkable(next)) d.pos = next; else d.target = d.pos + rng.InCircle(50);
+        }
+
+        void TickWolf(Animal w, bool night)
+        {
+            w.hunger = Math.Min(1f, w.hunger + 1f / (3 * World.MinutesPerDay));
+            float speed = 30f;
+            bool hunting = w.hunger > 0.5f && (night || world.HourOfDay < 7 || world.HourOfDay > 18);
+
+            if (hunting && world.minute % 5 == 0)
+            {
+                // Avoid fires and groups of people.
+                var fire = world.NearestFire(w.pos, 40);
+                if (fire != null) { w.target = w.pos + (w.pos - fire.pos).Normalized * 120; }
+                else
+                {
+                    // A lone person in the dark, far from home, without fire.
+                    Person prey = null;
+                    foreach (var p in people)
+                    {
+                        if (!p.alive || Vec2.SqrDist(p.pos, w.pos) > 120 * 120) continue;
+                        if (p.Count(Item.Torch) > 0 || AtHome(p, 120)) continue;
+                        int company = people.Count(o => o.alive && o != p && o.IsAdult && Vec2.SqrDist(o.pos, p.pos) < 30 * 30);
+                        if (company >= 1) continue;
+                        prey = p; break;
+                    }
+                    if (prey != null && w.hunger > 0.8f) w.target = prey.pos;
+                    else
+                    {
+                        Animal best = null; float bd = 600 * 600;
+                        foreach (var d in world.animals) if (d.alive && d.species == Species.Deer) { float dd = Vec2.SqrDist(d.pos, w.pos); if (dd < bd) { bd = dd; best = d; } }
+                        if (best != null) w.target = best.pos;
+                    }
+                }
+            }
+            else if (Vec2.SqrDist(w.pos, w.target) < 16 || world.minute % 300 == w.id % 300)
+            {
+                Vec2 t = w.pos + rng.InCircle(300);
+                if (world.IsWalkable(t)) w.target = t;
+            }
+
+            Vec2 next = Vec2.MoveTowards(w.pos, w.target, (hunting ? 60f : speed));
+            if (world.IsWalkable(next)) w.pos = next; else w.target = w.pos + rng.InCircle(60);
+
+            if (!hunting || world.minute % 5 != 0) return;
+
+            // Catch deer
+            foreach (var d in world.animals)
+            {
+                if (!d.alive || d.species != Species.Deer || Vec2.SqrDist(d.pos, w.pos) > 6 * 6) continue;
+                if (rng.Chance(0.25f))
+                {
+                    d.alive = false;
+                    var carcass = world.AddNode(NodeKind.Carcass, Item.RawMeat, d.pos, 10, 0, Item.Hide, 1);
+                    carcass.expiresDay = world.Day + 3;
+                    foreach (var pack in world.animals) if (pack.alive && pack.herd == w.herd) pack.hunger = 0f;
+                }
+                return;
+            }
+
+            // Attack a person
+            foreach (var p in people)
+            {
+                if (!p.alive || Vec2.SqrDist(p.pos, w.pos) > 4 * 4 || w.hunger < 0.9f) continue;
+                // Wolves rarely risk a human: only a lone one, far from home, in the dark, without fire.
+                if (!world.IsDark || AtHome(p, 200) || p.Count(Item.Torch) > 0) continue;
+                if (people.Any(o => o.alive && o != p && o.AgeYears >= 12 && Vec2.SqrDist(o.pos, p.pos) < 30 * 30)) continue;
+                if (!rng.Chance(0.06f)) continue;
+                bool armed = p.Count(Item.Spear) > 0 || p.Count(Item.CopperKnife) > 0;
+                if (armed && rng.Chance(0.3f + p.genes.strength * 0.3f + p.Skill(Idea.Hunting) * 0.2f))
+                {
+                    w.alive = false;
+                    var carcass = world.AddNode(NodeKind.Carcass, Item.RawMeat, w.pos, 6, 0, Item.Hide, 1);
+                    carcass.expiresDay = world.Day + 3;
+                    p.knownNodes.Add(carcass.id);
+                    chronicle.Add(world, EventKind.Danger, $"{p.name} fought off a wolf and killed it with a spear.", p);
+                    p.Think(world.minute, "The grey hunter jumped at me... my spear was faster.", "killwolf");
+                    p.Log("killed a wolf that attacked");
+                }
+                else
+                {
+                    float wound = rng.Range(0.15f, 0.55f) * (1.2f - p.genes.strength * 0.4f);
+                    p.injury = Math.Min(1f, p.injury + wound);
+                    p.health -= wound * 0.4f;
+                    p.fear = 1f;
+                    p.Think(world.minute, "Teeth! Blood! Run!", "wolfbite");
+                    p.Log("was attacked by a wolf");
+                    chronicle.Add(world, EventKind.Danger, $"{p.name} was attacked by a wolf in the dark.", p);
+                    w.hunger = 0.3f;
+                    w.target = w.pos + rng.InCircle(200);
+                    if (p.health <= 0) Die(p, "a wolf attack");
+                }
+                return;
+            }
+        }
+    }
+}

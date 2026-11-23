@@ -1,0 +1,234 @@
+using System;
+using System.Collections.Generic;
+
+namespace Evolution.Core
+{
+    public enum Sex : byte { Female, Male }
+
+    public enum LifeStage : byte { Baby, Child, Youth, Adult, Elder }
+
+    /// <summary>Inherited traits, 0-1. Children get the parents' average plus a small mutation.</summary>
+    [Serializable]
+    public class Genome
+    {
+        public float intelligence, curiosity, strength, caution, sociability, fertility, longevity, resilience;
+
+        public static readonly string[] TraitNames = { "Intelligence", "Curiosity", "Strength", "Caution", "Sociability", "Fertility", "Longevity", "Resilience" };
+
+        public float this[int i]
+        {
+            get => i switch { 0 => intelligence, 1 => curiosity, 2 => strength, 3 => caution, 4 => sociability, 5 => fertility, 6 => longevity, _ => resilience };
+            set
+            {
+                switch (i)
+                {
+                    case 0: intelligence = value; break; case 1: curiosity = value; break; case 2: strength = value; break;
+                    case 3: caution = value; break; case 4: sociability = value; break; case 5: fertility = value; break;
+                    case 6: longevity = value; break; default: resilience = value; break;
+                }
+            }
+        }
+
+        public static Genome Random(Rng r)
+        {
+            var g = new Genome();
+            for (int i = 0; i < 8; i++) g[i] = MathUtil.Clamp01(0.5f + r.Gaussian() * 0.15f);
+            return g;
+        }
+
+        public static Genome Inherit(Genome a, Genome b, float inbreeding, Rng r)
+        {
+            var g = new Genome();
+            for (int i = 0; i < 8; i++)
+            {
+                float mid = (a[i] + b[i]) * 0.5f;
+                g[i] = MathUtil.Clamp01(mid + r.Gaussian() * 0.07f);
+            }
+            // Inbreeding depression: harmful recessive traits show up more often.
+            if (inbreeding > 0.01f)
+            {
+                g.resilience = MathUtil.Clamp01(g.resilience - inbreeding * r.Range(0.3f, 1.2f));
+                g.fertility = MathUtil.Clamp01(g.fertility - inbreeding * r.Range(0.2f, 0.8f));
+                g.intelligence = MathUtil.Clamp01(g.intelligence - inbreeding * r.Range(0f, 0.5f));
+            }
+            return g;
+        }
+    }
+
+    [Serializable]
+    public class Thought
+    {
+        public long minute;
+        public string text;
+        public bool fromAI;
+    }
+
+    public enum ActionKind : byte
+    {
+        Idle, Wander, Drink, Eat, Forage, Gather, Sleep, WarmUp, FeedFire, FetchFire, MakeFire,
+        Experiment, Craft, Build, Hunt, Fish, Flee, Socialize, Teach, CareForChild, Explore, GoHome, Cook, Heal, Plant, Bury
+    }
+
+    [Serializable]
+    public class PersonAction
+    {
+        public ActionKind kind;
+        public Vec2 target;
+        public ResourceNode node;
+        public Fire fire;
+        public Person other;
+        public Animal animal;
+        public Structure structure;
+        public Item item;
+        public Idea idea;
+        public float workMinutes;   // time to spend once arrived
+        public bool arrived;
+        public string reason;
+    }
+
+    [Serializable]
+    public class Person
+    {
+        public int id;
+        public string name;
+        public Sex sex;
+        public float ageDays;
+        public int bornDay;
+        public int generation;
+        public int motherId = -1, fatherId = -1;
+        public int partnerId = -1;
+        public int tribe;
+        public bool alive = true;
+        public string causeOfDeath;
+        public int diedDay = -1;
+        public Genome genes;
+        public float inbreeding;
+
+        public Vec2 pos;
+        public PersonAction action = new PersonAction { kind = ActionKind.Idle };
+        public int nextDecision;    // minute
+
+        // Needs: 0 = fully satisfied, 1 = desperate
+        public float hunger = 0.2f, thirst = 0.2f, fatigue = 0.1f, cold, loneliness, fear;
+        public float health = 1f;      // 0 = dead
+        public float sickness;         // 0-1
+        public float injury;           // 0-1
+        public float bodyHeat = 0f;    // accumulated chill 0-1
+
+        // Pregnancy
+        public bool pregnant;
+        public int conceivedDay;
+        public int pregnantById = -1;
+        public int lastBirthDay = -9999;
+
+        // Possessions (carried)
+        public readonly Dictionary<Item, int> inventory = new Dictionary<Item, int>();
+        public bool wearsClothes;
+
+        // Mind
+        public readonly Dictionary<Idea, float> skills = new Dictionary<Idea, float>();   // idea -> proficiency 0-1
+        public readonly Dictionary<Item, FoodBelief> foodBeliefs = new Dictionary<Item, FoodBelief>();
+        public readonly HashSet<int> knownNodes = new HashSet<int>();
+        public readonly Dictionary<int, float> affinity = new Dictionary<int, float>();
+        public readonly List<Thought> thoughts = new List<Thought>();
+        public readonly List<string> todayLog = new List<string>();
+        public readonly Dictionary<Idea, int> learnedDay = new Dictionary<Idea, int>();
+        public readonly Dictionary<Idea, string> learnedFrom = new Dictionary<Idea, string>();
+        public int discoveries;
+        public string lastThoughtKey;
+        [NonSerialized] public ResourceNode cachedFood, cachedWater;
+        [NonSerialized] public long cachedFoodMinute = -9999, cachedFoodRange;
+
+        public float AgeYears => ageDays / World.DaysPerYear;
+
+        public LifeStage Stage
+        {
+            get
+            {
+                float y = AgeYears;
+                if (y < 3) return LifeStage.Baby;
+                if (y < 10) return LifeStage.Child;
+                if (y < 15) return LifeStage.Youth;
+                if (y < 45) return LifeStage.Adult;
+                return LifeStage.Elder;
+            }
+        }
+
+        public bool IsAdult => AgeYears >= 15;
+        public bool CanWork => AgeYears >= 4;
+        public float Speed
+        {
+            get
+            {
+                float s = 65f;   // meters per minute, walking
+                if (AgeYears < 3) s = 20f; else if (AgeYears < 10) s = 45f; else if (AgeYears > 55) s = 45f;
+                if (pregnant) s *= 0.85f;
+                s *= 0.6f + 0.4f * health;
+                s *= 1f - injury * 0.5f;
+                return s;
+            }
+        }
+
+        public float LearnRate
+        {
+            get
+            {
+                float y = AgeYears;
+                float age = y < 15 ? 1.8f : (y < 35 ? 1f : 0.7f);
+                return age * (0.4f + genes.intelligence * 1.2f);
+            }
+        }
+
+        public bool Knows(Idea idea) => skills.ContainsKey(idea);
+        public float Skill(Idea idea) => skills.TryGetValue(idea, out var s) ? s : 0f;
+
+        public int Count(Item i) => inventory.TryGetValue(i, out var c) ? c : 0;
+
+        public float CarriedKg
+        {
+            get { float kg = 0; foreach (var kv in inventory) kg += Items.Get(kv.Key).weightKg * kv.Value; return kg; }
+        }
+
+        public float CarryLimitKg => (AgeYears < 10 ? 3f : 10f) + genes.strength * 8f;
+
+        public bool Add(Item i, int n = 1)
+        {
+            if (n <= 0) return false;
+            if (CarriedKg + Items.Get(i).weightKg * n > CarryLimitKg + 0.01f) return false;
+            inventory[i] = Count(i) + n;
+            return true;
+        }
+
+        public bool Remove(Item i, int n = 1)
+        {
+            int c = Count(i);
+            if (c < n) return false;
+            if (c == n) inventory.Remove(i); else inventory[i] = c - n;
+            return true;
+        }
+
+        public FoodBelief Belief(Item i) => foodBeliefs.TryGetValue(i, out var b) ? b : FoodBelief.Unknown;
+
+        public float Affinity(int otherId) => affinity.TryGetValue(otherId, out var a) ? a : 0f;
+        public void AddAffinity(int otherId, float delta) => affinity[otherId] = MathUtil.Clamp(Affinity(otherId) + delta, -1f, 1f);
+
+        public void Think(long minute, string text, string key = null)
+        {
+            if (key != null && key == lastThoughtKey) return;
+            lastThoughtKey = key;
+            thoughts.Add(new Thought { minute = minute, text = text });
+            if (thoughts.Count > 60) thoughts.RemoveAt(0);
+        }
+
+        public void Log(string line)
+        {
+            todayLog.Add(line);
+            if (todayLog.Count > 30) todayLog.RemoveAt(0);
+        }
+
+        public string Pronoun => sex == Sex.Female ? "she" : "he";
+        public string Possessive => sex == Sex.Female ? "her" : "his";
+
+        public override string ToString() => name;
+    }
+}

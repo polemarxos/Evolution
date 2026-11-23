@@ -1,0 +1,25 @@
+using System;
+using System.Linq;
+using Evolution.Core;
+
+int seeds = args.Length > 0 ? int.Parse(args[0]) : 5;
+int years = args.Length > 1 ? int.Parse(args[1]) : 100;
+bool verbose = args.Length > 2;
+var sw = System.Diagnostics.Stopwatch.StartNew();
+for (int s = 1; s <= seeds; s++)
+{
+    var sim = new Simulation(s);
+    if (verbose) foreach (var e0 in sim.chronicle.entries) Console.WriteLine($"  Y{e0.year} D{e0.day} [{e0.kind}] {e0.text}");
+    if (verbose) sim.chronicle.OnEntry += e => { if (e.kind != EventKind.Learned && e.kind != EventKind.Info) Console.WriteLine($"  Y{e.year} D{e.day} [{e.kind}] {e.text}"); };
+    long end = sim.world.minute + (long)years * World.DaysPerYear * World.MinutesPerDay;
+    int lastYear = 0;
+    while (sim.world.minute < end && sim.Population > 0)
+    {
+        sim.Step();
+        if (verbose && sim.world.Year != lastYear && sim.world.Year % 10 == 0) { lastYear = sim.world.Year; Console.WriteLine($"  -- Y{sim.world.Year}: pop {sim.Population}, tribes {sim.tribes.Count(t=>!t.extinct)}, ideas {sim.everDiscovered.Count}"); }
+    }
+    var ideas = string.Join(", ", sim.everDiscovered.Select(i => i.ToString()));
+    var causes = string.Join(", ", sim.people.Where(p => !p.alive).GroupBy(p => p.causeOfDeath).Select(g => $"{g.Key}:{g.Count()}"));
+    Console.WriteLine($"seed {s}: year {sim.world.Year}, pop {sim.Population} (peak {sim.peakPopulation}), births {sim.births}, deaths {sim.deaths}, tribes {sim.tribes.Count}\n   ideas[{sim.everDiscovered.Count}]: {ideas}\n   deaths: {causes}");
+}
+Console.WriteLine($"time {sw.Elapsed.TotalSeconds:0.0}s");

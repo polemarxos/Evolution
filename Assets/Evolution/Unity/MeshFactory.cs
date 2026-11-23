@@ -1,0 +1,349 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Evolution.Game
+{
+    /// <summary>Builds faceted, vertex-coloured meshes in code so the game needs no imported art.</summary>
+    public class MeshBuilder
+    {
+        readonly List<Vector3> v = new List<Vector3>();
+        readonly List<Color> c = new List<Color>();
+        readonly List<int> t = new List<int>();
+        readonly System.Random rnd;
+
+        public MeshBuilder(int seed = 1) { rnd = new System.Random(seed); }
+
+        public float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a);
+
+        /// <summary>Adds a triangle; if 'from' is given, it is turned to face away from that point.</summary>
+        public void Tri(Vector3 a, Vector3 b, Vector3 d, Color col, Vector3? from = null)
+        {
+            if (from.HasValue)
+            {
+                Vector3 n = Vector3.Cross(b - a, d - a);
+                Vector3 centroid = (a + b + d) / 3f;
+                if (Vector3.Dot(n, centroid - from.Value) < 0) { var tmp = b; b = d; d = tmp; }
+            }
+            int i = v.Count;
+            v.Add(a); v.Add(b); v.Add(d);
+            c.Add(col); c.Add(col); c.Add(col);
+            t.Add(i); t.Add(i + 1); t.Add(i + 2);
+        }
+
+        public void Quad(Vector3 a, Vector3 b, Vector3 d, Vector3 e, Color col, Vector3? from = null) { Tri(a, b, d, col, from); Tri(a, d, e, col, from); }
+
+        Color Vary(Color col, float amount) => new Color(
+            Mathf.Clamp01(col.r * (1 + R(-amount, amount))), Mathf.Clamp01(col.g * (1 + R(-amount, amount))), Mathf.Clamp01(col.b * (1 + R(-amount, amount))), 1);
+
+        /// <summary>A tapered prism (trunks, stalks, limbs).</summary>
+        public void Cylinder(Vector3 bottom, Vector3 top, float r0, float r1, int seg, Color col, bool cap = true)
+        {
+            Vector3 axis = (top - bottom).normalized;
+            Vector3 side = Vector3.Cross(axis, Mathf.Abs(axis.y) > 0.9f ? Vector3.right : Vector3.up).normalized;
+            Vector3 fwd = Vector3.Cross(axis, side);
+            for (int i = 0; i < seg; i++)
+            {
+                float a0 = i * Mathf.PI * 2 / seg, a1 = (i + 1) * Mathf.PI * 2 / seg;
+                Vector3 d0 = side * Mathf.Cos(a0) + fwd * Mathf.Sin(a0), d1 = side * Mathf.Cos(a1) + fwd * Mathf.Sin(a1);
+                Color sc = Vary(col, 0.06f);
+                Vector3 mid = (bottom + top) * 0.5f;
+                Quad(bottom + d0 * r0, top + d0 * r1, top + d1 * r1, bottom + d1 * r0, sc, mid);
+                if (cap && r1 > 0.001f) Tri(top, top + d1 * r1, top + d0 * r1, sc, top - axis);
+            }
+        }
+
+        public void Cone(Vector3 bottom, Vector3 top, float r, int seg, Color col) => Cylinder(bottom, top, r, 0f, seg, col, false);
+
+        /// <summary>A lumpy low-poly ball (canopies, rocks, bodies).</summary>
+        public void Blob(Vector3 center, Vector3 scale, Color col, float lump = 0.15f, int rings = 4, int seg = 7, float colorVary = 0.08f)
+        {
+            var pts = new Vector3[rings + 1, seg];
+            for (int r = 0; r <= rings; r++)
+            {
+                float phi = Mathf.PI * r / rings;
+                for (int s = 0; s < seg; s++)
+                {
+                    float th = Mathf.PI * 2 * s / seg + (r % 2) * 0.3f;
+                    Vector3 d = new Vector3(Mathf.Sin(phi) * Mathf.Cos(th), Mathf.Cos(phi), Mathf.Sin(phi) * Mathf.Sin(th));
+                    float k = 1 + R(-lump, lump);
+                    if (r == 0 || r == rings) k = 1;
+                    pts[r, s] = center + Vector3.Scale(d * k, scale);
+                }
+            }
+            for (int r = 0; r < rings; r++)
+                for (int s = 0; s < seg; s++)
+                {
+                    int s1 = (s + 1) % seg;
+                    Color fc = Vary(col, colorVary);
+                    if (r == 0) Tri(pts[0, 0], pts[1, s1], pts[1, s], fc, center);
+                    else if (r == rings - 1) Tri(pts[r, s], pts[r, s1], pts[rings, 0], fc, center);
+                    else Quad(pts[r, s], pts[r, s1], pts[r + 1, s1], pts[r + 1, s], fc, center);
+                }
+        }
+
+        public void Box(Vector3 center, Vector3 size, Color col)
+        {
+            Vector3 h = size * 0.5f;
+            Vector3[] p =
+            {
+                center + new Vector3(-h.x, -h.y, -h.z), center + new Vector3(h.x, -h.y, -h.z), center + new Vector3(h.x, h.y, -h.z), center + new Vector3(-h.x, h.y, -h.z),
+                center + new Vector3(-h.x, -h.y, h.z), center + new Vector3(h.x, -h.y, h.z), center + new Vector3(h.x, h.y, h.z), center + new Vector3(-h.x, h.y, h.z)
+            };
+            Quad(p[0], p[3], p[2], p[1], col, center); Quad(p[4], p[5], p[6], p[7], col, center);
+            Quad(p[0], p[1], p[5], p[4], col, center); Quad(p[3], p[7], p[6], p[2], col, center);
+            Quad(p[0], p[4], p[7], p[3], col, center); Quad(p[1], p[2], p[6], p[5], col, center);
+        }
+
+        /// <summary>A thin double-sided blade of grass or reed.</summary>
+        public void Blade(Vector3 root, float height, float width, float lean, Color col)
+        {
+            float a = R(0, Mathf.PI * 2);
+            Vector3 side = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * width;
+            Vector3 tip = root + new Vector3(R(-lean, lean), height, R(-lean, lean));
+            Tri(root - side, tip, root + side, col);
+            Tri(root + side, tip, root - side, col * 0.85f);
+        }
+
+        public Mesh Build(string name)
+        {
+            var m = new Mesh { name = name };
+            if (v.Count > 65000) m.indexFormat = IndexFormat.UInt32;
+            m.SetVertices(v);
+            m.SetColors(c);
+            m.SetTriangles(t, 0);
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            return m;
+        }
+    }
+
+    public static class MeshFactory
+    {
+        static readonly Color Bark = new Color(0.33f, 0.24f, 0.16f);
+        static readonly Color Leaf = new Color(0.22f, 0.42f, 0.16f);
+        static readonly Color Pine = new Color(0.12f, 0.3f, 0.17f);
+
+        public static Mesh BroadleafTree(int seed, Color? leafTint = null, bool fruit = false, Color fruitColor = default)
+        {
+            var b = new MeshBuilder(seed);
+            float h = b.R(4.5f, 7f);
+            b.Cylinder(Vector3.zero, new Vector3(0, h, 0), 0.32f, 0.16f, 6, Bark);
+            Color leaf = leafTint ?? Leaf;
+            int blobs = 4;
+            for (int i = 0; i < blobs; i++)
+            {
+                Vector3 c = new Vector3(b.R(-1.4f, 1.4f), h + b.R(-0.8f, 1.2f), b.R(-1.4f, 1.4f));
+                b.Blob(c, Vector3.one * b.R(1.6f, 2.4f), leaf, 0.2f, 4, 7, 0.12f);
+                if (fruit)
+                    for (int f = 0; f < 5; f++) b.Blob(c + Random(b) * 2.0f, Vector3.one * 0.18f, fruitColor, 0.05f, 2, 4, 0.05f);
+            }
+            return b.Build("BroadleafTree");
+        }
+
+        public static Mesh PineTree(int seed)
+        {
+            var b = new MeshBuilder(seed);
+            float h = b.R(7f, 11f);
+            b.Cylinder(Vector3.zero, new Vector3(0, h * 0.35f, 0), 0.3f, 0.22f, 6, Bark);
+            int tiers = 4;
+            for (int i = 0; i < tiers; i++)
+            {
+                float y0 = h * (0.2f + i * 0.18f);
+                float r = Mathf.Lerp(2.6f, 0.9f, i / (float)(tiers - 1));
+                b.Cone(new Vector3(0, y0, 0), new Vector3(0, y0 + h * 0.35f, 0), r, 8, Pine * b.R(0.9f, 1.1f));
+            }
+            return b.Build("PineTree");
+        }
+
+        public static Mesh Willow(int seed)
+        {
+            var b = new MeshBuilder(seed);
+            b.Cylinder(Vector3.zero, new Vector3(0.3f, 4f, 0), 0.35f, 0.2f, 6, Bark);
+            var leaf = new Color(0.4f, 0.55f, 0.25f);
+            b.Blob(new Vector3(0.3f, 4.2f, 0), new Vector3(2.8f, 1.6f, 2.8f), leaf, 0.15f, 4, 8, 0.1f);
+            for (int i = 0; i < 14; i++)
+            {
+                float a = i / 14f * Mathf.PI * 2;
+                Vector3 top = new Vector3(0.3f + Mathf.Cos(a) * 2.4f, 3.6f, Mathf.Sin(a) * 2.4f);
+                b.Cylinder(top + Vector3.down * 2.6f, top, 0.25f, 0.4f, 4, leaf * 0.9f, false);
+            }
+            return b.Build("Willow");
+        }
+
+        public static Mesh Bush(int seed, Color berries, bool withBerries)
+        {
+            var b = new MeshBuilder(seed);
+            var leaf = new Color(0.2f, 0.38f, 0.15f);
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 c = new Vector3(b.R(-0.5f, 0.5f), b.R(0.5f, 0.8f), b.R(-0.5f, 0.5f));
+                b.Blob(c, new Vector3(b.R(0.7f, 1f), b.R(0.55f, 0.75f), b.R(0.7f, 1f)), leaf, 0.2f, 3, 6, 0.12f);
+                if (withBerries)
+                    for (int k = 0; k < 7; k++) b.Blob(c + Random(b) * 0.85f, Vector3.one * 0.09f, berries, 0f, 2, 4, 0.05f);
+            }
+            return b.Build("Bush");
+        }
+
+        public static Mesh GrassTuft(int seed, Color col, int blades, float height)
+        {
+            var b = new MeshBuilder(seed);
+            for (int i = 0; i < blades; i++)
+                b.Blade(new Vector3(b.R(-1.2f, 1.2f), 0, b.R(-1.2f, 1.2f)), height * b.R(0.6f, 1.2f), 0.06f, 0.25f, col * b.R(0.85f, 1.15f));
+            return b.Build("Grass");
+        }
+
+        public static Mesh GrainPatch(int seed, float size)
+        {
+            var b = new MeshBuilder(seed);
+            var stalk = new Color(0.78f, 0.67f, 0.32f);
+            int n = (int)(40 * size);
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 r = new Vector3(b.R(-size, size), 0, b.R(-size, size));
+                b.Blade(r, b.R(0.7f, 1.1f), 0.03f, 0.1f, stalk);
+                b.Blob(r + new Vector3(0, 1.0f, 0), new Vector3(0.05f, 0.14f, 0.05f), stalk * 1.1f, 0f, 2, 4, 0.05f);
+            }
+            return b.Build("Grain");
+        }
+
+        public static Mesh Rocks(int seed, Color col, int count, float size)
+        {
+            var b = new MeshBuilder(seed);
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 c = new Vector3(b.R(-1.3f, 1.3f) * size, 0, b.R(-1.3f, 1.3f) * size);
+                float s = b.R(0.35f, 0.9f) * size;
+                b.Blob(c + Vector3.up * s * 0.3f, new Vector3(s * b.R(0.8f, 1.3f), s * b.R(0.5f, 0.8f), s * b.R(0.8f, 1.3f)), col, 0.25f, 3, 6, 0.1f);
+            }
+            return b.Build("Rocks");
+        }
+
+        public static Mesh Mushrooms(int seed, Color cap)
+        {
+            var b = new MeshBuilder(seed);
+            for (int i = 0; i < 6; i++)
+            {
+                Vector3 c = new Vector3(b.R(-0.6f, 0.6f), 0, b.R(-0.6f, 0.6f));
+                float h = b.R(0.12f, 0.25f);
+                b.Cylinder(c, c + Vector3.up * h, 0.03f, 0.03f, 4, new Color(0.9f, 0.88f, 0.8f), false);
+                b.Blob(c + Vector3.up * h, new Vector3(0.12f, 0.07f, 0.12f), cap, 0.05f, 2, 6, 0.05f);
+            }
+            return b.Build("Mushrooms");
+        }
+
+        public static Mesh Flat(int seed, Color col, float size)
+        {
+            var b = new MeshBuilder(seed);
+            b.Blob(Vector3.zero, new Vector3(size, 0.15f, size), col, 0.1f, 2, 8, 0.08f);
+            return b.Build("Flat");
+        }
+
+        public static Mesh Carcass()
+        {
+            var b = new MeshBuilder(5);
+            var hide = new Color(0.45f, 0.3f, 0.18f);
+            b.Blob(new Vector3(0, 0.35f, 0), new Vector3(0.9f, 0.35f, 0.4f), hide, 0.1f);
+            b.Blob(new Vector3(1f, 0.2f, 0.1f), new Vector3(0.3f, 0.18f, 0.18f), hide, 0.05f);
+            b.Blob(new Vector3(-0.1f, 0.45f, 0), new Vector3(0.4f, 0.1f, 0.3f), new Color(0.55f, 0.12f, 0.1f), 0.1f);
+            return b.Build("Carcass");
+        }
+
+        public static Mesh Hut(int seed)
+        {
+            var b = new MeshBuilder(seed);
+            var stick = new Color(0.42f, 0.32f, 0.2f);
+            int n = 18;
+            for (int i = 0; i < n; i++)
+            {
+                float a = i / (float)n * Mathf.PI * 2;
+                if (a > 0.2f && a < 0.75f) continue;   // doorway
+                Vector3 baseP = new Vector3(Mathf.Cos(a) * 2.2f, 0, Mathf.Sin(a) * 2.2f);
+                b.Cylinder(baseP, new Vector3(Mathf.Cos(a) * 0.15f, 3.2f, Mathf.Sin(a) * 0.15f), 0.09f, 0.06f, 4, stick * b.R(0.8f, 1.15f), false);
+            }
+            b.Cone(new Vector3(0, 0.4f, 0), new Vector3(0, 3.1f, 0), 2.0f, 9, new Color(0.5f, 0.45f, 0.25f));
+            return b.Build("Hut");
+        }
+
+        public static Mesh Kiln()
+        {
+            var b = new MeshBuilder(9);
+            var clay = new Color(0.62f, 0.38f, 0.24f);
+            b.Blob(new Vector3(0, 0.5f, 0), new Vector3(1.4f, 1.3f, 1.4f), clay, 0.08f, 4, 9);
+            b.Cylinder(new Vector3(0, 1.5f, 0), new Vector3(0, 2.4f, 0), 0.35f, 0.28f, 7, clay * 0.9f, false);
+            b.Box(new Vector3(0, 0.35f, 1.3f), new Vector3(0.6f, 0.5f, 0.2f), new Color(0.1f, 0.06f, 0.04f));
+            return b.Build("Kiln");
+        }
+
+        /// <summary>A rocky hill shoulder with a dark opening.</summary>
+        public static Mesh Cave()
+        {
+            var b = new MeshBuilder(77);
+            var rock = new Color(0.42f, 0.4f, 0.37f);
+            for (int i = 0; i < 9; i++)
+            {
+                float a = Mathf.Lerp(-2.1f, 2.1f, i / 8f);
+                Vector3 c = new Vector3(Mathf.Sin(a) * 7f, 2f + Mathf.Cos(a) * 3.5f, -Mathf.Cos(a) * 1.5f + 2f);
+                b.Blob(c, new Vector3(b.R(3f, 4.5f), b.R(3f, 4.5f), b.R(3f, 4.5f)), rock, 0.2f, 4, 7, 0.1f);
+            }
+            b.Blob(new Vector3(0, 6.5f, 4f), new Vector3(9f, 5f, 7f), rock * 0.9f, 0.15f, 4, 8, 0.08f);
+            b.Blob(new Vector3(0, 1.6f, 1.5f), new Vector3(3.2f, 2.6f, 2.2f), new Color(0.04f, 0.035f, 0.03f), 0.05f, 4, 8, 0.02f);
+            return b.Build("Cave");
+        }
+
+        public static Mesh LogsAndStones()
+        {
+            var b = new MeshBuilder(11);
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i / 8f * Mathf.PI * 2;
+                b.Blob(new Vector3(Mathf.Cos(a) * 0.8f, 0.1f, Mathf.Sin(a) * 0.8f), new Vector3(0.22f, 0.16f, 0.22f), new Color(0.35f, 0.34f, 0.32f), 0.2f, 2, 5);
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                float a = i / 4f * Mathf.PI + 0.3f;
+                Vector3 d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 0.55f;
+                b.Cylinder(-d + Vector3.up * 0.12f, d + Vector3.up * 0.25f, 0.07f, 0.05f, 5, new Color(0.25f, 0.15f, 0.08f));
+            }
+            return b.Build("FirePit");
+        }
+
+        public static Mesh Woodpile()
+        {
+            var b = new MeshBuilder(13);
+            for (int i = 0; i < 12; i++)
+            {
+                float y = 0.08f + (i / 4) * 0.14f, z = (i % 4) * 0.15f - 0.22f;
+                b.Cylinder(new Vector3(-0.6f, y, z), new Vector3(0.6f, y, z), 0.07f, 0.07f, 5, new Color(0.4f, 0.28f, 0.17f) * b.R(0.85f, 1.1f));
+            }
+            return b.Build("Woodpile");
+        }
+
+        public static Mesh SkyDome()
+        {
+            var m = new Mesh { name = "SkyDome" };
+            var src = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            var sm = src.GetComponent<MeshFilter>().sharedMesh;
+            m.vertices = sm.vertices; m.triangles = sm.triangles; m.normals = sm.normals; m.uv = sm.uv;
+            Object.Destroy(src);
+            m.bounds = new Bounds(Vector3.zero, Vector3.one * 100000f);
+            return m;
+        }
+
+        public static Texture2D SoftDot()
+        {
+            var tex = new Texture2D(32, 32, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < 32; y++)
+                for (int x = 0; x < 32; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x, y), new Vector2(15.5f, 15.5f)) / 15.5f;
+                    float a = Mathf.Clamp01(1 - d); a *= a;
+                    tex.SetPixel(x, y, new Color(1, 1, 1, a));
+                }
+            tex.Apply();
+            return tex;
+        }
+
+        static Vector3 Random(MeshBuilder b) => new Vector3(b.R(-1, 1), b.R(-0.6f, 0.8f), b.R(-1, 1)).normalized;
+    }
+}

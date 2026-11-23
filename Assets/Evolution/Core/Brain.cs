@@ -1,0 +1,655 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Evolution.Core
+{
+    /// <summary>How people perceive, decide and act. Utility AI: every option gets a score, the best wins.</summary>
+    public partial class Simulation
+    {
+        const float SightRange = 55f;
+
+        // ================================================================ perception
+
+        void Perceive(Person p)
+        {
+            if (IsAsleep(p) || (world.minute + p.id) % 10 != 0) return;
+            // Water glints from far away.
+            foreach (var n in world.NodesNear(p.pos, 260f))
+                if (n.IsWater && Vec2.SqrDist(n.pos, p.pos) > SightRange * SightRange) p.knownNodes.Add(n.id);
+            foreach (var n in world.NodesNear(p.pos, SightRange))
+            {
+                if (p.knownNodes.Add(n.id))
+                {
+                    if (n.kind == NodeKind.Pond && !p.knownNodes.Any(id => id != n.id && IsKnownFresh(id)))
+                        p.Think(world.minute, "Water! Clear water that does not taste of the sea.", "pond");
+                    // Volunteer plants near home are a clue that seeds grow.
+                    if (n.plantedByTribe == -2 && !p.Knows(Idea.Planting) && Vec2.Dist(n.pos, TribeOf(p).home) < 120)
+                        TryInsightPlanting(p, n);
+                }
+                // Curious hands pick up odd stones and soft clay.
+                if (p.CanWork && n.Has && p.action.kind != ActionKind.Flee && rng.Chance(p.genes.curiosity * 0.06f))
+                {
+                    if (n.item == Item.Flint || n.item == Item.Pyrite || n.item == Item.Obsidian || n.item == Item.Clay || n.item == Item.CopperOre || n.item == Item.WillowBark)
+                        if (p.Count(n.item) < 2 && p.Add(n.item)) { n.amount -= 1; p.Log($"picked up {Items.Name(n.item)}"); }
+                }
+            }
+            // Wild fires are seen from afar.
+            foreach (var f in world.fires)
+                if (f.alive && f.kind == FireKind.Wild && Vec2.Dist(f.pos, p.pos) < 700)
+                    p.Log("saw a fire burning in the wild");
+            // Wolves
+            foreach (var a in world.animals)
+                if (a.alive && a.species == Species.Wolf && Vec2.SqrDist(a.pos, p.pos) < 40 * 40)
+                {
+                    p.fear = Math.Max(p.fear, 0.35f + p.genes.caution * 0.4f);
+                    p.Think(world.minute, "Grey hunters with yellow eyes. They watch me.", "wolf");
+                }
+        }
+
+        bool IsKnownFresh(int nodeId)
+        {
+            var n = NodeById(nodeId);
+            return n != null && n.item == Item.FreshWater;
+        }
+
+        // ================================================================ deciding
+
+        void RunBrain(Person p)
+        {
+            bool done = ExecuteAction(p);
+            if (done) { p.action = new PersonAction { kind = ActionKind.Idle }; Decide(p); }
+            else if (world.minute >= p.nextDecision) Decide(p);
+        }
+
+        struct Option { public float score; public PersonAction act; }
+        readonly List<Option> optionBuffer = new List<Option>(64);
+
+        void Decide(Person p)
+        {
+            bool busy = p.action.kind != ActionKind.Idle && p.action.kind != ActionKind.Sleep;
+            p.nextDecision = (int)world.minute + (busy ? 30 : 15) + rng.Range(0, 10);
+            var opts = optionBuffer; opts.Clear();
+            var tribe = TribeOf(p);
+            bool night = world.IsNight;
+            bool dark = world.IsDark;
+            float distHome = Vec2.Dist(p.pos, tribe.home);
+            bool kid = p.AgeYears < 10;
+            bool canWork = p.CanWork;
+
+            void Add(float s, ActionKind k, Vec2 target, string reason, float work = 0, ResourceNode node = null, Fire fire = null, Item item = Item.None, Idea idea = default, Animal animal = null, Structure st = null, Person other = null)
+            {
+                if (s <= 0) return;
+                opts.Add(new Option { score = s + rng.Value() * 0.05f, act = new PersonAction { kind = k, target = target, reason = reason, workMinutes = work, node = node, fire = fire, item = item, idea = idea, animal = animal, structure = st, other = other } });
+            }
+
+            // ---- danger
+            if (p.fear > 0.5f)
+                Add(2f + p.fear, ActionKind.Flee, tribe.home, "Danger! Back to the others.");
+
+            // ---- body
+            if (p.thirst > 0.3f)
+            {
+                var water = FindWater(p);
+                if (water != null) Add(p.thirst * 1.6f, ActionKind.Drink, water.pos, p.thirst > 0.7f ? "My mouth is dry as sand." : "Thirsty.", 20, water);
+                else Add(p.thirst * 1.7f, ActionKind.Explore, DownhillTarget(p), "Thirsty. Water runs down... go down.");
+            }
+
+            if (p.hunger > 0.3f)
+            {
+                Item carried = BestCarriedFood(p);
+                if (carried != Item.None) Add(p.hunger * 1.5f, ActionKind.Eat, p.pos, "Hungry. I have food.", 5, item: carried);
+                else if (distHome < 400 && BestStoreFood(p, tribe) != Item.None && p.hunger > 0.45f)
+                    Add(p.hunger * 1.45f, ActionKind.Eat, tribe.home, "Hungry. There is food at home.", 5);
+                else if (canWork && (!night || p.hunger > 0.85f))
+                {
+                    var food = FindFoodNode(p, kid ? 300f : 2500f);
+                    if (food != null) Add(p.hunger * 1.3f + 0.1f, ActionKind.Forage, food.pos, ForageThought(p, food), 20, food);
+                    else Add(p.hunger * 1.2f, ActionKind.Explore, ExploreTarget(p, kid ? 250 : 900), "Belly empty. I must look further for food.");
+                }
+            }
+
+            if (night && p.fatigue > 0.25f || p.fatigue > 0.85f)
+            {
+                Vec2 bed = SleepSpot(p);
+                Add((night ? 1.1f : 0.6f) + p.fatigue, ActionKind.Sleep, bed, night ? "Dark. Sleep near the others." : "My eyes are heavy.", 0);
+            }
+
+            if (p.bodyHeat > 0.25f)
+            {
+                var fire = world.NearestFire(p.pos, 300);
+                Vec2 warm = fire != null ? fire.pos + rng.InCircle(4) : SleepSpot(p);
+                Add(p.bodyHeat * 1.8f, ActionKind.WarmUp, warm, fire != null ? "Cold. The fire bites the cold away." : "Cold... so cold. Into the cave, close to the others.", 30);
+            }
+
+            if (p.sickness > 0.25f)
+            {
+                if (p.Knows(Idea.Medicine) && (p.Count(Item.WillowBark) > 0 || tribe.Stock(Item.WillowBark) > 0))
+                    Add(1.2f, ActionKind.Heal, tribe.home, "Sick. Chew the bitter bark.", 10);
+                else
+                    Add(p.sickness * 0.9f, ActionKind.Sleep, SleepSpot(p), "Belly hurts. Lie down.");
+            }
+
+            if (night && distHome > 60 && !dark)
+                Add(0.9f, ActionKind.GoHome, tribe.home, "The sun goes down. Home.");
+            if (dark && distHome > 60)
+                Add(1.3f, ActionKind.GoHome, tribe.home, "Night! Dangerous in the dark. Home!");
+
+            if (!canWork)
+            {
+                Add(0.2f, ActionKind.Idle, p.pos, null, 20);
+                Choose(p, opts);
+                return;
+            }
+
+            // ---- fire
+            var wild = NearestWildFire(p, 900);
+            if (!tribe.HasFire && wild != null && !dark && p.AgeYears >= 10)
+            {
+                float s = p.Knows(Idea.FireKeeping) ? 1.5f : 0.25f + p.genes.curiosity * 0.7f - p.genes.caution * 0.3f;
+                Add(s, ActionKind.FetchFire, wild.pos, p.Knows(Idea.FireKeeping) ? "Fire in the trees! Bring a burning stick home." : "The burning tree... I want to look closer.", 20, fire: wild);
+            }
+            if (!tribe.HasFire && p.Count(Item.Torch) > 0)
+                Add(3f, ActionKind.MakeFire, tribe.home, "Carry the fire home, quickly, before it dies.", 10);
+            if (!tribe.HasFire && (p.Knows(Idea.FireBySparks) || p.Knows(Idea.FireByFriction)) && p.IsAdult)
+                Add(world.Season == Season.Winter || world.HourOfDay > 16 ? 1.1f : 0.6f, ActionKind.MakeFire, tribe.home, "We need fire. I can wake it myself.", 40);
+            if (tribe.HasFire && !night)
+            {
+                float fuelNeed = tribe.woodpile < 20 ? 0.8f : tribe.woodpile < 45 ? 0.4f : 0f;
+                if (world.HourOfDay > 15 && tribe.woodpile < 30) fuelNeed += 0.4f;
+                if (tribe.fire.fuelMinutes + tribe.woodpile * 20 < 240) fuelNeed += 0.6f;
+                if (fuelNeed > 0)
+                {
+                    if (p.Count(Item.Stick) >= 1 || p.Count(Item.Log) > 0) Add(fuelNeed + 0.3f, ActionKind.FeedFire, tribe.fire.pos, "The fire is hungry. Wood for it.", 5, fire: tribe.fire);
+                    else
+                    {
+                        var wood = FindNode(p, n => n.item == Item.Stick || n.extra == Item.Stick && n.extraAmount > 0, 800);
+                        if (wood != null) Add(fuelNeed, ActionKind.Gather, wood.pos, "Dry sticks for the fire.", 25, wood, item: Item.Stick);
+                    }
+                }
+            }
+
+            // ---- work for the band
+            if (!night)
+            {
+                AddProductionOptions(p, tribe, Add);
+
+                // Gather food for the store when it runs low.
+                int stored = StoredFoodKcal(tribe);
+                int members = people.Count(o => o.alive && o.tribe == tribe.id);
+                float need = MathUtil.Clamp01(1f - stored / (members * 6000f));
+                if (world.Season == Season.Autumn) need = Math.Max(need, 0.5f);   // prepare for winter
+                if (need > 0.1f && p.AgeYears >= 6)
+                {
+                    var food = FindFoodNode(p, kid ? 300f : 2000f);
+                    if (food != null) Add(0.25f + need * 0.5f, ActionKind.Forage, food.pos, need > 0.6f ? "Little food at home. The small ones will cry." : ForageThought(p, food), 30, food);
+                }
+                if (p.Count(Item.Stick) < 3 && tribe.HasFire && rng.Chance(0.3f))
+                {
+                    var wood = FindNode(p, n => n.item == Item.Stick && n.Has, 400);
+                    if (wood != null) Add(0.2f, ActionKind.Gather, wood.pos, "Sticks for the fire.", 15, wood, item: Item.Stick);
+                }
+
+                // Curiosity: play, try things, wander.
+                float idle = 1f - Math.Max(p.hunger, Math.Max(p.thirst, p.bodyHeat));
+                Add(idle * (0.12f + p.genes.curiosity * 0.45f) * (kid ? 1.3f : 1f), ActionKind.Experiment, distHome < 80 ? p.pos : tribe.home + rng.InCircle(10), "What happens if...", rng.Range(30f, 80f));
+                int knownFood = p.knownNodes.Count;
+                Add(idle * (0.08f + p.genes.curiosity * 0.3f) * (knownFood < 15 ? 2f : 1f) * (kid ? 0.3f : 1f), ActionKind.Explore, ExploreTarget(p, kid ? 250 : 1200), "What is beyond those trees?", 10);
+            }
+
+            // ---- people
+            if ((world.HourOfDay > 17 || p.loneliness > 0.6f) && distHome < 200)
+                Add(0.25f + p.genes.sociability * 0.35f + p.loneliness * 0.4f, ActionKind.Socialize, tribe.home + rng.InCircle(8), SocialThought(p), 40);
+
+            Add(0.05f, ActionKind.Idle, p.pos, null, 20);
+            Choose(p, opts);
+        }
+
+        void Choose(Person p, List<Option> opts)
+        {
+            if (opts.Count == 0) return;
+            var best = opts[0];
+            foreach (var o in opts) if (o.score > best.score) best = o;
+            var a = best.act;
+            // Keep doing the same kind of thing instead of re-targeting every few minutes.
+            if (p.action.kind == a.kind && p.action.kind != ActionKind.Idle) return;
+            p.action = a;
+            if (!string.IsNullOrEmpty(a.reason)) p.Think(world.minute, a.reason, a.kind + a.reason);
+        }
+
+        // ================================================================ acting
+
+        /// <summary>Moves toward the target, then works. Returns true when the action is finished.</summary>
+        bool ExecuteAction(Person p)
+        {
+            var a = p.action;
+            if (a.kind == ActionKind.Idle) { a.workMinutes -= 1; return a.workMinutes <= 0; }
+
+            if (!a.arrived)
+            {
+                if (a.kind == ActionKind.Hunt && a.animal != null && a.animal.alive) a.target = a.animal.pos;
+                float reach = a.kind == ActionKind.Hunt ? 20f : a.kind == ActionKind.Drink || a.kind == ActionKind.Fish ? 3f : 2f;
+                if (Vec2.Dist(p.pos, a.target) <= reach) { a.arrived = true; return OnArrive(p); }
+                Walk(p, a.target);
+                return false;
+            }
+            a.workMinutes -= 1;
+            return Work(p) || a.workMinutes <= 0 && Finish(p);
+        }
+
+        void Walk(Person p, Vec2 target)
+        {
+            float step = p.Speed;
+            if (world.IsDark && p.Count(Item.Torch) == 0) step *= 0.5f;
+            float dist = Vec2.Dist(p.pos, target);
+            Vec2 dir = (target - p.pos).Normalized;
+            Vec2 next = p.pos + dir * Math.Min(step, dist);
+            if (world.IsWalkable(next)) { p.pos = next; return; }
+            var ak = p.action.kind;
+            if ((ak == ActionKind.Drink || ak == ActionKind.Fish) && dist < 70f) { p.action.arrived = true; p.action.workMinutes = Math.Max(p.action.workMinutes, 5); return; }
+            if (dist < 60f && world.BiomeAt(next) != Biome.DeepSea) { p.pos = next; return; }
+            // Steer around water.
+            for (int i = 1; i <= 8; i++)
+            {
+                float ang = ((i + 1) / 2) * 0.4f * (i % 2 == 0 ? 1 : -1);
+                float c = (float)Math.Cos(ang), s = (float)Math.Sin(ang);
+                Vec2 d2 = new Vec2(dir.x * c - dir.y * s, dir.x * s + dir.y * c);
+                Vec2 n2 = p.pos + d2 * step;
+                if (world.IsWalkable(n2)) { p.pos = n2; return; }
+            }
+            // Wade through shallow water; never into the deep sea.
+            if (world.BiomeAt(next) != Biome.DeepSea) p.pos = p.pos + dir * Math.Min(step * 0.4f, dist);
+            else p.action.arrived = true;
+        }
+
+        bool OnArrive(Person p)
+        {
+            var a = p.action;
+            var tribe = TribeOf(p);
+            switch (a.kind)
+            {
+                case ActionKind.GoHome:
+                case ActionKind.Flee:
+                    DepositAtHome(p);
+                    return true;
+                case ActionKind.Explore:
+                case ActionKind.Wander:
+                    p.Log("explored new land");
+                    return true;
+                case ActionKind.Eat:
+                    if (a.item == Item.None)
+                    {
+                        Item food = BestStoreFood(p, tribe);
+                        if (food == Item.None) return true;
+                        if (AtHome(p, 50) && tribe.Take(food)) Consume(p, food, true);
+                        return true;
+                    }
+                    if (p.Remove(a.item)) Consume(p, a.item, false);
+                    return true;
+                case ActionKind.MakeFire:
+                    if (!AtHome(p, 40)) { a.arrived = false; a.target = tribe.home; return false; }
+                    if (tribe.HasFire) return true;
+                    if (p.Remove(Item.Torch))
+                    {
+                        LightHomeFire(p, tribe, "carried the flame home");
+                        return true;
+                    }
+                    return false;  // keep working (fire making by hand)
+                case ActionKind.FeedFire:
+                    if (tribe.fire == null || !tribe.fire.alive) return true;
+                    int sticks = p.Count(Item.Stick); int logs = p.Count(Item.Log);
+                    if (sticks > 0) { p.Remove(Item.Stick, sticks); tribe.woodpile += sticks; }
+                    if (logs > 0) { p.Remove(Item.Log, logs); tribe.woodpile += logs * 6; }
+                    p.Log("fed the fire");
+                    return true;
+                case ActionKind.Sleep:
+                    p.Log(AtHome(p, 30) ? "slept at home" : "slept outside");
+                    return false;
+                default:
+                    return false;
+            }
+        }
+
+        bool Work(Person p)
+        {
+            var a = p.action;
+            var tribe = TribeOf(p);
+            switch (a.kind)
+            {
+                case ActionKind.Sleep:
+                    if (p.fatigue <= 0.02f && !world.IsNight) return true;
+                    if (p.fatigue <= 0.02f && world.HourOfDay > 5 && world.HourOfDay < 6) return true;
+                    if (p.thirst > 0.85f || p.hunger > 0.9f || p.fear > 0.6f || p.bodyHeat > 0.6f && world.NearestFire(p.pos, 300) != null) return true;
+                    a.workMinutes = 999;
+                    return false;
+                case ActionKind.Drink:
+                    if (a.node == null) return true;
+                    if (a.node.item == Item.SeaWater)
+                    {
+                        if (p.Belief(Item.SeaWater) != FoodBelief.Harmful)
+                        {
+                            p.foodBeliefs[Item.SeaWater] = FoodBelief.Harmful;
+                            p.thirst = Math.Min(1f, p.thirst + 0.1f);
+                            p.sickness = Math.Min(1f, p.sickness + 0.15f);
+                            p.Think(world.minute, "Salt! It burns my throat. This water makes thirst worse.", "salt");
+                            p.Log("drank sea water and got sick");
+                        }
+                        return true;
+                    }
+                    p.thirst = Math.Max(0f, p.thirst - 0.08f);
+                    if (p.thirst <= 0.02f)
+                    {
+                        p.foodBeliefs[Item.FreshWater] = FoodBelief.Safe;
+                        if (p.Count(Item.ClayPot) > 0 && p.Count(Item.FreshWater) == 0) p.Add(Item.FreshWater, 3);
+                        return true;
+                    }
+                    return false;
+                case ActionKind.Forage:
+                    return ForageTick(p);
+                case ActionKind.Gather:
+                    return GatherTick(p);
+                case ActionKind.WarmUp:
+                    return p.bodyHeat < 0.05f;
+                case ActionKind.FetchFire:
+                    return FetchFireTick(p);
+                case ActionKind.MakeFire:
+                    return MakeFireTick(p, tribe);
+                case ActionKind.Experiment:
+                    return ExperimentTick(p);
+                case ActionKind.Craft:
+                    return CraftTick(p);
+                case ActionKind.Build:
+                    return BuildTick(p);
+                case ActionKind.Hunt:
+                    return HuntTick(p);
+                case ActionKind.Fish:
+                    return FishTick(p);
+                case ActionKind.Cook:
+                    return CookTick(p);
+                case ActionKind.Plant:
+                    return PlantTick(p);
+                case ActionKind.Heal:
+                    if (a.workMinutes > 1) return false;
+                    if (p.Remove(Item.WillowBark) || tribe.Take(Item.WillowBark))
+                    {
+                        p.sickness = Math.Max(0, p.sickness - 0.35f * (0.6f + p.Skill(Idea.Medicine)));
+                        p.skills[Idea.Medicine] = Math.Min(1f, p.Skill(Idea.Medicine) + 0.03f);
+                        p.Think(world.minute, "Bitter bark. The pain grows small.", "bark");
+                    }
+                    return true;
+                case ActionKind.Socialize:
+                    p.loneliness = Math.Max(0, p.loneliness - 0.003f);
+                    if (rng.Chance(0.02f))
+                    {
+                        var other = people.FirstOrDefault(o => o.alive && o != p && o.tribe == p.tribe && Vec2.SqrDist(o.pos, p.pos) < 100);
+                        if (other != null) { p.AddAffinity(other.id, 0.02f); other.AddAffinity(p.id, 0.02f); WatchAndLearn(p, other); }
+                    }
+                    return false;
+                default:
+                    return false;
+            }
+        }
+
+        bool Finish(Person p)
+        {
+            if (p.action.kind == ActionKind.Experiment) p.Log("tried things that did nothing");
+            return true;
+        }
+
+        // ================================================================ food
+
+        public void Consume(Person p, Item food, bool atHome)
+        {
+            var d = Items.Get(food);
+            if (atHome) MaybeVolunteerPlant(p, food);
+            float kidScale = p.AgeYears < 10 ? 1.5f : 1f;
+            p.hunger = Math.Max(0f, p.hunger - d.kcal / 2200f * kidScale);
+            bool firstTime = p.Belief(food) == FoodBelief.Unknown;
+            if (d.toxicity > 0 && rng.Chance(d.toxicity * (food == Item.RawMeat || food == Item.Fish ? 1f : 0.9f)))
+            {
+                float sick = d.toxicity * (0.5f + rng.Value() * 0.5f) * (1.3f - p.genes.resilience * 0.5f);
+                p.sickness = Math.Min(1f, p.sickness + sick);
+                p.hunger = Math.Min(1f, p.hunger + 0.15f);
+                if (d.toxicity > 0.3f)
+                {
+                    p.foodBeliefs[food] = FoodBelief.Harmful;
+                    p.Think(world.minute, $"The {d.name} twist my belly! Never again.", "poison" + food);
+                    p.Log($"was poisoned by {d.name}");
+                    if (sick > 0.6f) chronicle.Add(world, EventKind.Danger, $"{p.name} is very sick after eating {d.name}.", p);
+                    // Others who saw it learn too.
+                    foreach (var o in people)
+                        if (o.alive && o != p && Vec2.SqrDist(o.pos, p.pos) < 400 && o.Belief(food) == FoodBelief.Unknown) o.foodBeliefs[food] = FoodBelief.Harmful;
+                }
+                else
+                {
+                    p.Think(world.minute, $"My belly aches after the {d.name}.", "ache" + food);
+                    if (p.Knows(Idea.Cooking)) p.Think(world.minute, "Raw meat makes bellies ache. The fire makes it good.", "cookidea");
+                }
+            }
+            else if (firstTime)
+            {
+                p.foodBeliefs[food] = FoodBelief.Safe;
+                p.Think(world.minute, $"The {d.name} are good. My belly is happy.", "goodfood" + food);
+                p.Log($"tried {d.name} for the first time");
+                foreach (var o in people)
+                    if (o.alive && o != p && Vec2.SqrDist(o.pos, p.pos) < 225 && o.Belief(food) == FoodBelief.Unknown && rng.Chance(0.5f)) o.foodBeliefs[food] = FoodBelief.Safe;
+            }
+            else if (food == Item.CookedMeat || food == Item.Bread)
+                p.Log($"ate {d.name}");
+        }
+
+        Item BestCarriedFood(Person p)
+        {
+            Item best = Item.None; float bestK = 0;
+            foreach (var kv in p.inventory)
+            {
+                var d = Items.Get(kv.Key);
+                if (!d.isFood || p.Belief(kv.Key) == FoodBelief.Harmful) continue;
+                if (p.Belief(kv.Key) == FoodBelief.Unknown && p.hunger < 0.6f) continue;
+                if ((kv.Key == Item.RawMeat || kv.Key == Item.Fish) && p.Knows(Idea.Cooking) && p.hunger < 0.8f) continue;
+                if (d.kcal > bestK) { bestK = d.kcal; best = kv.Key; }
+            }
+            return best;
+        }
+
+        int StoredFoodKcal(Tribe t)
+        {
+            float k = 0;
+            foreach (var kv in t.store) { var d = Items.Get(kv.Key); if (d.isFood && d.toxicity < 0.3f) k += d.kcal * kv.Value; }
+            return (int)k;
+        }
+
+        ResourceNode FindFoodNode(Person p, float range)
+        {
+            var c = p.cachedFood;
+            if (world.minute - p.cachedFoodMinute < 90 && p.cachedFoodRange == (long)range && (c == null || c.Has && p.Belief(c.item) != FoodBelief.Harmful))
+                return c;
+            p.cachedFood = FindFoodNodeUncached(p, range);
+            p.cachedFoodMinute = world.minute;
+            p.cachedFoodRange = (long)range;
+            return p.cachedFood;
+        }
+
+        ResourceNode FindFoodNodeUncached(Person p, float range)
+        {
+            Vec2 home = TribeOf(p).home;
+            foreach (float r0 in rings)
+            {
+                float r = Math.Min(r0, range);
+                ResourceNode best = null; float bestScore = float.MinValue;
+                foreach (var n in world.NodesNear(p.pos, r))
+                {
+                    if (!n.Has || !p.knownNodes.Contains(n.id)) continue;
+                    var d = Items.Get(n.item);
+                    if (!d.isFood || n.kind == NodeKind.FishShoal) continue;   // fish need a spear
+                    if (n.kind == NodeKind.Carcass && WolvesNear(n.pos, 60)) continue;
+                    var belief = p.Belief(n.item);
+                    if (belief == FoodBelief.Harmful) continue;
+                    if (belief == FoodBelief.Unknown && p.hunger < 0.6f) continue;
+                    if (Vec2.Dist(home, n.pos) > range * 1.2f) continue;
+                    float dist = Vec2.Dist(p.pos, n.pos);
+                    float score = d.kcal / 300f * Math.Min(n.amount, 10) / 10f - dist / 400f + (belief == FoodBelief.Safe ? 1.5f : 0.2f);
+                    if (score > bestScore) { bestScore = score; best = n; }
+                }
+                if (best != null || r >= range) return best;
+            }
+            return null;
+        }
+
+        string ForageThought(Person p, ResourceNode n)
+        {
+            var b = p.Belief(n.item);
+            string name = Items.Name(n.item);
+            if (b == FoodBelief.Unknown) return $"Those {name}... can we eat them? I am hungry enough to try.";
+            if (n.kind == NodeKind.Carcass) return "A dead deer. Meat, if the wolves let us.";
+            return $"I remember {name} over there.";
+        }
+
+        bool ForageTick(Person p)
+        {
+            var n = p.action.node;
+            if (n == null || !n.Has) return true;
+            if ((world.minute % 6) != 0) return false;
+            int per = n.kind == NodeKind.Carcass && (p.Count(Item.SharpFlake) > 0 || p.Count(Item.CopperKnife) > 0 || TribeOf(p).Stock(Item.SharpFlake) > 0) ? 2 : 1;
+            for (int i = 0; i < per; i++)
+            {
+                if (!n.Has || !p.Add(n.item)) { GoHomeAfterWork(p); return false; }
+                n.amount -= 1;
+            }
+            if (n.kind == NodeKind.Carcass && n.extraAmount > 0 && p.Count(Item.SharpFlake) + TribeOf(p).Stock(Item.SharpFlake) > 0 && rng.Chance(0.2f))
+            {
+                if (p.Add(n.extra)) n.extraAmount--;
+                if (n.extraAmount <= 0 && n.extra == Item.Hide) { n.extra = Item.Bone; n.extraAmount = 3; }
+            }
+            if (n.amount < 1 && n.kind == NodeKind.Carcass) n.alive = false;
+            // Eat a little on the spot if very hungry and it is known to be good.
+            if (p.hunger > 0.6f && p.Belief(n.item) != FoodBelief.Harmful && !(n.item == Item.RawMeat && p.Knows(Idea.Cooking) && p.hunger < 0.85f))
+            {
+                if (p.Remove(n.item)) Consume(p, n.item, false);
+            }
+            if (p.CarriedKg > p.CarryLimitKg * 0.8f) { GoHomeAfterWork(p); return false; }
+            return false;
+        }
+
+        void GoHomeAfterWork(Person p)
+        {
+            p.action = new PersonAction { kind = ActionKind.GoHome, target = TribeOf(p).home + rng.InCircle(6), reason = null };
+        }
+
+        void DepositAtHome(Person p)
+        {
+            var t = TribeOf(p);
+            if (!AtHome(p, 40)) return;
+            foreach (var it in p.inventory.Keys.ToList())
+            {
+                if (it == Item.Torch || it == Item.Spear && p.Count(Item.Spear) == 1 || it == Item.HideClothes || it == Item.SharpFlake && p.Count(it) == 1) continue;
+                if (it == Item.Stick && t.HasFire) { t.woodpile += p.Count(it); p.inventory.Remove(it); continue; }
+                t.Put(it, p.Count(it));
+                p.inventory.Remove(it);
+            }
+        }
+
+        // ================================================================ water
+
+        ResourceNode FindWater(Person p)
+        {
+            var c = p.cachedWater;
+            if (c != null && c.alive && (c.item == Item.FreshWater || p.Belief(Item.SeaWater) != FoodBelief.Harmful) && Vec2.Dist(c.pos, p.pos) < 300) return c;
+            p.cachedWater = FindWaterUncached(p);
+            return p.cachedWater;
+        }
+
+        ResourceNode FindWaterUncached(Person p)
+        {
+            var fresh = FindNode(p, n => n.item == Item.FreshWater, 4000);
+            if (fresh != null) return fresh;
+            if (p.Belief(Item.SeaWater) == FoodBelief.Harmful) return null;
+            return FindNode(p, n => n.item == Item.SeaWater, 4000);
+        }
+
+        // ================================================================ helpers
+
+        public ResourceNode NodeById(int id) => world.nodeById.TryGetValue(id, out var r) && r.alive ? r : null;
+
+        static readonly float[] rings = { 200f, 600f, 1500f, 4000f };
+
+        /// <summary>Nearest node the person knows about that matches, searching outward in rings.</summary>
+        ResourceNode FindNode(Person p, Func<ResourceNode, bool> match, float range)
+        {
+            foreach (float r0 in rings)
+            {
+                float r = Math.Min(r0, range);
+                ResourceNode best = null; float bd = r * r;
+                foreach (var n in world.NodesNear(p.pos, r))
+                {
+                    if (!p.knownNodes.Contains(n.id) || !match(n)) continue;
+                    float d = Vec2.SqrDist(p.pos, n.pos);
+                    if (d < bd) { bd = d; best = n; }
+                }
+                if (best != null || r >= range) return best;
+            }
+            return null;
+        }
+
+        Vec2 ExploreTarget(Person p, float range)
+        {
+            Vec2 home = TribeOf(p).home;
+            for (int i = 0; i < 30; i++)
+            {
+                Vec2 t = home + rng.InCircle(range);
+                if (world.IsWalkable(t) && Vec2.Dist(t, p.pos) > 60) return t;
+            }
+            return home;
+        }
+
+        /// <summary>Instinct: water collects in low places.</summary>
+        Vec2 DownhillTarget(Person p)
+        {
+            Vec2 best = ExploreTarget(p, 500); float bh = float.MaxValue;
+            for (int i = 0; i < 16; i++)
+            {
+                Vec2 t = p.pos + rng.InCircle(450);
+                if (!world.IsWalkable(t) && !world.IsWaterAt(t)) continue;
+                float h = world.HeightAt(t) + rng.Value() * 10f;
+                if (h < bh) { bh = h; best = t; }
+            }
+            return best;
+        }
+
+        Vec2 SleepSpot(Person p)
+        {
+            var t = TribeOf(p);
+            var hut = world.structures.FirstOrDefault(s => s.kind == StructureKind.Hut && s.tribe == t.id && s.Complete);
+            if (t.homeStructure != null) return t.homeStructure.pos + new Vec2((p.id % 5) * 1.2f - 2.4f, (p.id / 5 % 4) * 1.2f - 2f);
+            if (hut != null) return hut.pos + rng.InCircle(2);
+            return t.home + rng.InCircle(5);
+        }
+
+        Fire NearestWildFire(Person p, float range)
+        {
+            Fire best = null; float bd = range * range;
+            foreach (var f in world.fires)
+            {
+                if (!f.alive || f.kind != FireKind.Wild || f.fuelMinutes < 30) continue;
+                float d = Vec2.SqrDist(f.pos, p.pos);
+                if (d < bd) { bd = d; best = f; }
+            }
+            return best;
+        }
+
+        bool WolvesNear(Vec2 pos, float r)
+        {
+            foreach (var a in world.animals) if (a.alive && a.species == Species.Wolf && Vec2.SqrDist(a.pos, pos) < r * r) return true;
+            return false;
+        }
+
+        string SocialThought(Person p)
+        {
+            var partner = Get(p.partnerId);
+            if (partner != null && partner.alive && rng.Chance(0.4f)) return $"I sit close to {partner.name}. Warm.";
+            var kids = people.Where(o => o.alive && (o.motherId == p.id || o.fatherId == p.id) && o.AgeYears < 12).ToList();
+            if (kids.Count > 0 && rng.Chance(0.5f)) return $"{rng.Pick(kids).name} laughs and runs around. Good.";
+            return p.loneliness > 0.5f ? "I need the others' voices." : "We sit together as the sky turns red.";
+        }
+    }
+}
