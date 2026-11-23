@@ -22,7 +22,10 @@ namespace Evolution.Core
                 if (p.knownNodes.Add(n.id))
                 {
                     if (n.kind == NodeKind.Pond && !p.knownNodes.Any(id => id != n.id && IsKnownFresh(id)))
-                        p.Think(world.minute, "Water! Clear water that does not taste of the sea.", "pond");
+                    {
+                        string w = Speak(p, "fresh water", true);
+                        p.Think(world.minute, (w != null ? $"\"{w}!\" " : "") + "Water! Clear water that does not taste of the sea.", "pond");
+                    }
                     // Volunteer plants near home are a clue that seeds grow.
                     if (n.plantedByTribe == -2 && !p.Knows(Idea.Planting) && Vec2.Dist(n.pos, TribeOf(p).home) < 120)
                         TryInsightPlanting(p, n);
@@ -43,7 +46,8 @@ namespace Evolution.Core
                 if (a.alive && a.species == Species.Wolf && Vec2.SqrDist(a.pos, p.pos) < 40 * 40)
                 {
                     p.fear = Math.Max(p.fear, 0.35f + p.genes.caution * 0.4f);
-                    p.Think(world.minute, "Grey hunters with yellow eyes. They watch me.", "wolf");
+                    string w = Speak(p, "wolf", true);
+                    p.Think(world.minute, w != null ? $"\"{w}! {w}!\" Grey hunters with yellow eyes. They watch me." : "Grey hunters with yellow eyes. They watch me.", "wolf");
                 }
         }
 
@@ -382,7 +386,17 @@ namespace Evolution.Core
                     if (rng.Chance(0.02f))
                     {
                         var other = people.FirstOrDefault(o => o.alive && o != p && o.tribe == p.tribe && Vec2.SqrDist(o.pos, p.pos) < 100);
-                        if (other != null) { p.AddAffinity(other.id, 0.02f); other.AddAffinity(p.id, 0.02f); WatchAndLearn(p, other); }
+                        if (other != null)
+                        {
+                            p.AddAffinity(other.id, 0.02f); other.AddAffinity(p.id, 0.02f); WatchAndLearn(p, other);
+                            // Talk about something they both know.
+                            var topics = new List<string>();
+                            foreach (var kv in p.foodBeliefs) if (kv.Value != FoodBelief.Unknown) topics.Add(Items.Name(kv.Key));
+                            foreach (var k in p.skills.Keys) topics.Add(ConceptOf(k));
+                            topics.Add("fire"); topics.Add("sun"); topics.Add("rain"); topics.Add("deer"); topics.Add("sleep"); topics.Add("eat"); topics.Add("good"); topics.Add("come");
+                            string said = Say(p, rng.Pick(topics), rng.Pick(new[] { "good", "come", "eat", "look" }));
+                            if (said != null && rng.Chance(0.3f)) p.Think(world.minute, $"I tell {other.name}: \"{said}\"", "talk" + other.id);
+                        }
                     }
                     return false;
                 default:

@@ -11,33 +11,29 @@ namespace Evolution.Game
         Simulation sim;
         World world;
 
-        public static Material LitMaterial, LitVertexMaterial, WaterMaterial, SkyMaterial, FireParticleMaterial, SmokeParticleMaterial;
+        public static Material LitMaterial, LitVertexMaterial, WaterMaterial, SkyMaterial, FireParticleMaterial, SmokeParticleMaterial, TerrainMaterial;
         Light sun;
         GameObject skyDome;
         ParticleSystem rain;
 
-        // Instanced vegetation: one batch per visual kind
-        class Batch
-        {
-            public Mesh mesh;
-            public readonly List<Matrix4x4> matrices = new List<Matrix4x4>();
-            public bool shadows = true;
-        }
-        readonly Dictionary<string, Batch> batches = new Dictionary<string, Batch>();
-        readonly Dictionary<string, Mesh[]> meshVariants = new Dictionary<string, Mesh[]>();
+        InstanceField decor, simNodes, ground;
+        readonly Dictionary<(VisualAsset, int), List<Matrix4x4>> frame = new Dictionary<(VisualAsset, int), List<Matrix4x4>>();
         float rebuildTimer;
-        RenderParams rpShadow, rpNoShadow;
+        Vector3 groundCenter = new Vector3(-9999, 0, -9999);
 
         readonly Dictionary<int, GameObject> fireObjects = new Dictionary<int, GameObject>();
         readonly Dictionary<int, GameObject> structureObjects = new Dictionary<int, GameObject>();
         readonly Dictionary<int, GameObject> woodpiles = new Dictionary<int, GameObject>();
+        readonly List<(Vec2 center, float radius, float level)> pondLevels = new List<(Vec2, float, float)>();
         float flash;
         public bool shadowsOn = true;
-        public float viewDistance = 1800f;
+        public float viewDistance = 2000f;
+        public float grassDensity = 1f;
 
         public static void EnsureMaterials()
         {
             if (LitMaterial != null) return;
+            ArtLibrary.Init();
             var lit = Shader.Find("Evolution/Lit") ?? Shader.Find("Standard");
             LitVertexMaterial = new Material(lit) { enableInstancing = true, name = "EvoLitVC" };
             LitVertexMaterial.SetFloat("_UseVertexColor", 1f);
@@ -53,6 +49,16 @@ namespace Evolution.Game
             SmokeParticleMaterial = new Material(particle) { name = "EvoSmoke", mainTexture = dot };
             SmokeParticleMaterial.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
             SmokeParticleMaterial.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+
+            TerrainMaterial = new Material(Shader.Find("Evolution/Terrain") ?? lit) { name = "EvoTerrain" };
+            void T(string prop, string tex) { var t = ArtLibrary.Tex("Art/Ground/" + tex); if (t != null) TerrainMaterial.SetTexture(prop, t); }
+            T("_Grass", "grass_diff"); T("_GrassN", "grass_nor");
+            T("_Forest", "forest_diff"); T("_ForestN", "forest_nor");
+            T("_Sand", "sand_diff"); T("_SandN", "sand_nor");
+            T("_Dirt", "dirt_diff"); T("_DirtN", "dirt_nor");
+            T("_Rock", "rock_diff"); T("_RockN", "rock_nor");
+            T("_Snow", "snow_diff");
+            TerrainMaterial.SetFloat("_SeaLevel", World.SeaLevel);
         }
 
         public static Vector3 ToWorld(World w, Vec2 p, float lift = 0f) => new Vector3(p.x, w.HeightAt(p) + lift, p.y);
@@ -65,24 +71,53 @@ namespace Evolution.Game
             BuildWater();
             BuildSkyAndLight();
             BuildRain();
-            BuildMeshVariants();
-            rpShadow = new RenderParams(LitVertexMaterial) { shadowCastingMode = ShadowCastingMode.On, receiveShadows = true, worldBounds = new Bounds(new Vector3(World.Size / 2, 100, World.Size / 2), new Vector3(World.Size, 600, World.Size)) };
-            rpNoShadow = rpShadow; rpNoShadow.shadowCastingMode = ShadowCastingMode.Off;
-            RebuildBatches();
+            decor = new InstanceField(World.Size);
+            simNodes = new InstanceField(World.Size);
+            ground = new InstanceField(World.Size);
+            BuildDecor();
+            RebuildSimNodes();
         }
 
         // ------------------------------------------------------------ terrain
 
+        static Vector4 BiomeWeights(Biome b) => b switch
+        {
+            Biome.Grassland => new Vector4(1f, 0.05f, 0f, 0.05f),
+            Biome.Forest => new Vector4(0.25f, 1f, 0f, 0.1f),
+            Biome.Beach => new Vector4(0f, 0f, 1f, 0f),
+            Biome.Sea => new Vector4(0f, 0f, 0.7f, 0.3f),
+            Biome.DeepSea => new Vector4(0f, 0f, 0.5f, 0.5f),
+            Biome.Hills => new Vector4(0.55f, 0.05f, 0f, 0.45f),
+            Biome.Mountain => new Vector4(0.1f, 0f, 0f, 1f),
+            Biome.Pond => new Vector4(0f, 0.2f, 0.2f, 0.8f),
+            _ => new Vector4(1, 0, 0, 0)
+        };
+
         void BuildTerrain()
         {
-            const int chunks = 4;
-            int per = World.Grid / chunks;
-            var noise = new Noise(world.seed + 5);
+            const int per = 32;
+            int chunks = World.Grid / per;
+            // Smoothed biome weights per grid vertex
+            var weights = new Vector4[World.Grid + 1, World.Grid + 1];
+            for (int x = 0; x <= World.Grid; x++)
+                for (int y = 0; y <= World.Grid; y++)
+                {
+                    Vector4 w = Vector4.zero; int c = 0;
+                    for (int dx = -2; dx <= 1; dx++)
+                        for (int dy = -2; dy <= 1; dy++)
+                        {
+                            int bx = Mathf.Clamp(x + dx, 0, World.Grid - 1), by = Mathf.Clamp(y + dy, 0, World.Grid - 1);
+                            w += BiomeWeights(world.biome[bx, by]); c++;
+                        }
+                    weights[x, y] = w / c;
+                }
+
             for (int cx = 0; cx < chunks; cx++)
                 for (int cy = 0; cy < chunks; cy++)
                 {
                     var verts = new List<Vector3>();
                     var cols = new List<Color>();
+                    var uvs = new List<Vector2>();
                     var tris = new List<int>();
                     int n = per + 1;
                     for (int y = 0; y < n; y++)
@@ -91,7 +126,9 @@ namespace Evolution.Game
                             int gx = cx * per + x, gy = cy * per + y;
                             float h = world.height[gx, gy];
                             verts.Add(new Vector3(gx * World.Cell, h, gy * World.Cell));
-                            cols.Add(GroundColor(gx, gy, h, noise));
+                            var w = weights[gx, gy];
+                            cols.Add(new Color(w.x, w.y, w.z, w.w));
+                            uvs.Add(new Vector2(gx * World.Cell / 5f, gy * World.Cell / 5f));
                         }
                     for (int y = 0; y < per; y++)
                         for (int x = 0; x < per; x++)
@@ -101,45 +138,32 @@ namespace Evolution.Game
                             tris.Add(i + 1); tris.Add(i + n); tris.Add(i + n + 1);
                         }
                     var mesh = new Mesh { name = $"Terrain{cx}_{cy}", indexFormat = IndexFormat.UInt32 };
-                    mesh.SetVertices(verts); mesh.SetColors(cols); mesh.SetTriangles(tris, 0);
-                    mesh.RecalculateNormals(); mesh.RecalculateBounds();
+                    mesh.SetVertices(verts); mesh.SetColors(cols); mesh.SetUVs(0, uvs); mesh.SetTriangles(tris, 0);
+                    mesh.RecalculateNormals(); FixSeamNormals(mesh, cx * per, cy * per, n);
+                    mesh.RecalculateTangents(); mesh.RecalculateBounds();
                     var go = new GameObject(mesh.name);
                     go.transform.SetParent(transform);
                     go.AddComponent<MeshFilter>().sharedMesh = mesh;
                     var mr = go.AddComponent<MeshRenderer>();
-                    mr.sharedMaterial = LitVertexMaterial;
-                    mr.shadowCastingMode = ShadowCastingMode.Off;
+                    mr.sharedMaterial = TerrainMaterial;
+                    mr.shadowCastingMode = ShadowCastingMode.On;
                     go.AddComponent<MeshCollider>().sharedMesh = mesh;
-                    go.layer = 0;
                 }
         }
 
-        Color GroundColor(int gx, int gy, float h, Noise noise)
+        /// <summary>Normals from the whole height field, so chunk edges do not show seams.</summary>
+        void FixSeamNormals(Mesh mesh, int ox, int oy, int n)
         {
-            int bx = Mathf.Clamp(gx, 0, World.Grid - 1), by = Mathf.Clamp(gy, 0, World.Grid - 1);
-            var b = world.biome[bx, by];
-            float n = noise.Fbm(gx * 0.11f, gy * 0.11f, 3);
-            float slope = 0;
-            if (gx > 0 && gy > 0 && gx < World.Grid && gy < World.Grid)
-                slope = (Mathf.Abs(world.height[gx + 1, gy] - world.height[gx - 1, gy]) + Mathf.Abs(world.height[gx, gy + 1] - world.height[gx, gy - 1])) / (World.Cell * 2);
-            Color grass = Color.Lerp(new Color(0.33f, 0.47f, 0.2f), new Color(0.46f, 0.52f, 0.24f), n);
-            Color forest = Color.Lerp(new Color(0.2f, 0.32f, 0.14f), new Color(0.3f, 0.3f, 0.16f), n);
-            Color sand = Color.Lerp(new Color(0.76f, 0.7f, 0.52f), new Color(0.68f, 0.62f, 0.45f), n);
-            Color rock = Color.Lerp(new Color(0.45f, 0.43f, 0.4f), new Color(0.55f, 0.52f, 0.47f), n);
-            Color seabed = new Color(0.45f, 0.42f, 0.32f);
-            Color c;
-            switch (b)
-            {
-                case Biome.DeepSea: case Biome.Sea: c = seabed; break;
-                case Biome.Beach: c = sand; break;
-                case Biome.Forest: c = forest; break;
-                case Biome.Hills: c = Color.Lerp(grass, rock, 0.55f + n * 0.3f); break;
-                case Biome.Mountain: c = h > 270 ? Color.Lerp(rock, Color.white, Mathf.InverseLerp(270, 300, h)) : rock; break;
-                case Biome.Pond: c = new Color(0.3f, 0.3f, 0.22f); break;
-                default: c = grass; break;
-            }
-            if (slope > 0.45f) c = Color.Lerp(c, rock, Mathf.InverseLerp(0.45f, 0.9f, slope));
-            return c;
+            var normals = new Vector3[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    int gx = ox + x, gy = oy + y;
+                    float hl = world.height[Mathf.Max(gx - 1, 0), gy], hr = world.height[Mathf.Min(gx + 1, World.Grid), gy];
+                    float hd = world.height[gx, Mathf.Max(gy - 1, 0)], hu = world.height[gx, Mathf.Min(gy + 1, World.Grid)];
+                    normals[y * n + x] = new Vector3(hl - hr, 2f * World.Cell, hd - hu).normalized;
+                }
+            mesh.normals = normals;
         }
 
         void BuildWater()
@@ -155,26 +179,33 @@ namespace Evolution.Game
 
             foreach (var pd in world.ponds)
             {
-                // Water surface just below the lowest rim point.
                 float rim = float.MaxValue;
-                for (int i = 0; i < 16; i++)
+                for (int i = 0; i < 24; i++)
                 {
-                    float a = i / 16f * Mathf.PI * 2;
-                    rim = Mathf.Min(rim, world.HeightAt(pd.center + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * (pd.radius * 1.1f)));
+                    float a = i / 24f * Mathf.PI * 2;
+                    rim = Mathf.Min(rim, world.HeightAt(pd.center + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * (pd.radius * 1.15f)));
                 }
+                float level = rim - 0.35f;
+                pondLevels.Add((pd.center, pd.radius, level));
                 var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 Destroy(disc.GetComponent<Collider>());
                 disc.name = "Pond";
                 disc.transform.SetParent(transform);
-                disc.transform.position = new Vector3(pd.center.x, rim - 0.4f, pd.center.y);
-                disc.transform.localScale = new Vector3(pd.radius * 2.3f, 0.02f, pd.radius * 2.3f);
+                disc.transform.position = new Vector3(pd.center.x, level, pd.center.y);
+                disc.transform.localScale = new Vector3(pd.radius * 2.4f, 0.02f, pd.radius * 2.4f);
                 var mr = disc.GetComponent<MeshRenderer>();
                 mr.sharedMaterial = WaterMaterial;
                 mr.shadowCastingMode = ShadowCastingMode.Off;
             }
         }
 
-        // ------------------------------------------------------------ sky, light, weather
+        /// <summary>Water surface height near a point (pond or sea), or NaN if none.</summary>
+        public float WaterLevelAt(Vec2 p)
+        {
+            foreach (var pl in pondLevels) if (Vec2.Dist(pl.center, p) < pl.radius * 1.3f) return pl.level;
+            if (world.HeightAt(p) < World.SeaLevel + 1f) return World.SeaLevel - 0.3f;
+            return float.NaN;
+        }
 
         void BuildSkyAndLight()
         {
@@ -275,114 +306,219 @@ namespace Evolution.Game
             flash = Mathf.Max(0, flash - Time.unscaledDeltaTime * 4f);
         }
 
-        // ------------------------------------------------------------ vegetation & rocks
+        // ------------------------------------------------------------ vegetation, rocks, ground cover
 
-        void BuildMeshVariants()
+        static uint Hash(int x, int y, int salt)
         {
-            Mesh[] V(System.Func<int, Mesh> f, int n) { var a = new Mesh[n]; for (int i = 0; i < n; i++) a[i] = f(i * 31 + 7); return a; }
-            meshVariants["broadleaf"] = V(s => MeshFactory.BroadleafTree(s), 4);
-            meshVariants["pine"] = V(MeshFactory.PineTree, 3);
-            meshVariants["apple"] = V(s => MeshFactory.BroadleafTree(s, new Color(0.3f, 0.48f, 0.2f), true, new Color(0.8f, 0.15f, 0.1f)), 2);
-            meshVariants["appleBare"] = V(s => MeshFactory.BroadleafTree(s, new Color(0.3f, 0.48f, 0.2f)), 2);
-            meshVariants["hazel"] = V(s => MeshFactory.Bush(s, new Color(0.55f, 0.4f, 0.2f), true), 2);
-            meshVariants["blueBush"] = V(s => MeshFactory.Bush(s, new Color(0.2f, 0.25f, 0.7f), true), 2);
-            meshVariants["redBush"] = V(s => MeshFactory.Bush(s, new Color(0.85f, 0.1f, 0.1f), true), 2);
-            meshVariants["bareBush"] = V(s => MeshFactory.Bush(s, Color.black, false), 2);
-            meshVariants["willow"] = V(MeshFactory.Willow, 2);
-            meshVariants["grass"] = V(s => MeshFactory.GrassTuft(s, new Color(0.7f, 0.65f, 0.35f), 24, 0.6f), 3);
-            meshVariants["fiber"] = V(s => MeshFactory.GrassTuft(s, new Color(0.35f, 0.5f, 0.22f), 18, 0.9f), 2);
-            meshVariants["reeds"] = V(s => MeshFactory.GrassTuft(s, new Color(0.45f, 0.55f, 0.28f), 30, 1.8f), 2);
-            meshVariants["roots"] = V(s => MeshFactory.GrassTuft(s, new Color(0.3f, 0.55f, 0.25f), 10, 0.4f), 2);
-            meshVariants["grain"] = V(s => MeshFactory.GrainPatch(s, 1.2f), 2);
-            meshVariants["field"] = V(s => MeshFactory.GrainPatch(s, 3.5f), 2);
-            meshVariants["fieldSprout"] = V(s => MeshFactory.GrassTuft(s, new Color(0.4f, 0.6f, 0.25f), 60, 0.3f), 1);
-            meshVariants["mushroom"] = V(s => MeshFactory.Mushrooms(s, new Color(0.5f, 0.35f, 0.2f)), 1);
-            meshVariants["toadstool"] = V(s => MeshFactory.Mushrooms(s, new Color(0.85f, 0.1f, 0.08f)), 1);
-            meshVariants["flint"] = V(s => MeshFactory.Rocks(s, new Color(0.3f, 0.28f, 0.27f), 4, 0.5f), 2);
-            meshVariants["granite"] = V(s => MeshFactory.Rocks(s, new Color(0.58f, 0.53f, 0.5f), 3, 1.4f), 3);
-            meshVariants["limestone"] = V(s => MeshFactory.Rocks(s, new Color(0.78f, 0.76f, 0.68f), 3, 1.2f), 2);
-            meshVariants["obsidian"] = V(s => MeshFactory.Rocks(s, new Color(0.08f, 0.07f, 0.09f), 3, 0.7f), 1);
-            meshVariants["pyrite"] = V(s => MeshFactory.Rocks(s, new Color(0.72f, 0.62f, 0.3f), 3, 0.6f), 1);
-            meshVariants["copper"] = V(s => MeshFactory.Rocks(s, new Color(0.3f, 0.52f, 0.42f), 3, 0.9f), 1);
-            meshVariants["clay"] = V(s => MeshFactory.Flat(s, new Color(0.66f, 0.42f, 0.28f), 2.2f), 1);
-            meshVariants["shellfish"] = V(s => MeshFactory.Rocks(s, new Color(0.25f, 0.24f, 0.3f), 8, 0.18f), 1);
-            meshVariants["carcass"] = new[] { MeshFactory.Carcass() };
+            uint h = (uint)(x * 73856093) ^ (uint)(y * 19349663) ^ (uint)(salt * 83492791);
+            h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
+            return h;
+        }
+        static float H01(int x, int y, int salt) => (Hash(x, y, salt) & 0xFFFFFF) / (float)0x1000000;
+
+        float Slope(Vec2 p)
+        {
+            float a = world.HeightAt(p + new Vec2(3, 0)) - world.HeightAt(p - new Vec2(3, 0));
+            float b = world.HeightAt(p + new Vec2(0, 3)) - world.HeightAt(p - new Vec2(0, 3));
+            return Mathf.Sqrt(a * a + b * b) / 6f;
         }
 
-        string VisualKey(ResourceNode n, out bool shadow)
+        Vector3 Ground(Vec2 p, float sink = 0.05f) => new Vector3(p.x, world.HeightAt(p) - sink, p.y);
+
+        /// <summary>The forests, scattered trees and boulders that make the island feel full (looks only; people use the simulated ones).</summary>
+        void BuildDecor()
         {
-            shadow = true;
-            switch (n.kind)
+            decor.Clear();
+            const float step = 9f;
+            int cells = (int)(World.Size / step);
+            Vec2 cave = world.caveEntrance;
+            for (int x = 0; x < cells; x++)
+                for (int y = 0; y < cells; y++)
+                {
+                    float r = H01(x, y, 1);
+                    Vec2 p = new Vec2((x + H01(x, y, 2)) * step, (y + H01(x, y, 3)) * step);
+                    var b = world.BiomeAt(p);
+                    if (b == Biome.DeepSea || b == Biome.Sea || b == Biome.Pond) continue;
+                    if (Vec2.Dist(p, cave) < 30f) continue;
+                    float h = world.HeightAt(p);
+                    float slope = Slope(p);
+                    float yaw = H01(x, y, 4) * 360f;
+                    float sc = 0.8f + H01(x, y, 5) * 0.5f;
+                    int v = (int)(H01(x, y, 6) * 4);
+                    switch (b)
+                    {
+                        case Biome.Forest:
+                            if (slope < 0.8f && r < 0.62f)
+                            {
+                                bool pine = h > 120f || H01(x / 6, y / 6, 7) < 0.3f;
+                                decor.Add(pine ? ArtLibrary.Conifer(1 + v % 3) : ArtLibrary.Broadleaf(1 + v), Ground(p, 0.3f), yaw, sc);
+                            }
+                            else if (r < 0.66f) decor.Add(ArtLibrary.Rock("rock_moss_set_01", new Color(0.9f, 0.95f, 0.85f)), Ground(p, 0.2f), yaw, sc * 0.8f);
+                            break;
+                        case Biome.Grassland:
+                            if (r < 0.035f && slope < 0.6f) decor.Add(ArtLibrary.Broadleaf(1 + v), Ground(p, 0.3f), yaw, sc);
+                            else if (r < 0.055f) decor.Add(ArtLibrary.Bush("bush", 1), Ground(p, 0.1f), yaw, sc * 1.2f);
+                            else if (r < 0.062f) decor.Add(ArtLibrary.Rock("boulder_01", Color.white), Ground(p, 0.3f), yaw, sc);
+                            break;
+                        case Biome.Hills:
+                            if (r < 0.16f && slope < 0.9f) decor.Add(ArtLibrary.Conifer(1 + v % 3), Ground(p, 0.3f), yaw, sc * 0.9f);
+                            else if (r < 0.23f) decor.Add(ArtLibrary.Rock(v % 2 == 0 ? "namaqualand_boulder_02" : "rock_moss_set_02", Color.white), Ground(p, 0.3f), yaw, sc * 1.3f, H01(x, y, 8) * 20f);
+                            break;
+                        case Biome.Mountain:
+                            if (r < 0.05f && h < 320f && slope < 0.9f) decor.Add(ArtLibrary.Conifer(1 + v % 3), Ground(p, 0.3f), yaw, sc * 0.75f);
+                            else if (r < 0.16f) decor.Add(ArtLibrary.Rock(v % 2 == 0 ? "boulder_01" : "namaqualand_boulder_02", new Color(0.9f, 0.9f, 0.92f)), Ground(p, 0.4f), yaw, sc * 2.2f, H01(x, y, 8) * 30f);
+                            break;
+                        case Biome.Beach:
+                            if (r < 0.012f) decor.Add(ArtLibrary.Rock("dead_tree_trunk", new Color(0.85f, 0.82f, 0.78f)), Ground(p, 0.05f), yaw, sc * 1.4f);
+                            else if (r < 0.03f) decor.Add(ArtLibrary.Rock("coast_rocks_01", Color.white, "", 120f), Ground(p, 0.8f), yaw, 0.12f * sc);
+                            break;
+                    }
+                }
+        }
+
+        /// <summary>Grass, ferns, weeds and pebbles in a circle around the camera.</summary>
+        void RebuildGround(Vector3 cam)
+        {
+            ground.Clear();
+            if (grassDensity <= 0.01f) return;
+            const float step = 2.6f;
+            const float radius = 120f;
+            int r = (int)(radius / step);
+            int ox = (int)(cam.x / step), oy = (int)(cam.z / step);
+            var grassA = ArtLibrary.Plant("grass_medium_01", 30f);
+            var grassB = ArtLibrary.Plant("grass_medium_02", 30f);
+            var bermuda = ArtLibrary.Plant("grass_bermuda_01", 25f);
+            var fern = ArtLibrary.Plant("fern_02", 40f);
+            var weed = ArtLibrary.Plant("weed_plant_02", 30f);
+            var nettle = ArtLibrary.Plant("nettle_plant", 30f);
+            var shrub = ArtLibrary.Plant("shrub_04", 40f);
+            var pebbles = ArtLibrary.Rock("rock_07", Color.white, "", 30f);
+            var stone = ArtLibrary.Rock("stone_01", Color.white, "", 30f);
+            var stump = ArtLibrary.Rock("tree_stump_01", Color.white, "", 50f);
+            var log = ArtLibrary.Rock("dead_tree_trunk", Color.white, "", 50f);
+            float r2 = radius * radius;
+            for (int x = ox - r; x <= ox + r; x++)
+                for (int y = oy - r; y <= oy + r; y++)
+                {
+                    float px = (x + H01(x, y, 11)) * step, py = (y + H01(x, y, 12)) * step;
+                    float dx = px - cam.x, dy = py - cam.z;
+                    if (dx * dx + dy * dy > r2) continue;
+                    float roll = H01(x, y, 13);
+                    if (roll > grassDensity) continue;
+                    roll /= Mathf.Max(0.01f, grassDensity);
+                    Vec2 p = new Vec2(px, py);
+                    var b = world.BiomeAt(p);
+                    float yaw = H01(x, y, 14) * 360f, sc = 0.75f + H01(x, y, 15) * 0.6f;
+                    switch (b)
+                    {
+                        case Biome.Grassland:
+                            if (roll < 0.55f) ground.Add(roll < 0.3f ? grassA : grassB, Ground(p), yaw, sc * 1.3f);
+                            else if (roll < 0.7f) ground.Add(bermuda, Ground(p), yaw, sc * 1.6f);
+                            else if (roll < 0.74f) ground.Add(weed, Ground(p), yaw, sc);
+                            else if (roll < 0.75f) ground.Add(pebbles, Ground(p, 0.02f), yaw, sc);
+                            break;
+                        case Biome.Forest:
+                            if (roll < 0.18f) ground.Add(fern, Ground(p), yaw, sc);
+                            else if (roll < 0.26f) ground.Add(grassB, Ground(p), yaw, sc);
+                            else if (roll < 0.3f) ground.Add(shrub, Ground(p), yaw, sc * 1.5f);
+                            else if (roll < 0.33f) ground.Add(nettle, Ground(p), yaw, sc);
+                            else if (roll < 0.334f) ground.Add(stump, Ground(p, 0.1f), yaw, sc);
+                            else if (roll < 0.338f) ground.Add(log, Ground(p, 0.05f), yaw, sc * 1.2f);
+                            break;
+                        case Biome.Hills:
+                            if (roll < 0.3f && Slope(p) < 0.7f) ground.Add(roll < 0.15f ? grassA : bermuda, Ground(p), yaw, sc * 1.2f);
+                            else if (roll < 0.36f) ground.Add(stone, Ground(p, 0.05f), yaw, sc * 2f);
+                            break;
+                        case Biome.Mountain:
+                            if (roll < 0.05f) ground.Add(stone, Ground(p, 0.05f), yaw, sc * 3f);
+                            break;
+                        case Biome.Beach:
+                            if (roll < 0.04f) ground.Add(pebbles, Ground(p, 0.02f), yaw, sc * 1.5f);
+                            break;
+                    }
+                }
+            // Reeds around ponds
+            foreach (var pd in world.ponds)
             {
-                case NodeKind.Tree:
-                    return world.BiomeAt(n.pos) == Biome.Forest && (n.id % 3 == 0 || world.HeightAt(n.pos) > 120) ? "pine" : "broadleaf";
-                case NodeKind.AppleTree: return n.amount > 2 ? "apple" : "appleBare";
-                case NodeKind.HazelBush: return n.amount > 2 ? "hazel" : "bareBush";
-                case NodeKind.BerryBush: return n.amount > 2 ? "blueBush" : "bareBush";
-                case NodeKind.PoisonBerryBush: return n.amount > 2 ? "redBush" : "bareBush";
-                case NodeKind.Willow: return "willow";
-                case NodeKind.GrassPatch: shadow = false; return "grass";
-                case NodeKind.FiberPlants: shadow = false; return "fiber";
-                case NodeKind.Reeds: shadow = false; return "reeds";
-                case NodeKind.RootPatch: shadow = false; return "roots";
-                case NodeKind.MushroomPatch: shadow = false; return n.amount >= 1 ? "mushroom" : null;
-                case NodeKind.ToadstoolPatch: shadow = false; return n.amount >= 1 ? "toadstool" : null;
-                case NodeKind.GrainPatch: return n.amount >= 1 ? "grain" : "roots";
-                case NodeKind.Field: return n.amount >= 5 ? "field" : "fieldSprout";
-                case NodeKind.FlintRocks: return "flint";
-                case NodeKind.GraniteRocks: return "granite";
-                case NodeKind.LimestoneRocks: return "limestone";
-                case NodeKind.ObsidianRocks: return "obsidian";
-                case NodeKind.PyriteRocks: return "pyrite";
-                case NodeKind.CopperRocks: return "copper";
-                case NodeKind.ClayBank: shadow = false; return "clay";
-                case NodeKind.ShellfishBed: shadow = false; return n.amount >= 1 ? "shellfish" : null;
-                case NodeKind.Carcass: return "carcass";
-                default: return null;   // water, fish
+                if (Vec2.Dist(pd.center, new Vec2(cam.x, cam.z)) > radius + pd.radius) continue;
+                int count = (int)(pd.radius * 2.5f * grassDensity);
+                for (int i = 0; i < count; i++)
+                {
+                    float a = H01(i, (int)pd.center.x, 21) * Mathf.PI * 2;
+                    float rr = pd.radius * (0.95f + H01(i, (int)pd.center.y, 22) * 0.35f);
+                    Vec2 p = pd.center + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * rr;
+                    ground.Add(grassB, Ground(p, 0.1f), a * 57f, 2.6f + H01(i, 3, 23));
+                }
             }
+            groundCenter = cam;
         }
 
-        void RebuildBatches()
+        // Sim resources: what people actually gather. Mapped to the right model per kind.
+        VisualAsset procMushroom, procToadstool, procGrain, procField, procSprout, procClay, procShell, procCarcass;
+
+        VisualAsset Proc(ref VisualAsset slot, string key, Mesh m)
         {
-            foreach (var b in batches.Values) b.matrices.Clear();
+            if (slot != null) return slot;
+            slot = new VisualAsset { key = key, lod0Distance = 40f, castShadows = false };
+            slot.lods[0] = m; slot.lods[1] = m;
+            slot.materials[0] = new[] { LitVertexMaterial }; slot.materials[1] = slot.materials[0];
+            return slot;
+        }
+
+        void RebuildSimNodes()
+        {
+            simNodes.Clear();
             foreach (var n in world.nodes)
             {
                 if (!n.alive) continue;
-                string key = VisualKey(n, out bool shadow);
-                if (key == null) continue;
-                var variants = meshVariants[key];
-                int vi = (n.id * 7919) % variants.Length;
-                string bk = key + vi;
-                if (!batches.TryGetValue(bk, out var batch)) { batch = new Batch { mesh = variants[vi], shadows = shadow }; batches[bk] = batch; }
-                float rot = (n.id * 137.5f) % 360f;
-                float scale = 0.85f + ((n.id * 31) % 40) / 100f;
-                Vector3 p = ToWorld(world, n.pos, -0.05f);
-                batch.matrices.Add(Matrix4x4.TRS(p, Quaternion.Euler(0, rot, 0), Vector3.one * scale));
+                Vec2 p = n.pos;
+                int v = Mathf.Abs(n.id * 7919) % 4;
+                float yaw = (n.id * 137.5f) % 360f;
+                float sc = 0.85f + ((n.id * 31) % 40) / 100f;
+                switch (n.kind)
+                {
+                    case NodeKind.Tree:
+                        bool pine = world.BiomeAt(p) == Biome.Forest && (n.id % 3 == 0 || world.HeightAt(p) > 120);
+                        simNodes.Add(pine ? ArtLibrary.Conifer(1 + v % 3) : ArtLibrary.Broadleaf(1 + v), Ground(p, 0.3f), yaw, sc); break;
+                    case NodeKind.AppleTree: simNodes.Add(n.amount > 2 ? ArtLibrary.AppleTree(1 + v % 2) : ArtLibrary.Broadleaf(1 + v), Ground(p, 0.3f), yaw, sc * 0.8f); break;
+                    case NodeKind.Willow: simNodes.Add(ArtLibrary.Broadleaf(2), Ground(p, 0.3f), yaw, sc * 0.9f); break;
+                    case NodeKind.BerryBush: simNodes.Add(n.amount > 2 ? ArtLibrary.Bush("bluebush", 1 + v % 2) : ArtLibrary.Bush("bush", 1), Ground(p, 0.1f), yaw, sc); break;
+                    case NodeKind.PoisonBerryBush: simNodes.Add(n.amount > 2 ? ArtLibrary.Bush("redbush", 1 + v % 2) : ArtLibrary.Bush("bush", 1), Ground(p, 0.1f), yaw, sc); break;
+                    case NodeKind.HazelBush: simNodes.Add(ArtLibrary.Bush("hazel", 1 + v % 2), Ground(p, 0.1f), yaw, sc); break;
+                    case NodeKind.GrassPatch: simNodes.Add(ArtLibrary.Plant("grass_medium_01", 30f, false, new Color(1.1f, 1.0f, 0.75f)), Ground(p), yaw, 2f); break;
+                    case NodeKind.FiberPlants: simNodes.Add(ArtLibrary.Plant("nettle_plant", 30f), Ground(p), yaw, 1.4f); break;
+                    case NodeKind.Reeds: simNodes.Add(ArtLibrary.Plant("grass_medium_02", 30f), Ground(p), yaw, 3f); break;
+                    case NodeKind.RootPatch: simNodes.Add(ArtLibrary.Plant("weed_plant_02", 30f), Ground(p), yaw, 1.6f); break;
+                    case NodeKind.MushroomPatch: if (n.amount >= 1) simNodes.Add(Proc(ref procMushroom, "mush", MeshFactory.Mushrooms(1, new Color(0.5f, 0.35f, 0.2f))), Ground(p, 0f), yaw, 1f); break;
+                    case NodeKind.ToadstoolPatch: if (n.amount >= 1) simNodes.Add(Proc(ref procToadstool, "toad", MeshFactory.Mushrooms(2, new Color(0.85f, 0.1f, 0.08f))), Ground(p, 0f), yaw, 1f); break;
+                    case NodeKind.GrainPatch: simNodes.Add(n.amount >= 1 ? Proc(ref procGrain, "grain", MeshFactory.GrainPatch(3, 1.2f)) : ArtLibrary.Plant("grass_bermuda_01", 25f), Ground(p, 0f), yaw, n.amount >= 1 ? 1f : 3f); break;
+                    case NodeKind.Field: simNodes.Add(n.amount >= 5 ? Proc(ref procField, "field", MeshFactory.GrainPatch(4, 3.5f)) : Proc(ref procSprout, "sprout", MeshFactory.GrassTuft(5, new Color(0.4f, 0.6f, 0.25f), 60, 0.3f)), Ground(p, 0f), yaw, 1f); break;
+                    case NodeKind.FlintRocks: simNodes.Add(ArtLibrary.Rock("rock_07", new Color(0.55f, 0.52f, 0.5f), "_flint"), Ground(p, 0.02f), yaw, 3f); break;
+                    case NodeKind.GraniteRocks: simNodes.Add(ArtLibrary.Rock(v % 2 == 0 ? "boulder_01" : "namaqualand_boulder_02", new Color(1f, 0.95f, 0.92f)), Ground(p, 0.25f), yaw, sc); break;
+                    case NodeKind.LimestoneRocks: simNodes.Add(ArtLibrary.Rock("boulder_01", new Color(1.35f, 1.3f, 1.2f), "_lime"), Ground(p, 0.25f), yaw, sc * 0.9f); break;
+                    case NodeKind.ObsidianRocks: simNodes.Add(ArtLibrary.Rock("stone_01", new Color(0.18f, 0.16f, 0.2f), "_obs"), Ground(p, 0.05f), yaw, 3.5f); break;
+                    case NodeKind.PyriteRocks: simNodes.Add(ArtLibrary.Rock("stone_01", new Color(1.4f, 1.15f, 0.55f), "_pyr"), Ground(p, 0.05f), yaw, 3f); break;
+                    case NodeKind.CopperRocks: simNodes.Add(ArtLibrary.Rock("namaqualand_boulder_02", new Color(0.65f, 1.05f, 0.85f), "_cu"), Ground(p, 0.25f), yaw, sc * 0.8f); break;
+                    case NodeKind.ClayBank: simNodes.Add(Proc(ref procClay, "clay", MeshFactory.Flat(1, new Color(0.66f, 0.42f, 0.28f), 2.2f)), Ground(p, 0.05f), yaw, 1f); break;
+                    case NodeKind.ShellfishBed: if (n.amount >= 1) simNodes.Add(Proc(ref procShell, "shell", MeshFactory.Rocks(3, new Color(0.25f, 0.24f, 0.3f), 8, 0.18f)), Ground(p, 0f), yaw, 1f); break;
+                    case NodeKind.Carcass: simNodes.Add(Proc(ref procCarcass, "carcass", MeshFactory.Carcass()), Ground(p, 0f), yaw, 1f); break;
+                }
             }
         }
 
-        void DrawBatches()
+        void DrawVegetation()
         {
             var cam = Camera.main;
-            Vector3 cp = cam != null ? cam.transform.position : Vector3.zero;
-            float maxD2 = viewDistance * viewDistance;
-            foreach (var b in batches.Values)
-            {
-                if (b.matrices.Count == 0) continue;
-                var rp = b.shadows && shadowsOn ? rpShadow : rpNoShadow;
-                // Simple distance culling into a scratch list.
-                scratch.Clear();
-                foreach (var m in b.matrices)
-                {
-                    Vector3 pos = m.GetColumn(3);
-                    float dx = pos.x - cp.x, dz = pos.z - cp.z;
-                    if (dx * dx + dz * dz < maxD2) scratch.Add(m);
-                }
-                for (int i = 0; i < scratch.Count; i += 1023)
-                    Graphics.RenderMeshInstanced(rp, b.mesh, 0, scratch, Mathf.Min(1023, scratch.Count - i), i);
-            }
+            if (cam == null) return;
+            Vector3 cp = cam.transform.position;
+            if ((cp - groundCenter).sqrMagnitude > 18f * 18f) RebuildGround(cp);
+            foreach (var l in frame.Values) l.Clear();
+            float lodScale = Mathf.Clamp(cam.fieldOfView / 60f, 0.4f, 1.5f);
+            decor.Collect(cp, viewDistance, lodScale, frame);
+            simNodes.Collect(cp, viewDistance, lodScale, frame);
+            ground.Collect(cp, 130f, lodScale, frame);
+            InstanceField.Draw(frame, shadowsOn, cp);
         }
-        readonly List<Matrix4x4> scratch = new List<Matrix4x4>(4096);
 
         // ------------------------------------------------------------ fires & structures
 
@@ -393,10 +529,15 @@ namespace Evolution.Game
             go.transform.position = ToWorld(world, f.pos, 0.05f);
             if (f.kind != FireKind.Wild)
             {
-                var pit = new GameObject("Pit");
+                var pitAsset = ArtLibrary.Rock("stone_fire_pit", Color.white);
+                var pit = AssetObject(pitAsset, "Pit");
                 pit.transform.SetParent(go.transform, false);
-                pit.AddComponent<MeshFilter>().sharedMesh = MeshFactory.LogsAndStones();
-                pit.AddComponent<MeshRenderer>().sharedMaterial = LitVertexMaterial;
+                pit.transform.localScale = Vector3.one * 1.1f;
+                var logs = new GameObject("Logs");
+                logs.transform.SetParent(go.transform, false);
+                logs.AddComponent<MeshFilter>().sharedMesh = MeshFactory.LogsAndStones();
+                logs.AddComponent<MeshRenderer>().sharedMaterial = LitVertexMaterial;
+                logs.transform.localScale = Vector3.one * 0.6f;
             }
             float size = f.kind == FireKind.Wild ? 4f : 1f;
             var flames = new GameObject("Flames").AddComponent<ParticleSystem>();
@@ -444,6 +585,43 @@ namespace Evolution.Game
             return go;
         }
 
+        /// <summary>A GameObject showing the detailed version of an art asset.</summary>
+        public static GameObject AssetObject(VisualAsset a, string name)
+        {
+            var go = new GameObject(name);
+            if (a == null || a.lods[0] == null) return go;
+            go.AddComponent<MeshFilter>().sharedMesh = a.lods[0];
+            go.AddComponent<MeshRenderer>().sharedMaterials = a.materials[0];
+            return go;
+        }
+
+        /// <summary>A rock shelter: big scanned boulders around a dark opening.</summary>
+        void BuildCave(GameObject root)
+        {
+            var big = ArtLibrary.Rock("namaqualand_boulder_02", new Color(0.92f, 0.9f, 0.88f), "_cave", 200f);
+            var moss = ArtLibrary.Rock("rock_moss_set_01", Color.white, "_cave", 200f);
+            var boulder = ArtLibrary.Rock("boulder_01", new Color(0.9f, 0.88f, 0.86f), "_cave", 200f);
+            void Rock(VisualAsset a, Vector3 pos, Vector3 euler, float scale)
+            {
+                var r = AssetObject(a, "Rock");
+                r.transform.SetParent(root.transform, false);
+                r.transform.localPosition = pos; r.transform.localRotation = Quaternion.Euler(euler); r.transform.localScale = Vector3.one * scale;
+            }
+            Rock(big, new Vector3(-5.5f, -0.5f, 2.5f), new Vector3(0, 80, 0), 7f);
+            Rock(big, new Vector3(5.5f, -0.5f, 2.5f), new Vector3(0, -95, 0), 7.5f);
+            Rock(boulder, new Vector3(0, 3.2f, 3.5f), new Vector3(15, 30, 0), 6.5f);
+            Rock(big, new Vector3(0, 0.5f, 9f), new Vector3(0, 0, 0), 10f);
+            Rock(moss, new Vector3(-8, -0.5f, -0.5f), new Vector3(0, 40, 0), 2.2f);
+            Rock(moss, new Vector3(8.5f, -0.5f, -1f), new Vector3(0, 160, 0), 2.0f);
+            var dark = new GameObject("Shadow");
+            dark.transform.SetParent(root.transform, false);
+            dark.AddComponent<MeshFilter>().sharedMesh = MeshFactory.Flat(9, new Color(0.03f, 0.025f, 0.02f), 1f);
+            dark.AddComponent<MeshRenderer>().sharedMaterial = LitVertexMaterial;
+            dark.transform.localPosition = new Vector3(0, 1.8f, 3.6f);
+            dark.transform.localRotation = Quaternion.Euler(-80, 0, 0);
+            dark.transform.localScale = new Vector3(3.2f, 1f, 2.4f);
+        }
+
         void SyncFires()
         {
             foreach (var f in world.fires)
@@ -485,9 +663,13 @@ namespace Evolution.Game
                 {
                     go = new GameObject(s.kind.ToString());
                     go.transform.SetParent(transform);
-                    Mesh mesh = s.kind == StructureKind.Cave ? MeshFactory.Cave() : s.kind == StructureKind.Hut ? MeshFactory.Hut(s.id) : MeshFactory.Kiln();
-                    go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                    go.AddComponent<MeshRenderer>().sharedMaterial = LitVertexMaterial;
+                    if (s.kind == StructureKind.Cave) BuildCave(go);
+                    else
+                    {
+                        Mesh mesh = s.kind == StructureKind.Hut ? MeshFactory.Hut(s.id) : MeshFactory.Kiln();
+                        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                        go.AddComponent<MeshRenderer>().sharedMaterial = LitVertexMaterial;
+                    }
                     Vector3 pos = ToWorld(world, s.pos, -0.3f);
                     float yaw = (s.id * 61) % 360;
                     if (s.kind == StructureKind.Cave)
@@ -498,7 +680,7 @@ namespace Evolution.Game
                         Vector3 uphill = new Vector3(gx, 0, gy).normalized;
                         if (uphill.sqrMagnitude < 0.01f) uphill = Vector3.forward;
                         yaw = Quaternion.LookRotation(uphill).eulerAngles.y;
-                        pos += uphill * 3f - Vector3.up * 1.5f;
+                        pos += uphill * 0.5f - Vector3.up * 0.4f;
                     }
                     go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
                     structureObjects[s.id] = go;
@@ -516,9 +698,9 @@ namespace Evolution.Game
             if (sim == null) return;
             UpdateSkyAndLight();
             rebuildTimer -= Time.unscaledDeltaTime;
-            if (rebuildTimer <= 0) { RebuildBatches(); SyncStructures(); rebuildTimer = 1.5f; }
+            if (rebuildTimer <= 0) { RebuildSimNodes(); SyncStructures(); rebuildTimer = 2f; }
             SyncFires();
-            DrawBatches();
+            DrawVegetation();
         }
 
         public void ShowLightning() { flash = 1f; }

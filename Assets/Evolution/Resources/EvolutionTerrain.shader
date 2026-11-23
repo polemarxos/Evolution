@@ -1,0 +1,90 @@
+// The island's ground. Vertex colour = weights for grass (r), forest floor (g), sand (b), dirt (a).
+// Rock is added on steep slopes (projected from the side so cliffs do not smear) and snow on high peaks.
+Shader "Evolution/Terrain"
+{
+    Properties
+    {
+        _Grass ("Grass", 2D) = "white" {}      _GrassN ("Grass N", 2D) = "bump" {}
+        _Forest ("Forest floor", 2D) = "white" {} _ForestN ("Forest N", 2D) = "bump" {}
+        _Sand ("Sand", 2D) = "white" {}        _SandN ("Sand N", 2D) = "bump" {}
+        _Dirt ("Dirt", 2D) = "white" {}        _DirtN ("Dirt N", 2D) = "bump" {}
+        _Rock ("Rock", 2D) = "white" {}        _RockN ("Rock N", 2D) = "bump" {}
+        _Snow ("Snow", 2D) = "white" {}
+        _Tile ("Tile size (m)", Float) = 5
+        _SnowLine ("Snow line", Float) = 330
+        _SeaLevel ("Sea level", Float) = 20
+    }
+    SubShader
+    {
+        Tags { "RenderType"="Opaque" }
+        LOD 300
+        CGPROGRAM
+        #pragma surface surf Standard fullforwardshadows vertex:vert
+        #pragma target 3.5
+        sampler2D _Grass, _GrassN, _Forest, _ForestN, _Sand, _SandN, _Dirt, _DirtN, _Rock, _RockN, _Snow;
+        float _Tile, _SnowLine, _SeaLevel;
+
+        struct Input { float3 worldPos; float4 color : COLOR; float3 wn; };
+
+        void vert (inout appdata_full v, out Input o)
+        {
+            UNITY_INITIALIZE_OUTPUT(Input, o);
+            o.wn = UnityObjectToWorldNormal(v.normal);
+        }
+
+        float hash(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+        float vnoise(float2 p)
+        {
+            float2 i = floor(p), f = frac(p); float2 u = f * f * (3 - 2 * f);
+            return lerp(lerp(hash(i), hash(i + float2(1,0)), u.x), lerp(hash(i + float2(0,1)), hash(i + float2(1,1)), u.x), u.y);
+        }
+
+        // Sample near and far tiling and blend, so repetition is not visible from the air.
+        fixed4 Two(sampler2D s, float2 uv, float far) { return lerp(tex2D(s, uv), tex2D(s, uv * 0.23), far * 0.6); }
+
+        void surf (Input IN, inout SurfaceOutputStandard o)
+        {
+            float3 wp = IN.worldPos;
+            float2 uv = wp.xz / _Tile;
+            float dist = distance(_WorldSpaceCameraPos, wp);
+            float far = saturate((dist - 60) / 400);
+            float4 w = IN.color;
+            float macro = vnoise(wp.xz * 0.012) * 0.6 + vnoise(wp.xz * 0.05) * 0.4;
+            w.r *= 0.7 + macro * 0.6;
+            w.a += saturate(macro - 0.72) * 1.5 * (w.r + w.g);
+            float sum = max(0.001, w.r + w.g + w.b + w.a);
+            w /= sum;
+
+            fixed3 col = Two(_Grass, uv, far).rgb * w.r + Two(_Forest, uv, far).rgb * w.g + Two(_Sand, uv, far).rgb * w.b + Two(_Dirt, uv, far).rgb * w.a;
+            float3 n = UnpackNormal(tex2D(_GrassN, uv)) * w.r + UnpackNormal(tex2D(_ForestN, uv)) * w.g + UnpackNormal(tex2D(_SandN, uv)) * w.b + UnpackNormal(tex2D(_DirtN, uv)) * w.a;
+
+            // Rock on slopes: tri-planar so cliffs keep their texture.
+            float3 wn = normalize(IN.wn);
+            float slope = 1 - wn.y;
+            float rockW = saturate((slope - 0.28 + (macro - 0.5) * 0.15) * 4.5);
+            rockW = max(rockW, saturate((wp.y - 260) / 60) * 0.7);
+            if (rockW > 0.001)
+            {
+                float3 bw = pow(abs(wn), 4); bw /= (bw.x + bw.y + bw.z);
+                float rs = _Tile * 2.2;
+                fixed3 rx = tex2D(_Rock, wp.zy / rs).rgb, ry = tex2D(_Rock, wp.xz / rs).rgb, rz = tex2D(_Rock, wp.xy / rs).rgb;
+                fixed3 rock = rx * bw.x + ry * bw.y + rz * bw.z;
+                col = lerp(col, rock, rockW);
+                n = lerp(n, UnpackNormal(tex2D(_RockN, wp.xz / rs)), rockW);
+            }
+            // Snow on high, flat ground
+            float snowW = saturate((wp.y - _SnowLine + (macro - 0.5) * 40) / 25) * saturate(wn.y * 2 - 0.6);
+            col = lerp(col, tex2D(_Snow, uv).rgb, snowW);
+            // Wet sand near the waterline
+            float wet = saturate(1 - (wp.y - _SeaLevel) / 1.5) * w.b;
+            col *= 1 - wet * 0.35;
+
+            o.Albedo = col;
+            o.Normal = normalize(lerp(float3(0,0,1), n, 0.85));
+            o.Smoothness = 0.05 + wet * 0.4 + snowW * 0.2;
+            o.Metallic = 0;
+        }
+        ENDCG
+    }
+    FallBack "Diffuse"
+}

@@ -4,6 +4,21 @@ Two couples wake in a cave on an island. They know nothing: not fire, not tools,
 You only watch. You can see what they think, what they discover, who is born and who dies, and whether
 their knowledge survives them.
 
+## What's new in 0.2
+
+- **Real art**: photo-scanned rocks, logs, ferns and grass from Poly Haven; trees built from scanned bark and leaves;
+  textured ground (grass, forest floor, sand, rock on cliffs, snow on peaks); a bigger island (8 m terrain detail)
+  with real mountain chains; dense forests and grass around the camera.
+- **Animated people**: rigged human bodies with motion-captured animations (walk, run, crouch, gather, chop, knap,
+  spear fish, throw, sit, talk, sleep, die).
+- **Real tools in hand**: spears, axes, flakes, hammer stones, torches, pots and bundles of sticks.
+- **Animals**: deer and stags (plant-eaters), wolves and foxes (meat-eaters), fish in ponds and the sea.
+- **Minds**: a log of everyone's thoughts, the story of how each idea formed, and a record of who made every tool,
+  from what and how.
+- **Language and intelligence**: invented words spread through the band, and speech grows from gestures to stories.
+  Intelligence is part inherited and part shaped by upbringing.
+- **Save and load**: named saves, quick save (F5) and quick load (F9), plus an autosave.
+
 ## What is simulated
 
 - **The island**: about 4 × 4 km, with sea, beaches, grassland, forest, hills, mountains and fresh-water ponds.
@@ -59,6 +74,13 @@ Every push runs **Build**:
   - `UNITY_PASSWORD`: your Unity account password
   - `UNITY_LICENSE`: the full text of your license file, after you have signed in to Unity Hub once on your PC.
     On Windows the file is `C:\ProgramData\Unity\Unity_lic.ulf`.
+
+## Art credits (all CC0)
+
+- Trees, rocks, plants, bark and leaf textures: [Poly Haven](https://polyhaven.com)
+- Ground textures: [ambientCG](https://ambientcg.com)
+- People, animations, animals, fish: [Quaternius](https://quaternius.com) (Universal Base Characters,
+  Universal Animation Library, Ultimate Animated Animals, Animated Fish)
 
 ## Project layout
 

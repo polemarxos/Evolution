@@ -19,6 +19,8 @@ namespace Evolution.Core
         public readonly Dictionary<Item, int> store = new Dictionary<Item, int>();
         public int foundedDay;
         public bool extinct;
+        public Lexicon lexicon = new Lexicon();
+        public readonly List<ToolRecord> tools = new List<ToolRecord>();
 
         public int Stock(Item i) => store.TryGetValue(i, out var c) ? c : 0;
         public void Put(Item i, int n) { if (n > 0) store[i] = Stock(i) + n; }
@@ -30,6 +32,30 @@ namespace Evolution.Core
             return true;
         }
         public bool HasFire => fire != null && fire.alive;
+    }
+
+    /// <summary>Who made a tool, from what and how.</summary>
+    [Serializable]
+    public class ToolRecord
+    {
+        public Item item;
+        public int makerId;
+        public string maker;
+        public int year, day;
+        public string materials;
+        public string method;
+        public bool firstEver;
+    }
+
+    [Serializable]
+    public class FeedEntry
+    {
+        public int personId;
+        public string name;
+        public long minute;
+        public string text;
+        public bool fromAI;
+        public bool idea;
     }
 
     /// <summary>
@@ -48,17 +74,23 @@ namespace Evolution.Core
         public readonly HashSet<string> usedNames = new HashSet<string>();
         public int births, deaths;
         public int peakPopulation;
+        /// <summary>Everyone's thoughts, newest last (the in-game mind log).</summary>
+        public readonly List<FeedEntry> thoughtFeed = new List<FeedEntry>();
 
         /// <summary>Raised once a day per living person with a summary of the day (for AI-written thoughts).</summary>
         public event Action<Person> OnDayEnded;
 
         int nextPersonId = 1;
 
-        public Simulation(int seed)
+        public Simulation(int seed) : this(seed, false) { }
+
+        /// <summary>forLoad = true builds only the land; a save then fills in everything else.</summary>
+        public Simulation(int seed, bool forLoad)
         {
             world = new World(seed);
             rng = new Rng(seed * 7919 + 13);
             world.minute = 50 * World.MinutesPerDay + 7 * 60;   // late spring, early morning
+            if (forLoad) return;
 
             var t = new Tribe { id = 0, name = "The Cave People", home = world.caveEntrance, homeStructure = world.cave, foundedDay = world.Day };
             tribes.Add(t);
@@ -85,10 +117,55 @@ namespace Evolution.Core
             };
             p.bornDay = world.Day - (int)p.ageDays;
             usedNames.Add(p.name);
+            Wire(p);
             people.Add(p);
             byId[p.id] = p;
             return p;
         }
+
+        public void Wire(Person p) { p.onThought = OnThought; }
+
+        internal void WriteCounters(System.IO.BinaryWriter w) { w.Write(births); w.Write(deaths); w.Write(peakPopulation); w.Write(nextPersonId); w.Write(everLitHomeFire); }
+        internal void ReadCounters(System.IO.BinaryReader r) { births = r.ReadInt32(); deaths = r.ReadInt32(); peakPopulation = r.ReadInt32(); nextPersonId = r.ReadInt32(); everLitHomeFire = r.ReadBoolean(); }
+
+        void OnThought(Person p, Thought t)
+        {
+            if (t.text == "What happens if...") return;
+            for (int i = thoughtFeed.Count - 1; i >= Math.Max(0, thoughtFeed.Count - 30); i--)
+                if (thoughtFeed[i].personId == p.id && thoughtFeed[i].text == t.text && t.minute - thoughtFeed[i].minute < World.MinutesPerDay) return;
+            bool idea = t.text.Contains("!") && (t.text.Contains("I can") || t.text.Contains("We can") || t.text.Contains("sharp") || t.text.Contains("fire") || t.text.Contains("make"));
+            thoughtFeed.Add(new FeedEntry { personId = p.id, name = p.name, minute = t.minute, text = t.text, fromAI = t.fromAI, idea = idea });
+            if (thoughtFeed.Count > 3000) thoughtFeed.RemoveRange(0, 500);
+        }
+
+        public void AddAIThought(Person p, string text)
+        {
+            var t = new Thought { minute = world.minute, text = text, fromAI = true };
+            p.thoughts.Add(t);
+            if (p.thoughts.Count > 60) p.thoughts.RemoveAt(0);
+            OnThought(p, t);
+        }
+
+        public void RecordTool(Person p, Item item, string materials, string method)
+        {
+            var t = TribeOf(p);
+            bool first = !tribes.Any(tr => tr.tools.Any(r => r.item == item));
+            t.tools.Add(new ToolRecord { item = item, makerId = p.id, maker = p.name, year = world.Year, day = world.DayOfYear + 1, materials = materials, method = method, firstEver = first });
+            if (t.tools.Count > 400) t.tools.RemoveAt(0);
+        }
+
+        public ToolRecord LastToolBy(Person p, Item item)
+        {
+            for (int i = TribeOf(p).tools.Count - 1; i >= 0; i--)
+            {
+                var r = TribeOf(p).tools[i];
+                if (r.item == item && r.makerId == p.id) return r;
+            }
+            for (int i = TribeOf(p).tools.Count - 1; i >= 0; i--) if (TribeOf(p).tools[i].item == item) return TribeOf(p).tools[i];
+            return null;
+        }
+
+        public string When => $"Y{world.Year} D{world.DayOfYear + 1}";
 
         public Person Get(int id) => id >= 0 && byId.TryGetValue(id, out var p) ? p : null;
         public Tribe TribeOf(Person p) => tribes[p.tribe];
@@ -141,6 +218,7 @@ namespace Evolution.Core
                     {
                         person.Think(world.minute, d < 300 ? "Fire fell from the sky into the tree! It eats the wood. It is hot." : "A light from the sky... smoke over the trees.", "lightning");
                         person.Log("saw lightning set a tree on fire");
+                        if (!person.Knows(Idea.FireKeeping)) person.Story(Idea.FireKeeping, $"{When}: saw lightning set a tree on fire");
                         person.fear = Math.Max(person.fear, d < 150 ? 0.4f : 0.1f);
                     }
                 }
@@ -423,6 +501,8 @@ namespace Evolution.Core
                 if (y < 5) hazard += 0.0001f * (1.6f - p.genes.resilience) * (1f + p.inbreeding * 4f);
                 if (y > 35) hazard += 0.00002f * (float)Math.Exp(0.085 * (y - 35)) * (1.6f - p.genes.longevity);
                 if (p.hunger > 0.8f) hazard *= 2f;
+                hazard *= 1.25f - p.genes.intelligence * 0.5f;       // clever people avoid more accidents
+                if (y < 16) p.nurture = Math.Min(15f, p.nurture + 0.0015f * (1 + (int)TribeOf(p).lexicon.stage) * (0.5f + p.genes.curiosity));
                 if (rng.Chance(hazard))
                 {
                     Die(p, y > 50 ? "old age" : y < 5 ? "a childhood fever" : rng.Chance(0.5f) ? "a fever" : "an accident");
@@ -446,6 +526,7 @@ namespace Evolution.Core
 
             FormCouples();
             SpoilStores();
+            if (world.DayOfYear % 30 == 0) foreach (var t in tribes) if (!t.extinct) UpdateSpeechStage(t);
             CheckTribeSplit();
 
             int pop = Population;
@@ -472,7 +553,7 @@ namespace Evolution.Core
                     float kin = Kinship(a, b);
                     if (kin >= 0.2f) continue;              // never parent/child or full siblings
                     float ageGap = Math.Abs(a.AgeYears - b.AgeYears);
-                    float score = a.Affinity(b.id) - kin * 6f - ageGap * 0.03f + rng.Value() * 0.3f - (b.AgeYears > 45 ? 0.5f : 0);
+                    float score = a.Affinity(b.id) + b.genes.intelligence * 0.25f + b.genes.strength * 0.1f - kin * 6f - ageGap * 0.03f + rng.Value() * 0.3f - (b.AgeYears > 45 ? 0.5f : 0);
                     if (score > bestScore) { bestScore = score; best = b; }
                 }
                 if (best != null)
@@ -632,10 +713,14 @@ namespace Evolution.Core
                     var unknown = teacher.skills.Where(kv => !l.Knows(kv.Key) && kv.Value > 0.15f).Select(kv => kv.Key).ToList();
                     if (unknown.Count == 0) continue;
                     var idea = rng.Pick(unknown);
-                    float chance = 0.22f * l.LearnRate * (0.5f + teacher.Skill(idea));
+                    var lex = TribeOf(teacher).lexicon;
+                    string word = Speak(teacher, ConceptOf(idea), true);
+                    float chance = 0.22f * l.LearnRate * (0.5f + teacher.Skill(idea)) * lex.TeachBonus * (word != null ? 1.2f : 0.85f);
                     if (rng.Chance(chance))
                     {
                         Learn(l, idea, 0.08f + teacher.Skill(idea) * 0.15f, $"taught by {teacher.name}");
+                        l.Story(idea, $"{When}: {teacher.name} showed me" + (word != null ? $", saying \"{word}\"" : " with hands and grunts"));
+                        if (word != null) l.Think(world.minute, $"\"{word}\"... {teacher.name} says it and shows me. Now I understand.", "taughtword" + idea);
                         teacher.AddAffinity(l.id, 0.03f); l.AddAffinity(teacher.id, 0.05f);
                         teacher.Log($"showed {l.name} how to do {Ideas.Name(idea).ToLower()}");
                     }
@@ -653,11 +738,17 @@ namespace Evolution.Core
                     foreach (var b in group)
                     {
                         if (a == b || b.Belief(kv.Key) != FoodBelief.Unknown || kv.Value == FoodBelief.Unknown) continue;
-                        float chance = kv.Value == FoodBelief.Harmful ? 0.5f : 0.3f;   // warnings spread fast
+                        float chance = (kv.Value == FoodBelief.Harmful ? 0.5f : 0.3f) * TribeOf(a).lexicon.TeachBonus;   // warnings spread fast
                         if (rng.Chance(chance * (0.5f + a.genes.sociability)))
                         {
                             b.foodBeliefs[kv.Key] = kv.Value;
-                            if (kv.Value == FoodBelief.Harmful) b.Think(world.minute, $"{a.name} says {Items.Name(kv.Key)} make the belly scream. I will not eat them.", "warn" + kv.Key);
+                            if (kv.Value == FoodBelief.Harmful)
+                            {
+                                string w = Speak(a, Items.Name(kv.Key), true);
+                                string bad = Speak(a, "bad, makes sick", true);
+                                string said = w != null ? $"\"{w}{(bad != null ? " " + bad : "")}!\" " : "";
+                                b.Think(world.minute, $"{said}{a.name} holds the belly and points at the {Items.Name(kv.Key)}. I will not eat them.", "warn" + kv.Key);
+                            }
                         }
                     }
         }
@@ -679,6 +770,9 @@ namespace Evolution.Core
         {
             if (p.Knows(idea)) { p.skills[idea] = Math.Min(1f, p.skills[idea] + skill * 0.5f); return; }
             p.skills[idea] = MathUtil.Clamp(skill, 0.05f, 1f);
+            if (p.AgeYears < 16) p.nurture = Math.Min(15f, p.nurture + 0.6f * (1f - p.nurture / 15f));
+            if (how == "discovered") p.Story(idea, $"{When}: I understood it myself!");
+            else if (how.StartsWith("watching")) p.Story(idea, $"{When}: learned by {how}");
             p.learnedDay[idea] = world.Day;
             p.learnedFrom[idea] = how;
             p.Log($"learned {Ideas.Name(idea).ToLower()} ({how})");

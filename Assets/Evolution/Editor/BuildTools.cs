@@ -34,11 +34,61 @@ namespace Evolution.EditorTools
                 AssetDatabase.Refresh();
             }
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            EnsureRenderingAssets();
             PlayerSettings.companyName = "polemarxos";
             PlayerSettings.productName = "Evolution";
             PlayerSettings.SplashScreen.show = false;
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             PlayerSettings.runInBackground = true;
+        }
+
+        /// <summary>
+        /// The game makes its materials in code, so Unity cannot see which shader variants are needed and strips them from
+        /// the build (that is what made all plants invisible in 0.1.x). These saved materials and settings keep them.
+        /// </summary>
+        public static void EnsureRenderingAssets()
+        {
+            const string dir = "Assets/Evolution/Resources/Materials";
+            Directory.CreateDirectory(dir);
+            void Mat(string name, string shader, bool instancing, params string[] keywords)
+            {
+                string path = $"{dir}/{name}.mat";
+                var sh = Shader.Find(shader);
+                if (sh == null) { Debug.LogWarning("Missing shader " + shader); return; }
+                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, path); }
+                m.shader = sh;
+                m.enableInstancing = instancing;
+                foreach (var k in keywords) m.EnableKeyword(k);
+                EditorUtility.SetDirty(m);
+            }
+            Mat("Keep_Lit", "Evolution/Lit", true);
+            Mat("Keep_Foliage", "Evolution/Foliage", true);
+            Mat("Keep_Textured", "Evolution/Textured", true);
+            Mat("Keep_Terrain", "Evolution/Terrain", false);
+            Mat("Keep_Water", "Evolution/Water", false);
+            Mat("Keep_Sky", "Evolution/Sky", false);
+            Mat("Keep_Particle", "Evolution/Particle", false);
+            Mat("Keep_Standard", "Standard", true, "_NORMALMAP");
+            AssetDatabase.SaveAssets();
+
+            // Keep every instancing variant and the linear fog variant.
+            var gs = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset");
+            if (gs != null && gs.Length > 0)
+            {
+                var so = new SerializedObject(gs[0]);
+                var inst = so.FindProperty("m_InstancingStripping"); if (inst != null) inst.intValue = 2;   // Keep all
+                var fog = so.FindProperty("m_FogStripping"); if (fog != null) fog.intValue = 1;             // Custom
+                var lin = so.FindProperty("m_FogKeepLinear"); if (lin != null) lin.boolValue = true;
+                var exp = so.FindProperty("m_FogKeepExp"); if (exp != null) exp.boolValue = true;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+            QualitySettings.shadowDistance = 400f;
+            QualitySettings.shadowCascades = 4;
+            QualitySettings.lodBias = 2f;
+            QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
+            QualitySettings.antiAliasing = 4;
+            PlayerSettings.colorSpace = ColorSpace.Linear;
         }
 
         [MenuItem("Evolution/Build Windows EXE")]

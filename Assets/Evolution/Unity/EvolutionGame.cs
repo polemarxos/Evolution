@@ -31,6 +31,9 @@ namespace Evolution.Game
         public float Interp { get; private set; } = 1f;
         public float LastStepCost { get; private set; }
         public bool FastMode => speedIndex >= 5;
+        float measuredSpeed = 60f;
+        /// <summary>Game minutes per real second right now (measured in Max mode).</summary>
+        public float CurrentSpeed() => Speeds[speedIndex] >= 0 ? Speeds[speedIndex] : measuredSpeed;
 
         double accumulator;
         int selectedPersonId = -1;
@@ -75,10 +78,16 @@ namespace Evolution.Game
         {
             seed = newSeed;
             PlayerPrefs.SetInt("evo_seed", seed);
+            UseSimulation(new Simulation(seed));
+            started = false;
+        }
+
+        void UseSimulation(Simulation sim)
+        {
             if (WorldView != null) Destroy(WorldView.gameObject);
             if (Creatures != null) Destroy(Creatures.gameObject);
-
-            Sim = new Simulation(seed);
+            Sim = sim;
+            seed = sim.world.seed;
             Sim.OnDayEnded += p => Mind?.OnPersonDayEnded(Sim, p);
 
             WorldView = new GameObject("World View").AddComponent<WorldView>();
@@ -88,11 +97,90 @@ namespace Evolution.Game
             Creatures.transform.SetParent(transform);
             Creatures.Init(Sim);
 
-            Cam.FocusOn(Sim.world.caveEntrance, Sim.world, true);
+            Cam.FocusOn(Sim.TribeOf(FirstAlive() ?? Sim.people[0]).home, Sim.world, true);
             selectedPersonId = -1;
             accumulator = 0;
-            started = false;
             OnWorldCreated?.Invoke();
+        }
+
+        Person FirstAlive() { foreach (var p in Sim.people) if (p.alive) return p; return null; }
+
+        // ------------------------------------------------------------ saves
+
+        string saveDir;
+        /// <summary>Saves live in a "Saves" folder next to Evolution.exe (or the user data folder if that is read-only).</summary>
+        public string SaveDir
+        {
+            get
+            {
+                if (saveDir != null) return saveDir;
+                string local = System.IO.Path.Combine(System.IO.Directory.GetParent(Application.dataPath).FullName, "Saves");
+                try
+                {
+                    System.IO.Directory.CreateDirectory(local);
+                    string probe = System.IO.Path.Combine(local, ".write-test");
+                    System.IO.File.WriteAllText(probe, "ok"); System.IO.File.Delete(probe);
+                    saveDir = local;
+                }
+                catch
+                {
+                    saveDir = System.IO.Path.Combine(Application.persistentDataPath, "Saves");
+                    System.IO.Directory.CreateDirectory(saveDir);
+                }
+                return saveDir;
+            }
+        }
+
+        public string LastSaveMessage { get; private set; }
+        float autosaveTimer;
+        public float AutosaveMinutes = 10f;
+
+        static string Safe(string name)
+        {
+            foreach (char c in System.IO.Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
+            name = name.Trim();
+            return string.IsNullOrEmpty(name) ? "Save" : name;
+        }
+
+        public bool SaveTo(string name)
+        {
+            try
+            {
+                string path = System.IO.Path.Combine(SaveDir, Safe(name) + ".evo");
+                string tmp = path + ".tmp";
+                using (var fs = System.IO.File.Create(tmp)) SaveGame.Save(Sim, fs, name);
+                if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+                System.IO.File.Move(tmp, path);
+                LastSaveMessage = $"Saved \"{name}\" (Year {Sim.world.Year}).";
+                return true;
+            }
+            catch (Exception e) { LastSaveMessage = "Could not save: " + e.Message; UnityEngine.Debug.LogException(e); return false; }
+        }
+
+        public bool LoadFrom(string path)
+        {
+            try
+            {
+                Simulation loaded;
+                using (var fs = System.IO.File.OpenRead(path)) loaded = SaveGame.Load(fs);
+                UseSimulation(loaded);
+                started = true;
+                speedIndex = 0;
+                LastSaveMessage = $"Loaded {System.IO.Path.GetFileNameWithoutExtension(path)} (Year {loaded.world.Year}).";
+                return true;
+            }
+            catch (Exception e) { LastSaveMessage = "Could not load: " + e.Message; UnityEngine.Debug.LogException(e); return false; }
+        }
+
+        public System.Collections.Generic.List<(string path, SaveGame.Info info)> ListSaves()
+        {
+            var list = new System.Collections.Generic.List<(string, SaveGame.Info)>();
+            foreach (var f in System.IO.Directory.GetFiles(SaveDir, "*.evo"))
+            {
+                try { using (var fs = System.IO.File.OpenRead(f)) list.Add((f, SaveGame.ReadInfo(fs))); } catch { }
+            }
+            list.Sort((a, b) => b.Item2.savedAt.CompareTo(a.Item2.savedAt));
+            return list;
         }
 
         void Update()
@@ -110,6 +198,7 @@ namespace Evolution.Game
             {
                 while (sw.Elapsed.TotalMilliseconds < budgetMs && Sim.Population > 0) { Creatures.BeforeStep(); Sim.Step(); steps++; }
                 Interp = 1f;
+                measuredSpeed = Mathf.Lerp(measuredSpeed, steps / Mathf.Max(0.001f, Time.unscaledDeltaTime), 0.1f);
             }
             else if (speed > 0)
             {
@@ -126,16 +215,24 @@ namespace Evolution.Game
                 Interp = (float)accumulator;
             }
             if (steps > 0) LastStepCost = (float)(sw.Elapsed.TotalMilliseconds / steps);
+            autosaveTimer += Time.unscaledDeltaTime;
+            if (AutosaveMinutes > 0 && autosaveTimer > AutosaveMinutes * 60f && Sim.Population > 0) { autosaveTimer = 0; SaveTo("Autosave"); }
         }
 
         void HandleHotkeys()
         {
             if (UI != null && UI.TypingText) return;
             if (Input.GetKeyDown(KeyCode.Space)) { if (!started) started = true; else speedIndex = speedIndex == 0 ? 3 : 0; }
+            if (Input.GetKeyDown(KeyCode.F5) && started) SaveTo("Quicksave");
+            if (Input.GetKeyDown(KeyCode.F9)) { string q = System.IO.Path.Combine(SaveDir, "Quicksave.evo"); if (System.IO.File.Exists(q)) LoadFrom(q); }
             for (int i = 0; i < Speeds.Length && i < 8; i++)
                 if (Input.GetKeyDown(KeyCode.Alpha1 + i)) { speedIndex = i; started = true; }
         }
 
-        void OnApplicationQuit() { Mind?.Shutdown(); }
+        void OnApplicationQuit()
+        {
+            if (started && Sim != null && Sim.Population > 0) SaveTo("Autosave");
+            Mind?.Shutdown();
+        }
     }
 }

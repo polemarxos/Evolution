@@ -8,50 +8,114 @@ namespace Evolution.Game
     /// <summary>Marks a clickable person.</summary>
     public class PersonTag : MonoBehaviour { public int personId; }
 
-    /// <summary>Simple primitive-built bodies for people and animals, animated from what the simulation says they do.</summary>
+    /// <summary>
+    /// People, animals and fish. People and animals are rigged models with motion-captured animations
+    /// (Quaternius Universal Animation Library and Ultimate Animated Animals, CC0), chosen from what the
+    /// simulation says they are doing. People hold the actual tools they made.
+    /// </summary>
     public class CreatureView : MonoBehaviour
     {
         Simulation sim;
         World world;
 
-        class Body
+        // ------------------------------------------------------------ animation helper
+
+        class Rig
         {
             public GameObject root;
-            public Transform model, torso, head, hair, legL, legR, armL, armR, belly, spear, torch;
-            public Renderer[] skinParts, clothParts;
-            public Renderer hairR;
-            public Color skin, hairColor;
-            public float phase;
+            public Transform model;
+            public Animation anim;
+            public readonly Dictionary<string, string> clips = new Dictionary<string, string>();
+            public string current;
+            public float cycleTimer;
             public Vector3 lastPos;
             public Quaternion facing = Quaternion.identity;
+            public float scale = 1f;
+
+            public void Play(string baseName, float speed = 1f, float fade = 0.25f, float atTime = -1f)
+            {
+                if (anim == null || !clips.TryGetValue(baseName, out var real)) return;
+                var st = anim[real];
+                if (current != baseName)
+                {
+                    anim.CrossFade(real, fade);
+                    current = baseName;
+                    if (atTime >= 0) st.time = atTime;
+                }
+                st.speed = speed;
+            }
+
+            public bool Has(string baseName) => clips.ContainsKey(baseName);
         }
 
-        class Beast
+        static Rig MakeRig(GameObject prefab, Transform parent, string name)
         {
-            public GameObject root;
-            public Transform[] legs;
-            public float phase;
-            public Vector3 lastPos;
-            public Quaternion facing = Quaternion.identity;
+            var r = new Rig { root = new GameObject(name) };
+            r.root.transform.SetParent(parent, false);
+            if (prefab == null) return r;
+            var m = Instantiate(prefab, r.root.transform, false);
+            m.name = "Model";
+            r.model = m.transform;
+            r.anim = m.GetComponentInChildren<Animation>();
+            if (r.anim != null)
+            {
+                foreach (AnimationState st in r.anim)
+                {
+                    string n = st.name;
+                    int bar = n.LastIndexOf('|');
+                    string b = bar >= 0 ? n.Substring(bar + 1) : n;
+                    r.clips[b] = n;
+                    bool once = b.Contains("Death") || b.Contains("Throw") || b.Contains("Attack") || b.Contains("LayToIdle") || b.Contains("PickUp") || b.Contains("Interact") || b.Contains("Punch");
+                    st.wrapMode = once ? WrapMode.ClampForever : WrapMode.Loop;
+                }
+                r.anim.cullingType = AnimationCullingType.BasedOnRenderers;
+            }
+            foreach (var smr in m.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                smr.updateWhenOffscreen = false;
+                smr.shadowCastingMode = ShadowCastingMode.On;
+            }
+            return r;
+        }
+
+        static float ModelHeight(GameObject go)
+        {
+            var rs = go.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) return 1f;
+            var b = rs[0].bounds;
+            foreach (var r in rs) b.Encapsulate(r.bounds);
+            return Mathf.Max(0.01f, b.size.y);
+        }
+
+        // ------------------------------------------------------------ people
+
+        class Body
+        {
+            public Rig rig;
+            public Transform handR, handL, lowerArmR, spine, head;
+            public Dictionary<string, GameObject> props = new Dictionary<string, GameObject>();
+            public bool female;
+            public int tone;
+            public float deathTime = -1;
         }
 
         readonly Dictionary<int, Body> bodies = new Dictionary<int, Body>();
-        readonly Dictionary<int, Beast> beasts = new Dictionary<int, Beast>();
-        readonly Dictionary<int, Vec2> prevPos = new Dictionary<int, Vec2>();
-        readonly Dictionary<int, Color> skinOf = new Dictionary<int, Color>();
-        readonly Dictionary<int, Color> hairOf = new Dictionary<int, Color>();
-        MaterialPropertyBlock mpb;
+        readonly Dictionary<int, Body> dying = new Dictionary<int, Body>();
+        readonly Dictionary<string, Material> skinMats = new Dictionary<string, Material>();
+        GameObject malePrefab, femalePrefab;
+        float humanBaseHeight = 1.8f;
 
-        static readonly Color HideColor = new Color(0.45f, 0.32f, 0.2f);
+        readonly Dictionary<int, Vec2> prevPos = new Dictionary<int, Vec2>();
 
         public void Init(Simulation s)
         {
             sim = s; world = s.world;
-            mpb = new MaterialPropertyBlock();
             WorldView.EnsureMaterials();
+            malePrefab = Resources.Load<GameObject>("Art/Humans/Male");
+            femalePrefab = Resources.Load<GameObject>("Art/Humans/Female");
+            LoadAnimalPrefabs();
         }
 
-        /// <summary>Remember positions before a simulation step so motion can be smoothed.</summary>
         public void BeforeStep()
         {
             foreach (var p in sim.people) if (p.alive) prevPos[p.id] = p.pos;
@@ -67,189 +131,354 @@ namespace Evolution.Game
             return new Vec2(Mathf.Lerp(prev.x, now.x, t), Mathf.Lerp(prev.y, now.y, t));
         }
 
-        // ------------------------------------------------------------ people
-
-        Color SkinFor(Person p)
+        int ToneFor(Person p)
         {
-            if (skinOf.TryGetValue(p.id, out var c)) return c;
             var m = sim.Get(p.motherId); var f = sim.Get(p.fatherId);
-            if (m != null && f != null) c = Color.Lerp(SkinFor(m), SkinFor(f), 0.5f) * Random.Range(0.96f, 1.04f);
-            else c = Color.Lerp(new Color(0.85f, 0.66f, 0.52f), new Color(0.42f, 0.28f, 0.18f), Random.Range(0f, 1f));
-            c.a = 1;
-            skinOf[p.id] = c;
-            return c;
+            if (m != null && f != null) return (ToneFor(m) + ToneFor(f) + (p.id % 2)) / 2;
+            return p.id % 3;   // founders: 0 light, 1 medium, 2 dark
         }
 
-        Color HairFor(Person p)
+        Material SkinMaterial(Material original, bool female, int tone)
         {
-            if (hairOf.TryGetValue(p.id, out var c)) return c;
-            var m = sim.Get(p.motherId); var f = sim.Get(p.fatherId);
-            if (m != null && f != null) c = Random.value < 0.5f ? HairFor(m) : HairFor(f);
-            else c = Color.Lerp(new Color(0.08f, 0.06f, 0.05f), new Color(0.55f, 0.38f, 0.2f), Random.Range(0f, 1f));
-            hairOf[p.id] = c;
-            return c;
+            string key = original.name + female + tone;
+            if (skinMats.TryGetValue(key, out var m)) return m;
+            m = new Material(original);
+            string toneName = tone == 0 ? "Light" : tone == 1 ? "Medium" : "Dark";
+            var tex = ArtLibrary.Tex($"Art/HumanTex/{(female ? "Female" : "Male")}_{toneName}");
+            if (tex != null) m.mainTexture = tex;
+            var nor = ArtLibrary.Tex($"Art/HumanTex/{(female ? "Female" : "Male")}_Normal");
+            if (nor != null && m.HasProperty("_BumpMap")) { m.SetTexture("_BumpMap", nor); m.EnableKeyword("_NORMALMAP"); }
+            if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.32f);
+            skinMats[key] = m;
+            return m;
         }
 
-        static Transform Part(PrimitiveType type, Transform parent, Vector3 pos, Vector3 scale, string name)
+        static Transform FindDeep(Transform t, string name)
         {
-            var go = GameObject.CreatePrimitive(type);
-            go.name = name;
-            Object.Destroy(go.GetComponent<Collider>());
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = pos;
-            go.transform.localScale = scale;
-            var r = go.GetComponent<Renderer>();
-            r.sharedMaterial = WorldView.LitMaterial;
-            r.shadowCastingMode = ShadowCastingMode.On;
-            return go.transform;
-        }
-
-        static Transform Limb(Transform parent, Vector3 pivot, Vector3 scale, string name)
-        {
-            var pv = new GameObject(name).transform;
-            pv.SetParent(parent, false);
-            pv.localPosition = pivot;
-            Part(PrimitiveType.Capsule, pv, new Vector3(0, -scale.y, 0), scale, name + "Mesh");
-            return pv;
+            if (t.name == name) return t;
+            foreach (Transform c in t) { var r = FindDeep(c, name); if (r != null) return r; }
+            return null;
         }
 
         Body MakeBody(Person p)
         {
-            var b = new Body { root = new GameObject(p.name) };
-            b.root.transform.SetParent(transform);
-            var tag = b.root.AddComponent<PersonTag>(); tag.personId = p.id;
-            var col = b.root.AddComponent<CapsuleCollider>(); col.center = new Vector3(0, 0.9f, 0); col.height = 1.9f; col.radius = 0.45f;
-            b.model = new GameObject("Model").transform; b.model.SetParent(b.root.transform, false);
-            b.torso = Part(PrimitiveType.Capsule, b.model, new Vector3(0, 1.15f, 0), new Vector3(0.42f, 0.36f, 0.27f), "Torso");
-            b.head = Part(PrimitiveType.Sphere, b.model, new Vector3(0, 1.66f, 0.02f), new Vector3(0.24f, 0.27f, 0.25f), "Head");
-            b.hair = Part(PrimitiveType.Sphere, b.model, new Vector3(0, 1.72f, -0.03f), new Vector3(0.26f, 0.22f, 0.26f), "Hair");
-            b.legL = Limb(b.model, new Vector3(-0.11f, 0.86f, 0), new Vector3(0.15f, 0.43f, 0.15f), "LegL");
-            b.legR = Limb(b.model, new Vector3(0.11f, 0.86f, 0), new Vector3(0.15f, 0.43f, 0.15f), "LegR");
-            b.armL = Limb(b.model, new Vector3(-0.27f, 1.45f, 0), new Vector3(0.1f, 0.33f, 0.1f), "ArmL");
-            b.armR = Limb(b.model, new Vector3(0.27f, 1.45f, 0), new Vector3(0.1f, 0.33f, 0.1f), "ArmR");
-            b.belly = Part(PrimitiveType.Sphere, b.model, new Vector3(0, 1.0f, 0.12f), new Vector3(0.34f, 0.32f, 0.3f), "Belly");
-            b.spear = Part(PrimitiveType.Cylinder, b.armR, new Vector3(0, -0.6f, 0.05f), new Vector3(0.04f, 1.1f, 0.04f), "Spear");
-            b.spear.localRotation = Quaternion.Euler(80, 0, 0);
-            b.torch = Part(PrimitiveType.Cylinder, b.armL, new Vector3(0, -0.62f, 0.15f), new Vector3(0.05f, 0.3f, 0.05f), "Torch");
-            var tl = new GameObject("Flame").AddComponent<Light>();
-            tl.transform.SetParent(b.torch, false); tl.transform.localPosition = Vector3.up * 1.4f;
-            tl.type = LightType.Point; tl.color = new Color(1f, 0.6f, 0.25f); tl.range = 12f; tl.intensity = 1.8f;
-            var flame = Part(PrimitiveType.Sphere, b.torch, Vector3.up * 1.2f, new Vector3(2.5f, 1.2f, 2.5f), "FlameBall");
-            var fr = flame.GetComponent<Renderer>();
-            fr.shadowCastingMode = ShadowCastingMode.Off;
-            mpb.Clear(); mpb.SetColor("_Color", new Color(1f, 0.55f, 0.15f)); fr.SetPropertyBlock(mpb);
-            var fm = new Material(WorldView.LitMaterial); fm.SetColor("_Emission", new Color(1f, 0.5f, 0.1f) * 2f); fr.sharedMaterial = fm;
-
-            b.skin = SkinFor(p); b.hairColor = HairFor(p);
-            b.skinParts = new[] { b.head.GetComponent<Renderer>(), b.armL.GetComponentInChildren<Renderer>(), b.armR.GetComponentInChildren<Renderer>(), b.belly.GetComponent<Renderer>() };
-            b.clothParts = new[] { b.torso.GetComponent<Renderer>(), b.legL.GetComponentInChildren<Renderer>(), b.legR.GetComponentInChildren<Renderer>() };
-            b.hairR = b.hair.GetComponent<Renderer>();
-            Paint(b.spear.GetComponent<Renderer>(), new Color(0.45f, 0.33f, 0.2f));
-            Paint(b.torch.GetComponent<Renderer>(), new Color(0.3f, 0.2f, 0.12f));
+            bool female = p.sex == Sex.Female;
+            var b = new Body { female = female, tone = ToneFor(p) };
+            b.rig = MakeRig(female ? femalePrefab : malePrefab, transform, p.name);
+            var root = b.rig.root;
+            root.AddComponent<PersonTag>().personId = p.id;
+            var col = root.AddComponent<CapsuleCollider>(); col.center = new Vector3(0, 0.9f, 0); col.height = 1.9f; col.radius = 0.4f;
+            if (b.rig.model != null)
+            {
+                humanBaseHeight = Mathf.Max(1.5f, ModelHeight(b.rig.model.gameObject));
+                foreach (var smr in b.rig.model.GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
+                    var mats = smr.sharedMaterials;
+                    for (int i = 0; i < mats.Length; i++)
+                        if (mats[i] != null && mats[i].mainTexture != null && mats[i].mainTexture.name.Contains("Superhero")) mats[i] = SkinMaterial(mats[i], female, b.tone);
+                    smr.sharedMaterials = mats;
+                }
+                b.handR = FindDeep(b.rig.model, "hand_r");
+                b.handL = FindDeep(b.rig.model, "hand_l");
+                b.lowerArmR = FindDeep(b.rig.model, "lowerarm_r");
+                b.spine = FindDeep(b.rig.model, "spine_03");
+                b.head = FindDeep(b.rig.model, "Head");
+            }
             return b;
         }
 
-        void Paint(Renderer r, Color c)
+        // ------------------------------------------------------------ tool props
+
+        GameObject Prop(Body b, string kind)
         {
-            mpb.Clear(); mpb.SetColor("_Color", c); r.SetPropertyBlock(mpb);
+            if (b.props.TryGetValue(kind, out var go)) return go;
+            go = new GameObject(kind);
+            go.transform.SetParent(b.rig.root.transform, false);
+            Mesh mesh = null;
+            switch (kind)
+            {
+                case "spear": mesh = ToolMeshes.Spear(); break;
+                case "axe": mesh = ToolMeshes.Axe(); break;
+                case "flake": mesh = ToolMeshes.Flake(); break;
+                case "hammer": mesh = ToolMeshes.Hammerstone(); break;
+                case "torch": mesh = ToolMeshes.Torch(); break;
+                case "pot": mesh = ToolMeshes.Pot(); break;
+                case "sticks": mesh = ToolMeshes.Sticks(); break;
+                case "stick": mesh = ToolMeshes.Stick(); break;
+                case "knife": mesh = ToolMeshes.CopperKnife(); break;
+                case "food": mesh = ToolMeshes.FoodBundle(); break;
+                case "fish":
+                    var koi = koiPrefab != null ? Instantiate(koiPrefab, go.transform, false) : null;
+                    if (koi != null) { koi.transform.localScale = Vector3.one * fishScale * 0.9f; var an = koi.GetComponentInChildren<Animation>(); if (an != null) an.enabled = false; }
+                    break;
+            }
+            if (mesh != null)
+            {
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterial = WorldView.LitVertexMaterial;
+            }
+            if (kind == "torch")
+            {
+                var l = new GameObject("Flame").AddComponent<Light>();
+                l.transform.SetParent(go.transform, false); l.transform.localPosition = new Vector3(0, 0, 0.65f);
+                l.type = LightType.Point; l.color = new Color(1f, 0.6f, 0.25f); l.range = 14f; l.intensity = 2f; l.shadows = LightShadows.None;
+                var ps = new GameObject("Fire").AddComponent<ParticleSystem>();
+                ps.transform.SetParent(go.transform, false); ps.transform.localPosition = new Vector3(0, 0, 0.6f); ps.transform.localRotation = Quaternion.Euler(-90, 0, 0);
+                var main = ps.main; main.startLifetime = 0.4f; main.startSpeed = 0.8f; main.startSize = 0.22f; main.simulationSpace = ParticleSystemSimulationSpace.World;
+                main.startColor = new Color(1f, 0.6f, 0.15f, 0.9f);
+                var em = ps.emission; em.rateOverTime = 35;
+                var sh = ps.shape; sh.angle = 8; sh.radius = 0.04f;
+                ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = WorldView.FireParticleMaterial;
+            }
+            b.props[kind] = go;
+            return go;
+        }
+
+        /// <summary>Which tools are in which hand right now, from the person's action and belongings.</summary>
+        void UpdateProps(Person p, Body b, string clip)
+        {
+            var a = p.action;
+            string right = null, left = null, back = null;
+            bool working = a.arrived;
+            Recipe r = a.kind == ActionKind.Craft ? Simulation.RecipeFor(a.item) : null;
+
+            if ((a.kind == ActionKind.Hunt || a.kind == ActionKind.Fish) && (p.Count(Item.Spear) > 0 || sim.TribeOf(p).Stock(Item.Spear) > 0)) right = "spear";
+            else if (a.kind == ActionKind.Gather && a.item == Item.Log) right = "axe";
+            else if (a.kind == ActionKind.Craft && working && r != null)
+            {
+                if (r.idea == Idea.Knapping) { right = "hammer"; left = "flake"; }
+                else if (r.idea == Idea.Hafting) { right = "flake"; left = "stick"; }
+                else if (r.idea == Idea.StoneAxe) { right = "hammer"; left = "axe"; }
+                else if (r.idea == Idea.Metalwork) { right = "hammer"; left = "knife"; }
+                else if (r.idea == Idea.Pottery) left = "pot";
+                else if (r.idea == Idea.Clothing) right = "flake";
+                else if (r.idea == Idea.Cooking) right = "stick";
+            }
+            else if (a.kind == ActionKind.Experiment && working) { right = "hammer"; left = "flake"; }
+            else if (a.kind == ActionKind.MakeFire && working)
+            {
+                if (p.Knows(Idea.FireBySparks)) { right = "hammer"; left = "flake"; } else right = "stick";
+            }
+            if (p.Count(Item.Torch) > 0) left = "torch";
+            if (right == null && p.Count(Item.Spear) > 0 && a.kind != ActionKind.Sleep && a.kind != ActionKind.Craft) right = "spear";
+            if (p.Count(Item.Fish) > 0 && left == null) left = "fish";
+            if (p.Count(Item.Stick) >= 6 && !working) back = "sticks";
+            else if (CarriedFood(p) >= 3 && !working && left == null) left = "food";
+
+            bool sleeping = clip == "LayToIdle";
+            foreach (var kv in b.props) kv.Value.SetActive(false);
+            if (sleeping) return;
+            Quaternion face = b.rig.root.transform.rotation;
+            if (right != null && b.handR != null) PlaceInHand(b, Prop(b, right), b.handR, right, face, clip, true);
+            if (left != null && b.handL != null) PlaceInHand(b, Prop(b, left), b.handL, left, face, clip, false);
+            if (back != null && b.spine != null)
+            {
+                var go = Prop(b, back); go.SetActive(true);
+                go.transform.position = b.spine.position - face * Vector3.forward * 0.22f * b.rig.scale;
+                go.transform.rotation = face * Quaternion.Euler(0, 90, 70);
+                go.transform.localScale = Vector3.one;
+            }
+        }
+
+        static int CarriedFood(Person p)
+        {
+            int n = 0;
+            foreach (var kv in p.inventory) if (Items.Get(kv.Key).isFood) n += kv.Value;
+            return n;
+        }
+
+        void PlaceInHand(Body b, GameObject go, Transform hand, string kind, Quaternion face, string clip, bool right)
+        {
+            go.SetActive(true);
+            go.transform.localScale = Vector3.one;
+            Vector3 forearm = b.lowerArmR != null && right ? (hand.position - b.lowerArmR.position).normalized : face * Vector3.forward;
+            Quaternion rot;
+            Vector3 grip = Vector3.zero;   // point of the prop held in the hand (prop space)
+            switch (kind)
+            {
+                case "spear":
+                    if (clip == "Sword_Attack") rot = face * Quaternion.Euler(38, 0, 0);                       // thrusting down into the water
+                    else if (clip == "OverhandThrow") rot = Quaternion.LookRotation(forearm, face * Vector3.up);
+                    else rot = face * Quaternion.Euler(-72, 8, 0);                                             // carried upright
+                    grip = new Vector3(0, 0, 0.75f);
+                    break;
+                case "axe":
+                    rot = Quaternion.LookRotation(forearm, face * Vector3.up) * Quaternion.Euler(0, 0, 90);
+                    grip = new Vector3(0, 0, 0.08f);
+                    break;
+                case "torch":
+                    rot = face * Quaternion.Euler(-60, 0, 0);
+                    grip = new Vector3(0, 0, 0.12f);
+                    break;
+                case "stick":
+                    rot = Quaternion.LookRotation(forearm, face * Vector3.up);
+                    grip = new Vector3(0, 0, 0.2f);
+                    break;
+                case "fish":
+                    rot = face * Quaternion.Euler(90, 0, 0);
+                    break;
+                default:
+                    rot = Quaternion.LookRotation(forearm, face * Vector3.up);
+                    break;
+            }
+            go.transform.rotation = rot;
+            go.transform.position = hand.position - rot * grip + (right ? face * Vector3.right * 0.03f : face * Vector3.left * 0.03f);
+        }
+
+        // ------------------------------------------------------------ choosing animations
+
+        static readonly HashSet<ActionKind> walkingKinds = new HashSet<ActionKind>();
+
+        string ClipFor(Person p, Body b, bool moving, float speedMs, out float animSpeed)
+        {
+            animSpeed = 1f;
+            var a = p.action;
+            if (sim.IsAsleep(p)) return "LayToIdle";
+            if (p.Stage == LifeStage.Baby) return "Sitting_Idle_Loop";
+            if (moving)
+            {
+                bool inWater = world.IsWaterAt(p.pos) && world.HeightAt(p.pos) < World.SeaLevel - 0.6f;
+                if (inWater) { animSpeed = 1f; return "Swim_Fwd_Loop"; }
+                if (a.kind == ActionKind.Flee || p.fear > 0.6f) { animSpeed = Mathf.Clamp(speedMs / 6f, 0.8f, 1.6f); return "Sprint_Loop"; }
+                if (a.kind == ActionKind.Hunt && a.animal != null && Vec2.Dist(p.pos, a.animal.pos) < 60) { animSpeed = 1f; return "Crouch_Fwd_Loop"; }
+                if (p.Count(Item.Stick) >= 6 || p.CarriedKg > p.CarryLimitKg * 0.6f) { animSpeed = Mathf.Clamp(speedMs / 1.3f, 0.7f, 2.2f); return "Walk_Carry_Loop"; }
+                if (speedMs > 2.6f) { animSpeed = Mathf.Clamp(speedMs / 3.2f, 0.8f, 1.8f); return "Jog_Fwd_Loop"; }
+                animSpeed = Mathf.Clamp(speedMs / 1.35f, 0.6f, 1.8f);
+                return "Walk_Loop";
+            }
+            if (!a.arrived) return p.Count(Item.Torch) > 0 ? "Idle_Torch_Loop" : "Idle_Loop";
+            switch (a.kind)
+            {
+                case ActionKind.Drink: return "Crouch_Idle_Loop";
+                case ActionKind.Eat: return "Consume";
+                case ActionKind.Forage:
+                    return a.node != null && (a.node.kind == NodeKind.RootPatch || a.node.kind == NodeKind.MushroomPatch || a.node.kind == NodeKind.ShellfishBed || a.node.kind == NodeKind.Carcass || a.node.kind == NodeKind.GrainPatch || a.node.kind == NodeKind.Field)
+                        ? "Farm_Harvest" : "Interact";
+                case ActionKind.Gather:
+                    if (a.item == Item.Log) return "TreeChopping_Loop";
+                    if (a.item == Item.Clay || a.item == Item.DryGrass || a.item == Item.PlantFiber || a.item == Item.Reed) return "Farm_Harvest";
+                    return "Farm_Harvest";
+                case ActionKind.Craft: case ActionKind.Experiment: case ActionKind.MakeFire: case ActionKind.Cook: case ActionKind.Heal:
+                    return "Fixing_Kneeling";
+                case ActionKind.Build: return (Time.time + p.id) % 8f < 4f ? "Push_Loop" : "Fixing_Kneeling";
+                case ActionKind.Plant: return "Farm_PlantSeed";
+                case ActionKind.FeedFire: return "Farm_Harvest";
+                case ActionKind.FetchFire: return p.Knows(Idea.FireKeeping) ? "Interact" : "Idle_No_Loop";
+                case ActionKind.Fish:
+                    b.rig.cycleTimer += Time.unscaledDeltaTime;
+                    return b.rig.cycleTimer % 4.5f < 1.3f ? "Sword_Attack" : "Crouch_Idle_Loop";
+                case ActionKind.Hunt:
+                    b.rig.cycleTimer += Time.unscaledDeltaTime;
+                    return b.rig.cycleTimer % 6f < 1.6f ? "OverhandThrow" : "Crouch_Idle_Loop";
+                case ActionKind.Socialize:
+                    return p.id % 3 == 0 ? "Idle_Talking_Loop" : "Sitting_Talking_Loop";
+                case ActionKind.WarmUp: return "Sitting_Idle_Loop";
+                case ActionKind.Idle: return p.AgeYears < 10 && p.id % 2 == 0 ? "Dance_Loop" : p.id % 3 == 0 ? "Idle_FoldArms_Loop" : "Idle_Loop";
+                default: return p.Count(Item.Torch) > 0 ? "Idle_Torch_Loop" : "Idle_Loop";
+            }
         }
 
         void UpdateBody(Person p, Body b, float dt)
         {
             Vec2 sp = Smoothed(p.id, p.pos);
             Vector3 pos = WorldView.ToWorld(world, sp);
-            float moved = new Vector2(pos.x - b.lastPos.x, pos.z - b.lastPos.z).magnitude;
-            Vector3 dir = pos - b.lastPos; dir.y = 0;
-            if (dir.sqrMagnitude > 0.0004f) b.facing = Quaternion.Slerp(b.facing, Quaternion.LookRotation(dir), Mathf.Clamp01(dt * 8f));
-            b.lastPos = pos;
+            var rig = b.rig;
+            Vector3 delta = pos - rig.lastPos; delta.y = 0;
+            float realSpeed = dt > 0 ? delta.magnitude / dt : 0f;
+            bool moving = delta.sqrMagnitude > 0.0001f && !sim.IsAsleep(p) && p.Stage != LifeStage.Baby;
+            if (EvolutionGame.Instance.FastMode) moving = !p.action.arrived && p.action.kind != ActionKind.Idle && !sim.IsAsleep(p) && p.Stage != LifeStage.Baby;
+            if (delta.sqrMagnitude > 0.0004f) rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(delta), Mathf.Clamp01(dt * 8f));
+            rig.lastPos = pos;
+            // Face the work when arrived.
+            if (p.action.arrived && !moving)
+            {
+                Vector3 look = Vector3.zero;
+                if (p.action.node != null) look = WorldView.ToWorld(world, p.action.node.pos) - pos;
+                else if (p.action.fire != null) look = WorldView.ToWorld(world, p.action.fire.pos) - pos;
+                else if (p.action.animal != null) look = WorldView.ToWorld(world, p.action.animal.pos) - pos;
+                look.y = 0;
+                if (look.sqrMagnitude > 0.25f) rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(look), Mathf.Clamp01(dt * 4f));
+            }
 
-            // Size by age and sex
+            // Size by age and sex (model is about 1.8 m)
             float y = p.AgeYears;
-            float scale = y < 3 ? 0.32f + y * 0.06f : y < 15 ? 0.5f + (y - 3) / 12f * 0.45f : 1f;
-            if (p.sex == Sex.Female) scale *= 0.94f;
-            b.model.localScale = new Vector3(scale * (p.sex == Sex.Male ? 1.06f : 1f), scale, scale);
+            float height = y < 1 ? 0.55f : y < 3 ? 0.55f + (y - 1) * 0.17f : y < 16 ? 0.9f + (y - 3) / 13f * 0.82f : 1.72f;
+            if (p.sex == Sex.Female) height *= 0.95f;
+            height *= 0.95f + p.genes.strength * 0.1f;
+            rig.scale = height / humanBaseHeight;
+            if (rig.model != null) rig.model.localScale = Vector3.one * rig.scale;
 
-            // Colours
-            Color skin = b.skin;
-            Color cloth = p.wearsClothes ? HideColor : skin * 0.97f;
-            foreach (var r in b.skinParts) Paint(r, skin);
-            foreach (var r in b.clothParts) Paint(r, cloth);
-            Color hair = y > 50 ? Color.Lerp(b.hairColor, new Color(0.8f, 0.8f, 0.78f), Mathf.InverseLerp(50, 65, y)) : b.hairColor;
-            Paint(b.hairR, hair);
-            b.hair.localScale = p.sex == Sex.Female ? new Vector3(0.28f, 0.36f, 0.3f) : new Vector3(0.26f, 0.2f, 0.26f);
-            b.hair.localPosition = p.sex == Sex.Female ? new Vector3(0, 1.64f, -0.05f) : new Vector3(0, 1.73f, -0.03f);
-            b.belly.gameObject.SetActive(p.pregnant && sim.world.Day - p.conceivedDay > 90);
-            b.spear.gameObject.SetActive(p.Count(Item.Spear) > 0);
-            b.torch.gameObject.SetActive(p.Count(Item.Torch) > 0);
+            string clip = ClipFor(p, b, moving, realSpeed / Mathf.Max(0.0001f, EvolutionGame.Instance.CurrentSpeed() * 60f), out float animSpeed);
+            if (clip == "LayToIdle") rig.Play(clip, 0f, 0.4f, 0f);
+            else rig.Play(clip, animSpeed);
 
-            // Pose
-            var act = p.action;
-            bool sleeping = sim.IsAsleep(p);
-            bool baby = p.Stage == LifeStage.Baby;
-            bool walking = moved > 0.005f && !sleeping && !baby;
-            bool working = act.arrived && !sleeping && (act.kind == ActionKind.Gather || act.kind == ActionKind.Forage || act.kind == ActionKind.Craft || act.kind == ActionKind.Build || act.kind == ActionKind.Experiment || act.kind == ActionKind.MakeFire || act.kind == ActionKind.Cook || act.kind == ActionKind.Plant || act.kind == ActionKind.Fish);
-            bool sitting = act.arrived && !sleeping && (act.kind == ActionKind.Socialize || act.kind == ActionKind.WarmUp || act.kind == ActionKind.Idle || act.kind == ActionKind.Eat);
-            if (EvolutionGame.Instance.FastMode) walking = act.kind != ActionKind.Idle && !act.arrived && !sleeping && !baby;
-
-            b.phase += dt * (walking ? 9f : working ? 6f : 1f);
-            float swing = walking ? Mathf.Sin(b.phase) * 32f : 0f;
-            b.legL.localRotation = Quaternion.Euler(sitting ? -85f : swing, 0, 0);
-            b.legR.localRotation = Quaternion.Euler(sitting ? -85f : -swing, 0, 0);
-            float armWork = working ? -40f + Mathf.Sin(b.phase) * 35f : 0f;
-            b.armL.localRotation = Quaternion.Euler(-swing * 0.8f + (working ? armWork * 0.5f : 0f) + (p.Count(Item.Torch) > 0 ? -60f : 0f), 0, 6f);
-            b.armR.localRotation = Quaternion.Euler(swing * 0.8f + armWork, 0, -6f);
-
-            Quaternion lie = sleeping ? Quaternion.Euler(-88f, 0, 0) : Quaternion.identity;
-            float drop = sleeping ? 0.15f * scale : sitting ? -0.55f * scale : 0f;
-            if (baby)
+            if (p.Stage == LifeStage.Baby)
             {
                 var mom = sim.Get(p.motherId);
-                drop = 0.75f; lie = Quaternion.Euler(-60, 0, 0);
-                if (mom != null && mom.alive && bodies.TryGetValue(mom.id, out var mb)) { pos = mb.root.transform.position + mb.facing * new Vector3(0.18f, 0, 0.25f); b.facing = mb.facing; }
+                Body mb = null;
+                if (mom != null && mom.alive) bodies.TryGetValue(mom.id, out mb);
+                if (mb != null && mb.spine != null)
+                {
+                    pos = mb.spine.position + mb.rig.facing * new Vector3(0.05f, -0.35f, 0.22f) - Vector3.up * 0.3f;
+                    rig.facing = mb.rig.facing;
+                }
             }
-            b.model.localPosition = new Vector3(0, drop, 0);
-            b.model.localRotation = lie;
-            b.root.transform.SetPositionAndRotation(pos, b.facing);
+            rig.root.transform.SetPositionAndRotation(pos, rig.facing);
+            UpdateProps(p, b, clip);
         }
 
         // ------------------------------------------------------------ animals
 
+        class Beast { public Rig rig; public Species species; public float idleSeed; }
+        readonly Dictionary<int, Beast> beasts = new Dictionary<int, Beast>();
+        GameObject deerPrefab, stagPrefab, wolfPrefab, foxPrefab, koiPrefab, cardinalPrefab, parrotPrefab;
+        readonly Dictionary<GameObject, float> prefabScale = new Dictionary<GameObject, float>();
+        float fishScale = 1f;
+
+        void LoadAnimalPrefabs()
+        {
+            deerPrefab = Resources.Load<GameObject>("Art/Animals/Deer");
+            stagPrefab = Resources.Load<GameObject>("Art/Animals/Stag");
+            wolfPrefab = Resources.Load<GameObject>("Art/Animals/Wolf");
+            foxPrefab = Resources.Load<GameObject>("Art/Animals/Fox");
+            koiPrefab = Resources.Load<GameObject>("Art/Fish/koi");
+            cardinalPrefab = Resources.Load<GameObject>("Art/Fish/cardinal_fish");
+            parrotPrefab = Resources.Load<GameObject>("Art/Fish/parrot_fish");
+            if (koiPrefab != null)
+            {
+                var tmp = Instantiate(koiPrefab);
+                var rs = tmp.GetComponentsInChildren<Renderer>();
+                if (rs.Length > 0) { var bb = rs[0].bounds; foreach (var r in rs) bb.Encapsulate(r.bounds); fishScale = 0.45f / Mathf.Max(0.01f, Mathf.Max(bb.size.x, bb.size.z)); }
+                Destroy(tmp);
+            }
+        }
+
+        float ScaleFor(GameObject prefab, float targetHeight)
+        {
+            if (prefab == null) return 1f;
+            if (prefabScale.TryGetValue(prefab, out var s)) return s;
+            var tmp = Instantiate(prefab);
+            s = targetHeight / ModelHeight(tmp);
+            Destroy(tmp);
+            prefabScale[prefab] = s;
+            return s;
+        }
+
         Beast MakeBeast(Animal a)
         {
-            var bst = new Beast { root = new GameObject(a.species.ToString()) };
-            bst.root.transform.SetParent(transform);
-            bool deer = a.species == Species.Deer;
-            Color c = deer ? new Color(0.55f, 0.37f, 0.22f) : new Color(0.42f, 0.42f, 0.42f);
-            float h = deer ? 1.0f : 0.65f, len = deer ? 0.65f : 0.55f;
-            var body = Part(PrimitiveType.Capsule, bst.root.transform, new Vector3(0, h, 0), new Vector3(deer ? 0.42f : 0.36f, len, deer ? 0.42f : 0.34f), "Body");
-            body.localRotation = Quaternion.Euler(90, 0, 0);
-            var neck = Part(PrimitiveType.Capsule, bst.root.transform, new Vector3(0, h + (deer ? 0.4f : 0.15f), len * 0.9f), new Vector3(0.16f, deer ? 0.32f : 0.18f, 0.16f), "Neck");
-            neck.localRotation = Quaternion.Euler(deer ? 30 : 70, 0, 0);
-            var head = Part(PrimitiveType.Sphere, bst.root.transform, new Vector3(0, h + (deer ? 0.72f : 0.25f), len * 1.15f + (deer ? 0.05f : 0.15f)), new Vector3(0.2f, 0.2f, deer ? 0.32f : 0.36f), "Head");
-            var parts = new List<Renderer> { body.GetComponent<Renderer>(), neck.GetComponent<Renderer>(), head.GetComponent<Renderer>() };
-            bst.legs = new Transform[4];
-            for (int i = 0; i < 4; i++)
+            GameObject prefab; float h;
+            switch (a.species)
             {
-                float x = i % 2 == 0 ? -0.13f : 0.13f, z = i < 2 ? len * 0.6f : -len * 0.6f;
-                bst.legs[i] = Limb(bst.root.transform, new Vector3(x, h - 0.1f, z), new Vector3(0.08f, (h - 0.1f) / 2f, 0.08f), "Leg" + i);
-                parts.Add(bst.legs[i].GetComponentInChildren<Renderer>());
+                case Species.Wolf: prefab = wolfPrefab; h = 0.95f; break;
+                case Species.Fox: prefab = foxPrefab; h = 0.55f; break;
+                default:
+                    bool stag = a.id % 3 == 0;
+                    prefab = stag ? stagPrefab : deerPrefab; h = stag ? 1.95f : 1.55f; break;
             }
-            if (!deer)
-            {
-                var tail = Part(PrimitiveType.Capsule, bst.root.transform, new Vector3(0, h, -len * 1.1f), new Vector3(0.1f, 0.25f, 0.1f), "Tail");
-                tail.localRotation = Quaternion.Euler(-120, 0, 0);
-                parts.Add(tail.GetComponent<Renderer>());
-            }
-            else if (a.id % 2 == 0)
-            {
-                for (int s = -1; s <= 1; s += 2)
-                {
-                    var antler = Part(PrimitiveType.Cylinder, bst.root.transform, new Vector3(0.09f * s, h + 1.0f, len * 1.15f), new Vector3(0.03f, 0.22f, 0.03f), "Antler");
-                    antler.localRotation = Quaternion.Euler(-15, 0, 25 * s);
-                    Paint(antler.GetComponent<Renderer>(), new Color(0.8f, 0.75f, 0.6f));
-                }
-            }
-            foreach (var r in parts) Paint(r, c * Random.Range(0.9f, 1.1f));
+            var bst = new Beast { species = a.species, idleSeed = (a.id * 0.37f) % 7f };
+            bst.rig = MakeRig(prefab, transform, a.species.ToString());
+            bst.rig.scale = ScaleFor(prefab, h) * (0.9f + (a.id % 10) * 0.02f);
+            if (bst.rig.model != null) bst.rig.model.localScale = Vector3.one * bst.rig.scale;
             return bst;
         }
 
@@ -257,15 +486,70 @@ namespace Evolution.Game
         {
             Vec2 sp = Smoothed(-a.id, a.pos);
             Vector3 pos = WorldView.ToWorld(world, sp);
-            Vector3 dir = pos - bst.lastPos; dir.y = 0;
-            float moved = dir.magnitude;
-            if (dir.sqrMagnitude > 0.0004f) bst.facing = Quaternion.Slerp(bst.facing, Quaternion.LookRotation(dir), Mathf.Clamp01(dt * 6f));
-            bst.lastPos = pos;
-            bool walking = moved > 0.003f || EvolutionGame.Instance.FastMode;
-            bst.phase += dt * (walking ? 10f : 0f);
-            for (int i = 0; i < 4; i++)
-                bst.legs[i].localRotation = Quaternion.Euler(walking ? Mathf.Sin(bst.phase + (i == 0 || i == 3 ? 0 : Mathf.PI)) * 30f : 0, 0, 0);
-            bst.root.transform.SetPositionAndRotation(pos, bst.facing);
+            var rig = bst.rig;
+            Vector3 delta = pos - rig.lastPos; delta.y = 0;
+            float simSpeed = EvolutionGame.Instance.CurrentSpeed();
+            float metersPerGameMinute = dt > 0 && simSpeed > 0 ? delta.magnitude / (dt * simSpeed) : 0f;
+            if (delta.sqrMagnitude > 0.0004f) rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(delta), Mathf.Clamp01(dt * 6f));
+            rig.lastPos = pos;
+            bool fleeing = world.minute < a.fleeUntil;
+            bool moving = delta.sqrMagnitude > 0.00005f || (EvolutionGame.Instance.FastMode && Vec2.Dist(a.pos, a.target) > 3);
+            if (!a.alive) rig.Play("Death", 1f);
+            else if (fleeing || metersPerGameMinute > 50f) rig.Play("Gallop", 1.1f);
+            else if (moving) rig.Play("Walk", 1f);
+            else rig.Play(((Time.time * 0.05f + bst.idleSeed) % 3f) < 1.8f ? "Eating" : "Idle", 1f);
+            // Follow the slope a little.
+            Vector3 fwd = rig.facing * Vector3.forward;
+            float hf = world.HeightAt(new Vec2(pos.x + fwd.x, pos.z + fwd.z)) - world.HeightAt(new Vec2(pos.x - fwd.x, pos.z - fwd.z));
+            Quaternion tilt = Quaternion.Euler(-Mathf.Atan2(hf, 2f) * Mathf.Rad2Deg * 0.7f, 0, 0);
+            rig.root.transform.SetPositionAndRotation(pos, rig.facing * tilt);
+        }
+
+        // ------------------------------------------------------------ fish
+
+        class FishGroup { public ResourceNode node; public List<(GameObject go, float phase, float radius, float speed)> fish = new List<(GameObject, float, float, float)>(); }
+        readonly Dictionary<int, FishGroup> fishGroups = new Dictionary<int, FishGroup>();
+
+        void UpdateFish(Vector3 cam)
+        {
+            var wv = EvolutionGame.Instance.WorldView;
+            foreach (var n in world.nodes)
+            {
+                if (n.kind != NodeKind.FishShoal) continue;
+                bool near = n.alive && n.amount >= 1 && (WorldView.ToWorld(world, n.pos) - cam).sqrMagnitude < 160f * 160f;
+                if (!fishGroups.TryGetValue(n.id, out var g))
+                {
+                    if (!near) continue;
+                    g = new FishGroup { node = n };
+                    float level = wv.WaterLevelAt(n.pos);
+                    if (float.IsNaN(level)) level = World.SeaLevel - 0.3f;
+                    int count = Mathf.Clamp((int)(n.amount / 3) + 1, 1, 5);
+                    for (int i = 0; i < count; i++)
+                    {
+                        var prefab = i % 3 == 0 ? koiPrefab : i % 3 == 1 ? cardinalPrefab : parrotPrefab;
+                        if (prefab == null) continue;
+                        var go = Instantiate(prefab, transform, false);
+                        go.transform.localScale = Vector3.one * fishScale * Random.Range(0.8f, 1.3f);
+                        var an = go.GetComponentInChildren<Animation>();
+                        if (an != null) foreach (AnimationState st in an) if (st.name.EndsWith("Swimming_Normal")) { st.wrapMode = WrapMode.Loop; an.Play(st.name); }
+                        go.transform.position = new Vector3(n.pos.x, level - 0.45f, n.pos.y);
+                        g.fish.Add((go, Random.Range(0f, 6.28f), Random.Range(1.5f, 4f), Random.Range(0.4f, 0.9f)));
+                    }
+                    fishGroups[n.id] = g;
+                }
+                bool show = near;
+                for (int i = 0; i < g.fish.Count; i++)
+                {
+                    var f = g.fish[i];
+                    if (f.go.activeSelf != show) f.go.SetActive(show);
+                    if (!show) continue;
+                    float t = Time.time * f.speed + f.phase;
+                    Vector3 c = new Vector3(n.pos.x, f.go.transform.position.y, n.pos.y);
+                    Vector3 p = c + new Vector3(Mathf.Cos(t), 0, Mathf.Sin(t)) * f.radius;
+                    Vector3 dir = new Vector3(-Mathf.Sin(t), 0, Mathf.Cos(t));
+                    f.go.transform.SetPositionAndRotation(p, Quaternion.LookRotation(dir));
+                }
+            }
         }
 
         // ------------------------------------------------------------ frame
@@ -279,39 +563,56 @@ namespace Evolution.Game
             float dt = Time.unscaledDeltaTime;
             var cam = Camera.main;
             camPos = cam != null ? cam.transform.position : Vector3.zero;
-            float far2 = 900f * 900f;
+            float far2 = 700f * 700f;
 
             foreach (var p in sim.people)
             {
                 if (!p.alive) continue;
-                if (!bodies.TryGetValue(p.id, out var b)) { b = MakeBody(p); bodies[p.id] = b; b.lastPos = WorldView.ToWorld(world, p.pos); }
+                if (!bodies.TryGetValue(p.id, out var b)) { b = MakeBody(p); bodies[p.id] = b; b.rig.lastPos = WorldView.ToWorld(world, p.pos); }
                 bool near = (WorldView.ToWorld(world, p.pos) - camPos).sqrMagnitude < far2;
-                if (b.root.activeSelf != near) b.root.SetActive(near);
+                if (b.rig.root.activeSelf != near) b.rig.root.SetActive(near);
                 if (near) UpdateBody(p, b, dt);
             }
             remove.Clear();
-            foreach (var kv in bodies) { var p = sim.Get(kv.Key); if (p == null || !p.alive) { Destroy(kv.Value.root); remove.Add(kv.Key); } }
+            foreach (var kv in bodies)
+            {
+                var p = sim.Get(kv.Key);
+                if (p == null || !p.alive)
+                {
+                    // Show the death, then leave the body for a short while.
+                    kv.Value.rig.Play("Death01", 1f, 0.2f);
+                    foreach (var pr in kv.Value.props.Values) pr.SetActive(false);
+                    kv.Value.deathTime = Time.time;
+                    dying[kv.Key] = kv.Value;
+                    remove.Add(kv.Key);
+                }
+            }
             foreach (var id in remove) bodies.Remove(id);
+            remove.Clear();
+            foreach (var kv in dying) if (Time.time - kv.Value.deathTime > 25f) { Destroy(kv.Value.rig.root); remove.Add(kv.Key); }
+            foreach (var id in remove) dying.Remove(id);
 
             foreach (var a in world.animals)
             {
                 if (!a.alive) continue;
-                if (!beasts.TryGetValue(a.id, out var bst)) { bst = MakeBeast(a); beasts[a.id] = bst; bst.lastPos = WorldView.ToWorld(world, a.pos); }
+                if (!beasts.TryGetValue(a.id, out var bst)) { bst = MakeBeast(a); beasts[a.id] = bst; bst.rig.lastPos = WorldView.ToWorld(world, a.pos); }
                 bool near = (WorldView.ToWorld(world, a.pos) - camPos).sqrMagnitude < far2;
-                if (bst.root.activeSelf != near) bst.root.SetActive(near);
+                if (bst.rig.root.activeSelf != near) bst.rig.root.SetActive(near);
                 if (near) UpdateBeast(a, bst, dt);
             }
             remove.Clear();
-            foreach (var kv in beasts) { var a = world.animals.Find(x => x.id == kv.Key); if (a == null || !a.alive) { Destroy(kv.Value.root); remove.Add(kv.Key); } }
+            foreach (var kv in beasts) { var a = world.animals.Find(x => x.id == kv.Key); if (a == null || !a.alive) { Destroy(kv.Value.rig.root); remove.Add(kv.Key); } }
             foreach (var id in remove) beasts.Remove(id);
+
+            UpdateFish(camPos);
         }
 
         /// <summary>Head position of a person for labels.</summary>
         public bool HeadPosition(Person p, out Vector3 pos)
         {
             pos = default;
-            if (!bodies.TryGetValue(p.id, out var b) || !b.root.activeSelf) return false;
-            pos = b.root.transform.position + Vector3.up * (2.1f * b.model.localScale.y);
+            if (!bodies.TryGetValue(p.id, out var b) || !b.rig.root.activeSelf) return false;
+            pos = b.head != null ? b.head.position + Vector3.up * 0.35f : b.rig.root.transform.position + Vector3.up * 2f * b.rig.scale;
             return true;
         }
     }

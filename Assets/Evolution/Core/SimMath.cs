@@ -82,6 +82,9 @@ namespace Evolution.Core
             return new Vec2((float)Math.Cos(a) * r, (float)Math.Sin(a) * r);
         }
 
+        public void Write(System.IO.BinaryWriter w) { w.Write(s0); w.Write(s1); }
+        public void Read(System.IO.BinaryReader r) { s0 = r.ReadUInt64(); s1 = r.ReadUInt64(); }
+
         public T Pick<T>(System.Collections.Generic.IList<T> list) => list[Range(0, list.Count)];
     }
 

@@ -62,7 +62,7 @@ namespace Evolution.Core
         public bool Complete => progress >= 1f;
     }
 
-    public enum Species : byte { Deer, Wolf }
+    public enum Species : byte { Deer, Wolf, Fox }
 
     [Serializable]
     public class Animal
@@ -83,8 +83,8 @@ namespace Evolution.Core
     /// <summary>The land, its resources, weather and wildlife.</summary>
     public class World
     {
-        public const int Grid = 256;
-        public const float Cell = 16f;
+        public const int Grid = 512;
+        public const float Cell = 8f;
         public const float Size = Grid * Cell;   // 4096 m
         public const float SeaLevel = 20f;
         public const int MinutesPerDay = 1440;
@@ -116,6 +116,20 @@ namespace Evolution.Core
 
         int nextId = 1;
         public int NewId() => nextId++;
+        public int PeekNextId() => nextId;
+        public void SetNextId(int id) => nextId = id;
+
+        /// <summary>Used when loading a save: swap in the saved plants, rocks and carcasses.</summary>
+        public void ReplaceNodes(List<ResourceNode> saved)
+        {
+            nodes.Clear(); nodeById.Clear(); volunteers.Clear();
+            for (int x = 0; x < Buckets; x++) for (int y = 0; y < Buckets; y++) nodeGrid[x, y].Clear();
+            foreach (var n in saved)
+            {
+                nodes.Add(n); nodeById[n.id] = n; BucketOf(n.pos).Add(n);
+                if (n.plantedByTribe == -2) volunteers.Add(n);
+            }
+        }
         readonly Rng rng;
 
         public int Day => (int)(minute / MinutesPerDay);
@@ -151,10 +165,14 @@ namespace Evolution.Core
                     float wx = x * Cell, wy = y * Cell;
                     float d = Vec2.Dist(new Vec2(wx, wy), c) / (Size * 0.5f);
                     float coastWobble = (hn.Fbm(wx / 900f + 50, wy / 900f + 50, 3) - 0.5f) * 0.35f;
-                    float island = MathUtil.Clamp01(1f - (float)Math.Pow(MathUtil.Clamp01((d + coastWobble - 0.35f) / 0.55f), 1.6));
+                    float island = MathUtil.Clamp01(1f - (float)Math.Pow(MathUtil.Clamp01((d + coastWobble - 0.5f) / 0.45f), 1.6));
                     float n = hn.Fbm(wx / 1400f, wy / 1400f, 5);
-                    float ridge = 1f - Math.Abs(rn.Fbm(wx / 1100f, wy / 1100f, 4) * 2f - 1f);
-                    float h = island * (35f + n * 140f + ridge * ridge * 150f * island) - 18f;
+                    // Domain-warped ridges give real mountain chains with valleys between them.
+                    float warpX = (hn.Fbm(wx / 1600f + 9, wy / 1600f, 3) - 0.5f) * 500f, warpY = (hn.Fbm(wx / 1600f, wy / 1600f + 9, 3) - 0.5f) * 500f;
+                    float ridge = 1f - Math.Abs(rn.Fbm((wx + warpX) / 1000f, (wy + warpY) / 1000f, 5) * 2f - 1f);
+                    float mountainMask = Math.Max(MathUtil.Clamp01((mn.Fbm(wx / 2600f + 3, wy / 2600f + 3, 2) - 0.36f) * 2.6f), MathUtil.Clamp01(0.8f - d * 1.6f));
+                    float detail = (hn.Fbm(wx / 90f, wy / 90f, 3) - 0.5f) * 6f;
+                    float h = island * (30f + n * 110f + (float)Math.Pow(ridge, 2.4) * 330f * mountainMask * island + detail) - 18f;
                     height[x, y] = h;
                 }
 
@@ -210,8 +228,8 @@ namespace Evolution.Core
             if (h < SeaLevel - 12) return Biome.DeepSea;
             if (h < SeaLevel) return Biome.Sea;
             if (h < SeaLevel + 3.5f) return Biome.Beach;
-            if (h > 230) return Biome.Mountain;
-            if (h > 150) return Biome.Hills;
+            if (h > 250) return Biome.Mountain;
+            if (h > 155) return Biome.Hills;
             if (m > 0.5f) return Biome.Forest;
             return Biome.Grassland;
         }
@@ -389,12 +407,22 @@ namespace Evolution.Core
         void SpawnAnimals()
         {
             for (int h = 0; h < 7; h++) SpawnHerd(h, rng.Range(4, 8));
+            SpawnFoxes();
             for (int pk = 0; pk < 2; pk++)
             {
                 Vec2 c = RandomLand(Biome.Forest);
                 int n = rng.Range(3, 5);
                 for (int i = 0; i < n; i++)
                     animals.Add(new Animal { id = NewId(), species = Species.Wolf, pos = c + rng.InCircle(20), target = c, herd = 100 + pk, ageDays = rng.Range(400, 1500) });
+            }
+        }
+
+        void SpawnFoxes()
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                Vec2 c = RandomLand(i % 2 == 0 ? Biome.Forest : Biome.Grassland);
+                animals.Add(new Animal { id = NewId(), species = Species.Fox, pos = c, target = c, herd = 200 + i, ageDays = rng.Range(300, 1200) });
             }
         }
 

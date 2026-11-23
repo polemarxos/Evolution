@@ -8,7 +8,7 @@ namespace Evolution.Game
     /// <summary>The observer's screens: time controls, chronicle, person details, family tree, graphs, knowledge map.</summary>
     public class ObserverUI : MonoBehaviour
     {
-        enum Window { None, People, FamilyTree, Population, Knowledge, AI, Help }
+        enum Window { None, People, FamilyTree, Population, Knowledge, AI, Help, Mind, Tools, Words, Saves }
         Window window = Window.None;
 
         public bool MouseOverUI { get; private set; }
@@ -85,6 +85,10 @@ namespace Evolution.Game
                 case Window.Knowledge: KnowledgeWindow(W, H); break;
                 case Window.AI: AIWindow(W, H); break;
                 case Window.Help: HelpWindow(W, H); break;
+                case Window.Mind: MindWindow(W, H); break;
+                case Window.Tools: ToolsWindow(W, H); break;
+                case Window.Words: WordsWindow(W, H); break;
+                case Window.Saves: SavesWindow(W, H); break;
             }
             Hotkeys();
             FinishFrame();
@@ -110,6 +114,10 @@ namespace Evolution.Game
                 case KeyCode.G: Toggle(Window.Population); break;
                 case KeyCode.K: Toggle(Window.Knowledge); break;
                 case KeyCode.H: case KeyCode.F1: Toggle(Window.Help); break;
+                case KeyCode.M: Toggle(Window.Mind); break;
+                case KeyCode.O: Toggle(Window.Tools); break;
+                case KeyCode.V: Toggle(Window.Words); break;
+                case KeyCode.F2: Toggle(Window.Saves); break;
                 case KeyCode.L: showLabels = !showLabels; break;
                 case KeyCode.J: showChronicle = !showChronicle; break;
                 case KeyCode.Escape: if (window != Window.None) window = Window.None; else Game.Selected = null; break;
@@ -147,7 +155,10 @@ namespace Evolution.Game
             GUILayout.Space(10);
             AIBlock();
             GUILayout.FlexibleSpace();
+            GUILayout.BeginHorizontal();
             if (GUILayout.Button("BEGIN", new GUIStyle(button) { fontSize = 20, fixedHeight = 44 })) { Game.started = true; GUIUtility.keyboardControl = 0; }
+            if (GUILayout.Button("Load a saved world", new GUIStyle(button) { fontSize = 14, fixedHeight = 44 }, GUILayout.Width(170))) { Game.started = true; window = Window.Saves; Game.speedIndex = 0; }
+            GUILayout.EndHorizontal();
             GUILayout.Label("Space = pause · 1-8 = speed · WASD/QE fly · right mouse look · click a person · F follow · H help", new GUIStyle(small) { alignment = TextAnchor.MiddleCenter });
             GUILayout.EndArea();
         }
@@ -193,7 +204,9 @@ namespace Evolution.Game
             string hh = ((int)w.HourOfDay).ToString("00") + ":" + ((int)(w.minute % 60)).ToString("00");
             string weather = w.storm ? "storm" : w.raining ? "rain" : w.IsNight ? "night" : "clear";
             GUILayout.Label($"Year {w.Year} · {w.Season} · Day {w.DayOfYear % 90 + 1} · {hh} · {weather} · {w.TemperatureAt(w.caveEntrance):0}°C", bold, GUILayout.Width(390));
-            GUILayout.Label($"People {Sim.Population} · Ideas {Sim.everDiscovered.Count}/{(int)Idea.Count} · Born {Sim.births} · Died {Sim.deaths}", label, GUILayout.Width(330));
+            var lex = Sim.tribes[0].lexicon;
+            float iq = 0; int n = 0; foreach (var p in Sim.people) if (p.alive && p.AgeYears >= 6) { iq += p.IQ; n++; }
+            GUILayout.Label($"People {Sim.Population} · Ideas {Sim.everDiscovered.Count}/{(int)Idea.Count} · Words {lex.words.Count} · IQ {(n > 0 ? iq / n : 0):0}", label, GUILayout.Width(360));
             GUILayout.FlexibleSpace();
             for (int i = 0; i < EvolutionGame.SpeedNames.Length; i++)
                 if (GUILayout.Button(EvolutionGame.SpeedNames[i], Game.speedIndex == i ? buttonOn : button, GUILayout.Width(i == 0 ? 52 : 72))) Game.speedIndex = i;
@@ -202,6 +215,10 @@ namespace Evolution.Game
             if (GUILayout.Button("Family", window == Window.FamilyTree ? buttonOn : button, GUILayout.Width(62))) Toggle(Window.FamilyTree);
             if (GUILayout.Button("Graph", window == Window.Population ? buttonOn : button, GUILayout.Width(56))) Toggle(Window.Population);
             if (GUILayout.Button("Knowledge", window == Window.Knowledge ? buttonOn : button, GUILayout.Width(80))) Toggle(Window.Knowledge);
+            if (GUILayout.Button("Minds", window == Window.Mind ? buttonOn : button, GUILayout.Width(54))) Toggle(Window.Mind);
+            if (GUILayout.Button("Tools", window == Window.Tools ? buttonOn : button, GUILayout.Width(48))) Toggle(Window.Tools);
+            if (GUILayout.Button("Words", window == Window.Words ? buttonOn : button, GUILayout.Width(52))) Toggle(Window.Words);
+            if (GUILayout.Button("Save", window == Window.Saves ? buttonOn : button, GUILayout.Width(44))) Toggle(Window.Saves);
             if (GUILayout.Button("AI", window == Window.AI ? buttonOn : button, GUILayout.Width(36))) Toggle(Window.AI);
             if (GUILayout.Button("?", window == Window.Help ? buttonOn : button, GUILayout.Width(26))) Toggle(Window.Help);
             GUILayout.EndHorizontal();
@@ -221,6 +238,7 @@ namespace Evolution.Game
             EventKind.Bond => new Color(0.95f, 0.65f, 0.8f),
             EventKind.Learned => new Color(0.6f, 0.8f, 1f),
             EventKind.Tribe => new Color(0.7f, 0.9f, 0.95f),
+            EventKind.Language => new Color(0.85f, 0.95f, 0.6f),
             _ => new Color(0.75f, 0.75f, 0.72f)
         };
 
@@ -294,6 +312,7 @@ namespace Evolution.Game
             GUILayout.Label($"Mother: {NameLink(p.motherId)} · Father: {NameLink(p.fatherId)} · Mate: {NameLink(p.partnerId)}", small);
             var kids = Sim.people.Where(o => o.motherId == p.id || o.fatherId == p.id).ToList();
             if (kids.Count > 0) GUILayout.Label("Children: " + string.Join(", ", kids.Select(k => k.name + (k.alive ? "" : " †"))), small);
+            GUILayout.Label($"Intelligence {p.IQ:0} (born {55 + p.genes.intelligence * 60:0}, upbringing +{p.nurture:0.0}) · discoveries {p.discoveries} · words invented {p.wordsCoined}", small);
             if (p.inbreeding > 0.01f) GUILayout.Label($"Parents were close kin (inbreeding {p.inbreeding:0.000})", new GUIStyle(small) { normal = { textColor = new Color(1f, 0.7f, 0.5f) } });
 
             personScroll = GUILayout.BeginScrollView(personScroll);
@@ -336,6 +355,29 @@ namespace Evolution.Game
             if (safe.Count > 0) GUILayout.Label("Good to eat: " + string.Join(", ", safe), small);
             if (bad.Count > 0) GUILayout.Label("Never eat: " + string.Join(", ", bad), new GUIStyle(small) { normal = { textColor = new Color(1f, 0.6f, 0.5f) } });
 
+            if (p.ideaStory.Count > 0)
+            {
+                GUILayout.Space(6);
+                GUILayout.Label("How the ideas formed in this mind", header);
+                foreach (var kv in p.ideaStory)
+                {
+                    GUILayout.Label((p.Knows(kv.Key) ? "✓ " : "… ") + Ideas.Name(kv.Key), bold);
+                    int start = Mathf.Max(0, kv.Value.Count - 6);
+                    for (int i = start; i < kv.Value.Count; i++) GUILayout.Label("   " + kv.Value[i], small);
+                }
+            }
+            var held = HeldTools(p);
+            if (held.Count > 0)
+            {
+                GUILayout.Space(6);
+                GUILayout.Label("Tools", header);
+                foreach (var it in held)
+                {
+                    var rec = Sim.LastToolBy(p, it);
+                    GUILayout.Label(rec != null ? $"{Items.Name(it)}: made by {rec.maker} (Y{rec.year} D{rec.day}) from {rec.materials}; {rec.method}" : Items.Name(it), small);
+                }
+            }
+
             GUILayout.Space(6);
             GUILayout.Label("Inherited traits", header);
             for (int i = 0; i < 8; i++) Bar(Genome.TraitNames[i], p.genes[i], new Color(0.55f, 0.75f, 0.95f));
@@ -347,6 +389,14 @@ namespace Evolution.Game
             if (friends.Any()) GUILayout.Label("Closest to: " + string.Join(", ", friends), small);
             GUILayout.EndScrollView();
             GUILayout.EndArea();
+        }
+
+        List<Item> HeldTools(Person p)
+        {
+            var l = new List<Item>();
+            foreach (var kv in p.inventory) if (Items.Get(kv.Key).tool) l.Add(kv.Key);
+            if (p.wearsClothes) l.Add(Item.HideClothes);
+            return l;
         }
 
         string Describe(Person p)
@@ -545,7 +595,108 @@ namespace Evolution.Game
             GUILayout.Label($"View distance {Game.WorldView.viewDistance:0} m", small, GUILayout.Width(140));
             Game.WorldView.viewDistance = GUILayout.HorizontalSlider(Game.WorldView.viewDistance, 400, 3500, GUILayout.Width(200));
             GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            GUILayout.Label($"Grass and plants {Game.WorldView.grassDensity * 100:0}%", small, GUILayout.Width(160));
+            Game.WorldView.grassDensity = GUILayout.HorizontalSlider(Game.WorldView.grassDensity, 0f, 1f, GUILayout.Width(200));
+            GUILayout.EndHorizontal();
             GUILayout.Label($"Simulation cost: {Game.LastStepCost:0.000} ms per game minute", small);
+            GUILayout.EndArea();
+        }
+
+        int mindFilter;   // 0 all, 1 ideas, 2 selected person, 3 AI
+        void MindWindow(float W, float H)
+        {
+            var area = CenterWindow(W, H, 760, H * 0.8f, "What they think (newest first)");
+            GUILayout.BeginArea(area);
+            GUILayout.BeginHorizontal();
+            string[] names = { "Everyone", "Ideas only", Game.Selected != null ? Game.Selected.name : "Selected", "AI-written" };
+            for (int i = 0; i < names.Length; i++) if (GUILayout.Button(names[i], mindFilter == i ? buttonOn : button, GUILayout.Width(110))) mindFilter = i;
+            GUILayout.EndHorizontal();
+            windowScroll = GUILayout.BeginScrollView(windowScroll);
+            var feed = Sim.thoughtFeed;
+            int shown = 0;
+            for (int i = feed.Count - 1; i >= 0 && shown < 250; i--)
+            {
+                var f = feed[i];
+                if (mindFilter == 1 && !f.idea) continue;
+                if (mindFilter == 2 && (Game.Selected == null || f.personId != Game.Selected.id)) continue;
+                if (mindFilter == 3 && !f.fromAI) continue;
+                long day = f.minute / World.MinutesPerDay;
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button(f.name, button, GUILayout.Width(80))) { Game.Selected = Sim.Get(f.personId); }
+                GUILayout.Label($"<color=#888>Y{day / World.DaysPerYear + 1} D{day % World.DaysPerYear + 1}</color>  " + (f.fromAI ? "✦ " : "") + $"\"{f.text}\"", new GUIStyle(f.fromAI ? aiThought : thought) { richText = true });
+                GUILayout.EndHorizontal();
+                shown++;
+            }
+            if (shown == 0) GUILayout.Label("No thoughts yet.", small);
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
+        }
+
+        void ToolsWindow(float W, float H)
+        {
+            var area = CenterWindow(W, H, 820, H * 0.75f, "Tools they made: who, when, from what and how");
+            GUILayout.BeginArea(area);
+            windowScroll = GUILayout.BeginScrollView(windowScroll);
+            int shown = 0;
+            foreach (var t in Sim.tribes)
+                for (int i = t.tools.Count - 1; i >= 0 && shown < 300; i--, shown++)
+                {
+                    var r = t.tools[i];
+                    GUILayout.Label($"<b>{Items.Name(r.item)}</b>{(r.firstEver ? " <color=#ffcc55>(first ever)</color>" : "")} — {r.maker}, Y{r.year} D{r.day}\n   from {r.materials}\n   how: {r.method}", new GUIStyle(label) { richText = true });
+                }
+            if (shown == 0) GUILayout.Label("No tools yet. Nobody has figured out how to make one.", small);
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
+        }
+
+        void WordsWindow(float W, float H)
+        {
+            var area = CenterWindow(W, H, 640, H * 0.75f, "Their language");
+            GUILayout.BeginArea(area);
+            windowScroll = GUILayout.BeginScrollView(windowScroll);
+            foreach (var t in Sim.tribes)
+            {
+                if (t.extinct) continue;
+                var lex = t.lexicon;
+                GUILayout.Label($"{t.name}: {Lexicon.StageNames[(int)lex.stage]} · {lex.words.Count} words · teaching ×{lex.TeachBonus:0.00}", header);
+                foreach (var w in lex.words.Values.OrderBy(x => x.coinedDay))
+                {
+                    var by = Sim.Get(w.coinedBy);
+                    GUILayout.Label($"<b>\"{w.sound}\"</b> = {w.concept}   <color=#888>first said by {(by != null ? by.name : "?")}, Y{w.coinedDay / World.DaysPerYear + 1} · used {w.uses}×</color>", new GUIStyle(label) { richText = true });
+                }
+                if (lex.words.Count == 0) GUILayout.Label("No words yet: they point, grunt, and imitate.", small);
+                GUILayout.Space(8);
+            }
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
+        }
+
+        string saveName = "My world";
+        Vector2 saveScroll;
+        void SavesWindow(float W, float H)
+        {
+            var area = CenterWindow(W, H, 640, 520, "Save and load");
+            GUILayout.BeginArea(area);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Name:", bold, GUILayout.Width(50));
+            saveName = GUILayout.TextField(saveName, 40, GUILayout.Width(300));
+            if (GUILayout.Button("Save", button, GUILayout.Width(80)) && Sim.Population > 0) Game.SaveTo(saveName);
+            GUILayout.EndHorizontal();
+            GUILayout.Label("F5 = quick save, F9 = quick load. The game also autosaves every 10 minutes and when you quit.", small);
+            if (!string.IsNullOrEmpty(Game.LastSaveMessage)) GUILayout.Label(Game.LastSaveMessage, bold);
+            GUILayout.Space(6);
+            saveScroll = GUILayout.BeginScrollView(saveScroll);
+            foreach (var (path, info) in Game.ListSaves())
+            {
+                GUILayout.BeginHorizontal();
+                GUILayout.Label($"<b>{info.name}</b>  <color=#999>Year {info.year} · {info.population} people · {info.ideas} ideas · seed {info.seed} · {info.savedAt.ToLocalTime():g}</color>", new GUIStyle(label) { richText = true }, GUILayout.Width(440));
+                if (GUILayout.Button("Load", button, GUILayout.Width(60))) { Game.LoadFrom(path); window = Window.None; }
+                if (GUILayout.Button("Delete", button, GUILayout.Width(60))) { try { System.IO.File.Delete(path); } catch { } }
+                GUILayout.EndHorizontal();
+            }
+            GUILayout.EndScrollView();
+            GUILayout.Label("Saved in: " + Game.SaveDir, small);
             GUILayout.EndArea();
         }
 
@@ -558,7 +709,8 @@ namespace Evolution.Game
                 "<b>Camera</b>: WASD or arrows to fly, Q/E down/up, hold right mouse to look, mouse wheel = fly speed, Shift = faster. C = fly home.\n" +
                 "<b>People</b>: left click a person to see their mind. F = follow them. Tab = next person. L = names on/off.\n" +
                 "<b>Time</b>: Space = pause, 1-8 = speed (real time up to max).\n" +
-                "<b>Windows</b>: P people, T family tree, G graph, K knowledge, J chronicle, Esc close.\n\n" +
+                "<b>Windows</b>: P people, T family tree, G graph, K knowledge, M minds (all thoughts), O tools, V words, J chronicle, F2 save/load, Esc close.\n" +
+                "<b>Saving</b>: F5 quick save, F9 quick load, autosave every 10 minutes.\n\n" +
                 "<b>How it works</b>: nobody is given recipes. Every material has real properties (hard, sharp, burns, poisonous...). " +
                 "Curious, clever people try things and sometimes understand. Others learn by watching and by being taught at the evening fire. " +
                 "If everyone who knows something dies before teaching it, the knowledge is lost. Children inherit a mix of their parents' traits.",

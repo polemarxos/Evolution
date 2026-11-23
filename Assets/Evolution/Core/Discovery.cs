@@ -226,6 +226,8 @@ namespace Evolution.Core
                 t.Put(r.output, 1);
             }
             p.Log($"made {Items.Name(r.output)}");
+            if (Items.Get(r.output).tool || r.output == Item.ClayPot || r.output == Item.Copper)
+                RecordTool(p, r.output, string.Join(" + ", r.inputs.Select(x => (x.n > 1 ? x.n + " × " : "") + Items.Name(x.item))) + (r.tools.Length > 0 ? " (using " + string.Join(", ", r.tools.Select(Items.Name)) + ")" : ""), r.doing);
             ShowOthers(p, r.idea);
             return true;
         }
@@ -287,6 +289,7 @@ namespace Evolution.Core
             float chance = 0.012f * (0.4f + p.genes.curiosity) * (0.4f + p.genes.intelligence) * (1.2f - p.genes.caution * 0.5f);
             if (rng.Chance(chance))
             {
+                p.Story(Idea.FireKeeping, $"{When}: saw fire fall from the sky into a tree");
                 Discover(p, Idea.FireKeeping, "The fire does not bite if I hold the cold end of the stick! I can carry it.", "{0} pulled a burning branch from the wildfire and carried the fire away.");
                 p.Add(Item.Torch);
                 p.action = new PersonAction { kind = ActionKind.MakeFire, target = TribeOf(p).home, reason = "Bring the fire to the cave!", workMinutes = 10 };
@@ -296,6 +299,7 @@ namespace Evolution.Core
             {
                 p.injury = Math.Min(1f, p.injury + 0.05f);
                 p.Think(world.minute, "It bit me! Hot, red, angry. But it is warm...", "burn");
+                p.Story(Idea.FireKeeping, $"{When}: touched the fire and got burned");
                 p.Log("got burned by fire");
             }
             else p.Think(world.minute, rng.Pick(new[] { "It dances. It eats the wood. It is warm on my face.", "I am afraid of it. And I want it." }), "watchfire");
@@ -347,9 +351,10 @@ namespace Evolution.Core
             if (first) chronicle.Add(world, EventKind.Milestone, $"{p.name} {how}. For the first time, people have a fire of their own.", p, spot);
             else if (world.Day - t.fireLostDay > 3) chronicle.Add(world, EventKind.Info, $"{p.name} {how}. {t.name} have fire again.", p, spot);
             t.fireLitMinute = world.minute;
+            string fw = Speak(p, "fire", true);
             foreach (var o in people)
                 if (o.alive && o.tribe == t.id && Vec2.Dist(o.pos, spot) < 100)
-                    o.Think(world.minute, o == p ? "Our own fire! It must never die. Feed it wood." : $"{p.name} brought fire! Warm light in our home.", "homefire");
+                    o.Think(world.minute, (fw != null ? $"\"{fw}!\" " : "") + (o == p ? "Our own fire! It must never die. Feed it wood." : $"{p.name} brought fire! Warm light in our home."), "homefire");
         }
 
         bool everLitHomeFire;
@@ -574,16 +579,39 @@ namespace Evolution.Core
             if (p.AgeYears < 12) chance *= 0.6f;
             if (rng.Chance(chance))
             {
+                p.Story(e.idea, $"{When}: {e.attempt}");
                 Discover(p, e.idea, e.eureka, e.story);
                 e.reward(this, p);
+                var made = ToolFromIdea(e.idea);
+                if (made != Item.None) RecordTool(p, made, MaterialsForIdea(e.idea), "found by accident while experimenting");
             }
             else
             {
+                string fail = rng.Pick(e.fails);
+                p.Story(e.idea, $"{When}: tried — {fail}");
                 p.Think(world.minute, rng.Pick(e.fails), "fail" + e.idea);
                 p.Log($"tried something new but it did not work ({def.name.ToLower()})");
             }
             return true;
         }
+
+        static Item ToolFromIdea(Idea i) => i switch
+        {
+            Idea.Knapping => Item.SharpFlake, Idea.Hafting => Item.Spear, Idea.StoneAxe => Item.StoneAxe, Idea.Clothing => Item.HideClothes,
+            Idea.Pottery => Item.ClayPot, Idea.Metalwork => Item.CopperKnife, Idea.Smelting => Item.Copper, _ => Item.None
+        };
+
+        static string MaterialsForIdea(Idea i) => i switch
+        {
+            Idea.Knapping => "flint struck with a hammer stone",
+            Idea.Hafting => "sharp flint flake + straight stick + plant fiber",
+            Idea.StoneAxe => "flint head + stick handle + plant fiber",
+            Idea.Clothing => "deer hide cut with a flake, tied with fiber",
+            Idea.Pottery => "wet clay shaped by hand, fired",
+            Idea.Metalwork => "copper hammered on stone",
+            Idea.Smelting => "green-streaked rock + charcoal in a kiln",
+            _ => ""
+        };
 
         void TryInsightPlanting(Person p, ResourceNode n)
         {
@@ -612,6 +640,7 @@ namespace Evolution.Core
                 if (Vec2.SqrDist(o.pos, doer.pos) > 25 * 25) continue;
                 if (rng.Chance(0.3f * o.LearnRate * (0.5f + o.genes.sociability)))
                 {
+                    o.Story(idea, $"{When}: watched {doer.name} do it");
                     Learn(o, idea, 0.08f, $"watching {doer.name}");
                     o.Think(world.minute, $"I watched {doer.name}. I think I can do it too.", "watched" + idea);
                 }
@@ -703,7 +732,8 @@ namespace Evolution.Core
                 else
                 {
                     p.skills[Idea.Hunting] = Math.Min(1f, p.Skill(Idea.Hunting) + 0.05f);
-                    p.Think(world.minute, "The deer is down. Call the others to carry the meat.", "kill");
+                    string dw = Speak(p, "deer", true);
+                    p.Think(world.minute, (dw != null ? $"\"{dw}!\" " : "") + "The deer is down. Call the others to carry the meat.", "kill");
                 }
                 p.Log("killed a deer");
                 ShowOthers(p, Idea.Hunting);

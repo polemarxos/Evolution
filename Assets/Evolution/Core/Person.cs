@@ -135,6 +135,15 @@ namespace Evolution.Core
         public readonly Dictionary<Idea, int> learnedDay = new Dictionary<Idea, int>();
         public readonly Dictionary<Idea, string> learnedFrom = new Dictionary<Idea, string>();
         public int discoveries;
+        public int wordsCoined;
+        /// <summary>What growing up among skilled, talking people added to the mind (0-15).</summary>
+        public float nurture;
+        /// <summary>How each idea took shape in this mind: what was seen, tried, failed and finally understood.</summary>
+        public readonly Dictionary<Idea, List<string>> ideaStory = new Dictionary<Idea, List<string>>();
+        [NonSerialized] public Action<Person, Thought> onThought;
+
+        /// <summary>A rough intelligence score: inherited potential plus what childhood added.</summary>
+        public float IQ => 55f + genes.intelligence * 60f + nurture;
         public string lastThoughtKey;
         [NonSerialized] public ResourceNode cachedFood, cachedWater;
         [NonSerialized] public long cachedFoodMinute = -9999, cachedFoodRange;
@@ -216,8 +225,20 @@ namespace Evolution.Core
         {
             if (key != null && key == lastThoughtKey) return;
             lastThoughtKey = key;
-            thoughts.Add(new Thought { minute = minute, text = text });
+            var t = new Thought { minute = minute, text = text };
+            thoughts.Add(t);
             if (thoughts.Count > 60) thoughts.RemoveAt(0);
+            onThought?.Invoke(this, t);
+        }
+
+        public void Story(Idea idea, string line)
+        {
+            if (!ideaStory.TryGetValue(idea, out var list)) { list = new List<string>(); ideaStory[idea] = list; }
+            if (list.Count > 0 && list[list.Count - 1].EndsWith(line)) return;
+            // One failed try per day is enough to remember.
+            if (line.Contains("tried —") && list.Count > 0 && list[list.Count - 1].Contains("tried —") && line.Split(':')[0] == list[list.Count - 1].Split(':')[0]) return;
+            list.Add(line);
+            if (list.Count > 12) list.RemoveAt(1);   // keep the first memory
         }
 
         public void Log(string line)

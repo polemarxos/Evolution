@@ -59,6 +59,10 @@ namespace Evolution.Core
             var tribe = sim.TribeOf(p);
             sb.Append(tribe.HasFire ? "The people have a fire at home.\n" : "The people have no fire.\n");
             if (p.skills.Count > 0) sb.Append("Knows how to: ").Append(string.Join(", ", p.skills.Keys.Select(k => Ideas.Name(k).ToLower()))).Append(".\n");
+            var lex = tribe.lexicon;
+            if (lex.words.Count > 0)
+                sb.Append($"Their language ({Lexicon.StageNames[(int)lex.stage]}): ").Append(string.Join(", ", lex.words.Values.Take(15).Select(w => $"{w.sound}={w.concept}"))).Append(". You may use these words in quotes.\n");
+            else sb.Append("They have no words yet, only grunts and gestures.\n");
             sb.Append("Today: ").Append(string.Join("; ", p.todayLog.Distinct().Take(10))).Append(".\n");
             sb.Append("Write tonight's thought.");
             return sb.ToString();

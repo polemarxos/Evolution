@@ -287,8 +287,7 @@ namespace Evolution.Game
                 var p = sim?.Get(personId);
                 if (text != null && p != null && p.alive)
                 {
-                    p.thoughts.Add(new Thought { minute = sim.world.minute, text = text, fromAI = true });
-                    if (p.thoughts.Count > 60) p.thoughts.RemoveAt(0);
+                    sim.AddAIThought(p, text);
                     thoughtsWritten++;
                 }
             }

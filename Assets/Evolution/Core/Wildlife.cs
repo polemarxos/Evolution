@@ -13,7 +13,9 @@ namespace Evolution.Core
             {
                 if (!a.alive) continue;
                 a.ageDays += 1f / World.MinutesPerDay;
-                if (a.species == Species.Deer) TickDeer(a); else TickWolf(a, night);
+                if (a.species == Species.Deer) TickDeer(a);
+                else if (a.species == Species.Fox) TickFox(a);
+                else TickWolf(a, night);
             }
         }
 
@@ -49,6 +51,29 @@ namespace Evolution.Core
             }
             Vec2 next = Vec2.MoveTowards(d.pos, d.target, speed * (world.minute < d.fleeUntil ? 1f : 0.3f));
             if (world.IsWalkable(next)) d.pos = next; else d.target = d.pos + rng.InCircle(50);
+        }
+
+        /// <summary>Foxes roam alone, nose around for mice and carrion, and slip away from people and wolves.</summary>
+        void TickFox(Animal f)
+        {
+            float speed = 18f;
+            if (world.minute % 4 == 0)
+                foreach (var p in people)
+                    if (p.alive && Vec2.SqrDist(p.pos, f.pos) < 40 * 40)
+                    {
+                        f.target = f.pos + (f.pos - p.pos).Normalized * 120; f.fleeUntil = (int)world.minute + 8; break;
+                    }
+            if (world.minute < f.fleeUntil) speed = 90f;
+            else if (Vec2.SqrDist(f.pos, f.target) < 9 || world.minute % 180 == f.id % 180)
+            {
+                // Sniff toward a carcass if there is one nearby, otherwise wander.
+                ResourceNode carcass = null;
+                foreach (var n in world.NodesNear(f.pos, 300)) if (n.kind == NodeKind.Carcass && n.Has) { carcass = n; break; }
+                Vec2 t = carcass != null ? carcass.pos + rng.InCircle(3) : f.pos + rng.InCircle(150);
+                if (world.IsWalkable(t)) f.target = t;
+            }
+            Vec2 next = Vec2.MoveTowards(f.pos, f.target, world.minute < f.fleeUntil ? speed : speed * 0.4f);
+            if (world.IsWalkable(next)) f.pos = next; else f.target = f.pos + rng.InCircle(40);
         }
 
         void TickWolf(Animal w, bool night)
