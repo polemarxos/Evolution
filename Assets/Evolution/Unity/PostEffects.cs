@@ -1,0 +1,111 @@
+using UnityEngine;
+
+namespace Evolution.Game
+{
+    /// <summary>
+    /// The camera's finishing touches (built-in render pipeline, no packages needed):
+    /// HDR, height fog and morning mist, light shafts, bloom, ACES film curve, colour grading, vignette and grain.
+    /// WorldView feeds it the sun, sky and weather every frame.
+    /// </summary>
+    [RequireComponent(typeof(Camera))]
+    public class PostEffects : MonoBehaviour
+    {
+        public static PostEffects Instance { get; private set; }
+
+        public bool on = true;
+        public float bloom = 0.55f, exposure = 1.55f, contrast = 1.07f, saturation = 1.12f, warmth = 0f;
+        public float vignette = 0.55f, grain = 0.01f, shafts = 0.9f;
+        public float fogDensity = 0.00018f, fogFalloff = 0.012f, fogBase = 0f, fogScatter = 0.6f;
+        public Color fogColor = new Color(0.7f, 0.78f, 0.85f), sunColor = Color.white;
+        public Vector3 sunDir = Vector3.up;
+
+        Camera cam;
+        Material mat;
+        readonly RenderTexture[] down = new RenderTexture[8];
+        readonly RenderTexture[] up = new RenderTexture[8];
+        readonly Vector3[] corners = new Vector3[4];
+
+        void OnEnable()
+        {
+            Instance = this;
+            cam = GetComponent<Camera>();
+            cam.allowHDR = true;
+            cam.depthTextureMode |= DepthTextureMode.Depth;
+            var sh = Shader.Find("Hidden/Evolution/Post");
+            if (sh != null && sh.isSupported) mat = new Material(sh) { hideFlags = HideFlags.HideAndDontSave };
+        }
+
+        void OnDisable() { if (mat != null) Destroy(mat); }
+
+        void OnRenderImage(RenderTexture src, RenderTexture dst)
+        {
+            if (!on || mat == null) { Graphics.Blit(src, dst); return; }
+            var fmt = src.format == RenderTextureFormat.ARGBHalf || src.format == RenderTextureFormat.DefaultHDR ? RenderTextureFormat.DefaultHDR : RenderTextureFormat.Default;
+
+            // View rays to the four screen corners, one unit deep, in world space.
+            cam.CalculateFrustumCorners(new Rect(0, 0, 1, 1), 1f, Camera.MonoOrStereoscopicEye.Mono, corners);
+            for (int i = 0; i < 4; i++) corners[i] = cam.transform.TransformVector(corners[i]);
+            mat.SetVector("_CornerBL", corners[0]); mat.SetVector("_CornerTL", corners[1]);
+            mat.SetVector("_CornerTR", corners[2]); mat.SetVector("_CornerBR", corners[3]);
+            mat.SetVector("_CamPos", cam.transform.position);
+            mat.SetVector("_SunDir", sunDir.normalized);
+            mat.SetColor("_SunColor", sunColor);
+            mat.SetColor("_FogColor", fogColor);
+            mat.SetVector("_FogParams", new Vector4(fogDensity, fogFalloff, fogBase, fogScatter));
+            mat.SetVector("_Grade", new Vector4(exposure, contrast, saturation, warmth));
+            mat.SetVector("_Extras", new Vector4(bloom, vignette, grain, shafts));
+            mat.SetVector("_Threshold", new Vector4(1.0f, 0.5f, 30f, 0));
+
+            // Bloom: bright parts, blurred through a pyramid of smaller images and added back.
+            int w = src.width / 2, h = src.height / 2, levels = 0;
+            down[0] = RenderTexture.GetTemporary(w, h, 0, fmt);
+            Graphics.Blit(src, down[0], mat, 0);
+            for (int i = 1; i < down.Length; i++)
+            {
+                w /= 2; h /= 2;
+                if (w < 8 || h < 8) break;
+                down[i] = RenderTexture.GetTemporary(w, h, 0, fmt);
+                Graphics.Blit(down[i - 1], down[i], mat, 1);
+                levels = i;
+            }
+            RenderTexture last = down[levels];
+            mat.SetFloat("_SampleScale", 1f);
+            for (int i = levels - 1; i >= 0; i--)
+            {
+                up[i] = RenderTexture.GetTemporary(down[i].width, down[i].height, 0, fmt);
+                mat.SetTexture("_BaseTex", down[i]);
+                Graphics.Blit(last, up[i], mat, 2);
+                last = up[i];
+            }
+            mat.SetTexture("_Bloom", last);
+
+            // Light shafts: bright sky around the sun, smeared outward from it.
+            RenderTexture shaftA = null, shaftB = null;
+            Vector3 sp = cam.WorldToViewportPoint(cam.transform.position + sunDir.normalized * 1000f);
+            float visible = sp.z > 0 ? Mathf.Clamp01(1.4f - Mathf.Max(Mathf.Abs(sp.x - 0.5f), Mathf.Abs(sp.y - 0.5f)) * 1.4f) : 0f;
+            visible *= Mathf.Clamp01(sunDir.y * 6f);
+            if (shafts > 0.01f && visible > 0.01f)
+            {
+                mat.SetVector("_SunScreen", new Vector4(sp.x, sp.y, visible, 0));
+                shaftA = RenderTexture.GetTemporary(src.width / 4, src.height / 4, 0, RenderTextureFormat.Default);
+                shaftB = RenderTexture.GetTemporary(src.width / 4, src.height / 4, 0, RenderTextureFormat.Default);
+                Graphics.Blit(src, shaftA, mat, 4);
+                mat.SetFloat("_SampleScale", 1f); Graphics.Blit(shaftA, shaftB, mat, 5);
+                mat.SetFloat("_SampleScale", 0.5f); Graphics.Blit(shaftB, shaftA, mat, 5);
+                mat.SetFloat("_SampleScale", 0.25f); Graphics.Blit(shaftA, shaftB, mat, 5);
+                mat.SetTexture("_Shafts", shaftB);
+            }
+            else mat.SetTexture("_Shafts", Texture2D.blackTexture);
+
+            Graphics.Blit(src, dst, mat, 3);
+
+            for (int i = 0; i < down.Length; i++)
+            {
+                if (down[i] != null) { RenderTexture.ReleaseTemporary(down[i]); down[i] = null; }
+                if (up[i] != null) { RenderTexture.ReleaseTemporary(up[i]); up[i] = null; }
+            }
+            if (shaftA != null) RenderTexture.ReleaseTemporary(shaftA);
+            if (shaftB != null) RenderTexture.ReleaseTemporary(shaftB);
+        }
+    }
+}

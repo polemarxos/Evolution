@@ -110,5 +110,18 @@ namespace Evolution.Game
             for (int i = 0; i < 6; i++) b.Blob(new Vector3(b.R(-0.08f, 0.08f), 0.06f, b.R(-0.08f, 0.08f)), Vector3.one * 0.025f, new Color(0.2f, 0.22f, 0.55f), 0f, 2, 4);
             return food = b.Build("Food");
         }
+
+        static Mesh canoe;
+
+        /// <summary>A dugout canoe: one log, hollowed out, pointed at both ends. About 4.6 m long, along +Z.</summary>
+        public static Mesh Canoe()
+        {
+            if (canoe != null) return canoe;
+            var b = new MeshBuilder(21);
+            b.Blob(new Vector3(0, -0.05f, 0), new Vector3(0.42f, 0.3f, 2.3f), Wood, 0.03f, 6, 12, 0.03f);
+            b.Blob(new Vector3(0, 0.12f, 0), new Vector3(0.33f, 0.12f, 1.9f), DarkWood * 0.5f, 0.02f, 4, 10, 0.02f);
+            b.Cylinder(new Vector3(0.35f, 0.2f, -0.6f), new Vector3(1.2f, -0.25f, -1.4f), 0.025f, 0.025f, 5, Wood);    // paddle
+            return canoe = b.Build("Canoe");
+        }
     }
 }

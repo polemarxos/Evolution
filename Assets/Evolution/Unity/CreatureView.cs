@@ -97,6 +97,25 @@ namespace Evolution.Game
             public bool female;
             public int tone;
             public float deathTime = -1;
+            public SkinnedMeshRenderer beard, clothes, hair;
+            public readonly List<SkinnedMeshRenderer> hairStyles = new List<SkinnedMeshRenderer>();
+            public Renderer eyebrows;
+            public int lookKey = -1;
+            public GameObject canoe;
+        }
+
+        static readonly int ColorId = Shader.PropertyToID("_Color");
+        readonly MaterialPropertyBlock mpb = new MaterialPropertyBlock();
+
+        /// <summary>Hair colour from the genes (black, brown, auburn, blond), going grey and white with age.</summary>
+        static Color HairColor(Person p)
+        {
+            float h = p.genes.hairColor;
+            Color c = h < 0.45f ? Color.Lerp(new Color(0.03f, 0.025f, 0.02f), new Color(0.16f, 0.09f, 0.05f), h / 0.45f)
+                    : h < 0.8f ? Color.Lerp(new Color(0.16f, 0.09f, 0.05f), new Color(0.45f, 0.18f, 0.07f), (h - 0.45f) / 0.35f)
+                    : Color.Lerp(new Color(0.45f, 0.3f, 0.14f), new Color(0.75f, 0.6f, 0.36f), (h - 0.8f) / 0.2f);
+            float grey = Mathf.Clamp01((p.AgeYears - 38f) / 30f);
+            return Color.Lerp(c, new Color(0.72f, 0.72f, 0.7f), grey * grey * 0.9f);
         }
 
         readonly Dictionary<int, Body> bodies = new Dictionary<int, Body>();
@@ -131,12 +150,7 @@ namespace Evolution.Game
             return new Vec2(Mathf.Lerp(prev.x, now.x, t), Mathf.Lerp(prev.y, now.y, t));
         }
 
-        int ToneFor(Person p)
-        {
-            var m = sim.Get(p.motherId); var f = sim.Get(p.fatherId);
-            if (m != null && f != null) return (ToneFor(m) + ToneFor(f) + (p.id % 2)) / 2;
-            return p.id % 3;   // founders: 0 light, 1 medium, 2 dark
-        }
+        static int ToneFor(Person p) => p.genes.skinTone < 0.36f ? 0 : p.genes.skinTone < 0.68f ? 1 : 2;   // inherited from the parents
 
         Material SkinMaterial(Material original, bool female, int tone)
         {
@@ -178,6 +192,19 @@ namespace Evolution.Game
                         if (mats[i] != null && mats[i].mainTexture != null && mats[i].mainTexture.name.Contains("Superhero")) mats[i] = SkinMaterial(mats[i], female, b.tone);
                     smr.sharedMaterials = mats;
                 }
+                foreach (var smr in b.rig.model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    string n = smr.name;
+                    if (n.StartsWith("Hair_Beard")) b.beard = smr;
+                    else if (n.StartsWith("Hair_")) b.hairStyles.Add(smr);
+                    else if (n.StartsWith("Hide_Clothes")) b.clothes = smr;
+                    else if (n.StartsWith("Eyebrows")) b.eyebrows = smr;
+                }
+                b.hairStyles.Sort((x, y) => string.CompareOrdinal(x.name, y.name));
+                if (b.clothes != null) b.clothes.sharedMaterial = HideMaterial();
+                // Each person keeps one hairstyle for life, picked from their id.
+                if (b.hairStyles.Count > 0) b.hair = b.hairStyles[Mathf.Abs(p.id * 7 + 3) % b.hairStyles.Count];
+                foreach (var hs in b.hairStyles) hs.gameObject.SetActive(hs == b.hair);
                 b.handR = FindDeep(b.rig.model, "hand_r");
                 b.handL = FindDeep(b.rig.model, "hand_l");
                 b.lowerArmR = FindDeep(b.rig.model, "lowerarm_r");
@@ -335,6 +362,8 @@ namespace Evolution.Game
             var a = p.action;
             if (sim.IsAsleep(p)) return "LayToIdle";
             if (p.Stage == LifeStage.Baby) return "Sitting_Idle_Loop";
+            if (p.onBoat) return moving ? "Sitting_Talking_Loop" : "Sitting_Idle_Loop";
+            if (a.kind == ActionKind.Dance && a.arrived) return "Dance_Loop";
             if (moving)
             {
                 bool inWater = world.IsWaterAt(p.pos) && world.HeightAt(p.pos) < World.SeaLevel - 0.6f;
@@ -404,7 +433,7 @@ namespace Evolution.Game
             float y = p.AgeYears;
             float height = y < 1 ? 0.55f : y < 3 ? 0.55f + (y - 1) * 0.17f : y < 16 ? 0.9f + (y - 3) / 13f * 0.82f : 1.72f;
             if (p.sex == Sex.Female) height *= 0.95f;
-            height *= 0.95f + p.genes.strength * 0.1f;
+            height *= 0.92f + p.genes.height * 0.16f;
             rig.scale = height / humanBaseHeight;
             if (rig.model != null) rig.model.localScale = Vector3.one * rig.scale;
 
@@ -423,15 +452,79 @@ namespace Evolution.Game
                     rig.facing = mb.rig.facing;
                 }
             }
+            if (p.onBoat) pos.y = World.SeaLevel - 0.15f;
             rig.root.transform.SetPositionAndRotation(pos, rig.facing);
+            UpdateLooks(p, b);
             UpdateProps(p, b, clip);
+            UpdateCanoe(p, b);
+        }
+
+        /// <summary>Beard, hair colour, greying and clothes follow age, genes and what the tribe has invented.</summary>
+        void UpdateLooks(Person p, Body b)
+        {
+            int ageBand = (int)(p.AgeYears / 3f);
+            int key = ageBand * 8 + (p.wearsClothes ? 1 : 0) + (p.clothesCloth ? 2 : 0) + (p.Stage == LifeStage.Baby ? 4 : 0);
+            if (key == b.lookKey) return;
+            b.lookKey = key;
+            Color hc = HairColor(p);
+            mpb.Clear(); mpb.SetColor(ColorId, hc);
+            if (b.hair != null) { b.hair.gameObject.SetActive(p.AgeYears >= 1.5f); b.hair.SetPropertyBlock(mpb); }
+            if (b.eyebrows != null) b.eyebrows.SetPropertyBlock(mpb);
+            if (b.beard != null)
+            {
+                b.beard.gameObject.SetActive(!b.female && p.AgeYears >= 17f);
+                b.beard.SetPropertyBlock(mpb);
+            }
+            if (b.clothes != null)
+            {
+                b.clothes.gameObject.SetActive(p.wearsClothes && p.Stage != LifeStage.Baby);
+                mpb.Clear();
+                // Hide is brown leather; woven cloth is pale linen or wool, each person's a little different.
+                Color cloth = p.clothesCloth ? Color.Lerp(new Color(0.85f, 0.8f, 0.68f), new Color(0.55f, 0.32f, 0.22f), (p.id % 5) / 5f) : new Color(1f, 1f, 1f);
+                mpb.SetColor(ColorId, cloth);
+                b.clothes.SetPropertyBlock(mpb);
+            }
+        }
+
+        static Material hideMat;
+        static Material HideMaterial()
+        {
+            if (hideMat != null) return hideMat;
+            hideMat = new Material(Shader.Find("Standard")) { name = "Hide" };
+            var d = ArtLibrary.Tex("Art/Textures/hide_diff");
+            var n = ArtLibrary.Tex("Art/Textures/hide_nor");
+            if (d != null) hideMat.mainTexture = d;
+            if (n != null) { hideMat.SetTexture("_BumpMap", n); hideMat.EnableKeyword("_NORMALMAP"); }
+            hideMat.SetFloat("_Glossiness", 0.18f);
+            hideMat.mainTextureScale = new Vector2(2f, 2f);
+            return hideMat;
+        }
+
+        static Mesh canoeMesh;
+        static Material canoeMat;
+
+        void UpdateCanoe(Person p, Body b)
+        {
+            if (!p.onBoat) { if (b.canoe != null) b.canoe.SetActive(false); return; }
+            if (b.canoe == null)
+            {
+                canoeMesh ??= ToolMeshes.Canoe();
+                canoeMat ??= StructureVisuals.Mat("rough_wood", 1.2f, new Color(0.75f, 0.6f, 0.45f));
+                b.canoe = new GameObject("Canoe");
+                b.canoe.transform.SetParent(b.rig.root.transform, false);
+                b.canoe.AddComponent<MeshFilter>().sharedMesh = canoeMesh;
+                b.canoe.AddComponent<MeshRenderer>().sharedMaterial = canoeMat;
+            }
+            b.canoe.SetActive(true);
+            b.canoe.transform.localPosition = new Vector3(0, -0.05f + Mathf.Sin(Time.time * 1.3f + p.id) * 0.04f, 0.3f);
+            b.canoe.transform.localRotation = Quaternion.Euler(Mathf.Sin(Time.time * 0.9f + p.id) * 3f, 0, Mathf.Sin(Time.time * 1.1f + p.id) * 4f);
         }
 
         // ------------------------------------------------------------ animals
 
         class Beast { public Rig rig; public Species species; public float idleSeed; }
         readonly Dictionary<int, Beast> beasts = new Dictionary<int, Beast>();
-        GameObject deerPrefab, stagPrefab, wolfPrefab, foxPrefab, koiPrefab, cardinalPrefab, parrotPrefab;
+        GameObject deerPrefab, stagPrefab, wolfPrefab, foxPrefab, koiPrefab, cardinalPrefab, parrotPrefab, alpacaPrefab, horsePrefab, bullPrefab, cowPrefab, dogPrefab;
         readonly Dictionary<GameObject, float> prefabScale = new Dictionary<GameObject, float>();
         float fishScale = 1f;
 
@@ -441,6 +534,11 @@ namespace Evolution.Game
             stagPrefab = Resources.Load<GameObject>("Art/Animals/Stag");
             wolfPrefab = Resources.Load<GameObject>("Art/Animals/Wolf");
             foxPrefab = Resources.Load<GameObject>("Art/Animals/Fox");
+            alpacaPrefab = Resources.Load<GameObject>("Art/Animals/Alpaca");
+            horsePrefab = Resources.Load<GameObject>("Art/Animals/Horse");
+            bullPrefab = Resources.Load<GameObject>("Art/Animals/Bull");
+            cowPrefab = Resources.Load<GameObject>("Art/Animals/Cow");
+            dogPrefab = Resources.Load<GameObject>("Art/Animals/Husky");
             koiPrefab = Resources.Load<GameObject>("Art/Fish/koi");
             cardinalPrefab = Resources.Load<GameObject>("Art/Fish/cardinal_fish");
             parrotPrefab = Resources.Load<GameObject>("Art/Fish/parrot_fish");
@@ -471,6 +569,10 @@ namespace Evolution.Game
             {
                 case Species.Wolf: prefab = wolfPrefab; h = 0.95f; break;
                 case Species.Fox: prefab = foxPrefab; h = 0.55f; break;
+                case Species.Alpaca: prefab = alpacaPrefab; h = 1.75f; break;
+                case Species.Horse: prefab = horsePrefab; h = 1.75f; break;
+                case Species.Aurochs: { bool bull = a.id % 2 == 0; prefab = bull ? bullPrefab : cowPrefab; h = bull ? 1.85f : 1.6f; break; }
+                case Species.Dog: prefab = dogPrefab; h = 0.7f; break;
                 default:
                     bool stag = a.id % 3 == 0;
                     prefab = stag ? stagPrefab : deerPrefab; h = stag ? 1.95f : 1.55f; break;
@@ -478,7 +580,27 @@ namespace Evolution.Game
             var bst = new Beast { species = a.species, idleSeed = (a.id * 0.37f) % 7f };
             bst.rig = MakeRig(prefab, transform, a.species.ToString());
             bst.rig.scale = ScaleFor(prefab, h) * (0.9f + (a.id % 10) * 0.02f);
-            if (bst.rig.model != null) bst.rig.model.localScale = Vector3.one * bst.rig.scale;
+            if (bst.rig.model != null)
+            {
+                bst.rig.model.localScale = Vector3.one * bst.rig.scale;
+                foreach (var r in bst.rig.model.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r.name.StartsWith("Icosphere")) { r.enabled = false; continue; }
+                    // Wild aurochs are dark brown-black; wild horses dun; herded cattle keep their patchy colours.
+                    var mats = r.sharedMaterials;
+                    for (int i = 0; i < mats.Length; i++)
+                    {
+                        if (mats[i] == null || !mats[i].name.StartsWith("Main")) continue;
+                        Color? tint = null;
+                        if (a.species == Species.Aurochs && a.ownerTribe < 0) tint = new Color(0.16f, 0.11f, 0.08f);
+                        else if (a.species == Species.Horse && a.ownerTribe < 0) tint = new Color(0.62f, 0.5f, 0.34f);
+                        if (tint == null) continue;
+                        var pb = new MaterialPropertyBlock();
+                        pb.SetColor(ColorId, tint.Value * (mats[i].name == "Main_Light" ? 1.6f : 1f));
+                        r.SetPropertyBlock(pb, i);
+                    }
+                }
+            }
             return bst;
         }
 
@@ -495,7 +617,7 @@ namespace Evolution.Game
             bool fleeing = world.minute < a.fleeUntil;
             bool moving = delta.sqrMagnitude > 0.00005f || (EvolutionGame.Instance.FastMode && Vec2.Dist(a.pos, a.target) > 3);
             if (!a.alive) rig.Play("Death", 1f);
-            else if (fleeing || metersPerGameMinute > 50f) rig.Play("Gallop", 1.1f);
+            else if (fleeing || metersPerGameMinute > (a.species == Species.Dog ? 120f : 50f)) rig.Play("Gallop", 1.1f);
             else if (moving) rig.Play("Walk", 1f);
             else rig.Play(((Time.time * 0.05f + bst.idleSeed) % 3f) < 1.8f ? "Eating" : "Idle", 1f);
             // Follow the slope a little.
@@ -555,6 +677,7 @@ namespace Evolution.Game
         // ------------------------------------------------------------ frame
 
         readonly List<int> remove = new List<int>();
+        readonly HashSet<int> aliveAnimals = new HashSet<int>();
         Vector3 camPos;
 
         void Update()
@@ -601,7 +724,9 @@ namespace Evolution.Game
                 if (near) UpdateBeast(a, bst, dt);
             }
             remove.Clear();
-            foreach (var kv in beasts) { var a = world.animals.Find(x => x.id == kv.Key); if (a == null || !a.alive) { Destroy(kv.Value.rig.root); remove.Add(kv.Key); } }
+            aliveAnimals.Clear();
+            foreach (var a in world.animals) if (a.alive) aliveAnimals.Add(a.id);
+            foreach (var kv in beasts) if (!aliveAnimals.Contains(kv.Key)) { Destroy(kv.Value.rig.root); remove.Add(kv.Key); }
             foreach (var id in remove) beasts.Remove(id);
 
             UpdateFish(camPos);

@@ -11,7 +11,7 @@ namespace Evolution.Game
         Simulation sim;
         World world;
 
-        public static Material LitMaterial, LitVertexMaterial, WaterMaterial, SkyMaterial, FireParticleMaterial, SmokeParticleMaterial, TerrainMaterial;
+        public static Material LitMaterial, LitVertexMaterial, WaterMaterial, PondMaterial, SkyMaterial, FireParticleMaterial, SmokeParticleMaterial, SnowParticleMaterial, TerrainMaterial;
         Light sun;
         GameObject skyDome;
         ParticleSystem rain;
@@ -19,6 +19,7 @@ namespace Evolution.Game
         InstanceField decor, simNodes, ground;
         readonly Dictionary<(VisualAsset, int), List<Matrix4x4>> frame = new Dictionary<(VisualAsset, int), List<Matrix4x4>>();
         float rebuildTimer;
+        bool groundSeason;
         Vector3 groundCenter = new Vector3(-9999, 0, -9999);
 
         readonly Dictionary<int, GameObject> fireObjects = new Dictionary<int, GameObject>();
@@ -40,6 +41,11 @@ namespace Evolution.Game
             LitMaterial = new Material(lit) { enableInstancing = true, name = "EvoLit" };
             LitMaterial.SetFloat("_UseVertexColor", 0f);
             WaterMaterial = new Material(Shader.Find("Evolution/Water") ?? Shader.Find("Standard")) { name = "EvoWater" };
+            WaterMaterial.SetFloat("_WaveScale", 1.6f);
+            PondMaterial = new Material(WaterMaterial) { name = "EvoPond" };
+            PondMaterial.SetFloat("_WaveScale", 0.35f);
+            PondMaterial.SetColor("_Color", new Color(0.18f, 0.36f, 0.28f, 1f));
+            PondMaterial.SetColor("_Deep", new Color(0.03f, 0.08f, 0.07f, 1f));
             SkyMaterial = new Material(Shader.Find("Evolution/Sky") ?? Shader.Find("Unlit/Color")) { name = "EvoSky" };
             var dot = MeshFactory.SoftDot();
             var particle = Shader.Find("Evolution/Particle") ?? Shader.Find("Sprites/Default");
@@ -49,6 +55,9 @@ namespace Evolution.Game
             SmokeParticleMaterial = new Material(particle) { name = "EvoSmoke", mainTexture = dot };
             SmokeParticleMaterial.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
             SmokeParticleMaterial.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            SnowParticleMaterial = new Material(particle) { name = "EvoSnowFlake", mainTexture = dot };
+            SnowParticleMaterial.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            SnowParticleMaterial.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
 
             TerrainMaterial = new Material(Shader.Find("Evolution/Terrain") ?? lit) { name = "EvoTerrain" };
             void T(string prop, string tex) { var t = ArtLibrary.Tex("Art/Ground/" + tex); if (t != null) TerrainMaterial.SetTexture(prop, t); }
@@ -174,6 +183,8 @@ namespace Evolution.Game
             sea.transform.SetParent(transform);
             sea.transform.position = new Vector3(World.Size / 2, World.SeaLevel - 0.3f, World.Size / 2);
             sea.transform.localScale = new Vector3(World.Size / 10f * 3f, 1, World.Size / 10f * 3f);
+            // A finer grid near the island so waves and shore foam look smooth.
+            sea.GetComponent<MeshFilter>().sharedMesh = MeshFactory.Grid(64);
             sea.GetComponent<MeshRenderer>().sharedMaterial = WaterMaterial;
             sea.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
 
@@ -194,7 +205,7 @@ namespace Evolution.Game
                 disc.transform.position = new Vector3(pd.center.x, level, pd.center.y);
                 disc.transform.localScale = new Vector3(pd.radius * 2.4f, 0.02f, pd.radius * 2.4f);
                 var mr = disc.GetComponent<MeshRenderer>();
-                mr.sharedMaterial = WaterMaterial;
+                mr.sharedMaterial = PondMaterial;
                 mr.shadowCastingMode = ShadowCastingMode.Off;
             }
         }
@@ -251,6 +262,59 @@ namespace Evolution.Game
             r.sharedMaterial = SmokeParticleMaterial;
         }
 
+        bool rainIsSnow;
+        float sAutumn, sBare, sSnow, sDry, sIce;
+
+        /// <summary>Rain falls as streaks; snow drifts slowly in big soft flakes.</summary>
+        void SetPrecipitation(bool snow)
+        {
+            rainIsSnow = snow;
+            var main = rain.main;
+            var vel = rain.velocityOverLifetime;
+            var r = rain.GetComponent<ParticleSystemRenderer>();
+            var noise = rain.noise;
+            if (snow)
+            {
+                main.startLifetime = 9f; main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.12f);
+                main.startColor = new Color(1f, 1f, 1f, 0.85f);
+                vel.y = new ParticleSystem.MinMaxCurve(-1.6f); vel.x = new ParticleSystem.MinMaxCurve(-0.4f);
+                r.renderMode = ParticleSystemRenderMode.Billboard;
+                r.sharedMaterial = SnowParticleMaterial;
+                noise.enabled = true; noise.strength = 0.6f; noise.frequency = 0.3f;
+                var em = rain.emission; em.rateOverTime = 900;
+            }
+            else
+            {
+                main.startLifetime = 1.2f; main.startSize = 0.06f;
+                main.startColor = new Color(0.75f, 0.8f, 0.9f, 0.45f);
+                vel.y = new ParticleSystem.MinMaxCurve(-28f); vel.x = new ParticleSystem.MinMaxCurve(-2f);
+                r.renderMode = ParticleSystemRenderMode.Stretch;
+                r.sharedMaterial = SmokeParticleMaterial;
+                noise.enabled = false;
+                var em = rain.emission; em.rateOverTime = 3000;
+            }
+        }
+
+        static float Smooth(float a, float b, float x) { float t = Mathf.Clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); }
+
+        /// <summary>Feeds the season into every shader: autumn colours, bare trees, dry grass, snow and ice.</summary>
+        void UpdateSeasons(float cloud)
+        {
+            float d = world.DayOfYear;                 // 0 spring, 90 summer, 180 autumn, 270 winter
+            float autumn = d >= 180 ? Smooth(185, 240, d) : 0f;           // leaves turn, then fall; spring leaves come out green
+            float bare = d >= 180 ? Smooth(245, 290, d) : 1f - Smooth(15, 50, d);
+            float dry = (world.drought ? 0.85f : 0.3f) * Smooth(110, 160, d) * (1f - Smooth(200, 240, d));
+            float k = Mathf.Clamp01(Time.unscaledDeltaTime * 0.8f);
+            sAutumn = Mathf.Lerp(sAutumn, autumn, k); sBare = Mathf.Lerp(sBare, bare, k);
+            sDry = Mathf.Lerp(sDry, dry, k); sSnow = Mathf.Lerp(sSnow, world.snow, k); sIce = Mathf.Lerp(sIce, world.pondIce, k);
+            Shader.SetGlobalFloat("_EvoAutumn", sAutumn);
+            Shader.SetGlobalFloat("_EvoBare", sBare);
+            Shader.SetGlobalFloat("_EvoDry", sDry);
+            Shader.SetGlobalFloat("_EvoSnow", sSnow);
+            PondMaterial.SetFloat("_Ice", sIce);
+            WaterMaterial.SetFloat("_WaveScale", world.storm ? 2.6f : 1.6f);
+        }
+
         void UpdateSkyAndLight()
         {
             float hour = world.HourOfDay;
@@ -265,7 +329,7 @@ namespace Evolution.Game
 
             Color sunCol = Color.Lerp(new Color(1f, 0.55f, 0.3f), new Color(1f, 0.96f, 0.88f), Mathf.InverseLerp(0, 30, elevation));
             sun.color = sunCol;
-            sun.intensity = Mathf.Lerp(0f, 1.25f, day) * (1f - cloud * 0.7f) + flash * 2f;
+            sun.intensity = Mathf.Lerp(0f, 1.35f, day) * (1f - cloud * 0.7f) * (1f - world.ash * 0.6f) + flash * 2f;
             sun.shadowStrength = 0.85f * (1 - cloud);
             sun.shadows = shadowsOn ? LightShadows.Soft : LightShadows.None;
 
@@ -281,12 +345,18 @@ namespace Evolution.Game
             SkyMaterial.SetVector("_SunDir", -sun.transform.forward);
             SkyMaterial.SetColor("_SunColor", sunCol * (1 - cloud) * day);
             SkyMaterial.SetFloat("_Stars", (1 - day) * (1 - cloud));
+            SkyMaterial.SetFloat("_Cloud", 0.3f + cloud * 0.9f);
+            SkyMaterial.SetFloat("_CloudDark", cloud);
+            SkyMaterial.SetColor("_CloudLight", Color.Lerp(new Color(0.08f, 0.09f, 0.12f), Color.Lerp(Color.white, new Color(1f, 0.7f, 0.5f), dusk * 0.8f), day));
+            SkyMaterial.SetFloat("_Ash", world.ash);
+            Shader.SetGlobalColor("_EvoSkyZenith", zenith);
+            Shader.SetGlobalColor("_EvoSkyHorizon", horizon);
 
             RenderSettings.ambientSkyColor = Color.Lerp(new Color(0.06f, 0.07f, 0.12f), zenith * 0.9f + new Color(0.1f, 0.1f, 0.1f), day);
             RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.05f, 0.05f, 0.08f), horizon * 0.7f, day);
             RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.03f, 0.03f, 0.03f), new Color(0.22f, 0.2f, 0.16f), day);
             RenderSettings.fogColor = horizon;
-            RenderSettings.fogStartDistance = world.raining ? 60f : 250f;
+            RenderSettings.fogStartDistance = world.raining ? 60f : viewDistance * 0.3f;
             RenderSettings.fogEndDistance = world.raining ? viewDistance * 0.45f : viewDistance;
 
             var cam = Camera.main;
@@ -299,8 +369,29 @@ namespace Evolution.Game
                 var rp = rain.transform; rp.position = cam.transform.position + Vector3.up * 25f + cam.transform.forward * 15f;
             }
 
+            bool snowing = world.raining && world.TemperatureAt(world.caveEntrance) < 1f;
+            if (snowing != rainIsSnow) SetPrecipitation(snowing);
             if (world.raining && !rain.isPlaying) rain.Play();
             else if (!world.raining && rain.isPlaying) rain.Stop();
+            UpdateSeasons(cloud);
+
+            var fx = PostEffects.Instance;
+            if (fx != null)
+            {
+                float h = world.HourOfDay;
+                float morning = Mathf.Clamp01(1f - Mathf.Abs(h - 6.5f) / 2.5f);
+                bool misty = world.Season == Season.Autumn || world.Season == Season.Spring;
+                float mist = Mathf.Clamp01(morning * (misty ? 0.9f : 0.45f) + (world.raining ? 0.35f : 0f));
+                fx.sunDir = -sun.transform.forward;
+                fx.sunColor = sunCol * day * (1f - cloud * 0.8f);
+                fx.fogColor = Color.Lerp(horizon, grey, 0.3f) * Mathf.Lerp(0.35f, 1f, day);
+                fx.fogDensity = Mathf.Lerp(0.00016f, 0.0016f, mist) + world.ash * 0.002f;
+                fx.fogFalloff = Mathf.Lerp(0.012f, 0.045f, mist);
+                fx.fogBase = World.SeaLevel + 4f;
+                fx.warmth = dusk * 0.9f - sSnow * 0.4f - (1f - day) * 0.6f;
+                fx.exposure = Mathf.Lerp(2.3f, 1.55f, day);
+                fx.saturation = Mathf.Lerp(0.8f, 1.12f, day) - cloud * 0.12f;
+            }
 
             if (world.storm && Random.value < 0.004f) flash = 1f;
             flash = Mathf.Max(0, flash - Time.unscaledDeltaTime * 4f);
@@ -396,6 +487,11 @@ namespace Evolution.Game
             var stone = ArtLibrary.Rock("stone_01", Color.white, "", 30f);
             var stump = ArtLibrary.Rock("tree_stump_01", Color.white, "", 50f);
             var log = ArtLibrary.Rock("dead_tree_trunk", Color.white, "", 50f);
+            // Wild flowers bloom from spring into early summer.
+            int doy = world.DayOfYear;
+            bool blooming = doy >= 20 && doy < 170;
+            groundSeason = blooming;
+            var flowers = new[] { ArtLibrary.Plant("flower_empodium", 30f), ArtLibrary.Plant("flower_gazania", 30f), ArtLibrary.Plant("flower_heliophila", 30f), ArtLibrary.Plant("flower_ursinia", 30f) };
             float r2 = radius * radius;
             for (int x = ox - r; x <= ox + r; x++)
                 for (int y = oy - r; y <= oy + r; y++)
@@ -416,6 +512,12 @@ namespace Evolution.Game
                             else if (roll < 0.7f) ground.Add(bermuda, Ground(p), yaw, sc * 1.6f);
                             else if (roll < 0.74f) ground.Add(weed, Ground(p), yaw, sc);
                             else if (roll < 0.75f) ground.Add(pebbles, Ground(p, 0.02f), yaw, sc);
+                            else if (blooming && roll < 0.83f)
+                            {
+                                // flowers grow in patches of one kind
+                                int kind = (int)(H01(x / 5, y / 5, 31) * 4);
+                                if (H01(x / 4, y / 4, 32) < 0.45f) ground.Add(flowers[kind], Ground(p), yaw, sc * 1.1f);
+                            }
                             break;
                         case Biome.Forest:
                             if (roll < 0.18f) ground.Add(fern, Ground(p), yaw, sc);
@@ -511,7 +613,8 @@ namespace Evolution.Game
             var cam = Camera.main;
             if (cam == null) return;
             Vector3 cp = cam.transform.position;
-            if ((cp - groundCenter).sqrMagnitude > 18f * 18f) RebuildGround(cp);
+            bool bloomNow = world.DayOfYear >= 20 && world.DayOfYear < 170;
+            if ((cp - groundCenter).sqrMagnitude > 18f * 18f || bloomNow != groundSeason) RebuildGround(cp);
             foreach (var l in frame.Values) l.Clear();
             float lodScale = Mathf.Clamp(cam.fieldOfView / 60f, 0.4f, 1.5f);
             decor.Collect(cp, viewDistance, lodScale, frame);
@@ -655,20 +758,49 @@ namespace Evolution.Game
             }
         }
 
+        /// <summary>Paintings go on the back wall of the cave (or on a flat standing stone by an open camp).</summary>
+        GameObject PlacePainting(Structure s)
+        {
+            var go = StructureVisuals.Painting(s);
+            go.transform.SetParent(transform);
+            GameObject home = null;
+            foreach (var other in world.structures)
+                if (other.kind != StructureKind.Painting && other.IsHome && Vec2.Dist(other.pos, s.pos) < 1f && structureObjects.TryGetValue(other.id, out var h)) { home = h; if (other.kind == StructureKind.Cave) break; }
+            int i = s.subject;
+            float size = 1.1f + (s.id % 3) * 0.25f;
+            if (home != null && home.name == "Cave")
+            {
+                go.transform.SetParent(home.transform, false);
+                go.transform.localPosition = new Vector3(-3.2f + (i % 6) * 1.3f, 1.4f + (i / 6) * 1.1f, 4.4f + Mathf.Abs((i % 6) - 2.5f) * 0.25f);
+                go.transform.localRotation = Quaternion.Euler(0, ((i % 6) - 2.5f) * 9f, (i * 13) % 11 - 5);   // a quad shows its face towards -z: out of the cave
+            }
+            else
+            {
+                var slab = AssetObject(ArtLibrary.Rock("namaqualand_boulder_02", new Color(0.95f, 0.92f, 0.88f), "_slab", 80f), "Slab");
+                slab.transform.SetParent(go.transform, false);
+                slab.transform.localPosition = new Vector3(0, -0.6f, 0.9f);
+                slab.transform.localScale = new Vector3(1.6f, 2f, 0.9f);
+                Vec2 at = s.pos + new Vec2(-6f + i * 1.7f, -7f);
+                go.transform.position = ToWorld(world, at, 1.1f);
+            }
+            go.transform.localScale = Vector3.one * size;
+            return go;
+        }
+
         void SyncStructures()
         {
             foreach (var s in world.structures)
             {
                 if (!structureObjects.TryGetValue(s.id, out var go))
                 {
+                    if (s.kind == StructureKind.Painting) { structureObjects[s.id] = PlacePainting(s); continue; }
                     go = new GameObject(s.kind.ToString());
                     go.transform.SetParent(transform);
                     if (s.kind == StructureKind.Cave) BuildCave(go);
                     else
                     {
-                        Mesh mesh = s.kind == StructureKind.Hut ? MeshFactory.Hut(s.id) : MeshFactory.Kiln();
-                        go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                        go.AddComponent<MeshRenderer>().sharedMaterial = LitVertexMaterial;
+                        var tribe = s.tribe >= 0 && s.tribe < sim.tribes.Count ? sim.tribes[s.tribe] : null;
+                        StructureVisuals.Build(go, s, tribe != null ? (int)tribe.era : 0);
                     }
                     Vector3 pos = ToWorld(world, s.pos, -0.3f);
                     float yaw = (s.id * 61) % 360;
@@ -685,18 +817,56 @@ namespace Evolution.Game
                     go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
                     structureObjects[s.id] = go;
                 }
+                if (go == null) continue;
                 float pr = Mathf.Clamp01(s.progress);
-                go.transform.localScale = s.kind == StructureKind.Cave ? Vector3.one : new Vector3(1, Mathf.Max(0.15f, pr), 1);
+                if (s.kind != StructureKind.Painting) go.transform.localScale = s.kind == StructureKind.Cave || s.kind == StructureKind.Grave ? Vector3.one : new Vector3(1, Mathf.Max(0.15f, pr), 1);
             }
             var gone = new List<int>();
             foreach (var kv in structureObjects) if (!world.structures.Exists(s => s.id == kv.Key)) { Destroy(kv.Value); gone.Add(kv.Key); }
             foreach (var g in gone) structureObjects.Remove(g);
         }
 
+        ParticleSystem plume;
+
+        /// <summary>A towering ash column over the volcano after it erupts.</summary>
+        void UpdateVolcano()
+        {
+            bool active = world.ash > 0.03f;
+            if (!active) { if (plume != null && plume.isPlaying) plume.Stop(); return; }
+            if (plume == null)
+            {
+                plume = new GameObject("Volcano plume").AddComponent<ParticleSystem>();
+                plume.transform.SetParent(transform);
+                plume.transform.position = ToWorld(world, world.volcano, 5f);
+                plume.transform.rotation = Quaternion.Euler(-90, 0, 0);
+                var m = plume.main;
+                m.startLifetime = 40f; m.startSpeed = new ParticleSystem.MinMaxCurve(18f, 30f); m.startSize = new ParticleSystem.MinMaxCurve(30f, 70f);
+                m.startColor = new ParticleSystem.MinMaxGradient(new Color(0.22f, 0.2f, 0.19f, 0.8f), new Color(0.38f, 0.35f, 0.32f, 0.7f));
+                m.maxParticles = 1500; m.simulationSpace = ParticleSystemSimulationSpace.World;
+                var sh = plume.shape; sh.angle = 10; sh.radius = 12f;
+                var sz = plume.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 0.5f, 1, 4f));
+                var vel = plume.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
+                vel.x = new ParticleSystem.MinMaxCurve(6f); vel.y = new ParticleSystem.MinMaxCurve(-2f); vel.z = new ParticleSystem.MinMaxCurve(2f);
+                var col = plume.colorOverLifetime; col.enabled = true;
+                var g = new Gradient();
+                g.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.5f, 0.2f), 0), new GradientColorKey(Color.white, 0.08f), new GradientColorKey(Color.white, 1) },
+                          new[] { new GradientAlphaKey(0.9f, 0), new GradientAlphaKey(0.7f, 0.5f), new GradientAlphaKey(0, 1) });
+                col.color = g;
+                plume.GetComponent<ParticleSystemRenderer>().sharedMaterial = SmokeParticleMaterial;
+                var glow = new GameObject("Lava glow").AddComponent<Light>();
+                glow.transform.SetParent(plume.transform, false);
+                glow.type = LightType.Point; glow.color = new Color(1f, 0.35f, 0.1f); glow.range = 400f; glow.intensity = 3f;
+                glow.gameObject.AddComponent<Flicker>().baseIntensity = 3f;
+            }
+            var em = plume.emission; em.rateOverTime = 8f + world.ash * 40f;
+            if (!plume.isPlaying) plume.Play();
+        }
+
         void Update()
         {
             if (sim == null) return;
             UpdateSkyAndLight();
+            UpdateVolcano();
             rebuildTimer -= Time.unscaledDeltaTime;
             if (rebuildTimer <= 0) { RebuildSimNodes(); SyncStructures(); rebuildTimer = 2f; }
             SyncFires();

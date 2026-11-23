@@ -69,6 +69,8 @@ namespace Evolution.EditorTools
             Mat("Keep_Water", "Evolution/Water", false);
             Mat("Keep_Sky", "Evolution/Sky", false);
             Mat("Keep_Particle", "Evolution/Particle", false);
+            Mat("Keep_Triplanar", "Evolution/Triplanar", true);
+            Mat("Keep_Post", "Hidden/Evolution/Post", false);
             Mat("Keep_Standard", "Standard", true, "_NORMALMAP");
             AssetDatabase.SaveAssets();
 

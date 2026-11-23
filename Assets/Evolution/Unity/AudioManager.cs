@@ -1,0 +1,340 @@
+using System.Collections.Generic;
+using Evolution.Core;
+using UnityEngine;
+
+namespace Evolution.Game
+{
+    /// <summary>
+    /// Everything you hear: birds by day and crickets by night, wind, rain, the sea and ponds, crackling fires,
+    /// wolves howling in the dark, music, and the people themselves: grunts at first, then the words they invented,
+    /// spoken by a small voice synthesiser.
+    /// </summary>
+    public class AudioManager : MonoBehaviour
+    {
+        public static AudioManager Instance { get; private set; }
+        public float master = 1f, musicVolume = 0.45f, ambienceVolume = 0.8f, voiceVolume = 0.9f;
+
+        Simulation sim;
+        World world;
+        readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
+        AudioSource birds, night, wind, rain, sea, water, fire, music;
+        readonly List<AudioSource> pool = new List<AudioSource>();
+        float oneShotTimer = 3f, musicGap = 8f, eventCheck;
+        string nextMood;
+
+        static readonly string[] Music = { "music_forest", "music_meadow", "music_contemplation", "music_cave", "music_krakatoa" };
+
+        public static void Ensure(GameObject host)
+        {
+            if (Instance != null) return;
+            Instance = host.AddComponent<AudioManager>();
+        }
+
+        void Awake()
+        {
+            master = PlayerPrefs.GetFloat("evo_vol_master", 1f);
+            musicVolume = PlayerPrefs.GetFloat("evo_vol_music", 0.45f);
+            ambienceVolume = PlayerPrefs.GetFloat("evo_vol_amb", 0.8f);
+            voiceVolume = PlayerPrefs.GetFloat("evo_vol_voice", 0.9f);
+            birds = Loop("amb_birds"); night = Loop("amb_night"); wind = Loop("amb_wind"); rain = Loop("amb_rain");
+            sea = Loop("amb_sea"); water = Loop("amb_water");
+            fire = Loop("fire_loop"); fire.spatialBlend = 1f; fire.minDistance = 3f; fire.maxDistance = 45f; fire.rolloffMode = AudioRolloffMode.Linear;
+            music = gameObject.AddComponent<AudioSource>(); music.loop = false; music.playOnAwake = false; music.volume = 0f;
+            for (int i = 0; i < 10; i++)
+            {
+                var s = new GameObject("Voice").AddComponent<AudioSource>();
+                s.transform.SetParent(transform);
+                s.spatialBlend = 1f; s.minDistance = 2f; s.maxDistance = 40f; s.rolloffMode = AudioRolloffMode.Linear; s.playOnAwake = false; s.dopplerLevel = 0;
+                pool.Add(s);
+            }
+        }
+
+        public void SaveSettings()
+        {
+            PlayerPrefs.SetFloat("evo_vol_master", master); PlayerPrefs.SetFloat("evo_vol_music", musicVolume);
+            PlayerPrefs.SetFloat("evo_vol_amb", ambienceVolume); PlayerPrefs.SetFloat("evo_vol_voice", voiceVolume);
+        }
+
+        AudioClip Clip(string name)
+        {
+            if (clips.TryGetValue(name, out var c)) return c;
+            c = Resources.Load<AudioClip>("Art/Sound/" + name);
+            clips[name] = c;
+            return c;
+        }
+
+        AudioSource Loop(string name)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform);
+            var s = go.AddComponent<AudioSource>();
+            s.clip = Clip(name); s.loop = true; s.volume = 0f; s.playOnAwake = false; s.spatialBlend = 0f;
+            if (s.clip != null) { s.Play(); s.time = Random.Range(0f, s.clip.length * 0.9f); }
+            return s;
+        }
+
+        public void Attach(Simulation s)
+        {
+            if (sim != null) { sim.OnSpeech -= OnSpeech; sim.chronicle.OnEntry -= OnEvent; }
+            sim = s; world = s.world;
+            sim.OnSpeech += OnSpeech;
+            sim.chronicle.OnEntry += OnEvent;
+            nextMood = "music_cave";
+            musicGap = 6f;
+        }
+
+        // ------------------------------------------------------------ voices
+
+        readonly Dictionary<int, float> lastSpoke = new Dictionary<int, float>();
+
+        AudioSource FreeVoice()
+        {
+            foreach (var s in pool) if (!s.isPlaying) return s;
+            return null;
+        }
+
+        void OnSpeech(Person p, string word)
+        {
+            var g = EvolutionGame.Instance;
+            if (g == null || g.speedIndex > 4 || g.speedIndex == 0) return;
+            var cam = Camera.main;
+            if (cam == null) return;
+            Vector3 at = WorldView.ToWorld(world, p.pos, 1.6f);
+            if ((at - cam.transform.position).sqrMagnitude > 38f * 38f) return;
+            if (lastSpoke.TryGetValue(p.id, out var t) && Time.unscaledTime - t < 2.5f) return;
+            var src = FreeVoice();
+            if (src == null) return;
+            lastSpoke[p.id] = Time.unscaledTime;
+            float pitch = p.AgeYears < 12 ? 1.5f : p.sex == Sex.Female ? 1.25f : 0.9f;
+            pitch *= 0.92f + (p.id % 7) * 0.025f;
+            src.transform.position = at;
+            src.volume = voiceVolume * master;
+            if (string.IsNullOrEmpty(word))
+            {
+                src.pitch = pitch * Random.Range(0.95f, 1.05f);
+                src.clip = Clip("sfx_grunt_0" + (1 + Random.Range(0, 5)));
+                if (src.clip != null) src.Play();
+            }
+            else
+            {
+                src.pitch = 1f;
+                src.clip = VoiceSynth.Word(word, p.AgeYears < 12 ? 2 : p.sex == Sex.Female ? 1 : 0, p.id % 5);
+                src.Play();
+            }
+        }
+
+        /// <summary>A one-off sound at a place in the world (a scream, a howl, an animal).</summary>
+        public void PlayAt(string clip, Vector3 pos, float volume = 1f, float pitch = 1f, float maxDist = 60f)
+        {
+            var src = FreeVoice();
+            var c = Clip(clip);
+            if (src == null || c == null) return;
+            src.transform.position = pos; src.clip = c; src.pitch = pitch; src.volume = volume * ambienceVolume * master; src.maxDistance = maxDist;
+            src.Play();
+        }
+
+        void OnEvent(ChronicleEntry e)
+        {
+            if (e.kind == EventKind.War || (e.kind == EventKind.Nature && (e.text.Contains("volcano") || e.text.Contains("Volcano") || e.text.Contains("flood") || e.text.Contains("sickness")))) nextMood = "music_krakatoa";
+            else if (e.kind == EventKind.Death && Random.value < 0.4f) nextMood = "music_contemplation";
+            var cam = Camera.main;
+            if (cam == null) return;
+            Vector3 at = WorldView.ToWorld(world, e.where, 1.5f);
+            if ((at - cam.transform.position).sqrMagnitude > 50f * 50f) return;
+            if (e.kind == EventKind.Danger) PlayAt(Random.value < 0.5f ? "sfx_scream_01" : "sfx_hurt_0" + (1 + Random.Range(0, 3)), at, 1f, Random.Range(0.9f, 1.1f));
+            else if (e.kind == EventKind.Birth) PlayAt("sfx_cute_0" + (Random.value < 0.5f ? 1 : 3), at, 0.8f, 1.3f);
+            else if (e.kind == EventKind.Discovery) PlayAt("sfx_ooh", at, 0.9f);
+        }
+
+        // ------------------------------------------------------------ frame
+
+        void Update()
+        {
+            if (sim == null) { var g0 = EvolutionGame.Instance; if (g0 != null && g0.Sim != null) Attach(g0.Sim); else return; }
+            var g = EvolutionGame.Instance;
+            if (g.Sim != sim) Attach(g.Sim);
+            var cam = Camera.main;
+            if (cam == null) return;
+            Vector3 cp = cam.transform.position;
+            Vec2 c2 = new Vec2(cp.x, cp.z);
+            float ground = world.HeightAt(c2);
+            float altitude = Mathf.Clamp01((cp.y - ground) / 250f);
+            float hour = world.HourOfDay;
+            float day = Mathf.Clamp01(Mathf.Min(hour - 4.5f, 20.5f - hour) / 1.5f);
+            bool winter = world.Season == Season.Winter;
+            bool snow = world.raining && world.TemperatureAt(world.caveEntrance) < 1f;
+            float paused = g.speedIndex == 0 || !g.started ? 0.6f : 1f;
+
+            // What is around the listener
+            int green = 0, seaCells = 0, total = 0;
+            for (int i = 0; i < 12; i++)
+            {
+                float a = i * Mathf.PI / 6;
+                for (int r = 1; r <= 3; r++)
+                {
+                    var b = world.BiomeAt(c2 + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * (r * 90f));
+                    total++;
+                    if (b == Biome.Forest || b == Biome.Grassland) green++;
+                    if (b == Biome.Sea || b == Biome.DeepSea) seaCells++;
+                }
+            }
+            float greenF = green / (float)total, seaF = Mathf.Clamp01(seaCells / (float)total * 2.5f);
+            float pondF = 0f;
+            foreach (var pd in world.ponds) pondF = Mathf.Max(pondF, Mathf.Clamp01(1f - (Vec2.Dist(pd.center, c2) - pd.radius) / 90f));
+            pondF *= 1f - world.pondIce;
+
+            float amb = ambienceVolume * master * paused;
+            Fade(birds, amb * day * greenF * (winter ? 0.25f : 1f) * (world.raining ? 0.2f : 1f) * (1f - altitude) * 0.7f);
+            Fade(night, amb * (1f - day) * (winter ? 0.1f : 0.8f) * (1f - altitude) * (world.raining ? 0.3f : 1f));
+            Fade(wind, amb * (0.12f + altitude * 0.6f + (world.storm ? 0.5f : 0f) + (snow ? 0.25f : 0f)));
+            Fade(rain, amb * (world.raining && !snow ? (world.storm ? 1f : 0.7f) : 0f));
+            Fade(sea, amb * seaF * (0.5f + (world.storm ? 0.4f : 0f)));
+            Fade(water, amb * pondF * 0.6f);
+
+            // Nearest fire crackles
+            Fire nearest = null; float best = 60f * 60f;
+            foreach (var f in world.fires)
+            {
+                if (!f.alive) continue;
+                float d = (WorldView.ToWorld(world, f.pos) - cp).sqrMagnitude;
+                if (d < best) { best = d; nearest = f; }
+            }
+            if (nearest != null) { fire.transform.position = WorldView.ToWorld(world, nearest.pos, 0.5f); Fade(fire, amb * (nearest.kind == FireKind.Wild ? 1f : 0.8f)); }
+            else Fade(fire, 0f);
+
+            // Occasional calls
+            oneShotTimer -= Time.unscaledDeltaTime;
+            if (oneShotTimer <= 0 && paused > 0.9f)
+            {
+                oneShotTimer = Random.Range(4f, 14f);
+                Vector3 near = cp + new Vector3(Random.Range(-40f, 40f), 0, Random.Range(-40f, 40f));
+                near.y = world.HeightAt(new Vec2(near.x, near.z)) + 4f;
+                if (day > 0.5f && greenF > 0.2f && !winter && !world.raining) PlayAt(Random.value < 0.5f ? "sfx_bird" : "sfx_bird2", near, 0.5f, Random.Range(0.9f, 1.15f), 80f);
+                else if (day < 0.3f)
+                {
+                    Animal wolf = null; float wb = 700f * 700f;
+                    foreach (var a in world.animals) if (a.alive && a.species == Species.Wolf) { float d = (WorldView.ToWorld(world, a.pos) - cp).sqrMagnitude; if (d < wb) { wb = d; wolf = a; } }
+                    if (wolf != null && Random.value < 0.35f) PlayAt("sfx_howl", WorldView.ToWorld(world, wolf.pos, 1f), 1f, Random.Range(0.9f, 1.1f), 700f);
+                    else if (pondF > 0.1f && !winter) PlayAt("sfx_frog", near, 0.5f, Random.Range(0.9f, 1.1f), 60f);
+                    else PlayAt(Random.value < 0.5f ? "sfx_birdNight" : "sfx_cricket", near, 0.45f, 1f, 70f);
+                }
+                foreach (var a in world.animals)
+                    if (a.alive && a.species == Species.Dog && Random.value < 0.15f && (WorldView.ToWorld(world, a.pos) - cp).sqrMagnitude < 40f * 40f) { PlayAt("sfx_barking_01", WorldView.ToWorld(world, a.pos, 0.6f), 0.7f); break; }
+            }
+
+            UpdateMusic(day);
+        }
+
+        void Fade(AudioSource s, float target)
+        {
+            if (s == null || s.clip == null) return;
+            s.volume = Mathf.MoveTowards(s.volume, Mathf.Clamp01(target), Time.unscaledDeltaTime * 0.35f);
+        }
+
+        void UpdateMusic(float day)
+        {
+            float target = musicVolume * master;
+            if (music.isPlaying) { music.volume = Mathf.MoveTowards(music.volume, target, Time.unscaledDeltaTime * 0.1f); return; }
+            musicGap -= Time.unscaledDeltaTime;
+            if (musicGap > 0) return;
+            string pick = nextMood;
+            if (pick == null)
+            {
+                if (day < 0.3f) pick = "music_contemplation";
+                else pick = Random.value < 0.5f ? "music_forest" : "music_meadow";
+                if (Random.value < 0.15f) pick = "music_cave";
+            }
+            nextMood = null;
+            music.clip = Clip(pick);
+            if (music.clip == null) { musicGap = 30f; return; }
+            music.volume = 0f;
+            music.Play();
+            musicGap = Random.Range(45f, 140f);     // silence between pieces, as in a documentary
+        }
+    }
+
+    /// <summary>
+    /// A tiny formant voice: turns an invented word like "Husik" into a sound with vowels, nasals and hisses,
+    /// in a man's, woman's or child's voice. Real enough to hear that people are talking, strange enough to be their own language.
+    /// </summary>
+    public static class VoiceSynth
+    {
+        const int Rate = 22050;
+        static readonly Dictionary<string, AudioClip> cache = new Dictionary<string, AudioClip>();
+
+        struct Res
+        {
+            float b1, b2, a0, y1, y2;
+            public void Set(float f, float bw) { float r = Mathf.Exp(-Mathf.PI * bw / Rate); b1 = 2 * r * Mathf.Cos(2 * Mathf.PI * f / Rate); b2 = -r * r; a0 = 1 - r; }
+            public float Run(float x) { float y = a0 * x + b1 * y1 + b2 * y2; y2 = y1; y1 = y; return y; }
+        }
+
+        static (float f1, float f2, float f3) Vowel(char c) => c switch
+        {
+            'a' => (800, 1250, 2600), 'e' => (480, 1850, 2550), 'i' => (300, 2300, 3000),
+            'o' => (500, 900, 2500), 'u' => (330, 800, 2300), 'y' => (300, 2000, 2800), _ => (500, 1500, 2500)
+        };
+
+        /// <param name="voice">0 man, 1 woman, 2 child</param>
+        public static AudioClip Word(string word, int voice, int variant)
+        {
+            string key = word + voice + variant;
+            if (cache.TryGetValue(key, out var clip)) return clip;
+            var buf = new List<float>(Rate);
+            var rnd = new System.Random(word.GetHashCode() ^ variant);
+            float f0 = (voice == 0 ? 115f : voice == 1 ? 205f : 290f) * (0.94f + variant * 0.03f);
+            float formantScale = voice == 0 ? 1f : voice == 1 ? 1.15f : 1.3f;
+            Res r1 = default, r2 = default, r3 = default, rn = default;
+            float phase = 0;
+            string w = word.ToLowerInvariant();
+            int n = w.Length;
+            for (int ci = 0; ci < n; ci++)
+            {
+                char c = w[ci];
+                float progress = ci / (float)Mathf.Max(1, n - 1);
+                float pitch = f0 * (1.12f - progress * 0.22f);       // falling tone, as in a statement
+                bool vowel = "aeiouy".IndexOf(c) >= 0;
+                bool nasal = c == 'm' || c == 'n';
+                bool liquid = c == 'l' || c == 'r' || c == 'w';
+                bool plosive = "pbtdkgq".IndexOf(c) >= 0;
+                bool fric = "sfhzvxjc".IndexOf(c) >= 0;
+                if (!vowel && !nasal && !liquid && !plosive && !fric) continue;
+
+                float dur = vowel ? (ci == n - 1 ? 0.2f : 0.12f) : nasal || liquid ? 0.07f : plosive ? 0.05f : 0.09f;
+                int len = (int)(dur * Rate);
+                var v = Vowel(c);
+                if (nasal) v = (260, c == 'm' ? 1000 : 1600, 2500);
+                if (liquid) v = (360, c == 'r' ? 1250 : c == 'w' ? 700 : 1100, 2400);
+                r1.Set(v.f1 * formantScale, 90); r2.Set(v.f2 * formantScale, 120); r3.Set(v.f3 * formantScale, 180);
+                float noiseF = c == 's' || c == 'z' || c == 'c' ? 5500 : c == 'f' || c == 'v' ? 3500 : c == 'h' ? 1500 : 2500;
+                rn.Set(plosive ? 2200 : noiseF, plosive ? 2000 : 1200);
+                bool voiced = vowel || nasal || liquid || "bdgzvj".IndexOf(c) >= 0;
+                for (int i = 0; i < len; i++)
+                {
+                    float t = i / (float)len;
+                    float env = Mathf.Min(1f, t * 8f) * Mathf.Min(1f, (1 - t) * 6f);
+                    float vib = 1f + Mathf.Sin(buf.Count * 2 * Mathf.PI * 5.5f / Rate) * 0.012f;
+                    phase += pitch * vib / Rate;
+                    if (phase > 1) phase -= 1;
+                    float glottal = phase < 0.4f ? Mathf.Sin(phase / 0.4f * Mathf.PI) : 0f;      // a soft pulse each period
+                    float noise = (float)rnd.NextDouble() * 2 - 1;
+                    float s = 0;
+                    if (voiced) { float src = glottal - 0.3f + noise * 0.03f; s += r1.Run(src) * 1.0f + r2.Run(src) * 0.6f + r3.Run(src) * 0.25f; }
+                    if (nasal) s *= 0.55f;
+                    if (plosive) s += (t < 0.35f ? 0f : rn.Run(noise) * (1 - t) * 1.8f);
+                    else if (fric) s += rn.Run(noise) * (c == 'h' ? 0.6f : 1.1f);
+                    buf.Add(s * env);
+                }
+            }
+            if (buf.Count == 0) for (int i = 0; i < Rate / 10; i++) buf.Add(0);
+            float peak = 0.0001f;
+            foreach (var x in buf) peak = Mathf.Max(peak, Mathf.Abs(x));
+            var data = new float[buf.Count + Rate / 20];
+            for (int i = 0; i < buf.Count; i++) data[i] = buf[i] / peak * 0.7f;
+            clip = AudioClip.Create("Word_" + word, data.Length, 1, Rate, false);
+            clip.SetData(data, 0);
+            cache[key] = clip;
+            return clip;
+        }
+    }
+}

@@ -23,6 +23,7 @@ Shader "Evolution/Terrain"
         #pragma target 3.5
         sampler2D _Grass, _GrassN, _Forest, _ForestN, _Sand, _SandN, _Dirt, _DirtN, _Rock, _RockN, _Snow;
         float _Tile, _SnowLine, _SeaLevel;
+        float _EvoSnow, _EvoDry, _EvoBare;
 
         struct Input { float3 worldPos; float4 color : COLOR; float3 wn; };
 
@@ -55,7 +56,10 @@ Shader "Evolution/Terrain"
             float sum = max(0.001, w.r + w.g + w.b + w.a);
             w /= sum;
 
-            fixed3 col = Two(_Grass, uv, far).rgb * w.r + Two(_Forest, uv, far).rgb * w.g + Two(_Sand, uv, far).rgb * w.b + Two(_Dirt, uv, far).rgb * w.a;
+            fixed3 grassCol = Two(_Grass, uv, far).rgb;
+            float lumG = dot(grassCol, float3(0.3, 0.59, 0.11));
+            grassCol = lerp(grassCol, fixed3(0.62, 0.55, 0.36) * (lumG * 1.8 + 0.15), saturate(_EvoDry * 0.8 + _EvoBare * 0.6) * (0.5 + macro * 0.5));
+            fixed3 col = grassCol * w.r + Two(_Forest, uv, far).rgb * w.g + Two(_Sand, uv, far).rgb * w.b + Two(_Dirt, uv, far).rgb * w.a;
             float3 n = UnpackNormal(tex2D(_GrassN, uv)) * w.r + UnpackNormal(tex2D(_ForestN, uv)) * w.g + UnpackNormal(tex2D(_SandN, uv)) * w.b + UnpackNormal(tex2D(_DirtN, uv)) * w.a;
 
             // Rock on slopes: tri-planar so cliffs keep their texture.
@@ -74,6 +78,8 @@ Shader "Evolution/Terrain"
             }
             // Snow on high, flat ground
             float snowW = saturate((wp.y - _SnowLine + (macro - 0.5) * 40) / 25) * saturate(wn.y * 2 - 0.6);
+            float lowSnow = saturate(_EvoSnow * 1.3 - (1 - macro) * 0.35) * saturate(wn.y * 2.5 - 1.4) * saturate((wp.y - _SeaLevel - 0.5) / 2);
+            snowW = max(snowW, lowSnow);
             col = lerp(col, tex2D(_Snow, uv).rgb, snowW);
             // Wet sand near the waterline
             float wet = saturate(1 - (wp.y - _SeaLevel) / 1.5) * w.b;

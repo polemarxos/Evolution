@@ -71,14 +71,15 @@ namespace Evolution.Game
             Cam.transform.SetParent(transform);
             UI = gameObject.AddComponent<ObserverUI>();
             Mind = gameObject.AddComponent<MindService>();
+            AudioManager.Ensure(gameObject);
             NewWorld(seed);
         }
 
-        public void NewWorld(int newSeed)
+        public void NewWorld(int newSeed, SimOptions options = null)
         {
             seed = newSeed;
             PlayerPrefs.SetInt("evo_seed", seed);
-            UseSimulation(new Simulation(seed));
+            UseSimulation(new Simulation(seed, options ?? new SimOptions()));
             started = false;
         }
 

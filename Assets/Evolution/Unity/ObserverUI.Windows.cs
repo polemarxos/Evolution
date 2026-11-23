@@ -1,0 +1,343 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Evolution.Core;
+using UnityEngine;
+
+namespace Evolution.Game
+{
+    /// <summary>History, tribes, beliefs, the real-history comparison, settings and the photo tools.</summary>
+    public partial class ObserverUI
+    {
+        // ------------------------------------------------------------ history
+
+        string historyMessage;
+
+        string HistoryDir
+        {
+            get
+            {
+                string d = Path.Combine(Directory.GetParent(Game.SaveDir).FullName, "History");
+                Directory.CreateDirectory(d);
+                return d;
+            }
+        }
+
+        void HistoryWindow(float W, float H)
+        {
+            var area = CenterWindow(W, H, 760, H * 0.8f, "The story so far (newest year first)");
+            GUILayout.BeginArea(area);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Write the history book", button, GUILayout.Width(190)))
+            {
+                try
+                {
+                    string title = $"The History of {Sim.tribes[0].name}";
+                    string path = Path.Combine(HistoryDir, $"History_seed{Sim.world.seed}_year{Sim.world.Year}.html");
+                    File.WriteAllText(path, Sim.HistoryBookHtml(title));
+                    historyMessage = "Written to " + path;
+                    Application.OpenURL("file:///" + path.Replace('\\', '/'));
+                }
+                catch (System.Exception e) { historyMessage = "Could not write the book: " + e.Message; }
+            }
+            GUILayout.Label("A full illustrated book in your browser: every year, discovery, war, myth, word and life.", small);
+            GUILayout.EndHorizontal();
+            if (historyMessage != null) GUILayout.Label(historyMessage, small);
+            GUILayout.Space(6);
+            windowScroll = GUILayout.BeginScrollView(windowScroll);
+            var ys = Sim.yearSummaries;
+            if (ys.Count == 0) GUILayout.Label("The first year is not over yet.", small);
+            for (int i = ys.Count - 1; i >= 0 && i >= ys.Count - 300; i--)
+            {
+                GUILayout.Label(ys[i], label);
+                GUILayout.Space(4);
+            }
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
+        }
+
+        // ------------------------------------------------------------ tribes
+
+        static string AttitudeWord(float a) => a > 0.55f ? "<color=#8f8>allies</color>" : a > 0.15f ? "<color=#cfc>friendly</color>" : a > -0.2f ? "<color=#ddd>wary</color>" : a > -0.55f ? "<color=#fb8>hostile</color>" : "<color=#f66>at war</color>";
+
+        void TribesWindow(float W, float H)
+        {
+            var area = CenterWindow(W, H, 820, H * 0.8f, "Tribes, their lands and how they feel about each other");
+            GUILayout.BeginArea(area);
+            windowScroll = GUILayout.BeginScrollView(windowScroll);
+            foreach (var t in Sim.tribes)
+            {
+                var members = Sim.people.Where(p => p.alive && p.tribe == t.id).ToList();
+                var leader = Sim.Get(t.leaderId);
+                GUILayout.BeginHorizontal();
+                GUILayout.Label($"{t.name}{(t.extinct ? " (gone)" : "")}", header, GUILayout.Width(320));
+                if (!t.extinct && GUILayout.Button("Go there", button, GUILayout.Width(80))) { Game.Cam.FocusOn(t.home, Sim.world, false); window = Window.None; }
+                GUILayout.EndHorizontal();
+                if (t.extinct) { GUILayout.Space(6); continue; }
+                string home = t.homeStructure != null ? (t.homeStructure.kind == StructureKind.Cave ? "a cave" : "a " + Simulation.StructureName(t.homeStructure.kind)) : "an open camp";
+                int ideas = System.Enum.GetValues(typeof(Idea)).Cast<Idea>().Count(i => i != Idea.Count && members.Any(p => p.Knows(i)));
+                GUILayout.Label($"{members.Count} people · {Ideas.EraNames[(int)t.era]} · lives in {home} · led by {(leader != null && leader.alive ? leader.name : "nobody")} · {ideas} ideas · {t.lexicon.words.Count} words ({Lexicon.StageNames[(int)t.lexicon.stage]})", label);
+                int herd = Sim.world.animals.Count(a => a.alive && a.ownerTribe == t.id);
+                var buildings = Sim.world.structures.Where(s => s.tribe == t.id && s.kind != StructureKind.Painting && s.kind != StructureKind.Grave).GroupBy(s => s.kind).Select(g => $"{g.Count()} {Simulation.StructureName(g.Key)}{(g.Count() > 1 ? "s" : "")}");
+                GUILayout.Label($"Buildings: {string.Join(", ", buildings.DefaultIfEmpty("none"))} · tame animals: {herd} · fire: {(t.HasFire ? "burning" : "none")} · written knowledge: {t.written.Count} ideas", small);
+                if (t.visitedIslets.Count > 0) GUILayout.Label($"Has sailed to {t.visitedIslets.Count} of the small islands.", small);
+                foreach (var o in Sim.tribes)
+                {
+                    if (o == t || o.extinct) continue;
+                    GUILayout.Label($"   towards {o.name}: {AttitudeWord(Sim.Attitude(t.id, o.id))}", new GUIStyle(small) { richText = true });
+                }
+                GUILayout.Space(10);
+            }
+            if (Sim.tribes.Count(t => !t.extinct) == 1) GUILayout.Label("There is only one tribe. When a band grows too big, a group will leave to found its own.", small);
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
+        }
+
+        // ------------------------------------------------------------ beliefs
+
+        void BeliefsWindow(float W, float H)
+        {
+            var area = CenterWindow(W, H, 760, H * 0.8f, "Beliefs, stories, graves and art");
+            GUILayout.BeginArea(area);
+            windowScroll = GUILayout.BeginScrollView(windowScroll);
+            bool any = false;
+            foreach (var t in Sim.tribes)
+            {
+                if (t.myths.Count == 0) continue;
+                any = true;
+                GUILayout.Label($"Stories of {t.name}", header);
+                foreach (var m in t.myths)
+                {
+                    var teller = Sim.Get(m.tellerId);
+                    GUILayout.Label($"<b>{m.title}</b>  <color=#888>first told by {(teller != null ? teller.name : "?")}, year {m.year}</color>\n{m.text}", new GUIStyle(label) { richText = true });
+                    GUILayout.Space(4);
+                }
+            }
+            var paintings = Sim.world.structures.Where(s => s.kind == StructureKind.Painting).ToList();
+            if (paintings.Count > 0)
+            {
+                any = true;
+                GUILayout.Label("Paintings", header);
+                foreach (var s in paintings)
+                {
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label($"A {s.label}, painted in year {s.year}", label, GUILayout.Width(400));
+                    if (GUILayout.Button("Look", button, GUILayout.Width(60))) { Game.Cam.FocusOn(s.pos, Sim.world, false); window = Window.None; }
+                    GUILayout.EndHorizontal();
+                }
+            }
+            var graves = Sim.world.structures.Where(s => s.kind == StructureKind.Grave).ToList();
+            if (graves.Count > 0)
+            {
+                any = true;
+                GUILayout.Label($"Graves ({graves.Count})", header);
+                foreach (var s in graves.Skip(Mathf.Max(0, graves.Count - 60)))
+                {
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label($"{s.label}, buried in year {s.year}", label, GUILayout.Width(400));
+                    if (GUILayout.Button("Visit", button, GUILayout.Width(60))) { Game.Cam.FocusOn(s.pos, Sim.world, false); window = Window.None; }
+                    GUILayout.EndHorizontal();
+                }
+            }
+            if (!any) GUILayout.Label("No beliefs yet. Stories need words, and graves need someone to feel that the dead still matter.", small);
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
+        }
+
+        // ------------------------------------------------------------ their history vs ours
+
+        readonly Dictionary<Idea, int> parsedYears = new Dictionary<Idea, int>();
+        int parsedCount = -1;
+
+        int YearOf(Idea i)
+        {
+            if (Sim.firstYear.TryGetValue(i, out var y)) return y;
+            if (parsedCount != Sim.chronicle.entries.Count)
+            {
+                parsedCount = Sim.chronicle.entries.Count;
+                parsedYears.Clear();
+                foreach (var e in Sim.chronicle.entries)
+                {
+                    if (e.kind != EventKind.Discovery || !e.text.EndsWith(" discovered)")) continue;
+                    int open = e.text.LastIndexOf('(');
+                    if (open < 0) continue;
+                    string name = e.text.Substring(open + 1, e.text.Length - open - 1 - " discovered)".Length);
+                    for (int k = 0; k < (int)Idea.Count; k++) if (Ideas.Name((Idea)k) == name && !parsedYears.ContainsKey((Idea)k)) parsedYears[(Idea)k] = e.year;
+                }
+            }
+            return parsedYears.TryGetValue(i, out y) ? y : -1;
+        }
+
+        void TimelineWindow(float W, float H)
+        {
+            var area = CenterWindow(W, H, 900, H * 0.82f, "Their history and ours: when each idea appeared");
+            GUILayout.BeginArea(area);
+            GUILayout.Label("Real humans needed about 300,000 years to go from the first fires to steam engines. Here is how your people are doing, era by era.", small);
+            windowScroll = GUILayout.BeginScrollView(windowScroll);
+            for (int era = 0; era < Ideas.EraNames.Length; era++)
+            {
+                var ideas = Enumerable.Range(0, (int)Idea.Count).Select(k => Ideas.Get((Idea)k)).Where(d => (int)d.era == era).ToList();
+                if (ideas.Count == 0) continue;
+                int known = ideas.Count(d => Sim.everDiscovered.Contains(d.id));
+                GUILayout.Label($"{Ideas.EraNames[era]}  <color=#999>({known}/{ideas.Count})</color>", new GUIStyle(header) { richText = true });
+                foreach (var d in ideas.OrderBy(d => YearOf(d.id) < 0 ? 99999 : YearOf(d.id)))
+                {
+                    int y = YearOf(d.id);
+                    bool has = Sim.everDiscovered.Contains(d.id);
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(has ? "✓" : "·", bold, GUILayout.Width(16));
+                    GUILayout.Label(d.name, has ? bold : small, GUILayout.Width(220));
+                    GUILayout.Label(has ? (y > 0 ? $"their year {y}" : "discovered") : "not yet", has ? new GUIStyle(label) { normal = { textColor = new Color(1f, 0.85f, 0.4f) } } : small, GUILayout.Width(120));
+                    GUILayout.Label($"real world: {d.realWorld}", small, GUILayout.Width(200));
+                    GUILayout.Label(d.effect, small);
+                    GUILayout.EndHorizontal();
+                }
+                GUILayout.Space(8);
+            }
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
+        }
+
+        // ------------------------------------------------------------ settings
+
+        void SettingsWindow(float W, float H)
+        {
+            var area = CenterWindow(W, H, 620, 560, "Settings");
+            GUILayout.BeginArea(area);
+            var wv = Game.WorldView;
+            var fx = PostEffects.Instance;
+            var au = AudioManager.Instance;
+            GUILayout.Label("Graphics", header);
+            GUILayout.BeginHorizontal();
+            wv.shadowsOn = GUILayout.Toggle(wv.shadowsOn, " Shadows", GUILayout.Width(110));
+            if (fx != null) fx.on = GUILayout.Toggle(fx.on, " Film look (fog, light shafts, bloom, colour)", GUILayout.Width(330));
+            GUILayout.EndHorizontal();
+            Slider("View distance", ref wv.viewDistance, 400, 3500, $"{wv.viewDistance:0} m");
+            Slider("Grass and plants", ref wv.grassDensity, 0, 1, $"{wv.grassDensity * 100:0}%");
+            if (fx != null)
+            {
+                Slider("Bloom", ref fx.bloom, 0, 1.5f, $"{fx.bloom:0.00}");
+                Slider("Light shafts", ref fx.shafts, 0, 2, $"{fx.shafts:0.00}");
+                Slider("Film grain", ref fx.grain, 0, 0.04f, $"{fx.grain * 100:0.0}");
+                Slider("Vignette", ref fx.vignette, 0, 1.2f, $"{fx.vignette:0.00}");
+            }
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Quality preset", small, GUILayout.Width(150));
+            var names = QualitySettings.names;
+            int q = QualitySettings.GetQualityLevel();
+            int nq = GUILayout.SelectionGrid(q, names, Mathf.Min(names.Length, 6), button);
+            if (nq != q) QualitySettings.SetQualityLevel(nq, true);
+            GUILayout.EndHorizontal();
+            GUILayout.Space(8);
+            if (au != null)
+            {
+                GUILayout.Label("Sound", header);
+                Slider("Master", ref au.master, 0, 1, $"{au.master * 100:0}%");
+                Slider("Music", ref au.musicVolume, 0, 1, $"{au.musicVolume * 100:0}%");
+                Slider("Nature", ref au.ambienceVolume, 0, 1, $"{au.ambienceVolume * 100:0}%");
+                Slider("Voices", ref au.voiceVolume, 0, 1, $"{au.voiceVolume * 100:0}%");
+                if (GUI.changed) au.SaveSettings();
+            }
+            GUILayout.Space(8);
+            GUILayout.Label("Game", header);
+            Slider("Autosave every", ref Game.AutosaveMinutes, 0, 60, Game.AutosaveMinutes < 0.5f ? "off" : $"{Game.AutosaveMinutes:0} min");
+            GUILayout.Label($"Simulation cost: {Game.LastStepCost:0.000} ms per game minute · {Sim.Population} people · {Sim.world.animals.Count} animals", small);
+            GUILayout.EndArea();
+        }
+
+        void Slider(string name, ref float v, float min, float max, string right)
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(name, small, GUILayout.Width(150));
+            v = GUILayout.HorizontalSlider(v, min, max, GUILayout.Width(280));
+            GUILayout.Label(right, small, GUILayout.Width(80));
+            GUILayout.EndHorizontal();
+        }
+
+        // ------------------------------------------------------------ photos and time-lapse
+
+        string photoMessage;
+        bool timelapse;
+        float timelapseInterval = 2f, timelapseTimer;
+        int timelapseFrames;
+        string timelapseDir;
+        bool capturing;
+
+        string PhotoDir
+        {
+            get
+            {
+                string d = Path.Combine(Directory.GetParent(Game.SaveDir).FullName, "Photos");
+                Directory.CreateDirectory(d);
+                return d;
+            }
+        }
+
+        public void TakePhoto()
+        {
+            string path = Path.Combine(PhotoDir, $"Evolution_Y{Sim.world.Year}_D{Sim.world.DayOfYear + 1}_{System.DateTime.Now:HHmmss}.png");
+            StartCoroutine(Capture(path, true));
+        }
+
+        IEnumerator Capture(string path, bool announce)
+        {
+            if (capturing) yield break;
+            capturing = true;
+            bool was = HideUI;
+            HideUI = true;
+            yield return new WaitForEndOfFrame();
+            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            HideUI = was;
+            try
+            {
+                byte[] data = path.EndsWith(".jpg") ? tex.EncodeToJPG(92) : tex.EncodeToPNG();
+                File.WriteAllBytes(path, data);
+                if (announce) photoMessage = "Saved " + path;
+            }
+            catch (System.Exception e) { photoMessage = "Could not save photo: " + e.Message; }
+            Destroy(tex);
+            capturing = false;
+        }
+
+        void Update()
+        {
+            if (!timelapse || Game == null || Sim == null) return;
+            timelapseTimer += Time.unscaledDeltaTime;
+            if (timelapseTimer < timelapseInterval) return;
+            timelapseTimer = 0;
+            timelapseFrames++;
+            StartCoroutine(Capture(Path.Combine(timelapseDir, $"frame_{timelapseFrames:00000}.jpg"), false));
+        }
+
+        void PhotoWindow(float W, float H)
+        {
+            var area = CenterWindow(W, H, 600, 380, "Photo mode and time-lapse");
+            GUILayout.BeginArea(area);
+            GUILayout.Label("F12 hides everything on screen so you can frame a picture with the camera. F11 takes a photo at any time (the interface is left out).", label);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Hide interface (F12)", button, GUILayout.Width(170))) { HideUI = true; window = Window.None; }
+            if (GUILayout.Button("Take photo (F11)", button, GUILayout.Width(150))) TakePhoto();
+            if (GUILayout.Button("Open photos folder", button, GUILayout.Width(160))) Application.OpenURL("file:///" + PhotoDir.Replace('\\', '/'));
+            GUILayout.EndHorizontal();
+            GUILayout.Space(10);
+            GUILayout.Label("Time-lapse", header);
+            GUILayout.Label("Saves a picture every few real seconds. Leave the camera still (or use documentary mode) and pick a fast speed to watch seasons, villages and forests change.", small);
+            Slider("One picture every", ref timelapseInterval, 0.5f, 30f, $"{timelapseInterval:0.0} s");
+            GUILayout.BeginHorizontal();
+            if (!timelapse)
+            {
+                if (GUILayout.Button("Start recording", button, GUILayout.Width(150)))
+                {
+                    timelapseDir = Path.Combine(PhotoDir, $"Timelapse_{System.DateTime.Now:yyyyMMdd_HHmmss}");
+                    Directory.CreateDirectory(timelapseDir);
+                    timelapse = true; timelapseFrames = 0; timelapseTimer = 0;
+                }
+            }
+            else if (GUILayout.Button($"Stop ({timelapseFrames} pictures)", buttonOn, GUILayout.Width(180))) { timelapse = false; photoMessage = $"Time-lapse saved in {timelapseDir} ({timelapseFrames} pictures)."; }
+            GUILayout.EndHorizontal();
+            if (photoMessage != null) GUILayout.Label(photoMessage, small);
+            GUILayout.EndArea();
+        }
+    }
+}

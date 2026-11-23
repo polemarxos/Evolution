@@ -1,4 +1,4 @@
-// Sky dome: gradient from horizon to zenith with a sun glow. Drawn behind everything.
+// Sky dome: atmosphere gradient, sun disc and glow, moving clouds lit by the sun, and stars at night.
 Shader "Evolution/Sky"
 {
     Properties
@@ -9,6 +9,10 @@ Shader "Evolution/Sky"
         _SunDir ("Sun Direction", Vector) = (0,1,0,0)
         _SunColor ("Sun Color", Color) = (1,0.95,0.8,1)
         _Stars ("Stars", Range(0,1)) = 0
+        _Cloud ("Cloud cover", Range(0,1)) = 0.35
+        _CloudDark ("Cloud darkness", Range(0,1)) = 0
+        _CloudLight ("Cloud light", Color) = (1,1,1,1)
+        _Ash ("Ash", Range(0,1)) = 0
     }
     SubShader
     {
@@ -19,10 +23,11 @@ Shader "Evolution/Sky"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma target 3.0
             #include "UnityCG.cginc"
-            fixed4 _Zenith, _Horizon, _Ground, _SunColor;
+            fixed4 _Zenith, _Horizon, _Ground, _SunColor, _CloudLight;
             float4 _SunDir;
-            float _Stars;
+            float _Stars, _Cloud, _CloudDark, _Ash;
             struct v2f { float4 pos : SV_POSITION; float3 dir : TEXCOORD0; };
             v2f vert (appdata_base v)
             {
@@ -32,20 +37,62 @@ Shader "Evolution/Sky"
                 return o;
             }
             float hash(float3 p) { return frac(sin(dot(p, float3(12.9898,78.233,45.164))) * 43758.5453); }
+            float hash2(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+            float vnoise(float2 p)
+            {
+                float2 i = floor(p), f = frac(p);
+                f = f * f * (3 - 2 * f);
+                return lerp(lerp(hash2(i), hash2(i + float2(1,0)), f.x), lerp(hash2(i + float2(0,1)), hash2(i + float2(1,1)), f.x), f.y);
+            }
+            float fbm(float2 p)
+            {
+                float s = 0, a = 0.5;
+                [unroll] for (int i = 0; i < 6; i++) { s += a * vnoise(p); p = p * 2.03 + float2(17.1, 9.3); a *= 0.5; }
+                return s;
+            }
             fixed4 frag (v2f i) : SV_Target
             {
                 float3 d = normalize(i.dir);
                 float h = d.y;
-                fixed4 sky = h > 0 ? lerp(_Horizon, _Zenith, pow(saturate(h), 0.45)) : lerp(_Horizon, _Ground, saturate(-h * 4));
-                float s = saturate(dot(d, normalize(_SunDir.xyz)));
-                sky.rgb += _SunColor.rgb * (pow(s, 600) * 4 + pow(s, 12) * 0.25);
+                float3 L = normalize(_SunDir.xyz);
+                fixed3 sky = h > 0 ? lerp(_Horizon.rgb, _Zenith.rgb, pow(saturate(h), 0.45)).rgb : lerp(_Horizon.rgb, _Ground.rgb, saturate(-h * 4));
+                float s = saturate(dot(d, L));
+                // Mie glow around the sun and the sun disc itself.
+                sky += _SunColor.rgb * (pow(s, 8) * 0.18 + pow(s, 64) * 0.35);
+                float disc = smoothstep(0.9994, 0.9997, s);
                 if (_Stars > 0 && h > 0)
                 {
-                    float3 cell = floor(d * 220);
-                    float st = step(0.9975, hash(cell));
-                    sky.rgb += st * _Stars * (0.6 + 0.4 * hash(cell + 3));
+                    float3 cell = floor(d * 260);
+                    float st = step(0.9978, hash(cell));
+                    float tw = 0.7 + 0.3 * sin(_Time.y * 3 + hash(cell + 7) * 40);
+                    sky += st * _Stars * (0.5 + 0.5 * hash(cell + 3)) * tw;
+                    // Milky way band
+                    float band = exp(-pow(dot(d, normalize(float3(0.3, 0.5, 0.8))) * 4, 2));
+                    sky += band * _Stars * fbm(d.xz * 18) * 0.08 * float3(0.8, 0.85, 1);
                 }
-                return sky;
+
+                // Clouds on a curved layer above the island.
+                float cloudA = 0;
+                fixed3 cloudCol = 0;
+                if (h > 0.0)
+                {
+                    float2 uv = d.xz / (h + 0.12) * 1.4 + _Time.y * float2(0.004, 0.0025);
+                    float n = fbm(uv);
+                    float n2 = fbm(uv * 2.6 + 4.1);
+                    float cover = lerp(0.72, 0.3, _Cloud);
+                    cloudA = smoothstep(cover, cover + 0.22, n * 0.75 + n2 * 0.35);
+                    // light from the sun side, darker cores
+                    float shade = saturate(1 - (n - cover) * 2.2);
+                    float silver = pow(s, 6) * 0.8;
+                    fixed3 lit = _CloudLight.rgb * (0.55 + 0.45 * shade) + _SunColor.rgb * silver;
+                    cloudCol = lerp(lit, lit * 0.35, _CloudDark);
+                    cloudA *= saturate(h * 8);           // fade towards the horizon
+                    cloudA = saturate(cloudA + _Cloud * _CloudDark * 0.8 * saturate(h * 5));
+                }
+                sky = lerp(sky, cloudCol, cloudA);
+                sky += _SunColor.rgb * disc * 20 * (1 - cloudA);
+                sky = lerp(sky, float3(0.32, 0.27, 0.22) * (_SunColor.rgb + 0.15), _Ash * 0.8);
+                return fixed4(sky, 1);
             }
             ENDCG
         }

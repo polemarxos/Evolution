@@ -330,6 +330,34 @@ namespace Evolution.Game
             return m;
         }
 
+        /// <summary>A flat n×n grid spanning -5..5 like Unity's plane, with upward normals and UVs.</summary>
+        public static Mesh Grid(int n)
+        {
+            var v = new Vector3[(n + 1) * (n + 1)];
+            var uv = new Vector2[v.Length];
+            var nr = new Vector3[v.Length];
+            for (int y = 0; y <= n; y++)
+                for (int x = 0; x <= n; x++)
+                {
+                    int i = y * (n + 1) + x;
+                    v[i] = new Vector3(-5f + 10f * x / n, 0, -5f + 10f * y / n);
+                    uv[i] = new Vector2(x / (float)n, y / (float)n);
+                    nr[i] = Vector3.up;
+                }
+            var tri = new int[n * n * 6];
+            int k = 0;
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    int i = y * (n + 1) + x;
+                    tri[k++] = i; tri[k++] = i + n + 1; tri[k++] = i + 1;
+                    tri[k++] = i + 1; tri[k++] = i + n + 1; tri[k++] = i + n + 2;
+                }
+            var m = new Mesh { name = "Grid" + n, vertices = v, uv = uv, normals = nr, triangles = tri };
+            m.RecalculateBounds();
+            return m;
+        }
+
         public static Texture2D SoftDot()
         {
             var tex = new Texture2D(32, 32, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };

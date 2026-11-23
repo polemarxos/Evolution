@@ -45,6 +45,14 @@ namespace Evolution.Core
             s1 = SplitMix(ref z);
         }
 
+        /// <summary>Starts a new random sequence (used for "what if" branches from a save).</summary>
+        public void Reseed(int seed)
+        {
+            ulong z = (ulong)(seed == 0 ? 1 : seed) * 0x9E3779B97F4A7C15UL ^ s0;
+            s0 = SplitMix(ref z);
+            s1 = SplitMix(ref z);
+        }
+
         static ulong SplitMix(ref ulong z)
         {
             z += 0x9E3779B97F4A7C15UL;

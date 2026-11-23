@@ -12,7 +12,7 @@ namespace Evolution.Core
     public static class SaveGame
     {
         const int Magic = 0x45564F31;   // "EVO1"
-        const int Version = 1;
+        const int Version = 3;
 
         public class Info
         {
@@ -33,7 +33,9 @@ namespace Evolution.Core
 
                 var world = sim.world;
                 w.Write(world.minute); w.Write(world.raining); w.Write(world.storm); w.Write(world.rainHours);
+                w.Write(world.snow); w.Write(world.pondIce); w.Write(world.yearTempOffset); w.Write(world.drought); w.Write(world.ash); w.Write(world.volcanoDay);
                 w.Write(world.PeekNextId());
+                w.Write(sim.options.couples); w.Write(sim.options.climate); w.Write(sim.options.predators); w.Write(sim.options.discovery);
                 sim.rng.Write(w);
                 sim.WriteCounters(w);
 
@@ -48,9 +50,9 @@ namespace Evolution.Core
                 w.Write(world.fires.Count);
                 foreach (var f in world.fires) { w.Write(f.id); w.Write((byte)f.kind); WriteVec(w, f.pos); w.Write(f.fuelMinutes); w.Write(f.tribe); w.Write(f.alive); }
                 w.Write(world.structures.Count);
-                foreach (var s in world.structures) { w.Write(s.id); w.Write((byte)s.kind); WriteVec(w, s.pos); w.Write(s.tribe); w.Write(s.capacity); w.Write(s.condition); w.Write(s.progress); }
+                foreach (var s in world.structures) { w.Write(s.id); w.Write((byte)s.kind); WriteVec(w, s.pos); w.Write(s.tribe); w.Write(s.capacity); w.Write(s.condition); w.Write(s.progress); w.Write(s.label ?? ""); w.Write(s.subject); w.Write(s.year); }
                 w.Write(world.animals.Count);
-                foreach (var a in world.animals) { w.Write(a.id); w.Write((byte)a.species); WriteVec(w, a.pos); WriteVec(w, a.target); w.Write(a.health); w.Write(a.herd); w.Write(a.alive); w.Write(a.hunger); w.Write(a.fleeUntil); w.Write(a.ageDays); }
+                foreach (var a in world.animals) { w.Write(a.id); w.Write((byte)a.species); WriteVec(w, a.pos); WriteVec(w, a.target); w.Write(a.health); w.Write(a.herd); w.Write(a.alive); w.Write(a.hunger); w.Write(a.fleeUntil); w.Write(a.ageDays); w.Write(a.ownerTribe); w.Write(a.ownerId); }
 
                 // Tribes
                 w.Write(sim.tribes.Count);
@@ -64,6 +66,10 @@ namespace Evolution.Core
                     foreach (var word in t.lexicon.words.Values) { w.Write(word.concept); w.Write(word.sound); w.Write(word.coinedBy); w.Write(word.coinedDay); w.Write(word.uses); }
                     w.Write(t.tools.Count);
                     foreach (var r in t.tools) { w.Write((int)r.item); w.Write(r.makerId); w.Write(r.maker ?? ""); w.Write(r.year); w.Write(r.day); w.Write(r.materials ?? ""); w.Write(r.method ?? ""); w.Write(r.firstEver); }
+                    w.Write(t.written.Count); foreach (var i in t.written) w.Write((int)i);
+                    w.Write((int)t.era); w.Write(t.leaderId);
+                    w.Write(t.myths.Count); foreach (var m in t.myths) { w.Write(m.title); w.Write(m.text); w.Write(m.year); w.Write(m.tellerId); }
+                    w.Write(t.visitedIslets.Count); foreach (var v in t.visitedIslets) w.Write(v);
                 }
 
                 // People
@@ -82,6 +88,9 @@ namespace Evolution.Core
                 int feedStart = Math.Max(0, sim.thoughtFeed.Count - 1500);
                 w.Write(sim.thoughtFeed.Count - feedStart);
                 for (int i = feedStart; i < sim.thoughtFeed.Count; i++) { var f = sim.thoughtFeed[i]; w.Write(f.personId); w.Write(f.name); w.Write(f.minute); w.Write(f.text); w.Write(f.fromAI); w.Write(f.idea); }
+                w.Write(sim.relations.Count); foreach (var kv in sim.relations) { w.Write(kv.Key.Item1); w.Write(kv.Key.Item2); w.Write(kv.Value); }
+                w.Write(sim.yearSummaries.Count); foreach (var s in sim.yearSummaries) w.Write(s);
+                w.Write(sim.firstYear.Count); foreach (var kv in sim.firstYear) { w.Write((int)kv.Key); w.Write(kv.Value); }
             }
         }
 
@@ -95,6 +104,8 @@ namespace Evolution.Core
             w.Write(p.health); w.Write(p.sickness); w.Write(p.injury); w.Write(p.bodyHeat);
             w.Write(p.pregnant); w.Write(p.conceivedDay); w.Write(p.pregnantById); w.Write(p.lastBirthDay);
             w.Write(p.wearsClothes); w.Write(p.discoveries); w.Write(p.wordsCoined); w.Write(p.nurture);
+            w.Write(p.genes.skinTone); w.Write(p.genes.hairColor); w.Write(p.genes.height);
+            w.Write((byte)p.role); w.Write(p.mood); w.Write(p.grief); w.Write(p.nameMeaning ?? ""); w.Write(p.clothesCloth); w.Write(p.onBoat);
             WriteDict(w, p.inventory, k => w.Write((int)k), v => w.Write(v));
             WriteDict(w, p.skills, k => w.Write((int)k), v => w.Write(v));
             WriteDict(w, p.foodBeliefs, k => w.Write((int)k), v => w.Write((byte)v));
@@ -134,10 +145,17 @@ namespace Evolution.Core
                 if (version > Version) throw new InvalidDataException("This save was made by a newer version of the game.");
                 r.ReadString(); int seed = r.ReadInt32(); r.ReadInt32(); r.ReadInt32(); r.ReadInt32(); r.ReadInt64();
 
-                var sim = new Simulation(seed, true);
+                long minute = r.ReadInt64(); bool raining = r.ReadBoolean(), storm = r.ReadBoolean(); float rainHours = r.ReadSingle();
+                float snow = 0, ice = 0, yto = 0, ash = 0; bool drought = false; int vday = -1;
+                if (version >= 2) { snow = r.ReadSingle(); ice = r.ReadSingle(); yto = r.ReadSingle(); drought = r.ReadBoolean(); ash = r.ReadSingle(); vday = r.ReadInt32(); }
+                int nextId = r.ReadInt32();
+                var opts = new SimOptions();
+                if (version >= 2) { opts.couples = r.ReadInt32(); opts.climate = r.ReadInt32(); opts.predators = r.ReadSingle(); opts.discovery = r.ReadSingle(); }
+                var sim = new Simulation(seed, true, opts);
                 var world = sim.world;
-                world.minute = r.ReadInt64(); world.raining = r.ReadBoolean(); world.storm = r.ReadBoolean(); world.rainHours = r.ReadSingle();
-                world.SetNextId(r.ReadInt32());
+                world.minute = minute; world.raining = raining; world.storm = storm; world.rainHours = rainHours;
+                world.snow = snow; world.pondIce = ice; world.yearTempOffset = yto; world.drought = drought; world.ash = ash; world.volcanoDay = vday;
+                world.SetNextId(nextId);
                 sim.rng.Read(r);
                 sim.ReadCounters(r);
 
@@ -160,11 +178,21 @@ namespace Evolution.Core
                 for (int i = 0; i < nf; i++) world.fires.Add(new Fire { id = r.ReadInt32(), kind = (FireKind)r.ReadByte(), pos = ReadVec(r), fuelMinutes = r.ReadSingle(), tribe = r.ReadInt32(), alive = r.ReadBoolean() });
                 world.structures.Clear();
                 int ns = r.ReadInt32();
-                for (int i = 0; i < ns; i++) world.structures.Add(new Structure { id = r.ReadInt32(), kind = (StructureKind)r.ReadByte(), pos = ReadVec(r), tribe = r.ReadInt32(), capacity = r.ReadInt32(), condition = r.ReadSingle(), progress = r.ReadSingle() });
+                for (int i = 0; i < ns; i++)
+                {
+                    var st = new Structure { id = r.ReadInt32(), kind = (StructureKind)r.ReadByte(), pos = ReadVec(r), tribe = r.ReadInt32(), capacity = r.ReadInt32(), condition = r.ReadSingle(), progress = r.ReadSingle() };
+                    if (version >= 2) { st.label = r.ReadString(); st.subject = r.ReadInt32(); st.year = r.ReadInt32(); }
+                    world.structures.Add(st);
+                }
                 world.cave = world.structures.FirstOrDefault(s => s.kind == StructureKind.Cave);
                 world.animals.Clear();
                 int na = r.ReadInt32();
-                for (int i = 0; i < na; i++) world.animals.Add(new Animal { id = r.ReadInt32(), species = (Species)r.ReadByte(), pos = ReadVec(r), target = ReadVec(r), health = r.ReadSingle(), herd = r.ReadInt32(), alive = r.ReadBoolean(), hunger = r.ReadSingle(), fleeUntil = r.ReadInt32(), ageDays = r.ReadSingle() });
+                for (int i = 0; i < na; i++)
+                {
+                    var an = new Animal { id = r.ReadInt32(), species = (Species)r.ReadByte(), pos = ReadVec(r), target = ReadVec(r), health = r.ReadSingle(), herd = r.ReadInt32(), alive = r.ReadBoolean(), hunger = r.ReadSingle(), fleeUntil = r.ReadInt32(), ageDays = r.ReadSingle() };
+                    if (version >= 2) { an.ownerTribe = r.ReadInt32(); an.ownerId = r.ReadInt32(); }
+                    world.animals.Add(an);
+                }
 
                 sim.tribes.Clear();
                 int nt = r.ReadInt32();
@@ -181,6 +209,13 @@ namespace Evolution.Core
                     for (int k = 0; k < nw; k++) { var word = new Word { concept = r.ReadString(), sound = r.ReadString(), coinedBy = r.ReadInt32(), coinedDay = r.ReadInt32(), uses = r.ReadInt32() }; t.lexicon.words[word.concept] = word; }
                     int ntools = r.ReadInt32();
                     for (int k = 0; k < ntools; k++) t.tools.Add(new ToolRecord { item = (Item)r.ReadInt32(), makerId = r.ReadInt32(), maker = r.ReadString(), year = r.ReadInt32(), day = r.ReadInt32(), materials = r.ReadString(), method = r.ReadString(), firstEver = r.ReadBoolean() });
+                    if (version >= 2)
+                    {
+                        int nwr = r.ReadInt32(); for (int k = 0; k < nwr; k++) t.written.Add((Idea)r.ReadInt32());
+                        t.era = (Era)r.ReadInt32(); t.leaderId = r.ReadInt32();
+                        int nm = r.ReadInt32(); for (int k = 0; k < nm; k++) t.myths.Add(new Myth { title = r.ReadString(), text = r.ReadString(), year = r.ReadInt32(), tellerId = r.ReadInt32() });
+                        int nv = r.ReadInt32(); for (int k = 0; k < nv; k++) t.visitedIslets.Add(r.ReadInt32());
+                    }
                     sim.tribes.Add(t);
                 }
 
@@ -189,7 +224,7 @@ namespace Evolution.Core
                 var pending = new List<(Person p, int node, int fire, int other, int animal, int structure)>();
                 for (int i = 0; i < np; i++)
                 {
-                    var p = ReadPerson(r, out var refs);
+                    var p = ReadPerson(r, version, out var refs);
                     sim.people.Add(p); sim.byId[p.id] = p; sim.Wire(p);
                     pending.Add((p, refs.node, refs.fire, refs.other, refs.animal, refs.structure));
                 }
@@ -217,11 +252,17 @@ namespace Evolution.Core
                 sim.thoughtFeed.Clear();
                 int nfeed = r.ReadInt32();
                 for (int i = 0; i < nfeed; i++) sim.thoughtFeed.Add(new FeedEntry { personId = r.ReadInt32(), name = r.ReadString(), minute = r.ReadInt64(), text = r.ReadString(), fromAI = r.ReadBoolean(), idea = r.ReadBoolean() });
+                if (version >= 2)
+                {
+                    int nr = r.ReadInt32(); for (int i = 0; i < nr; i++) { int a = r.ReadInt32(), b = r.ReadInt32(); sim.relations[(a, b)] = r.ReadSingle(); }
+                    int ny = r.ReadInt32(); for (int i = 0; i < ny; i++) sim.yearSummaries.Add(r.ReadString());
+                }
+                if (version >= 3) { int nfy = r.ReadInt32(); for (int i = 0; i < nfy; i++) sim.firstYear[(Idea)r.ReadInt32()] = r.ReadInt32(); }
                 return sim;
             }
         }
 
-        static Person ReadPerson(BinaryReader r, out (int node, int fire, int other, int animal, int structure) refs)
+        static Person ReadPerson(BinaryReader r, int version, out (int node, int fire, int other, int animal, int structure) refs)
         {
             var p = new Person
             {
@@ -237,6 +278,12 @@ namespace Evolution.Core
             p.health = r.ReadSingle(); p.sickness = r.ReadSingle(); p.injury = r.ReadSingle(); p.bodyHeat = r.ReadSingle();
             p.pregnant = r.ReadBoolean(); p.conceivedDay = r.ReadInt32(); p.pregnantById = r.ReadInt32(); p.lastBirthDay = r.ReadInt32();
             p.wearsClothes = r.ReadBoolean(); p.discoveries = r.ReadInt32(); p.wordsCoined = r.ReadInt32(); p.nurture = r.ReadSingle();
+            if (version >= 2)
+            {
+                p.genes.skinTone = r.ReadSingle(); p.genes.hairColor = r.ReadSingle(); p.genes.height = r.ReadSingle();
+                p.role = (Role)r.ReadByte(); p.mood = r.ReadSingle(); p.grief = r.ReadSingle(); p.nameMeaning = r.ReadString(); if (p.nameMeaning == "") p.nameMeaning = null;
+                p.clothesCloth = r.ReadBoolean(); p.onBoat = r.ReadBoolean();
+            }
             ReadDict(r, p.inventory, () => (Item)r.ReadInt32(), () => r.ReadInt32());
             ReadDict(r, p.skills, () => (Idea)r.ReadInt32(), () => r.ReadSingle());
             ReadDict(r, p.foodBeliefs, () => (Item)r.ReadInt32(), () => (FoodBelief)r.ReadByte());

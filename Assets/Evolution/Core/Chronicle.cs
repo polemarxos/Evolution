@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Evolution.Core
 {
-    public enum EventKind : byte { Info, Birth, Death, Discovery, Learned, Lost, Bond, Danger, Milestone, Nature, Tribe, Language }
+    public enum EventKind : byte { Info, Birth, Death, Discovery, Learned, Lost, Bond, Danger, Milestone, Nature, Tribe, Language, Belief, War }
 
     [Serializable]
     public class ChronicleEntry

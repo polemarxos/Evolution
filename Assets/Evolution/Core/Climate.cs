@@ -1,0 +1,78 @@
+using System;
+using System.Linq;
+
+namespace Evolution.Core
+{
+    /// <summary>Cold years, droughts, floods, sickness and the mountain that wakes up.</summary>
+    public partial class Simulation
+    {
+        bool epidemic;
+        int epidemicUntil;
+
+        void YearlyClimate()
+        {
+            // Some years are colder or warmer; a few are brutally cold.
+            float r = rng.Gaussian();
+            world.yearTempOffset = r * 1.4f;
+            if (rng.Chance(0.06f)) { world.yearTempOffset -= 6f; chronicle.Add(world, EventKind.Nature, "A bitter cold year begins. The winter will be long and hard."); }
+            world.drought = rng.Chance(0.08f);
+            if (world.drought) chronicle.Add(world, EventKind.Nature, "Little rain this year. The berries will be few and the ponds low.");
+        }
+
+        void DailyDisasters()
+        {
+            // Floods after very long rain
+            if (world.raining && world.rainHours > 12 && rng.Chance(0.04f))
+            {
+                int drowned = 0, fields = 0;
+                foreach (var n in world.nodes) if (n.alive && (n.kind == NodeKind.Field || n.kind == NodeKind.GrainPatch) && world.HeightAt(n.pos) < World.SeaLevel + 25) { n.amount *= 0.3f; drowned++; if (n.kind == NodeKind.Field) fields++; }
+                if (fields > 0) chronicle.Add(world, EventKind.Nature, "Days of rain flooded the low ground. Fields were washed away.");
+                else if (drowned > 0 && rng.Chance(0.3f)) chronicle.Add(world, EventKind.Nature, "Days of rain flooded the low ground and flattened the wild grain.");
+            }
+            // Drought withers berries
+            if (world.drought && world.Season == Season.Summer)
+                foreach (var n in world.nodes) if (n.alive && (n.kind == NodeKind.BerryBush || n.kind == NodeKind.GrainPatch)) n.amount *= 0.97f;
+
+            // Epidemics: crowded bands and herds bring sickness
+            if (!epidemic)
+            {
+                int pop = Population;
+                bool herds = world.animals.Any(a => a.alive && a.ownerTribe >= 0 && a.species != Species.Dog);
+                float chance = pop < 15 ? 0.00005f : 0.0002f * (pop / 30f) * (herds ? 1.8f : 1f);
+                if (rng.Chance(chance))
+                {
+                    epidemic = true; epidemicUntil = world.Day + rng.Range(20, 60);
+                    var first = people.Where(p => p.alive).OrderBy(_ => rng.Value()).FirstOrDefault();
+                    if (first != null) { first.sickness = 0.6f; first.contagious = true; chronicle.Add(world, EventKind.Danger, $"A coughing fever has begun with {first.name}. It passes from person to person.", first); }
+                }
+            }
+            else if (world.Day > epidemicUntil)
+            {
+                epidemic = false;
+                foreach (var p in people) p.contagious = false;
+                chronicle.Add(world, EventKind.Info, "The fever has passed.");
+            }
+            if (epidemic)
+                foreach (var p in people)
+                {
+                    if (!p.alive || !p.contagious) continue;
+                    foreach (var o in Members(p.tribe))
+                        if (o != p && !o.contagious && Vec2.SqrDist(o.pos, p.pos) < 400 && rng.Chance(0.15f * DiseaseFactor(o.tribe) * (1.3f - o.genes.resilience * 0.6f)))
+                        { o.sickness = Math.Min(1f, o.sickness + 0.5f); o.contagious = true; o.Think(world.minute, "Hot and cold at once. My chest burns when I cough.", "fever"); }
+                    if (p.sickness < 0.05f) p.contagious = false;
+                }
+
+            // The volcano: the highest peak sometimes wakes
+            if (world.volcanoDay < 0 && rng.Chance(0.00003f))
+            {
+                world.volcanoDay = world.Day;
+                world.ash = 1f;
+                world.yearTempOffset -= 3f;
+                for (int i = 0; i < 6; i++) world.StartFire(FireKind.Wild, world.volcano + rng.InCircle(400), rng.Range(600f, 2000f), -1);
+                chronicle.Add(world, EventKind.Nature, "The mountain roared and spat fire and smoke. Ash darkens the sky; the summer will be cold.", null, world.volcano);
+                foreach (var p in people) if (p.alive) { p.fear = Math.Max(p.fear, 0.7f); p.Think(world.minute, "The mountain is angry! The sky is black at midday.", "volcano"); }
+            }
+            if (world.volcanoDay >= 0 && world.Day - world.volcanoDay > 120) world.volcanoDay = -1;
+        }
+    }
+}

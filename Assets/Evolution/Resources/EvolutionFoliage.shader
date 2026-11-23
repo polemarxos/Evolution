@@ -9,6 +9,8 @@ Shader "Evolution/Foliage"
         _Wind ("Wind strength", Float) = 1
         _WindHeight ("Wind height scale", Float) = 0.25
         _Translucency ("Light through leaves", Range(0,1)) = 0.35
+        _Deciduous ("Loses leaves in winter", Float) = 0
+        _Grassy ("Grass (dries and browns)", Float) = 0
     }
     SubShader
     {
@@ -21,17 +23,21 @@ Shader "Evolution/Foliage"
         #pragma target 3.0
 
         sampler2D _MainTex;
-        float _Wind, _WindHeight, _Translucency;
+        float _Wind, _WindHeight, _Translucency, _Deciduous, _Grassy;
+        float _EvoAutumn, _EvoBare, _EvoSnow, _EvoDry;
 
         UNITY_INSTANCING_BUFFER_START(Props)
             UNITY_DEFINE_INSTANCED_PROP(fixed4, _Color)
         UNITY_INSTANCING_BUFFER_END(Props)
 
-        struct Input { float2 uv_MainTex; float vface : VFACE; };
+        struct Input { float2 uv_MainTex; float rnd; float up; };
 
-        void vert (inout appdata_full v)
+        void vert (inout appdata_full v, out Input o)
         {
+            UNITY_INITIALIZE_OUTPUT(Input, o);
             float3 origin = mul(unity_ObjectToWorld, float4(0,0,0,1)).xyz;
+            o.rnd = frac(sin(dot(origin.xz, float2(12.9898, 78.233))) * 43758.5453);
+            o.up = UnityObjectToWorldNormal(v.normal).y;
             float h = saturate(v.vertex.y * _WindHeight);
             float w = _Wind * h * h * (v.color.r * 0.7 + 0.3);
             float t = _Time.y;
@@ -46,7 +52,20 @@ Shader "Evolution/Foliage"
         void surf (Input IN, inout SurfaceOutput o)
         {
             fixed4 c = tex2D(_MainTex, IN.uv_MainTex) * UNITY_ACCESS_INSTANCED_PROP(Props, _Color);
-            o.Albedo = c.rgb * (IN.vface < 0 ? 0.85 : 1.0);
+            float lum = dot(c.rgb, float3(0.3, 0.59, 0.11));
+            // Autumn: each tree turns its own shade of yellow, orange or red.
+            float turn = saturate(_EvoAutumn * 1.4 - IN.rnd * 0.4) * _Deciduous;
+            fixed3 fall = lerp(fixed3(0.95, 0.75, 0.15), fixed3(0.85, 0.22, 0.08), IN.rnd) * lum * 2.2;
+            c.rgb = lerp(c.rgb, fall, turn);
+            // Winter: leaves drop (cut away), earliest trees first.
+            c.a -= saturate(_EvoBare * 1.3 - IN.rnd * 0.3) * _Deciduous * 1.2;
+            // Grass dries to straw in hot summers and dies back in winter.
+            fixed3 straw = fixed3(0.78, 0.68, 0.42) * (lum * 1.6 + 0.2);
+            c.rgb = lerp(c.rgb, straw, saturate(_EvoDry + _EvoBare * 0.8) * _Grassy * (0.6 + IN.rnd * 0.4));
+            // Snow settles on the upper side of leaves and needles.
+            float snow = _EvoSnow * saturate(IN.up * 1.5 + 0.3);
+            c.rgb = lerp(c.rgb, fixed3(0.93, 0.95, 1.0), snow * 0.85);
+            o.Albedo = c.rgb;
             o.Alpha = c.a;
             o.Emission = c.rgb * _Translucency * 0.22;
         }

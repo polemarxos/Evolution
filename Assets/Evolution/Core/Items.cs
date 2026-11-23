@@ -21,6 +21,7 @@ namespace Evolution.Core
         // Made by people
         SharpFlake, StoneAxe, Spear, Torch, CookedMeat, CookedFish, FiredClay, ClayPot,
         HideClothes, Charcoal, Copper, CopperKnife, Bread,
+        TinOre, IronOre, Bronze, Iron, Salt, DriedMeat, Cloth, Ale, Milk, Wool, Bow, Net, Basket,
     }
 
     public class ItemDef
@@ -116,6 +117,19 @@ namespace Evolution.Core
             m = Add(Item.Copper, "copper", 1); m.hardness = 3; m.tool = false;
             m = Add(Item.CopperKnife, "copper knife", 0.4f); m.sharpness = 0.9f; m.tool = true;
             m = Add(Item.Bread, "flat bread", 0.3f); m.isFood = true; m.kcal = 450; m.spoilDays = 10;
+            m = Add(Item.TinOre, "grey tin stone", 1.2f); m.hardness = 6.5f; m.meltTempC = 232;
+            m = Add(Item.IronOre, "rust-red stone", 1.6f); m.hardness = 5.5f; m.meltTempC = 1538;
+            m = Add(Item.Bronze, "bronze", 1f); m.hardness = 4;
+            m = Add(Item.Iron, "iron", 1f); m.hardness = 5;
+            m = Add(Item.Salt, "salt", 0.2f);
+            m = Add(Item.DriedMeat, "dried meat", 0.4f); m.isFood = true; m.kcal = 1000; m.spoilDays = 120;
+            m = Add(Item.Cloth, "woven cloth", 0.5f);
+            m = Add(Item.Ale, "sour ale", 1f); m.isFood = true; m.kcal = 300; m.spoilDays = 30;
+            m = Add(Item.Milk, "milk", 1f); m.isFood = true; m.kcal = 600; m.spoils = true; m.spoilDays = 2;
+            m = Add(Item.Wool, "wool", 0.3f); m.fibrous = true;
+            m = Add(Item.Bow, "bow and arrows", 0.8f); m.tool = true; m.sharpness = 0.8f;
+            m = Add(Item.Net, "fishing net", 1f); m.tool = true;
+            m = Add(Item.Basket, "basket", 0.4f); m.tool = true;
         }
 
         public static bool IsStone(Item i) { var d = Get(i); return d.hardness >= 5 && !d.tool && i != Item.FiredClay; }

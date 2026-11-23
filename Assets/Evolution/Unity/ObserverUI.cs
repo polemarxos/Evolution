@@ -6,9 +6,9 @@ using UnityEngine;
 namespace Evolution.Game
 {
     /// <summary>The observer's screens: time controls, chronicle, person details, family tree, graphs, knowledge map.</summary>
-    public class ObserverUI : MonoBehaviour
+    public partial class ObserverUI : MonoBehaviour
     {
-        enum Window { None, People, FamilyTree, Population, Knowledge, AI, Help, Mind, Tools, Words, Saves }
+        enum Window { None, People, FamilyTree, Population, Knowledge, AI, Help, Mind, Tools, Words, Saves, History, Tribes, Beliefs, Timeline, Settings, Photo }
         Window window = Window.None;
 
         public bool MouseOverUI { get; private set; }
@@ -20,6 +20,8 @@ namespace Evolution.Game
         EventKind? chronicleFilter;
         string seedText;
         bool showChronicle = true, showLabels = true;
+        public bool HideUI { get; private set; }
+        const float Top = 72f;
         int lastEntryCount;
 
         GUIStyle box, title, small, label, bold, button, buttonOn, thought, aiThought, bubble, header, centered;
@@ -69,11 +71,16 @@ namespace Evolution.Game
             float W = Screen.width / scale, H = Screen.height / scale;
             if (Event.current.type == EventType.Layout) uiRects.Clear();
 
-            if (showLabels) DrawLabels();
+            if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.F12 && !TypingText) { HideUI = !HideUI; Event.current.Use(); }
+            if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.F11 && !TypingText) { TakePhoto(); Event.current.Use(); }
+            if (HideUI) { if (Game.Cam.Director) Subtitles(W, H); FinishFrame(); return; }
+
+            if (showLabels && !Game.Cam.Director) DrawLabels();
 
             if (!Game.started) { StartScreen(W, H); FinishFrame(); return; }
 
             TopBar(W);
+            if (Game.Cam.Director) { Subtitles(W, H); Hotkeys(); FinishFrame(); return; }
             if (showChronicle) Chronicle(H);
             var sel = Game.Selected;
             if (sel != null) PersonPanel(sel, W, H);
@@ -89,6 +96,12 @@ namespace Evolution.Game
                 case Window.Tools: ToolsWindow(W, H); break;
                 case Window.Words: WordsWindow(W, H); break;
                 case Window.Saves: SavesWindow(W, H); break;
+                case Window.History: HistoryWindow(W, H); break;
+                case Window.Tribes: TribesWindow(W, H); break;
+                case Window.Beliefs: BeliefsWindow(W, H); break;
+                case Window.Timeline: TimelineWindow(W, H); break;
+                case Window.Settings: SettingsWindow(W, H); break;
+                case Window.Photo: PhotoWindow(W, H); break;
             }
             Hotkeys();
             FinishFrame();
@@ -118,6 +131,11 @@ namespace Evolution.Game
                 case KeyCode.O: Toggle(Window.Tools); break;
                 case KeyCode.V: Toggle(Window.Words); break;
                 case KeyCode.F2: Toggle(Window.Saves); break;
+                case KeyCode.Y: Toggle(Window.History); break;
+                case KeyCode.B: Toggle(Window.Tribes); break;
+                case KeyCode.U: Toggle(Window.Beliefs); break;
+                case KeyCode.R: Toggle(Window.Timeline); break;
+                case KeyCode.N: Game.Cam.SetDirector(!Game.Cam.Director); break;
                 case KeyCode.L: showLabels = !showLabels; break;
                 case KeyCode.J: showChronicle = !showChronicle; break;
                 case KeyCode.Escape: if (window != Window.None) window = Window.None; else Game.Selected = null; break;
@@ -138,28 +156,65 @@ namespace Evolution.Game
 
         // ------------------------------------------------------------ start screen
 
+        SimOptions setup = new SimOptions();
+        bool setupDirty;
+        static SimOptions Copy(SimOptions o) => new SimOptions { couples = o.couples, climate = o.climate, predators = o.predators, discovery = o.discovery };
+
         void StartScreen(float W, float H)
         {
-            var r = Panel(new Rect(W / 2 - 300, H / 2 - 230, 600, 460));
+            var r = Panel(new Rect(W / 2 - 330, H / 2 - 330, 660, 660));
             GUILayout.BeginArea(new Rect(r.x + 20, r.y + 16, r.width - 40, r.height - 32));
-            GUILayout.Label("EVOLUTION", new GUIStyle(title) { fontSize = 40, alignment = TextAnchor.MiddleCenter });
-            GUILayout.Label("Two couples wake in a cave. They know nothing: not fire, not tools, not which berries kill.\nWatch what they think, what they discover, and whether their children survive.", centered);
-            GUILayout.Space(14);
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("World seed:", bold, GUILayout.Width(90));
-            seedText = GUILayout.TextField(seedText, 9, GUILayout.Width(110));
-            if (GUILayout.Button("Random", button, GUILayout.Width(80))) seedText = Random.Range(1, 99999).ToString();
-            if (GUILayout.Button("Create world", button, GUILayout.Width(110)) && int.TryParse(seedText, out int sd)) Game.NewWorld(sd);
-            GUILayout.EndHorizontal();
-            GUILayout.Label($"Island {World.Size / 1000f:0.#} × {World.Size / 1000f:0.#} km · {Sim.world.ponds.Count} fresh-water ponds · {Sim.world.animals.Count} animals", small);
+            GUILayout.Label("EVOLUTION", new GUIStyle(title) { fontSize = 42, alignment = TextAnchor.MiddleCenter });
+            GUILayout.Label("Two couples wake in a cave. They know nothing: not fire, not tools, not words, not which berries kill.\nWatch them think, discover, talk, spread across the islands and climb, step by step, towards the age of machines.", centered);
             GUILayout.Space(10);
+            GUILayout.Label("The world", header);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Founders", bold, GUILayout.Width(110));
+            int c = GUILayout.SelectionGrid(setup.couples - 1, new[] { "1 couple", "2 couples", "3 couples", "4 couples", "5 couples" }, 5, button);
+            if (c + 1 != setup.couples) { setup.couples = c + 1; setupDirty = true; }
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Climate", bold, GUILayout.Width(110));
+            int cl = GUILayout.SelectionGrid(setup.climate + 1, new[] { "Mild", "Temperate", "Harsh (ice age)" }, 3, button);
+            if (cl - 1 != setup.climate) { setup.climate = cl - 1; setupDirty = true; }
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Predators", bold, GUILayout.Width(110));
+            int pr = setup.predators <= 0 ? 0 : setup.predators > 1.5f ? 2 : 1;
+            int npr = GUILayout.SelectionGrid(pr, new[] { "None", "Some wolves", "Many" }, 3, button);
+            if (npr != pr) { setup.predators = npr == 0 ? 0f : npr == 1 ? 1f : 2f; setupDirty = true; }
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Discovery pace", bold, GUILayout.Width(110));
+            int dp = setup.discovery < 0.8f ? 0 : setup.discovery > 1.5f ? 2 : 1;
+            int ndp = GUILayout.SelectionGrid(dp, new[] { "Slow (most realistic)", "Normal", "Fast" }, 3, button);
+            if (ndp != dp) { setup.discovery = ndp == 0 ? 0.5f : ndp == 1 ? 1f : 2f; setupDirty = true; }
+            GUILayout.EndHorizontal();
+            GUILayout.Space(4);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("World seed", bold, GUILayout.Width(110));
+            seedText = GUILayout.TextField(seedText, 9, GUILayout.Width(110));
+            if (GUILayout.Button("Random", button, GUILayout.Width(80))) { seedText = Random.Range(1, 99999).ToString(); setupDirty = true; }
+            if (GUILayout.Button(setupDirty ? "Create this world ●" : "Create world", button, GUILayout.Width(150)) && int.TryParse(seedText, out int sd)) { Game.NewWorld(sd, Copy(setup)); setupDirty = false; }
+            GUILayout.EndHorizontal();
+            GUILayout.Label($"Island {World.Size / 1000f:0.#} × {World.Size / 1000f:0.#} km with {Sim.world.islets.Count} small islands offshore · {Sim.world.ponds.Count} fresh-water ponds · {Sim.world.animals.Count} animals · {Sim.options.Describe()}", small);
+            GUILayout.Space(8);
             AIBlock();
             GUILayout.FlexibleSpace();
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("BEGIN", new GUIStyle(button) { fontSize = 20, fixedHeight = 44 })) { Game.started = true; GUIUtility.keyboardControl = 0; }
-            if (GUILayout.Button("Load a saved world", new GUIStyle(button) { fontSize = 14, fixedHeight = 44 }, GUILayout.Width(170))) { Game.started = true; window = Window.Saves; Game.speedIndex = 0; }
+            if (GUILayout.Button("BEGIN", new GUIStyle(button) { fontSize = 20, fixedHeight = 44 }))
+            {
+                if (setupDirty && int.TryParse(seedText, out int sd2)) { Game.NewWorld(sd2, Copy(setup)); setupDirty = false; }
+                Game.started = true; GUIUtility.keyboardControl = 0;
+            }
+            if (GUILayout.Button("Watch as a documentary", new GUIStyle(button) { fontSize = 14, fixedHeight = 44 }, GUILayout.Width(190)))
+            {
+                if (setupDirty && int.TryParse(seedText, out int sd3)) { Game.NewWorld(sd3, Copy(setup)); setupDirty = false; }
+                Game.started = true; Game.speedIndex = 4; Game.Cam.SetDirector(true); GUIUtility.keyboardControl = 0;
+            }
+            if (GUILayout.Button("Load a saved world", new GUIStyle(button) { fontSize = 14, fixedHeight = 44 }, GUILayout.Width(160))) { Game.started = true; window = Window.Saves; Game.speedIndex = 0; }
             GUILayout.EndHorizontal();
-            GUILayout.Label("Space = pause · 1-8 = speed · WASD/QE fly · right mouse look · click a person · F follow · H help", new GUIStyle(small) { alignment = TextAnchor.MiddleCenter });
+            GUILayout.Label("Space = pause · 1-8 = speed · WASD/QE fly · right mouse look · click a person · F follow · N documentary · H help", new GUIStyle(small) { alignment = TextAnchor.MiddleCenter });
             GUILayout.EndArea();
         }
 
@@ -198,31 +253,52 @@ namespace Evolution.Game
         void TopBar(float W)
         {
             var w = Sim.world;
-            var r = Panel(new Rect(0, 0, W, 38));
-            GUILayout.BeginArea(new Rect(8, 6, W - 16, 30));
+            Panel(new Rect(0, 0, W, 66));
+            GUILayout.BeginArea(new Rect(8, 5, W - 16, 28));
             GUILayout.BeginHorizontal();
             string hh = ((int)w.HourOfDay).ToString("00") + ":" + ((int)(w.minute % 60)).ToString("00");
-            string weather = w.storm ? "storm" : w.raining ? "rain" : w.IsNight ? "night" : "clear";
-            GUILayout.Label($"Year {w.Year} · {w.Season} · Day {w.DayOfYear % 90 + 1} · {hh} · {weather} · {w.TemperatureAt(w.caveEntrance):0}°C", bold, GUILayout.Width(390));
-            var lex = Sim.tribes[0].lexicon;
+            bool snow = w.raining && w.TemperatureAt(w.caveEntrance) < 1f;
+            string weather = w.ash > 0.1f ? "ash in the sky" : w.storm ? (snow ? "blizzard" : "storm") : w.raining ? (snow ? "snow" : "rain") : w.IsNight ? "night" : "clear";
+            GUILayout.Label($"Year {w.Year} · {w.Season} · Day {w.DayOfYear % 90 + 1} · {hh} · {weather} · {w.TemperatureAt(w.caveEntrance):0}°C", bold, GUILayout.Width(400));
+            var t0 = Sim.tribes.FirstOrDefault(t => !t.extinct) ?? Sim.tribes[0];
+            var lex = t0.lexicon;
             float iq = 0; int n = 0; foreach (var p in Sim.people) if (p.alive && p.AgeYears >= 6) { iq += p.IQ; n++; }
-            GUILayout.Label($"People {Sim.Population} · Ideas {Sim.everDiscovered.Count}/{(int)Idea.Count} · Words {lex.words.Count} · IQ {(n > 0 ? iq / n : 0):0}", label, GUILayout.Width(360));
+            int tribes = Sim.tribes.Count(t => !t.extinct);
+            GUILayout.Label($"<color=#ffd27a>{Ideas.EraNames[(int)Sim.tribes.Max(t => t.era)]}</color> · People {Sim.Population}{(tribes > 1 ? $" in {tribes} tribes" : "")} · Ideas {Sim.everDiscovered.Count}/{(int)Idea.Count} · Words {lex.words.Count} · IQ {(n > 0 ? iq / n : 0):0}", new GUIStyle(label) { richText = true }, GUILayout.Width(520));
             GUILayout.FlexibleSpace();
             for (int i = 0; i < EvolutionGame.SpeedNames.Length; i++)
                 if (GUILayout.Button(EvolutionGame.SpeedNames[i], Game.speedIndex == i ? buttonOn : button, GUILayout.Width(i == 0 ? 52 : 72))) Game.speedIndex = i;
-            GUILayout.Space(8);
-            if (GUILayout.Button("People", window == Window.People ? buttonOn : button, GUILayout.Width(62))) Toggle(Window.People);
-            if (GUILayout.Button("Family", window == Window.FamilyTree ? buttonOn : button, GUILayout.Width(62))) Toggle(Window.FamilyTree);
-            if (GUILayout.Button("Graph", window == Window.Population ? buttonOn : button, GUILayout.Width(56))) Toggle(Window.Population);
-            if (GUILayout.Button("Knowledge", window == Window.Knowledge ? buttonOn : button, GUILayout.Width(80))) Toggle(Window.Knowledge);
-            if (GUILayout.Button("Minds", window == Window.Mind ? buttonOn : button, GUILayout.Width(54))) Toggle(Window.Mind);
-            if (GUILayout.Button("Tools", window == Window.Tools ? buttonOn : button, GUILayout.Width(48))) Toggle(Window.Tools);
-            if (GUILayout.Button("Words", window == Window.Words ? buttonOn : button, GUILayout.Width(52))) Toggle(Window.Words);
-            if (GUILayout.Button("Save", window == Window.Saves ? buttonOn : button, GUILayout.Width(44))) Toggle(Window.Saves);
-            if (GUILayout.Button("AI", window == Window.AI ? buttonOn : button, GUILayout.Width(36))) Toggle(Window.AI);
-            if (GUILayout.Button("?", window == Window.Help ? buttonOn : button, GUILayout.Width(26))) Toggle(Window.Help);
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
+
+            GUILayout.BeginArea(new Rect(8, 36, W - 16, 26));
+            GUILayout.BeginHorizontal();
+            void B(string text, Window win, float width) { if (GUILayout.Button(text, window == win ? buttonOn : button, GUILayout.Width(width))) Toggle(win); }
+            B("People", Window.People, 62); B("Family", Window.FamilyTree, 62); B("Graph", Window.Population, 56); B("Knowledge", Window.Knowledge, 80);
+            B("Minds", Window.Mind, 56); B("Tools", Window.Tools, 52); B("Words", Window.Words, 56); B("Tribes", Window.Tribes, 58);
+            B("Beliefs", Window.Beliefs, 62); B("History", Window.History, 62); B("Real history", Window.Timeline, 92);
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button("Documentary (N)", Game.Cam.Director ? buttonOn : button, GUILayout.Width(120))) Game.Cam.SetDirector(!Game.Cam.Director);
+            B("Photo", Window.Photo, 56); B("Save", Window.Saves, 50); B("Settings", Window.Settings, 70); B("AI", Window.AI, 36); B("?", Window.Help, 26);
+            GUILayout.EndHorizontal();
+            GUILayout.EndArea();
+        }
+
+        GUIStyle subStyle, subShadow;
+        void Subtitles(float W, float H)
+        {
+            var text = Game.Cam.Subtitle;
+            if (string.IsNullOrEmpty(text)) return;
+            subStyle ??= new GUIStyle(label) { fontSize = 24, alignment = TextAnchor.LowerCenter, fontStyle = FontStyle.Italic, wordWrap = true, normal = { textColor = new Color(1f, 0.97f, 0.9f) } };
+            subShadow ??= new GUIStyle(subStyle) { normal = { textColor = new Color(0, 0, 0, 0.85f) } };
+            float a = Mathf.Clamp01(Game.Cam.SubtitleAge * 2f) * Mathf.Clamp01((11f - Game.Cam.SubtitleAge) / 1.5f);
+            var r = new Rect(W * 0.15f, H - 170, W * 0.7f, 130);
+            var c = GUI.color;
+            GUI.color = new Color(1, 1, 1, a);
+            GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), text, subShadow);
+            GUI.Label(r, text, subStyle);
+            GUI.color = c;
+            if (!HideUI) GUI.Label(new Rect(0, H - 30, W, 24), "Documentary mode: the camera picks its own shots. Move (WASD) or press N to take control. F12 hides everything.", new GUIStyle(small) { alignment = TextAnchor.MiddleCenter });
         }
 
         // ------------------------------------------------------------ chronicle
@@ -244,7 +320,7 @@ namespace Evolution.Game
 
         void Chronicle(float H)
         {
-            var r = Panel(new Rect(8, 46, 380, H - 54));
+            var r = Panel(new Rect(8, Top, 380, H - Top - 8));
             GUILayout.BeginArea(new Rect(r.x + 8, r.y + 6, r.width - 16, r.height - 12));
             GUILayout.BeginHorizontal();
             GUILayout.Label("Chronicle", header);
@@ -297,7 +373,7 @@ namespace Evolution.Game
 
         void PersonPanel(Person p, float W, float H)
         {
-            var r = Panel(new Rect(W - 398, 46, 390, H - 54));
+            var r = Panel(new Rect(W - 398, Top, 390, H - Top - 8));
             GUILayout.BeginArea(new Rect(r.x + 10, r.y + 8, r.width - 20, r.height - 16));
             GUILayout.BeginHorizontal();
             GUILayout.Label(p.name, title);
@@ -309,6 +385,10 @@ namespace Evolution.Game
             string age = p.AgeYears < 1 ? $"{(int)p.ageDays} days" : $"{(int)p.AgeYears} years";
             string status = p.alive ? $"{p.Stage}, {age}" : $"Died of {p.causeOfDeath}, {age}";
             GUILayout.Label($"{(p.sex == Sex.Female ? "Woman" : "Man")} · {status} · generation {p.generation + 1} · {Sim.TribeOf(p).name}", label);
+            var tribe = Sim.TribeOf(p);
+            string roleText = tribe.leaderId == p.id ? "Leader" : p.role.ToString();
+            GUILayout.Label($"Role: <b>{roleText}</b> · {Looks(p)}" + (p.onBoat ? " · <color=#9cf>at sea in a canoe</color>" : ""), new GUIStyle(label) { richText = true });
+            if (!string.IsNullOrEmpty(p.nameMeaning)) GUILayout.Label($"In their tongue, \"{p.name}\" means \"{p.nameMeaning}\".", small);
             GUILayout.Label($"Mother: {NameLink(p.motherId)} · Father: {NameLink(p.fatherId)} · Mate: {NameLink(p.partnerId)}", small);
             var kids = Sim.people.Where(o => o.motherId == p.id || o.fatherId == p.id).ToList();
             if (kids.Count > 0) GUILayout.Label("Children: " + string.Join(", ", kids.Select(k => k.name + (k.alive ? "" : " †"))), small);
@@ -321,6 +401,9 @@ namespace Evolution.Game
                 GUILayout.Label($"Now: {Describe(p)}", bold);
                 if (p.pregnant) GUILayout.Label($"Pregnant (day {Sim.world.Day - p.conceivedDay} of 270)", small);
                 GUILayout.Space(4);
+                Bar("Mood", p.mood, Color.Lerp(new Color(0.5f, 0.5f, 0.75f), new Color(1f, 0.85f, 0.35f), p.mood), p.mood > 0.75f ? "happy" : p.mood < 0.3f ? "low" : "");
+                if (p.grief > 0.05f) Bar("Grief", p.grief, new Color(0.55f, 0.55f, 0.7f));
+                if (p.inspiredUntil > Sim.world.Day) GUILayout.Label($"Inspired: a dream or story about {Ideas.Name(p.inspiredBy).ToLower()} keeps coming back.", new GUIStyle(small) { normal = { textColor = new Color(0.8f, 0.9f, 1f) } });
                 Bar("Health", p.health, new Color(0.4f, 0.8f, 0.4f));
                 Bar("Hunger", p.hunger, new Color(0.9f, 0.6f, 0.2f));
                 Bar("Thirst", p.thirst, new Color(0.3f, 0.6f, 0.95f));
@@ -384,11 +467,20 @@ namespace Evolution.Game
 
             GUILayout.Space(6);
             if (p.inventory.Count > 0 || p.wearsClothes)
-                GUILayout.Label("Carrying: " + string.Join(", ", p.inventory.Select(kv => $"{Items.Name(kv.Key)} ×{kv.Value}")) + (p.wearsClothes ? " · wears hide clothes" : ""), small);
+                GUILayout.Label("Carrying: " + string.Join(", ", p.inventory.Select(kv => $"{Items.Name(kv.Key)} ×{kv.Value}")) + (p.wearsClothes ? (p.clothesCloth ? " · wears woven cloth" : " · wears hide clothes") : " · naked"), small);
             var friends = p.affinity.OrderByDescending(k => k.Value).Take(4).Select(k => Sim.Get(k.Key)).Where(o => o != null && o.alive).Select(o => o.name);
             if (friends.Any()) GUILayout.Label("Closest to: " + string.Join(", ", friends), small);
             GUILayout.EndScrollView();
             GUILayout.EndArea();
+        }
+
+        static string Looks(Person p)
+        {
+            var g = p.genes;
+            string skin = g.skinTone < 0.36f ? "light skin" : g.skinTone < 0.68f ? "olive skin" : "dark skin";
+            string hair = p.AgeYears > 55 ? "white hair" : p.AgeYears > 42 ? "greying hair" : g.hairColor < 0.45f ? "black hair" : g.hairColor < 0.8f ? (g.hairColor > 0.65f ? "auburn hair" : "brown hair") : "fair hair";
+            string build = g.height > 0.65f ? "tall" : g.height < 0.35f ? "short" : "medium height";
+            return $"{skin}, {hair}, {build}";
         }
 
         List<Item> HeldTools(Person p)
@@ -425,6 +517,9 @@ namespace Evolution.Game
                 case ActionKind.Socialize: return "sitting with the others";
                 case ActionKind.Heal: return "treating sickness";
                 case ActionKind.Plant: return "sowing seeds" + where;
+                case ActionKind.Voyage: return p.onBoat ? "paddling across the sea" : "setting out by boat" + where;
+                case ActionKind.Dance: return "dancing by the fire";
+                case ActionKind.Cook: return "cooking" + where;
                 default: return p.Stage == LifeStage.Baby ? "carried by mother" : "resting";
             }
         }
@@ -463,7 +558,7 @@ namespace Evolution.Game
 
         Rect CenterWindow(float W, float H, float w, float h, string caption)
         {
-            var r = Panel(new Rect((W - w) / 2, Mathf.Max(46, (H - h) / 2), w, h));
+            var r = Panel(new Rect((W - w) / 2, Mathf.Max(Top, (H - h) / 2), w, h));
             GUI.Label(new Rect(r.x + 12, r.y + 8, w - 60, 26), caption, header);
             if (GUI.Button(new Rect(r.xMax - 34, r.y + 8, 26, 22), "X", button)) window = Window.None;
             return new Rect(r.x + 12, r.y + 38, w - 24, h - 48);
@@ -676,22 +771,26 @@ namespace Evolution.Game
         Vector2 saveScroll;
         void SavesWindow(float W, float H)
         {
-            var area = CenterWindow(W, H, 640, 520, "Save and load");
+            var area = CenterWindow(W, H, 720, 520, "Save and load");
             GUILayout.BeginArea(area);
             GUILayout.BeginHorizontal();
             GUILayout.Label("Name:", bold, GUILayout.Width(50));
             saveName = GUILayout.TextField(saveName, 40, GUILayout.Width(300));
             if (GUILayout.Button("Save", button, GUILayout.Width(80)) && Sim.Population > 0) Game.SaveTo(saveName);
             GUILayout.EndHorizontal();
-            GUILayout.Label("F5 = quick save, F9 = quick load. The game also autosaves every 10 minutes and when you quit.", small);
+            GUILayout.Label("F5 = quick save, F9 = quick load. The game also autosaves and saves when you quit. \"What if…\" replays a save with a different future.", small);
             if (!string.IsNullOrEmpty(Game.LastSaveMessage)) GUILayout.Label(Game.LastSaveMessage, bold);
             GUILayout.Space(6);
             saveScroll = GUILayout.BeginScrollView(saveScroll);
             foreach (var (path, info) in Game.ListSaves())
             {
                 GUILayout.BeginHorizontal();
-                GUILayout.Label($"<b>{info.name}</b>  <color=#999>Year {info.year} · {info.population} people · {info.ideas} ideas · seed {info.seed} · {info.savedAt.ToLocalTime():g}</color>", new GUIStyle(label) { richText = true }, GUILayout.Width(440));
+                GUILayout.Label($"<b>{info.name}</b>  <color=#999>Year {info.year} · {info.population} people · {info.ideas} ideas · seed {info.seed} · {info.savedAt.ToLocalTime():g}</color>", new GUIStyle(label) { richText = true }, GUILayout.Width(400));
                 if (GUILayout.Button("Load", button, GUILayout.Width(60))) { Game.LoadFrom(path); window = Window.None; }
+                if (GUILayout.Button(new GUIContent("What if…", "Load this world but let the dice fall differently from here: same past, a different future."), button, GUILayout.Width(70)))
+                {
+                    if (Game.LoadFrom(path)) { Sim.Reseed(Random.Range(1, int.MaxValue)); window = Window.None; Game.speedIndex = 3; }
+                }
                 if (GUILayout.Button("Delete", button, GUILayout.Width(60))) { try { System.IO.File.Delete(path); } catch { } }
                 GUILayout.EndHorizontal();
             }
@@ -702,15 +801,17 @@ namespace Evolution.Game
 
         void HelpWindow(float W, float H)
         {
-            var area = CenterWindow(W, H, 620, 470, "How to watch");
+            var area = CenterWindow(W, H, 680, 560, "How to watch");
             GUILayout.BeginArea(area);
             GUILayout.Label(
                 "You are only an observer. Nothing you do changes their world.\n\n" +
                 "<b>Camera</b>: WASD or arrows to fly, Q/E down/up, hold right mouse to look, mouse wheel = fly speed, Shift = faster. C = fly home.\n" +
                 "<b>People</b>: left click a person to see their mind. F = follow them. Tab = next person. L = names on/off.\n" +
                 "<b>Time</b>: Space = pause, 1-8 = speed (real time up to max).\n" +
-                "<b>Windows</b>: P people, T family tree, G graph, K knowledge, M minds (all thoughts), O tools, V words, J chronicle, F2 save/load, Esc close.\n" +
-                "<b>Saving</b>: F5 quick save, F9 quick load, autosave every 10 minutes.\n\n" +
+                "<b>Windows</b>: P people, T family tree, G graph, K knowledge, M minds (all thoughts), O tools, V words, B tribes, U beliefs, Y history, R real history, J chronicle, F2 save/load, Esc close.\n" +
+                "<b>Documentary</b>: N lets the camera pick its own shots with narration. Move to take control again.\n" +
+                "<b>Photos</b>: F12 hides the interface, F11 saves a picture. Time-lapse is in the Photo window.\n" +
+                "<b>Saving</b>: F5 quick save, F9 quick load, autosave. \"What if…\" in the save window replays a world with a different future.\n\n" +
                 "<b>How it works</b>: nobody is given recipes. Every material has real properties (hard, sharp, burns, poisonous...). " +
                 "Curious, clever people try things and sometimes understand. Others learn by watching and by being taught at the evening fire. " +
                 "If everyone who knows something dies before teaching it, the knowledge is lost. Children inherit a mix of their parents' traits.",

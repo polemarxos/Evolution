@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Evolution.Core
@@ -9,14 +10,41 @@ namespace Evolution.Core
         void TickAnimals()
         {
             bool night = world.IsNight;
-            foreach (var a in world.animals)
+            int count = world.animals.Count;     // animals born during this tick start moving next tick
+            for (int i = 0; i < count; i++)
             {
+                var a = world.animals[i];
                 if (!a.alive) continue;
                 a.ageDays += 1f / World.MinutesPerDay;
-                if (a.species == Species.Deer) TickDeer(a);
-                else if (a.species == Species.Fox) TickFox(a);
-                else TickWolf(a, night);
+                switch (a.species)
+                {
+                    case Species.Deer: TickDeer(a); break;
+                    case Species.Fox: TickFox(a); break;
+                    case Species.Wolf: TickWolf(a, night); break;
+                    case Species.Dog: TickDog(a); break;
+                    default: TickGrazer(a); break;
+                }
             }
+        }
+
+        readonly Dictionary<int, (float x, float y, int n)> herdSums = new Dictionary<int, (float, float, int)>();
+        long herdSumMinute = -1;
+
+        /// <summary>Middle of a herd, recomputed every half hour for all herds at once (one pass instead of one per animal).</summary>
+        Vec2 HerdCenter(int herd, Vec2 fallback)
+        {
+            if (herdSumMinute < 0 || world.minute - herdSumMinute >= 30)
+            {
+                herdSumMinute = world.minute;
+                herdSums.Clear();
+                foreach (var o in world.animals)
+                {
+                    if (!o.alive) continue;
+                    herdSums.TryGetValue(o.herd, out var s);
+                    herdSums[o.herd] = (s.x + o.pos.x, s.y + o.pos.y, s.n + 1);
+                }
+            }
+            return herdSums.TryGetValue(herd, out var h) && h.n > 0 ? new Vec2(h.x / h.n, h.y / h.n) : fallback;
         }
 
         void TickDeer(Animal d)
@@ -42,9 +70,7 @@ namespace Evolution.Core
             {
                 // Graze near the herd.
                 Vec2 center = d.pos;
-                int n = 0; Vec2 sum = new Vec2(0, 0);
-                foreach (var o in world.animals) if (o.alive && o.herd == d.herd && o.species == Species.Deer) { sum += o.pos; n++; }
-                if (n > 0) center = sum * (1f / n);
+                center = HerdCenter(d.herd, d.pos);
                 Vec2 t = center + rng.InCircle(60);
                 if (rng.Chance(0.05f)) t = center + rng.InCircle(400);
                 if (world.IsWalkable(t)) d.target = t;
@@ -103,7 +129,7 @@ namespace Evolution.Core
                     else
                     {
                         Animal best = null; float bd = 600 * 600;
-                        foreach (var d in world.animals) if (d.alive && d.species == Species.Deer) { float dd = Vec2.SqrDist(d.pos, w.pos); if (dd < bd) { bd = dd; best = d; } }
+                        foreach (var d in world.animals) if (d.alive && (d.species == Species.Deer || d.species == Species.Alpaca) && (d.ownerTribe < 0 || rng.Chance(0.3f))) { float dd = Vec2.SqrDist(d.pos, w.pos); if (dd < bd) { bd = dd; best = d; } }
                         if (best != null) w.target = best.pos;
                     }
                 }
@@ -122,7 +148,7 @@ namespace Evolution.Core
             // Catch deer
             foreach (var d in world.animals)
             {
-                if (!d.alive || d.species != Species.Deer || Vec2.SqrDist(d.pos, w.pos) > 6 * 6) continue;
+                if (!d.alive || (d.species != Species.Deer && d.species != Species.Alpaca) || Vec2.SqrDist(d.pos, w.pos) > 6 * 6) continue;
                 if (rng.Chance(0.25f))
                 {
                     d.alive = false;
@@ -139,8 +165,9 @@ namespace Evolution.Core
                 if (!p.alive || Vec2.SqrDist(p.pos, w.pos) > 4 * 4 || w.hunger < 0.9f) continue;
                 // Wolves rarely risk a human: only a lone one, far from home, in the dark, without fire.
                 if (!world.IsDark || AtHome(p, 200) || p.Count(Item.Torch) > 0) continue;
+                if (world.animals.Any(d => d.alive && d.species == Species.Dog && Vec2.SqrDist(d.pos, p.pos) < 25 * 25)) continue;   // dogs keep wolves away
                 if (people.Any(o => o.alive && o != p && o.AgeYears >= 12 && Vec2.SqrDist(o.pos, p.pos) < 30 * 30)) continue;
-                if (!rng.Chance(0.06f)) continue;
+                if (!rng.Chance(0.01f)) continue;
                 bool armed = p.Count(Item.Spear) > 0 || p.Count(Item.CopperKnife) > 0;
                 if (armed && rng.Chance(0.3f + p.genes.strength * 0.3f + p.Skill(Idea.Hunting) * 0.2f))
                 {

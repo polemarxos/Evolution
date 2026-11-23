@@ -78,7 +78,7 @@ namespace Evolution.EditorTools
             {
                 ti.textureType = TextureImporterType.Default;
                 ti.sRGBTexture = true;
-                bool cutout = p.EndsWith(".png") && (p.Contains("leaf") || p.Contains("twig") || p.Contains("grass") || p.Contains("fern") || p.Contains("nettle") || p.Contains("weed") || p.Contains("shrub"));
+                bool cutout = p.EndsWith(".png") && (p.Contains("leaf") || p.Contains("twig") || p.Contains("grass") || p.Contains("fern") || p.Contains("nettle") || p.Contains("weed") || p.Contains("shrub") || p.Contains("flower"));
                 if (cutout)
                 {
                     ti.alphaIsTransparency = true;
@@ -87,7 +87,23 @@ namespace Evolution.EditorTools
                     ti.wrapMode = TextureWrapMode.Clamp;
                 }
             }
-            if (p.Contains("/ground/")) { ti.wrapMode = TextureWrapMode.Repeat; ti.anisoLevel = 8; }
+            if (p.Contains("/ground/") || p.Contains("/building/")) { ti.wrapMode = TextureWrapMode.Repeat; ti.anisoLevel = 8; }
+        }
+
+        void OnPreprocessAudio()
+        {
+            if (!assetPath.StartsWith(Root)) return;
+            var ai = (AudioImporter)assetImporter;
+            string p = assetPath.ToLowerInvariant();
+            var s = ai.defaultSampleSettings;
+            bool music = p.Contains("music_");
+            bool loop = p.Contains("amb_") || p.Contains("_loop");
+            s.loadType = music ? AudioClipLoadType.Streaming : loop ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
+            s.compressionFormat = AudioCompressionFormat.Vorbis;
+            s.quality = music ? 0.6f : 0.7f;
+            ai.defaultSampleSettings = s;
+            ai.forceToMono = !music && !loop;
+            ai.loadInBackground = music;
         }
     }
 }

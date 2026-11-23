@@ -1,0 +1,113 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Evolution.Core
+{
+    /// <summary>Bands meet, trade, share ideas, marry, quarrel and sometimes fight.</summary>
+    public partial class Simulation
+    {
+        public float Attitude(int a, int b)
+        {
+            if (a == b) return 1f;
+            var key = a < b ? (a, b) : (b, a);
+            return relations.TryGetValue(key, out var v) ? v : 0.2f;
+        }
+
+        void ChangeAttitude(int a, int b, float d)
+        {
+            var key = a < b ? (a, b) : (b, a);
+            relations[key] = MathUtil.Clamp(Attitude(a, b) + d, -1f, 1f);
+        }
+
+        void DailyTribeRelations()
+        {
+            var live = tribes.Where(t => !t.extinct && Members(t.id).Count > 0).ToList();
+            for (int i = 0; i < live.Count; i++)
+                for (int j = i + 1; j < live.Count; j++)
+                {
+                    var a = live[i]; var b = live[j];
+                    float dist = Vec2.Dist(a.home, b.home);
+                    // Shared ancestry keeps peace; crowding and hunger breed mistrust.
+                    float hungerA = 1f - StoredFoodKcal(a) / (float)Math.Max(1, Members(a.id).Count * 5000);
+                    float hungerB = 1f - StoredFoodKcal(b) / (float)Math.Max(1, Members(b.id).Count * 5000);
+                    float scarce = Math.Max(hungerA, hungerB);
+                    float drift = (0.1f - Attitude(a.id, b.id)) * 0.002f;             // feelings fade back towards wary neutrality
+                    if (dist < 1200) drift -= 0.0006f;                                 // crowding
+                    if (scarce > 0.6f && (world.drought || world.Season == Season.Winter)) drift -= 0.002f;   // hunger breeds mistrust
+                    if (TribeHas(a.id, Idea.Laws) || TribeHas(b.id, Idea.Laws)) drift += 0.002f;
+                    ChangeAttitude(a.id, b.id, drift);
+
+                    if (!rng.Chance(dist < 1500 ? 0.03f : 0.008f)) continue;
+                    float att = Attitude(a.id, b.id);
+                    if (att > -0.2f) Trade(a, b);
+                    else if (att < -0.45f && scarce > 0.5f && rng.Chance(0.5f)) Raid(StrongerHungrier(a, b), a, b);
+                }
+        }
+
+        Tribe StrongerHungrier(Tribe a, Tribe b)
+        {
+            float need(Tribe t) => 1f - StoredFoodKcal(t) / (float)Math.Max(1, Members(t.id).Count * 5000);
+            float power(Tribe t) => Members(t.id).Count(p => p.IsAdult) * (1 + (TribeHas(t.id, Idea.Bow) ? 0.5f : 0) + (TribeHas(t.id, Idea.Bronze) ? 0.5f : 0) + (TribeHas(t.id, Idea.Ironworking) ? 0.8f : 0));
+            return need(a) * power(a) >= need(b) * power(b) ? a : b;
+        }
+
+        void Trade(Tribe a, Tribe b)
+        {
+            var pa = Members(a.id).Where(p => p.IsAdult).OrderBy(_ => rng.Value()).FirstOrDefault();
+            var pb = Members(b.id).Where(p => p.IsAdult).OrderBy(_ => rng.Value()).FirstOrDefault();
+            if (pa == null || pb == null) return;
+            // Goods: each gives what it has most of.
+            Item give(Tribe t) => t.store.Where(kv => kv.Value > 6 && kv.Key != Item.Milk).OrderByDescending(kv => kv.Value).Select(kv => kv.Key).FirstOrDefault();
+            Item ga = give(a), gb = give(b);
+            string goods = "";
+            if (ga != Item.None && a.Take(ga, 4)) { b.Put(ga, 4); goods += Items.Name(ga); }
+            if (gb != Item.None && b.Take(gb, 4)) { a.Put(gb, 4); goods += (goods.Length > 0 ? " for " : "") + Items.Name(gb); }
+            // Ideas travel with people.
+            string idea = null;
+            foreach (var (from, to, teacher, learner) in new[] { (a, b, pa, pb), (b, a, pb, pa) })
+            {
+                var unknown = teacher.skills.Keys.Where(k => !TribeHas(to.id, k)).ToList();
+                if (unknown.Count > 0 && rng.Chance(0.4f))
+                {
+                    var k = rng.Pick(unknown);
+                    Learn(learner, k, 0.1f, $"from {teacher.name} of {from.name}");
+                    learner.Story(k, $"{When}: {teacher.name} of {from.name} showed us");
+                    RefreshTribeKnowledge(to.id);
+                    idea = Ideas.Name(k).ToLower();
+                }
+            }
+            // Words drift between neighbours too
+            foreach (var w in a.lexicon.words.Values.ToList()) if (!b.lexicon.words.ContainsKey(w.concept) && rng.Chance(0.05f)) b.lexicon.words[w.concept] = new Word { concept = w.concept, sound = w.sound, coinedBy = w.coinedBy, coinedDay = world.Day, uses = 1 };
+            ChangeAttitude(a.id, b.id, 0.08f);
+            pa.Think(world.minute, $"People from {b.name} came. We gave and they gave. They are not so strange.", "trade" + b.id);
+            if (goods.Length > 0 || idea != null)
+                chronicle.Add(world, EventKind.Tribe, $"{a.name} and {b.name} met and traded" + (goods.Length > 0 ? $" ({goods})" : "") + (idea != null ? $"; the knowledge of {idea} passed between them" : "") + ".", pa);
+        }
+
+        void Raid(Tribe attacker, Tribe a, Tribe b)
+        {
+            var defender = attacker == a ? b : a;
+            var warriors = Members(attacker.id).Where(p => p.IsAdult && p.AgeYears < 45 && p.health > 0.6f).OrderByDescending(p => p.genes.strength).Take(4).ToList();
+            var guards = Members(defender.id).Where(p => p.IsAdult && p.AgeYears < 55).ToList();
+            if (warriors.Count == 0) return;
+            float atk = warriors.Sum(w => 0.5f + w.genes.strength + (w.Count(Item.Spear) > 0 ? 0.4f : 0)) * (TribeHas(attacker.id, Idea.Bow) ? 1.4f : 1f) * (TribeHas(attacker.id, Idea.Bronze) ? 1.3f : 1f) * (TribeHas(attacker.id, Idea.Ironworking) ? 1.5f : 1f);
+            float def = guards.Sum(w => 0.5f + w.genes.strength) * 1.2f * (TribeHas(defender.id, Idea.Bow) ? 1.4f : 1f) * (TribeHas(defender.id, Idea.Bronze) ? 1.3f : 1f);
+            bool win = rng.Value() * (atk + def) < atk;
+            var loserSide = win ? guards : warriors;
+            int deaths = 0;
+            foreach (var p in loserSide.OrderBy(_ => rng.Value()).Take(2))
+            {
+                if (rng.Chance(0.35f)) { Die(p, win ? $"a raid by {attacker.name}" : $"a failed raid on {defender.name}"); deaths++; }
+                else { p.injury = Math.Min(1f, p.injury + 0.4f); }
+            }
+            if (win)
+            {
+                foreach (var it in defender.store.Keys.Where(k => Items.Get(k).isFood).ToList()) { int take = defender.Stock(it) / 2; if (take > 0) { defender.Take(it, take); attacker.Put(it, take); } }
+            }
+            foreach (var p in Members(defender.id)) { p.fear = Math.Max(p.fear, 0.6f); p.Think(world.minute, $"Men from {attacker.name} came with spears! " + (win ? "They took our food." : "We drove them away."), "raid" + world.Day); foreach (var w in warriors) p.AddAffinity(w.id, -0.5f); }
+            ChangeAttitude(attacker.id, defender.id, -0.25f);
+            chronicle.Add(world, EventKind.War, $"{attacker.name} raided {defender.name}" + (win ? " and carried off food" : " but were driven off") + (deaths > 0 ? $"; {deaths} died" : "") + ".", warriors[0], defender.home);
+        }
+    }
+}

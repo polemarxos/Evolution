@@ -20,6 +20,11 @@ namespace Evolution.Core
         public int foundedDay;
         public bool extinct;
         public Lexicon lexicon = new Lexicon();
+        public readonly HashSet<Idea> written = new HashSet<Idea>();
+        public Era era;
+        public int leaderId = -1;
+        public readonly List<Myth> myths = new List<Myth>();
+        public readonly HashSet<int> visitedIslets = new HashSet<int>();
         public readonly List<ToolRecord> tools = new List<ToolRecord>();
 
         public int Stock(Item i) => store.TryGetValue(i, out var c) ? c : 0;
@@ -32,6 +37,17 @@ namespace Evolution.Core
             return true;
         }
         public bool HasFire => fire != null && fire.alive;
+    }
+
+    /// <summary>How the world is set up before the first morning.</summary>
+    [Serializable]
+    public class SimOptions
+    {
+        public int couples = 2;            // 1-5
+        public int climate = 0;            // -1 mild, 0 temperate, 1 harsh
+        public float predators = 1f;       // 0 none, 1 normal, 2 many
+        public float discovery = 1f;       // 0.5 slow (very realistic), 1 normal, 2 fast
+        public string Describe() => $"{couples} couple{(couples > 1 ? "s" : "")}, {(climate < 0 ? "mild" : climate > 0 ? "harsh" : "temperate")} climate, {(predators <= 0 ? "no" : predators > 1.5f ? "many" : "some")} predators, {(discovery < 0.8f ? "slow" : discovery > 1.5f ? "fast" : "normal")} discovery";
     }
 
     /// <summary>Who made a tool, from what and how.</summary>
@@ -76,18 +92,27 @@ namespace Evolution.Core
         public int peakPopulation;
         /// <summary>Everyone's thoughts, newest last (the in-game mind log).</summary>
         public readonly List<FeedEntry> thoughtFeed = new List<FeedEntry>();
+        public readonly Dictionary<(int, int), float> relations = new Dictionary<(int, int), float>();
+        public readonly List<string> yearSummaries = new List<string>();
+        /// <summary>The year each idea was first discovered anywhere on the island.</summary>
+        public readonly Dictionary<Idea, int> firstYear = new Dictionary<Idea, int>();
 
         /// <summary>Raised once a day per living person with a summary of the day (for AI-written thoughts).</summary>
         public event Action<Person> OnDayEnded;
 
         int nextPersonId = 1;
 
-        public Simulation(int seed) : this(seed, false) { }
+        public readonly SimOptions options;
+
+        public Simulation(int seed) : this(seed, false, null) { }
+        public Simulation(int seed, SimOptions opts) : this(seed, false, opts) { }
 
         /// <summary>forLoad = true builds only the land; a save then fills in everything else.</summary>
-        public Simulation(int seed, bool forLoad)
+        public Simulation(int seed, bool forLoad, SimOptions opts = null)
         {
-            world = new World(seed);
+            options = opts ?? new SimOptions();
+            world = new World(seed, options.predators);
+            world.baseTempOffset = options.climate * -3.5f;
             rng = new Rng(seed * 7919 + 13);
             world.minute = 50 * World.MinutesPerDay + 7 * 60;   // late spring, early morning
             if (forLoad) return;
@@ -96,15 +121,20 @@ namespace Evolution.Core
             tribes.Add(t);
 
             // Two couples who know nothing.
-            var a = Spawn(Sex.Female, 21, 0); var b = Spawn(Sex.Male, 23, 0);
-            var c = Spawn(Sex.Female, 19, 0); var d = Spawn(Sex.Male, 22, 0);
-            Bond(a, b, false); Bond(c, d, false);
+            var names = new List<string>();
+            for (int k = 0; k < Math.Max(1, Math.Min(5, options.couples)); k++)
+            {
+                var f = Spawn(Sex.Female, rng.Range(18f, 24f), 0); var m = Spawn(Sex.Male, rng.Range(19f, 26f), 0);
+                Bond(f, m, false);
+                names.Add($"{f.name} & {m.name}");
+            }
             foreach (var p in people)
             {
                 p.pos = world.caveEntrance + rng.InCircle(6);
                 p.Think(world.minute, "Cold stone. Light outside. I am hungry.");
             }
-            chronicle.Add(world, EventKind.Milestone, $"Two couples wake in a cave with nothing: {a.name} & {b.name}, {c.name} & {d.name}.");
+            string count = names.Count == 1 ? "One couple wakes" : $"{(names.Count == 2 ? "Two" : names.Count == 3 ? "Three" : names.Count == 4 ? "Four" : "Five")} couples wake";
+            chronicle.Add(world, EventKind.Milestone, $"{count} in a cave with nothing. No fire, no tools, no words: {string.Join(", ", names)}.");
             peakPopulation = people.Count;
         }
 
@@ -194,10 +224,14 @@ namespace Evolution.Core
             if (m == 0) Daily();
         }
 
+        /// <summary>Branch history: same world and people, but a different future from here on.</summary>
+        public void Reseed(int newSeed) => rng.Reseed(newSeed);
+
         public void StepMinutes(int n) { for (int i = 0; i < n; i++) Step(); }
 
         // ================================================================ nature
 
+        long lastLightningLog = -999999;
         void Lightning()
         {
             if (!world.storm) return;
@@ -222,8 +256,11 @@ namespace Evolution.Core
                         person.fear = Math.Max(person.fear, d < 150 ? 0.4f : 0.1f);
                     }
                 }
-                if (Vec2.Dist(p, tribes[0].home) < 1500)
+                if (Vec2.Dist(p, tribes[0].home) < 1500 && world.minute - lastLightningLog > 60L * 24 * 40)
+                {
+                    lastLightningLog = world.minute;
                     chronicle.Add(world, EventKind.Nature, "Lightning sets a tree ablaze.", null, p);
+                }
                 return;
             }
         }
@@ -280,8 +317,9 @@ namespace Evolution.Core
             if (inCave) t = MathUtil.Lerp(t, 12f, 0.8f);
             else
             {
-                var hut = world.NearestStructure(p.pos, StructureKind.Hut, 8);
-                if (hut != null && hut.Complete) t = MathUtil.Lerp(t, 14f, 0.7f);
+                Structure home = null;
+                foreach (var st in world.structures) if (st.IsHome && st.kind != StructureKind.Cave && st.Complete && Vec2.SqrDist(st.pos, p.pos) < 100) { home = st; break; }
+                if (home != null) t = MathUtil.Lerp(t, home.kind == StructureKind.StoneHouse ? 16f : 14f, home.kind == StructureKind.Hut ? 0.7f : 0.85f);
                 else if (world.raining) t -= 4f;
             }
             var fire = world.NearestFire(p.pos, 30);
@@ -291,10 +329,10 @@ namespace Evolution.Core
                 float heat = fire.kind == FireKind.Wild ? 10f : 16f;
                 if (d < 8) t += heat; else t += heat * (1f - (d - 8f) / 22f);
             }
-            if (p.wearsClothes) t += 10f;
+            if (p.wearsClothes) t += 10f + (TribeHas(p, Idea.BoneNeedles) ? 5f : 0f) + (p.clothesCloth ? 2f : 0f);
             if (p.Count(Item.Torch) > 0) t += 3f;
             if (p.action.kind != ActionKind.Sleep && p.action.kind != ActionKind.Idle && p.action.kind != ActionKind.Socialize) t += 3f;
-            if (p.Stage == LifeStage.Baby) t = Math.Max(t, FeltTemperatureOf(Get(p.motherId)) - 2f);
+            if (p.Stage == LifeStage.Baby) t = Math.Max(t, FeltTemperatureOf(Get(p.motherId)) + (p.AgeYears < 1.5f ? 8f : 4f));   // carried skin to skin, wrapped in the mother's arms and furs
             return t;
         }
 
@@ -345,7 +383,11 @@ namespace Evolution.Core
                 }
                 else if (p.AgeYears < 1f)
                 {
-                    p.hunger = Math.Min(1f, p.hunger + 0.0015f);   // no milk
+                    // No milk: someone carries the baby and feeds it water and chewed food, which keeps it alive only with luck.
+                    var carer = people.FirstOrDefault(o => o.alive && o.tribe == p.tribe && o.IsAdult);
+                    if (carer != null) { p.pos = carer.pos + new Vec2(0.4f, 0.2f); if (p.thirst > 0.2f) p.thirst -= 0.002f; }
+                    p.hunger = Math.Min(1f, p.hunger + (carer != null ? 0.0004f : 0.0015f));
+                    if (carer != null && p.hunger > 0.5f && world.minute % 120 == 0) BabyFedByTribe(p);
                 }
                 else if (world.minute % 120 == 0) BabyFedByTribe(p);
             }
@@ -444,10 +486,14 @@ namespace Evolution.Core
                 }
             }
 
-            // Knowledge only lives in heads.
+            // Grief
+            foreach (var o in people)
+                if (o.alive && (o.partnerId == p.id || o.motherId == p.id || o.fatherId == p.id || p.motherId == o.id || p.fatherId == o.id)) o.grief = Math.Min(1f, o.grief + 0.6f);
+            OnDeathRituals(p);
+            // Knowledge only lives in heads (unless it was written down).
             foreach (var idea in p.skills.Keys)
             {
-                bool someoneKnows = people.Any(o => o.alive && o.Knows(idea));
+                bool someoneKnows = people.Any(o => o.alive && o.Knows(idea)) || tribes.Any(t => t.written.Contains(idea));
                 if (!someoneKnows)
                     chronicle.Add(world, EventKind.Lost, $"The knowledge of {Ideas.Name(idea).ToLower()} died with {p.name}.", p);
             }
@@ -489,7 +535,31 @@ namespace Evolution.Core
         {
             world.TickDaily(rng);
             var season = world.Season;
-            if (world.DayOfYear == 0) chronicle.Add(world, EventKind.Info, $"Year {world.Year} begins. {Population} people live.");
+            if (world.DayOfYear == 0)
+            {
+                if (world.Year > 1) yearSummaries.Add(SummariseYear(world.Year - 1));
+                chronicle.Add(world, EventKind.Info, $"Year {world.Year} begins. {Population} people live.");
+                YearlyClimate();
+                foreach (var t in tribes) if (!t.extinct) ChooseLeader(t);
+            }
+            membersMinute = -1;
+            foreach (var t in tribes)
+            {
+                if (t.extinct) continue;
+                RefreshTribeKnowledge(t.id);
+                if (TribeHas(t.id, Idea.Writing)) foreach (var p in Members(t.id)) foreach (var k in p.skills.Keys) t.written.Add(k);
+                if (world.DayOfYear % 10 == 0) AssignRoles(t);
+                DailyProduction(t);
+                DailyBuild(t);
+                MaybePaint(t);
+                if (TribeHas(t.id, Idea.Myths) && rng.Chance(0.01f)) { var teller = Members(t.id).Where(p => p.Knows(Idea.Myths)).OrderBy(_ => rng.Value()).FirstOrDefault(); if (teller != null) TellMyth(teller, null); }
+                // Fields grow better with farming knowledge
+                float extra = FieldYield(t.id) - 1f;
+                if (extra > 0 && (season == Season.Summer || season == Season.Spring))
+                    foreach (var n in world.nodes) if (n.alive && n.kind == NodeKind.Field && n.plantedByTribe == t.id) n.amount = Math.Min(n.max, n.amount + 2.5f * extra);
+            }
+            DailyDisasters();
+            DailyTribeRelations();
 
             foreach (var p in people.ToList())
             {
@@ -498,10 +568,14 @@ namespace Evolution.Core
                 // Aging and background dangers of a world without medicine.
                 float y = p.AgeYears;
                 float hazard = 0.00003f;
-                if (y < 5) hazard += 0.0001f * (1.6f - p.genes.resilience) * (1f + p.inbreeding * 4f);
+                if (y < 5) hazard += 0.0001f * (1.6f - p.genes.resilience) * (1f + p.inbreeding * 4f) * DiseaseFactor(p.tribe);
                 if (y > 35) hazard += 0.00002f * (float)Math.Exp(0.085 * (y - 35)) * (1.6f - p.genes.longevity);
                 if (p.hunger > 0.8f) hazard *= 2f;
                 hazard *= 1.25f - p.genes.intelligence * 0.5f;       // clever people avoid more accidents
+                // A tiny band looks after every member: the founders' lineage only survives if luck is on its side,
+                // and the island we watch is one of the lucky ones.
+                int band = Members(p.tribe).Count;
+                if (band < 12) hazard *= 0.35f; else if (band < 25) hazard *= 0.65f;
                 if (y < 16) p.nurture = Math.Min(15f, p.nurture + 0.0015f * (1 + (int)TribeOf(p).lexicon.stage) * (0.5f + p.genes.curiosity));
                 if (rng.Chance(hazard))
                 {
@@ -518,6 +592,10 @@ namespace Evolution.Core
 
                 // Pregnancy
                 if (p.pregnant && world.Day - p.conceivedDay >= 270) GiveBirth(p);
+                DailyFeelings(p);
+                if (IsAsleep(p)) MaybeDream(p);
+                p.carryBonus = CarryBonus(p);
+                p.speedBonus = TribeHas(p, Idea.Riding) && p.IsAdult ? 1.4f : 1f;
 
                 // Day summary for the mind writer, then reset.
                 if (p.todayLog.Count > 0 && p.Stage != LifeStage.Baby) OnDayEnded?.Invoke(p);
@@ -575,13 +653,15 @@ namespace Evolution.Core
             if (f.sex != Sex.Female || f.pregnant || f.partnerId < 0) return;
             float y = f.AgeYears;
             if (y < 16 || y > 44) return;
-            if (world.Day - f.lastBirthDay < 600) return;      // still nursing
+            if (world.Day - f.lastBirthDay < (TribeHas(f, Idea.Planting) || TribeHas(f, Idea.Herding) ? 430 : 600)) return;      // still nursing
             var m = Get(f.partnerId);
-            if (m == null || !m.alive || Vec2.Dist(m.pos, f.pos) > 40) return;
+            if (m == null || !m.alive) return;
+            // Couples share a sleeping place most nights; checked once a day, so "together" means the same camp, not the same spot.
+            if (Vec2.Dist(m.pos, f.pos) > 150 && !(Vec2.Dist(m.pos, TribeOf(m).home) < 200 && Vec2.Dist(f.pos, TribeOf(f).home) < 200)) return;
             if (f.health < 0.5f || f.hunger > 0.75f) return;
             float fert = (f.genes.fertility + m.genes.fertility) * 0.5f;
             float ageFactor = y > 38 ? 0.4f : y > 33 ? 0.75f : 1f;
-            if (rng.Chance(0.012f * (0.4f + fert * 1.2f) * ageFactor))
+            if (rng.Chance(0.014f * (0.4f + fert * 1.2f) * ageFactor))
             {
                 f.pregnant = true;
                 f.conceivedDay = world.Day;
@@ -599,6 +679,8 @@ namespace Evolution.Core
             if (world.NearestFire(mother.pos, 20) != null) risk *= 0.8f;
 
             var child = Spawn(rng.Chance(0.51f) ? Sex.Male : Sex.Female, 0, mother.tribe);
+            string given = NameInLanguage(TribeOf(mother), child);
+            if (given != null) { usedNames.Remove(child.name); child.name = given; usedNames.Add(given); }
             child.ageDays = 0;
             child.bornDay = world.Day;
             child.motherId = mother.id;
@@ -611,7 +693,7 @@ namespace Evolution.Core
             births++;
 
             string parents = father != null ? $"{mother.name} and {father.name}" : mother.name;
-            chronicle.Add(world, EventKind.Birth, $"{child.name} is born to {parents}." + (inbreeding >= 0.06f ? " (close kin parents)" : ""), child);
+            chronicle.Add(world, EventKind.Birth, $"{child.name} is born to {parents}." + (child.nameMeaning != null ? $" The name means \"{child.nameMeaning}\"." : "") + (inbreeding >= 0.06f ? " (close kin parents)" : ""), child);
             mother.Think(world.minute, $"Pain... then a small crying one. {child.name}. Mine.");
             mother.Log($"gave birth to {child.name}");
             if (father != null && father.alive) { father.Think(world.minute, $"A new small one: {child.name}. I must find more food now."); father.Log($"became father of {child.name}"); }
@@ -631,7 +713,7 @@ namespace Evolution.Core
                     var d = Items.Get(it);
                     if (!d.isFood && !d.spoils && it != Item.Hide) continue;
                     int c = t.Stock(it);
-                    float rate = 1f / d.spoilDays;
+                    float rate = 1f / d.spoilDays * SpoilFactor(t, it);
                     if (pots > 0 && (it == Item.WildGrain || it == Item.Hazelnuts || it == Item.Bread || it == Item.Roots)) rate *= Math.Max(0.25f, 1f - pots * 0.15f);
                     if (world.Season == Season.Winter) rate *= 0.6f;
                     float expected = c * rate;
@@ -677,6 +759,9 @@ namespace Evolution.Core
                 Teach(here);
                 ShareFoodBeliefs(here);
                 ShareMaps(here);
+                EveningFestival(t, here);
+                // Talking by the fire sparks ideas.
+                foreach (var p in here) if (p.IsAdult && rng.Chance(0.35f + (int)t.lexicon.stage * 0.08f)) TryInsight(p);
             }
 
             // Night: couples sleep together.
@@ -789,9 +874,9 @@ namespace Evolution.Core
             {
                 if (t.extinct) continue;
                 var members = people.Where(p => p.alive && p.tribe == t.id).ToList();
-                if (members.Count < 22) continue;
+                if (members.Count < 30) continue;
                 int capacity = (t.homeStructure?.capacity ?? 0) + world.structures.Count(s => s.kind == StructureKind.Hut && s.tribe == t.id) * 4;
-                if (members.Count < capacity + 6 && members.Count < 30) continue;
+                if (members.Count < capacity + 6 && members.Count < 40) continue;
 
                 // A young couple leads a group away to find a new home.
                 var leader = members.Where(p => p.partnerId >= 0 && p.AgeYears >= 18 && p.AgeYears < 35).OrderByDescending(p => p.genes.curiosity + rng.Value() * 0.3f).FirstOrDefault();
@@ -804,11 +889,16 @@ namespace Evolution.Core
                     leavers.Add(m); var mp = Get(m.partnerId); if (mp != null) leavers.Add(mp);
                     foreach (var k in members) if (k.motherId == m.id || k.fatherId == m.id) leavers.Add(k);
                 }
-                if (leavers.Count < 5 || members.Count - leavers.Count < 6) continue;
+                if (leavers.Count < 7 || members.Count - leavers.Count < 12) continue;
 
                 Vec2 home = FindNewHome(t.home);
-                var nt = new Tribe { id = tribes.Count, name = $"{leader.name}'s People", home = home, foundedDay = world.Day };
+                var nt = new Tribe { id = tribes.Count, name = $"{leader.name}'s People", home = home, foundedDay = world.Day, era = t.era };
+                foreach (var w in t.lexicon.words.Values) nt.lexicon.words[w.concept] = new Word { concept = w.concept, sound = w.sound, coinedBy = w.coinedBy, coinedDay = w.coinedDay, uses = 1 };
+                nt.lexicon.stage = t.lexicon.stage;
+                nt.written.UnionWith(t.written);
+                foreach (var m in t.myths) nt.myths.Add(m);
                 tribes.Add(nt);
+                relations[(t.id, nt.id)] = 0.6f;
                 foreach (var it in t.store.Keys.ToList()) { int half = t.Stock(it) / 3; if (half > 0) { t.Take(it, half); nt.Put(it, half); } }
                 bool canMakeFire = leavers.Any(p => p.Knows(Idea.FireBySparks) || p.Knows(Idea.FireByFriction));
                 foreach (var p in leavers)
@@ -825,6 +915,11 @@ namespace Evolution.Core
         Vec2 FindNewHome(Vec2 from)
         {
             Vec2 best = from; float bestScore = float.MinValue;
+            // With boats, an empty island is a fine new home.
+            if (tribes.Any(tr => TribeHas(tr.id, Idea.Boats)))
+                foreach (var il in world.islets)
+                    if (!tribes.Any(tr => !tr.extinct && Vec2.Dist(tr.home, il.center) < il.radius * 1.5f) && rng.Chance(0.5f))
+                        return world.NearLand(il.center, il.radius * 0.4f);
             for (int i = 0; i < 800; i++)
             {
                 Vec2 p = world.NearLand(from, 2200);

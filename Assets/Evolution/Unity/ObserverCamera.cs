@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Evolution.Core;
 using UnityEngine;
 
@@ -28,6 +29,7 @@ namespace Evolution.Game
             cam.fieldOfView = 60f;
             cam.clearFlags = CameraClearFlags.SolidColor;
             gameObject.AddComponent<AudioListener>();
+            gameObject.AddComponent<PostEffects>();
         }
 
         public void FocusOn(Vec2 p, World w, bool instant)
@@ -46,7 +48,129 @@ namespace Evolution.Game
             following = false;
         }
 
-        public void Follow(bool on) { following = on; flying = false; }
+        public void Follow(bool on) { following = on; flying = false; if (on) Director = false; }
+
+        // ------------------------------------------------------------ documentary director
+
+        /// <summary>When on, the camera picks its own shots like a nature documentary and the UI shows subtitles.</summary>
+        public bool Director;
+        public string Subtitle { get; private set; }
+        public float SubtitleAge { get; private set; }
+        float shotTime, shotLength;
+        int shotPerson = -1;
+        Vector3 shotCenter;
+        float shotAngle, shotRadius, shotHeight, shotSpin;
+        int shotKind;
+        int lastEntrySeen;
+
+        public void SetDirector(bool on)
+        {
+            Director = on;
+            following = false; flying = false;
+            shotTime = 999f;
+            if (on) lastEntrySeen = Mathf.Max(0, EvolutionGame.Instance.Sim.chronicle.entries.Count - 6);
+        }
+
+        void Say(string text) { Subtitle = text; SubtitleAge = 0f; }
+
+        static bool Interesting(Person p) => p.alive && p.Stage != LifeStage.Baby && p.action.arrived &&
+            (p.action.kind == ActionKind.Craft || p.action.kind == ActionKind.Experiment || p.action.kind == ActionKind.Hunt || p.action.kind == ActionKind.Fish ||
+             p.action.kind == ActionKind.Build || p.action.kind == ActionKind.Dance || p.action.kind == ActionKind.MakeFire || p.action.kind == ActionKind.Plant ||
+             p.action.kind == ActionKind.Socialize || p.action.kind == ActionKind.Cook);
+
+        void NextShot(EvolutionGame game)
+        {
+            var sim = game.Sim;
+            var world = sim.world;
+            shotTime = 0f;
+            shotLength = Random.Range(9f, 15f);
+            shotSpin = Random.Range(-6f, 6f);
+            shotPerson = -1;
+            var entries = sim.chronicle.entries;
+
+            // 1. Something just happened: go there.
+            for (int i = entries.Count - 1; i >= lastEntrySeen && i >= 0; i--)
+            {
+                var e = entries[i];
+                if (e.kind == EventKind.Learned || (e.kind == EventKind.Nature && e.text.StartsWith("Lightning"))) continue;
+                lastEntrySeen = entries.Count;
+                var who = sim.Get(e.personId);
+                if (who != null && who.alive) { shotPerson = who.id; shotKind = 1; shotRadius = Random.Range(3.5f, 6f); shotHeight = Random.Range(1.2f, 2.2f); }
+                else { shotCenter = WorldView.ToWorld(world, e.where); shotKind = 2; shotRadius = 40f; shotHeight = 18f; }
+                shotAngle = Random.Range(0f, 360f);
+                Say(e.text);
+                return;
+            }
+            lastEntrySeen = entries.Count;
+
+            // 2. Someone doing something worth watching, with their thoughts as narration.
+            var busy = new List<Person>();
+            foreach (var p in sim.people) if (Interesting(p)) busy.Add(p);
+            float roll = Random.value;
+            if (busy.Count > 0 && roll < 0.65f)
+            {
+                var p = busy[Random.Range(0, busy.Count)];
+                shotPerson = p.id; shotKind = 1;
+                shotRadius = Random.Range(2.8f, 7f); shotHeight = Random.Range(0.9f, 2.5f); shotAngle = Random.Range(0f, 360f);
+                string thought = p.thoughts.Count > 0 ? p.thoughts[p.thoughts.Count - 1].text : null;
+                Say(thought != null ? $"{p.name}: \"{thought}\"" : $"{p.name}, {(int)p.AgeYears} years old.");
+                return;
+            }
+
+            // 3. Animals in the wild.
+            if (roll < 0.8f && world.animals.Count > 0)
+            {
+                var a = world.animals[Random.Range(0, world.animals.Count)];
+                if (a.alive)
+                {
+                    shotCenter = WorldView.ToWorld(world, a.pos); shotKind = 2; shotRadius = Random.Range(10f, 18f); shotHeight = Random.Range(2f, 5f); shotAngle = Random.Range(0f, 360f);
+                    string what = a.ownerTribe >= 0 ? $"A tame {a.species.ToString().ToLower()} of {sim.tribes[a.ownerTribe].name}." : a.species switch
+                    {
+                        Species.Wolf => "Wolves range across the island, hunting deer, and sometimes watching the people.",
+                        Species.Deer => "Red deer graze in the clearings, always ready to run.",
+                        Species.Aurochs => "Wild aurochs: huge, strong, and dangerous to hunt.",
+                        Species.Horse => "Wild horses move together across the grassland.",
+                        Species.Fox => "A fox searches for mice and scraps.",
+                        _ => "Life goes on in the wild."
+                    };
+                    Say(what);
+                    return;
+                }
+            }
+
+            // 4. A wide view of a home, with the state of the world.
+            var tribe = sim.tribes[Random.Range(0, sim.tribes.Count)];
+            if (tribe.extinct) tribe = sim.tribes[0];
+            shotCenter = WorldView.ToWorld(world, tribe.home); shotKind = 3; shotRadius = Random.Range(70f, 140f); shotHeight = Random.Range(35f, 70f); shotAngle = Random.Range(0f, 360f);
+            int members = 0; foreach (var p in sim.people) if (p.alive && p.tribe == tribe.id) members++;
+            string summary = sim.yearSummaries.Count > 0 && Random.value < 0.5f ? sim.yearSummaries[sim.yearSummaries.Count - 1] : null;
+            Say(summary ?? $"Year {world.Year}. {tribe.name}: {members} people in the {Ideas.EraNames[(int)tribe.era]}.");
+        }
+
+        void DirectorUpdate(EvolutionGame game, float dt)
+        {
+            var world = game.Sim.world;
+            shotTime += dt;
+            SubtitleAge += dt;
+            if (shotTime > shotLength) NextShot(game);
+            Vector3 center = shotCenter;
+            if (shotKind == 1)
+            {
+                var p = game.Sim.Get(shotPerson);
+                if (p == null || !p.alive || !game.Creatures.HeadPosition(p, out var head)) { NextShot(game); return; }
+                center = head - Vector3.up * 0.5f;
+            }
+            float a = (shotAngle + shotTime * shotSpin) * Mathf.Deg2Rad;
+            float r = shotRadius * (shotKind == 3 ? 1f - shotTime / shotLength * 0.25f : 1f);
+            Vector3 pos = center + new Vector3(Mathf.Cos(a) * r, shotHeight + (shotKind == 3 ? shotTime * 0.8f : 0f), Mathf.Sin(a) * r);
+            float floor = Mathf.Max(world.HeightAt(new Vec2(pos.x, pos.z)), World.SeaLevel) + 0.8f;
+            if (pos.y < floor) pos.y = floor;
+            transform.position = shotTime < 0.05f ? pos : Vector3.Lerp(transform.position, pos, Mathf.Clamp01(dt * 3f));
+            var look = Quaternion.LookRotation(center - transform.position);
+            transform.rotation = shotTime < 0.05f ? look : Quaternion.Slerp(transform.rotation, look, Mathf.Clamp01(dt * 4f));
+            cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, shotKind == 1 ? 38f : 55f, dt * 2f);
+            yaw = transform.eulerAngles.y; pitch = transform.eulerAngles.x;
+        }
         public bool Following => following;
 
         void LateUpdate()
@@ -85,7 +209,9 @@ namespace Evolution.Game
                 if (Input.GetKeyDown(KeyCode.F) && game.Selected != null) following = !following;
                 if (Input.GetKeyDown(KeyCode.C)) FocusOn(game.Sim.TribeOf(game.Selected ?? FirstAlive(game.Sim) ?? game.Sim.people[0]).home, world, false);
             }
-            if (move != Vector3.zero) { following = false; flying = false; }
+            if (move != Vector3.zero) { following = false; flying = false; Director = false; }
+            if (Director) { DirectorUpdate(game, dt); goto click; }
+            if (cam.fieldOfView != 60f) cam.fieldOfView = Mathf.MoveTowards(cam.fieldOfView, 60f, dt * 40f);
 
             Quaternion rot = Quaternion.Euler(pitch, yaw, 0);
             var sel = game.Selected;
@@ -117,6 +243,7 @@ namespace Evolution.Game
                 transform.rotation = Quaternion.Slerp(transform.rotation, rot, flying ? dt * 3f : 1f);
             }
 
+            click:
             // Select a person by clicking
             if (Input.GetMouseButtonDown(0) && !ui)
             {

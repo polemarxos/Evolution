@@ -1,0 +1,255 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Evolution.Core
+{
+    public enum Role : byte { Child, Gatherer, Hunter, Toolmaker, Healer, Builder, Elder, Leader }
+
+    [Serializable]
+    public class Myth
+    {
+        public string title;
+        public string text;
+        public int year;
+        public int tellerId;
+    }
+
+    /// <summary>Roles, leaders, beliefs, rituals, art, feelings, dreams, names and animals living with people.</summary>
+    public partial class Simulation
+    {
+        public static string RoleName(Role r) => r switch
+        {
+            Role.Child => "child", Role.Gatherer => "gatherer", Role.Hunter => "hunter", Role.Toolmaker => "toolmaker", Role.Healer => "healer",
+            Role.Builder => "builder", Role.Elder => "elder", Role.Leader => "leader", _ => r.ToString()
+        };
+
+        // ------------------------------------------------------------ roles and leaders
+
+        void AssignRoles(Tribe t)
+        {
+            var members = Members(t.id);
+            foreach (var p in members)
+            {
+                if (p.AgeYears < 13) { p.role = Role.Child; continue; }
+                if (p.id == t.leaderId) { p.role = Role.Leader; continue; }
+                if (p.AgeYears > 50) { p.role = Role.Elder; continue; }
+                float hunt = p.Skill(Idea.Hunting) + p.genes.strength * 0.6f + (p.Count(Item.Spear) > 0 ? 0.3f : 0);
+                float tool = p.Skill(Idea.Knapping) + p.Skill(Idea.Pottery) + p.Skill(Idea.Metalwork) + p.genes.intelligence * 0.4f;
+                float heal = p.Skill(Idea.Medicine) * 1.5f + p.genes.sociability * 0.3f;
+                float build = p.Skill(Idea.Shelter) + p.genes.strength * 0.3f;
+                float gather = 0.5f + p.genes.caution * 0.3f;
+                var best = new[] { (Role.Hunter, hunt), (Role.Toolmaker, tool), (Role.Healer, heal), (Role.Builder, build), (Role.Gatherer, gather) }.OrderByDescending(x => x.Item2).First();
+                p.role = best.Item1;
+            }
+        }
+
+        void ChooseLeader(Tribe t)
+        {
+            var members = Members(t.id).Where(p => p.AgeYears >= 20).ToList();
+            if (members.Count < 4) return;
+            Person best = null; float bestScore = float.MinValue;
+            foreach (var p in members)
+            {
+                float respect = Math.Min(p.AgeYears, 55) * 0.02f + p.skills.Count * 0.08f + p.discoveries * 0.15f + p.genes.sociability * 0.5f + p.genes.strength * 0.3f + p.IQ * 0.006f;
+                foreach (var o in members) respect += o.Affinity(p.id) * 0.1f;
+                if (respect > bestScore) { bestScore = respect; best = p; }
+            }
+            if (best != null && best.id != t.leaderId)
+            {
+                var old = Get(t.leaderId);
+                t.leaderId = best.id;
+                chronicle.Add(world, EventKind.Tribe, old != null && old.alive ? $"{best.name} is now the leader of {t.name} instead of {old.name}." : $"The people of {t.name} now follow {best.name}.", best);
+                best.Think(world.minute, "The others look to me when we must decide. I must choose well for all of us.", "leader");
+            }
+        }
+
+        // ------------------------------------------------------------ beliefs and myths
+
+        static readonly string[] spirits = { "Sky Father", "Fire Mother", "the Old Wolf", "the Deer Spirit", "the Sun Woman", "the Moon Man", "the Earth Mother", "the Rain Grandmother" };
+
+        public void TellMyth(Person teller, string about)
+        {
+            var t = TribeOf(teller);
+            string Word(string c) { var w = t.lexicon.SoundFor(c); return w != null ? $"\"{w}\"" : c; }
+            string spirit = rng.Pick(spirits);
+            string title, text;
+            about ??= rng.Pick(new[] { "lightning", "death", "sun", "fire", "first people", "seasons", "animals" });
+            switch (about)
+            {
+                case "lightning": title = "Why fire falls from the sky"; text = $"{spirit} throws {Word("fire")} into the trees when the people forget to share. That is how the first fire came to us."; break;
+                case "death": title = "Where the dead go"; text = $"When someone sleeps and does not wake, {spirit} carries them to the stars. At night they look down and keep the fire warm."; break;
+                case "sun": title = "Why the sun goes away"; text = $"The sun is {spirit}'s eye. Each night it closes to rest, and the people must keep the fire so it wants to open again."; break;
+                case "fire": title = "The gift of fire"; text = $"{spirit} gave {Word("fire")} to the first mother and said: feed it, and it will never let your children freeze."; break;
+                case "first people": title = "The first four"; text = $"In the beginning there were only two men and two women in a cave of stone. {spirit} taught them which berries kill and which give life."; break;
+                case "seasons": title = "Why winter comes"; text = $"Each autumn {spirit} grows old and the trees cry their leaves. In spring the spirit is born again, and so is the green."; break;
+                default: title = "The animals' agreement"; text = $"{spirit} let the people hunt the {Word("deer")} if they thank it and waste nothing."; break;
+            }
+            if (t.myths.Any(m => m.title == title)) return;
+            t.myths.Add(new Myth { title = title, text = text, year = world.Year, tellerId = teller.id });
+            teller.Think(world.minute, text, "myth" + title);
+            chronicle.Add(world, EventKind.Belief, $"{teller.name} told a story: \"{title}\" — {text}", teller);
+        }
+
+        // ------------------------------------------------------------ rituals and art
+
+        void OnDeathRituals(Person dead)
+        {
+            var t = TribeOf(dead);
+            if (!TribeHas(t.id, Idea.Burial) || Members(t.id).Count == 0) return;
+            var spot = FreeSpot(t, 60, 2.5f);
+            world.structures.Add(new Structure { id = world.NewId(), kind = StructureKind.Grave, pos = spot, tribe = t.id, label = dead.name, subject = dead.id, year = world.Year });
+            foreach (var p in Members(t.id))
+            {
+                p.grief = Math.Max(0, p.grief - 0.2f);
+                if (p.Affinity(dead.id) > 0.3f || p.motherId == dead.id || p.fatherId == dead.id)
+                    p.Think(world.minute, $"We put {dead.name} in the earth with a spear and red earth. {dead.Pronoun} will not be cold.", "burial" + dead.id);
+            }
+            chronicle.Add(world, EventKind.Belief, $"{dead.name} was buried near {t.name}'s home with gifts.", dead, spot);
+        }
+
+        static readonly string[] paintSubjects = { "deer", "hunt", "fire", "hands", "sun", "wolf", "horse", "people dancing", "stars" };
+
+        void MaybePaint(Tribe t)
+        {
+            if (!TribeHas(t.id, Idea.Painting) || t.homeStructure == null) return;
+            int existing = world.structures.Count(s => s.tribe == t.id && s.kind == StructureKind.Painting);
+            if (existing > 14 || !rng.Chance(0.02f)) return;
+            var painter = Members(t.id).Where(p => p.Knows(Idea.Painting) && p.IsAdult).OrderBy(_ => rng.Value()).FirstOrDefault();
+            if (painter == null) return;
+            string subject = rng.Pick(paintSubjects);
+            world.structures.Add(new Structure { id = world.NewId(), kind = StructureKind.Painting, pos = t.homeStructure.pos, tribe = t.id, label = subject, subject = existing, year = world.Year });
+            painter.Think(world.minute, $"I paint the {subject} on the stone with red earth and charcoal. It will stay when I am gone.", "paint" + subject);
+            if (existing == 0) chronicle.Add(world, EventKind.Belief, $"{painter.name} painted a {subject} on the cave wall: the first art.", painter);
+        }
+
+        void EveningFestival(Tribe t, List<Person> here)
+        {
+            bool music = TribeHas(t.id, Idea.Music), ale = t.Stock(Item.Ale) > 0;
+            bool special = world.DayOfYear == 135 || world.DayOfYear == 315 || world.DayOfYear == 45 || world.DayOfYear == 225;
+            if (!(music && (special || rng.Chance(0.05f))) && !(ale && rng.Chance(0.1f))) return;
+            foreach (var p in here)
+            {
+                p.mood = Math.Min(1f, p.mood + 0.3f);
+                p.loneliness = 0;
+                if (ale && t.Take(Item.Ale)) p.hunger = Math.Max(0, p.hunger - 0.1f);
+                p.festiveUntil = world.minute + 180;
+            }
+            if (special) chronicle.Add(world, EventKind.Belief, $"{t.name} danced around the fire" + (music ? " to drums and bone flutes" : "") + (ale ? ", drinking sour ale" : "") + ".", here[0]);
+        }
+
+        // ------------------------------------------------------------ feelings and dreams
+
+        void DailyFeelings(Person p)
+        {
+            float comfort = 1f - Math.Max(p.hunger, Math.Max(p.thirst, p.bodyHeat));
+            p.mood = MathUtil.Clamp01(p.mood * 0.9f + comfort * 0.1f - p.grief * 0.05f - p.loneliness * 0.03f + (p.partnerId >= 0 ? 0.01f : 0f));
+            p.grief = Math.Max(0, p.grief - 0.01f);
+        }
+
+        static readonly string[] dreamStarts = { "I dreamed", "In my sleep I saw", "A dream came:" };
+
+        void MaybeDream(Person p)
+        {
+            if (p.AgeYears < 4 || !rng.Chance(0.03f)) return;
+            string text;
+            if (p.grief > 0.3f)
+            {
+                var lost = people.Where(o => !o.alive && (o.id == p.partnerId || o.id == p.motherId || o.id == p.fatherId || o.motherId == p.id || o.fatherId == p.id)).OrderByDescending(o => o.diedDay).FirstOrDefault();
+                text = lost != null ? $"{rng.Pick(dreamStarts)} {lost.name} by the fire, smiling. When I woke the place was empty." : $"{rng.Pick(dreamStarts)} someone I lost, calling my name.";
+            }
+            else
+            {
+                var cands = InsightCandidates(p).ToList();
+                if (cands.Count > 0 && rng.Chance(0.5f))
+                {
+                    var d = rng.Pick(cands);
+                    p.inspiredBy = d.id; p.inspiredUntil = world.Day + 3;
+                    text = $"{rng.Pick(dreamStarts)} something strange... {d.description.Split('.')[0].ToLower()}. Was it real?";
+                    p.Story(d.id, $"{When}: dreamed of it");
+                }
+                else text = rng.Pick(new[] { "I dreamed I was a bird over the water.", "A wolf with my mother's eyes walked beside me in my dream.", "I dreamed the sun did not come back. I woke cold and afraid.", "I dreamed of a land across the sea with smoke rising." });
+            }
+            p.Think(world.minute, text, "dream" + world.Day);
+            p.Log("had a dream");
+        }
+
+        // ------------------------------------------------------------ names in their own words
+
+        string NameInLanguage(Tribe t, Person child)
+        {
+            var words = t.lexicon.words.Values.Where(w => w.sound.Length <= 6).ToList();
+            if (words.Count < 8) return null;
+            for (int i = 0; i < 20; i++)
+            {
+                var w = rng.Pick(words);
+                string name = w.sound + rng.Pick(new[] { "", "a", "o", "ek", "in", "u" });
+                name = char.ToUpper(name[0]) + name.Substring(1).ToLower();
+                if (!usedNames.Contains(name)) { child.nameMeaning = w.concept; return name; }
+            }
+            return null;
+        }
+
+        // ------------------------------------------------------------ dogs and herds
+
+        void SpawnDog(Person owner, Vec2 at)
+        {
+            world.animals.Add(new Animal { id = world.NewId(), species = Species.Dog, pos = at, target = owner.pos, herd = 900 + owner.tribe, ownerTribe = owner.tribe, ownerId = owner.id, ageDays = 60 });
+        }
+
+        void TameHerd(Tribe t, Species s, int n)
+        {
+            var wild = world.animals.Where(a => a.alive && a.species == s && a.ownerTribe < 0).OrderBy(a => Vec2.SqrDist(a.pos, t.home)).Take(n).ToList();
+            foreach (var a in wild) { a.ownerTribe = t.id; a.herd = 800 + t.id; a.target = t.home + rng.InCircle(60); }
+            while (wild.Count < n) { var a = new Animal { id = world.NewId(), species = s, pos = t.home + rng.InCircle(60), herd = 800 + t.id, ownerTribe = t.id }; a.target = a.pos; world.animals.Add(a); wild.Add(a); }
+        }
+
+        void TickDog(Animal d)
+        {
+            var owner = Get(d.ownerId);
+            if (owner == null || !owner.alive)
+            {
+                var newOwner = Members(d.ownerTribe).FirstOrDefault(p => p.IsAdult);
+                if (newOwner == null) { d.ownerTribe = -1; d.species = Species.Wolf; return; }
+                d.ownerId = newOwner.id; owner = newOwner;
+            }
+            float dist = Vec2.Dist(d.pos, owner.pos);
+            if (dist > 6) d.target = owner.pos + new Vec2((d.id % 5) - 2, (d.id % 3) - 1);
+            float speed = dist > 30 ? 90f : 40f;
+            if (dist > 400) d.pos = owner.pos;   // caught up while out of sight
+            Vec2 next = Vec2.MoveTowards(d.pos, d.target, speed);
+            if (world.IsWalkable(next) || dist > 30) d.pos = next;
+            if (d.ageDays > 13 * World.DaysPerYear) { d.alive = false; return; }     // old age
+            if (world.minute % 1440 == 0 && world.Season == Season.Spring && rng.Chance(0.01f) &&
+                world.animals.Count(x => x.alive && x.species == Species.Dog && x.ownerTribe == d.ownerTribe) < Members(d.ownerTribe).Count / 3 + 2)
+            {
+                world.animals.Add(new Animal { id = world.NewId(), species = Species.Dog, pos = d.pos, target = d.pos, herd = d.herd, ownerTribe = d.ownerTribe, ownerId = Members(d.ownerTribe).OrderBy(_ => rng.Value()).FirstOrDefault()?.id ?? d.ownerId });
+            }
+        }
+
+        /// <summary>Grazing animals: wild herds wander (and migrate with the seasons); tame herds stay near home.</summary>
+        void TickGrazer(Animal a)
+        {
+            float speed = a.species == Species.Horse ? 30f : 18f;
+            if (a.ownerTribe < 0 && world.minute % 3 == 0)
+                foreach (var p in people)
+                    if (p.alive && p.Stage != LifeStage.Baby && Vec2.SqrDist(p.pos, a.pos) < 30 * 30 && p.action.kind != ActionKind.Hunt)
+                    { a.target = a.pos + (a.pos - p.pos).Normalized * 140; a.fleeUntil = (int)world.minute + 10; break; }
+            if (world.minute < a.fleeUntil) speed = a.species == Species.Horse ? 140f : 100f;
+            else if (Vec2.SqrDist(a.pos, a.target) < 9 || world.minute % 300 == a.id % 300)
+            {
+                Vec2 centre = a.ownerTribe >= 0 && a.ownerTribe < tribes.Count ? tribes[a.ownerTribe].home + new Vec2(40, 25) : a.pos;
+                if (a.ownerTribe < 0)
+                {
+                    // Seasonal migration: up to the hills in summer, down to sheltered lowland in winter
+                    centre = HerdCenter(a.herd, a.pos);
+                    if (world.DayOfYear % 90 == 0 && a.id % 7 == 0) centre = centre + rng.InCircle(600);
+                }
+                Vec2 t = centre + rng.InCircle(a.ownerTribe >= 0 ? 35 : 70);
+                if (world.IsWalkable(t)) a.target = t;
+            }
+            Vec2 next = Vec2.MoveTowards(a.pos, a.target, world.minute < a.fleeUntil ? speed : speed * 0.3f);
+            if (world.IsWalkable(next)) a.pos = next; else a.target = a.pos + rng.InCircle(40);
+        }
+    }
+}

@@ -58,7 +58,17 @@ namespace Evolution.Core
         /// A person tries to talk about a concept. If the band has no word, a clever enough speaker may invent one.
         /// Returns the word if one exists (or was just invented), otherwise null (they point and grunt).
         /// </summary>
+        /// <summary>Called whenever someone speaks: the word they used, or null for a grunt and gesture. For sound.</summary>
+        [NonSerialized] public Action<Person, string> OnSpeech;
+
         public string Speak(Person p, string concept, bool important)
+        {
+            string said = SpeakInner(p, concept, important);
+            OnSpeech?.Invoke(p, said);
+            return said;
+        }
+
+        string SpeakInner(Person p, string concept, bool important)
         {
             var t = TribeOf(p);
             var lex = t.lexicon;

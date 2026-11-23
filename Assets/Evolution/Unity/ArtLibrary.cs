@@ -35,7 +35,7 @@ namespace Evolution.Game
             return t;
         }
 
-        public static Material FoliageMat(string tex, Color tint, float wind = 1f, float windHeight = 0.25f, float cutoff = 0.4f)
+        public static Material FoliageMat(string tex, Color tint, float wind = 1f, float windHeight = 0.25f, float cutoff = 0.4f, bool deciduous = false, bool grassy = false)
         {
             string key = $"F:{tex}:{tint}:{wind}:{windHeight}";
             if (materials.TryGetValue(key, out var m)) return m;
@@ -45,7 +45,22 @@ namespace Evolution.Game
             m.SetFloat("_Wind", wind);
             m.SetFloat("_WindHeight", windHeight);
             m.SetFloat("_Cutoff", cutoff);
+            m.SetFloat("_Deciduous", deciduous ? 1f : 0f);
+            m.SetFloat("_Grassy", grassy ? 1f : 0f);
             materials[key] = m;
+            return m;
+        }
+
+        /// <summary>A lit, alpha-tested material for a generated picture (cave paintings).</summary>
+        public static Material CutoutMat(Texture2D tex)
+        {
+            var m = new Material(foliage) { name = "Cutout_" + tex.name };
+            m.SetTexture("_MainTex", tex);
+            m.SetColor("_Color", Color.white);
+            m.SetFloat("_Wind", 0f);
+            m.SetFloat("_Cutoff", 0.3f);
+            m.SetFloat("_Deciduous", 0f);
+            m.SetFloat("_Grassy", 0f);
             return m;
         }
 
@@ -84,13 +99,13 @@ namespace Evolution.Game
             {
                 case "Bark": return TexturedMat("Art/Textures/bark_broad_diff", "Art/Textures/bark_broad_nor", tint, 0.05f);
                 case "BarkFir": return TexturedMat("Art/Textures/bark_fir_diff", "Art/Textures/bark_fir_nor", tint, 0.05f);
-                case "Leaves": return FoliageMat("Art/Textures/leafcard_broad", tint, 1f, windHeight);
-                case "Leaves2": return FoliageMat("Art/Textures/leafcard_broad2", tint, 1f, windHeight);
-                case "LeavesSmall": return FoliageMat("Art/Textures/leafcard_small", tint, 0.8f, windHeight);
+                case "Leaves": return FoliageMat("Art/Textures/leafcard_broad", tint, 1f, windHeight, 0.4f, true);
+                case "Leaves2": return FoliageMat("Art/Textures/leafcard_broad2", tint, 1f, windHeight, 0.4f, true);
+                case "LeavesSmall": return FoliageMat("Art/Textures/leafcard_small", tint, 0.8f, windHeight, 0.4f, true);
                 case "Twig": return FoliageMat("Art/Textures/twig_fir", tint, 0.7f, windHeight * 0.8f);
                 case "Berry": case "Apple": return ColorMat(importedColor, 0.55f);
             }
-            if (plant) return FoliageMat($"Art/Textures/{n}_diff", tint, 1f, windHeight, 0.35f);
+            if (plant) return FoliageMat($"Art/Textures/{n}_diff", tint, 1f, windHeight, 0.35f, false, n.Contains("grass") || n.Contains("weed") || n.Contains("nettle") || n.Contains("fern"));
             return TexturedMat($"Art/Textures/{n}_diff", $"Art/Textures/{n}_nor", tint);
         }
 

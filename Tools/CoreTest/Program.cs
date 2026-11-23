@@ -5,9 +5,10 @@ if (args.Length > 0 && args[0] == "save") { SaveTest.Run(); return; }
 
 int seeds = args.Length > 0 ? int.Parse(args[0]) : 5;
 int years = args.Length > 1 ? int.Parse(args[1]) : 100;
-bool verbose = args.Length > 2;
+bool verbose = args.Length > 2 && args[2] == "v";
+int first = args.Length > 3 ? int.Parse(args[3]) : 1;
 var sw = System.Diagnostics.Stopwatch.StartNew();
-for (int s = 1; s <= seeds; s++)
+for (int s = first; s < first + seeds; s++)
 {
     var sim = new Simulation(s);
     if (verbose) foreach (var e0 in sim.chronicle.entries) Console.WriteLine($"  Y{e0.year} D{e0.day} [{e0.kind}] {e0.text}");
@@ -17,7 +18,7 @@ for (int s = 1; s <= seeds; s++)
     while (sim.world.minute < end && sim.Population > 0)
     {
         sim.Step();
-        if (verbose && sim.world.Year != lastYear && sim.world.Year % 10 == 0) { lastYear = sim.world.Year; Console.WriteLine($"  -- Y{sim.world.Year}: pop {sim.Population}, tribes {sim.tribes.Count(t=>!t.extinct)}, ideas {sim.everDiscovered.Count}"); }
+        if (verbose && sim.world.Year != lastYear && sim.world.Year % 10 == 0) { lastYear = sim.world.Year; Console.WriteLine($"  -- Y{sim.world.Year}: pop {sim.Population}, tribes {sim.tribes.Count(t=>!t.extinct)}, ideas {sim.everDiscovered.Count}, animals {sim.world.animals.Count}, era {sim.tribes.Max(t => t.era)}"); }
     }
     var ideas = string.Join(", ", sim.everDiscovered.Select(i => i.ToString()));
     var causes = string.Join(", ", sim.people.Where(p => !p.alive).GroupBy(p => p.causeOfDeath).Select(g => $"{g.Key}:{g.Count()}"));

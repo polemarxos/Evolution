@@ -109,7 +109,7 @@ namespace Evolution.Core
             if (hasSpear && p.IsAdult && !world.IsNight)
             {
                 float meatNeed = MathUtil.Clamp01(1f - (Owned(Item.RawMeat) + Owned(Item.CookedMeat)) / (float)(members.Count * 2));
-                var deer = NearestAnimal(p.pos, Species.Deer, p.Knows(Idea.Hunting) ? 1500 : 600);
+                var deer = NearestPrey(p.pos, p.Knows(Idea.Hunting) ? 1500 : 600);
                 if (deer != null)
                 {
                     float s = p.Knows(Idea.Hunting) ? 0.3f + meatNeed * 0.4f : 0.15f + p.genes.curiosity * 0.25f;
@@ -135,7 +135,7 @@ namespace Evolution.Core
             var missing = MissingFor(p, t, r);
             if (missing == Item.None)
             {
-                Vec2 spot = world.NearLand(t.home, kind == StructureKind.Kiln ? 25 : 45);
+                Vec2 spot = FreeSpot(t, kind == StructureKind.Kiln ? 25 : 40, 6f);
                 add(score, ActionKind.Build, spot, why, r.minutes, null, null, Item.None, r.idea, null, null, null);
             }
             else
@@ -548,6 +548,8 @@ namespace Evolution.Core
             var a = p.action;
             if (a.workMinutes > 1 && world.minute % 15 != 0) return false;
             var options = experiments.Where(e => !p.Knows(e.idea) && e.possible(this, p)).ToList();
+            // Thinking instead of handling things
+            if (a.workMinutes <= 1 && p.AgeYears >= 12 && (options.Count == 0 || rng.Chance(0.35f)) && TryInsight(p)) return true;
             if (options.Count == 0)
             {
                 // Nothing to try with: go collect curious things instead.
@@ -575,7 +577,7 @@ namespace Evolution.Core
             foreach (var o in people) if (o.alive && o != p && o.action.kind == ActionKind.Experiment && Vec2.SqrDist(o.pos, p.pos) < 100) boost += 0.25f;
             float ease = 1f - def.difficulty;
             float eraFactor = def.era == 0 ? 1f : def.era == 1 ? 0.12f : 0.035f;
-            float chance = 0.006f * eraFactor * ease * ease * (0.3f + p.genes.intelligence * 1.2f) * (0.5f + p.genes.curiosity) * boost;
+            float chance = 0.006f * this.options.discovery * eraFactor * ease * ease * (0.3f + p.genes.intelligence * 1.2f) * (0.5f + p.genes.curiosity) * boost;
             if (p.AgeYears < 12) chance *= 0.6f;
             if (rng.Chance(chance))
             {
@@ -621,6 +623,7 @@ namespace Evolution.Core
         public void Discover(Person p, Idea idea, string eureka, string story)
         {
             bool firstEver = everDiscovered.Add(idea);
+            if (firstEver) firstYear[idea] = world.Year;
             bool tribeKnew = people.Any(o => o.alive && o != p && o.tribe == p.tribe && o.Knows(idea));
             Learn(p, idea, 0.2f, "discovered");
             p.discoveries++;
@@ -691,6 +694,20 @@ namespace Evolution.Core
 
         // ================================================================ hunting & fishing
 
+        Animal NearestPrey(Vec2 p, float range)
+        {
+            Animal best = null; float bd = range * range;
+            foreach (var a in world.animals)
+            {
+                if (!a.alive || a.ownerTribe >= 0) continue;
+                if (a.species != Species.Deer && a.species != Species.Alpaca && a.species != Species.Horse && a.species != Species.Aurochs) continue;
+                float d = Vec2.SqrDist(a.pos, p);
+                if (a.species == Species.Aurochs) d *= 6f;        // hunters prefer smaller, safer prey when there is a choice
+                if (d < bd) { bd = d; best = a; }
+            }
+            return best;
+        }
+
         Animal NearestAnimal(Vec2 p, Species s, float range)
         {
             Animal best = null; float bd = range * range;
@@ -709,7 +726,7 @@ namespace Evolution.Core
             var deer = a.animal;
             if (deer == null || !deer.alive)
             {
-                deer = NearestAnimal(p.pos, Species.Deer, 300);
+                deer = NearestPrey(p.pos, 300);
                 if (deer == null) return true;
                 a.animal = deer; a.arrived = false; a.target = deer.pos;
                 return false;
@@ -720,11 +737,13 @@ namespace Evolution.Core
             if (p.Count(Item.Spear) == 0) p.Add(Item.Spear);
 
             int hunters = people.Count(o => o.alive && o != p && o.action.kind == ActionKind.Hunt && Vec2.SqrDist(o.pos, p.pos) < 80 * 80);
-            float chance = (0.04f + 0.12f * p.Skill(Idea.Hunting) + 0.06f * p.genes.strength) * (1f + hunters * 0.6f);
+            float chance = (0.04f + 0.12f * p.Skill(Idea.Hunting) + 0.06f * p.genes.strength) * (1f + hunters * 0.6f) * HuntBonus(p) * (deer.species == Species.Aurochs ? 0.5f : 1f);
+            if (deer.species == Species.Aurochs && rng.Chance(TribeHas(p, Idea.Bow) ? 0.0015f : 0.004f)) { p.injury = Math.Min(1f, p.injury + 0.4f); p.Think(world.minute, "The great bull turned on me! Its horns...", "gored"); chronicle.Add(world, EventKind.Danger, $"{p.name} was gored by an aurochs.", p); }
             if (rng.Chance(chance))
             {
                 deer.alive = false;
-                var carcass = world.AddNode(NodeKind.Carcass, Item.RawMeat, deer.pos, 22, 0, Item.Hide, 1);
+                float meat = deer.species == Species.Aurochs ? 60 : deer.species == Species.Horse ? 45 : deer.species == Species.Alpaca ? 18 : 22;
+                var carcass = world.AddNode(NodeKind.Carcass, Item.RawMeat, deer.pos, meat, 0, Item.Hide, 1);
                 carcass.expiresDay = world.Day + 4;
                 foreach (var o in people) if (o.alive && o.tribe == p.tribe) o.knownNodes.Add(carcass.id);
                 if (!p.Knows(Idea.Hunting))
@@ -756,9 +775,10 @@ namespace Evolution.Core
             var n = a.node;
             if (n == null || !n.Has) return true;
             if (world.minute % 15 != 0) return false;
-            if (p.Count(Item.Spear) == 0 && !TribeOf(p).Take(Item.Spear)) return true;
-            if (p.Count(Item.Spear) == 0) p.Add(Item.Spear);
-            float chance = 0.08f + 0.35f * p.Skill(Idea.Fishing) + p.genes.intelligence * 0.05f;
+            bool nets = TribeHas(p, Idea.Nets);
+            if (!nets && p.Count(Item.Spear) == 0 && !TribeOf(p).Take(Item.Spear)) return true;
+            if (!nets && p.Count(Item.Spear) == 0) p.Add(Item.Spear);
+            float chance = (0.08f + 0.35f * p.Skill(Idea.Fishing) + p.genes.intelligence * 0.05f) * (nets ? 2.2f : 1f);
             if (rng.Chance(chance))
             {
                 n.amount -= 1;

@@ -12,6 +12,8 @@ namespace Evolution.Core
     public class Genome
     {
         public float intelligence, curiosity, strength, caution, sociability, fertility, longevity, resilience;
+        // Visible traits (0-1): skin from light to dark, hair from black to blond/red, body height
+        public float skinTone, hairColor, height;
 
         public static readonly string[] TraitNames = { "Intelligence", "Curiosity", "Strength", "Caution", "Sociability", "Fertility", "Longevity", "Resilience" };
 
@@ -33,6 +35,7 @@ namespace Evolution.Core
         {
             var g = new Genome();
             for (int i = 0; i < 8; i++) g[i] = MathUtil.Clamp01(0.5f + r.Gaussian() * 0.15f);
+            g.skinTone = r.Value(); g.hairColor = r.Value() * r.Value(); g.height = MathUtil.Clamp01(0.5f + r.Gaussian() * 0.18f);
             return g;
         }
 
@@ -44,6 +47,9 @@ namespace Evolution.Core
                 float mid = (a[i] + b[i]) * 0.5f;
                 g[i] = MathUtil.Clamp01(mid + r.Gaussian() * 0.07f);
             }
+            g.skinTone = MathUtil.Clamp01((a.skinTone + b.skinTone) * 0.5f + r.Gaussian() * 0.06f);
+            g.hairColor = MathUtil.Clamp01((r.Chance(0.5f) ? a.hairColor : b.hairColor) + r.Gaussian() * 0.08f);
+            g.height = MathUtil.Clamp01((a.height + b.height) * 0.5f + r.Gaussian() * 0.08f);
             // Inbreeding depression: harmful recessive traits show up more often.
             if (inbreeding > 0.01f)
             {
@@ -66,7 +72,7 @@ namespace Evolution.Core
     public enum ActionKind : byte
     {
         Idle, Wander, Drink, Eat, Forage, Gather, Sleep, WarmUp, FeedFire, FetchFire, MakeFire,
-        Experiment, Craft, Build, Hunt, Fish, Flee, Socialize, Teach, CareForChild, Explore, GoHome, Cook, Heal, Plant, Bury
+        Experiment, Craft, Build, Hunt, Fish, Flee, Socialize, Teach, CareForChild, Explore, GoHome, Cook, Heal, Plant, Bury, Voyage, Dance
     }
 
     [Serializable]
@@ -172,6 +178,7 @@ namespace Evolution.Core
                 float s = 65f;   // meters per minute, walking
                 if (AgeYears < 3) s = 20f; else if (AgeYears < 10) s = 45f; else if (AgeYears > 55) s = 45f;
                 if (pregnant) s *= 0.85f;
+                s *= speedBonus;
                 s *= 0.6f + 0.4f * health;
                 s *= 1f - injury * 0.5f;
                 return s;
@@ -198,7 +205,15 @@ namespace Evolution.Core
             get { float kg = 0; foreach (var kv in inventory) kg += Items.Get(kv.Key).weightKg * kv.Value; return kg; }
         }
 
-        public float CarryLimitKg => (AgeYears < 10 ? 3f : 10f) + genes.strength * 8f;
+        public float CarryLimitKg => (AgeYears < 10 ? 3f : 10f) + genes.strength * 8f + carryBonus;
+        public float carryBonus, speedBonus = 1f;
+        public Role role;
+        public float mood = 0.6f, grief;
+        public long festiveUntil;
+        public string nameMeaning;
+        public Idea inspiredBy;
+        public int inspiredUntil = -1;
+        public bool clothesCloth, contagious, onBoat;
 
         public bool Add(Item i, int n = 1)
         {

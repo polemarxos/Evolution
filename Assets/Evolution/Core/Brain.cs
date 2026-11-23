@@ -197,6 +197,16 @@ namespace Evolution.Core
                 // Curiosity: play, try things, wander.
                 float idle = 1f - Math.Max(p.hunger, Math.Max(p.thirst, p.bodyHeat));
                 Add(idle * (0.12f + p.genes.curiosity * 0.45f) * (kid ? 1.3f : 1f), ActionKind.Experiment, distHome < 80 ? p.pos : tribe.home + rng.InCircle(10), "What happens if...", rng.Range(30f, 80f));
+                if (p.IsAdult && TribeHas(p, Idea.Boats) && (world.Season == Season.Summer || world.Season == Season.Spring) && world.HourOfDay < 11 && !world.raining)
+                {
+                    var tr = TribeOf(p);
+                    for (int k = 0; k < world.islets.Count; k++)
+                        if (!tr.visitedIslets.Contains(k))
+                        {
+                            Add(idle * (0.05f + p.genes.curiosity * 0.25f) * (1f - p.genes.caution * 0.5f), ActionKind.Voyage, world.NearLand(world.islets[k].center, world.islets[k].radius * 0.5f), "Smoke-blue land across the water. I will take the boat.", 5);
+                            break;
+                        }
+                }
                 int knownFood = p.knownNodes.Count;
                 Add(idle * (0.08f + p.genes.curiosity * 0.3f) * (knownFood < 15 ? 2f : 1f) * (kid ? 0.3f : 1f), ActionKind.Explore, ExploreTarget(p, kid ? 250 : 1200), "What is beyond those trees?", 10);
             }
@@ -206,6 +216,23 @@ namespace Evolution.Core
                 Add(0.25f + p.genes.sociability * 0.35f + p.loneliness * 0.4f, ActionKind.Socialize, tribe.home + rng.InCircle(8), SocialThought(p), 40);
 
             Add(0.05f, ActionKind.Idle, p.pos, null, 20);
+            // Roles tilt the choice: hunters hunt, healers heal, toolmakers make.
+            for (int i = 0; i < opts.Count; i++)
+            {
+                var o = opts[i];
+                var k = o.act.kind;
+                float bonus = p.role switch
+                {
+                    Role.Hunter => k == ActionKind.Hunt || k == ActionKind.Fish ? 0.2f : 0f,
+                    Role.Gatherer => k == ActionKind.Forage || k == ActionKind.Gather ? 0.12f : 0f,
+                    Role.Toolmaker => k == ActionKind.Craft || k == ActionKind.Experiment ? 0.15f : 0f,
+                    Role.Builder => k == ActionKind.Build || k == ActionKind.Gather ? 0.12f : 0f,
+                    Role.Elder => k == ActionKind.Socialize ? 0.15f : 0f,
+                    _ => 0f
+                };
+                if (bonus > 0) { o.score += bonus; opts[i] = o; }
+            }
+            if (world.minute < p.festiveUntil && AtHome(p, 80)) Add(1.0f, ActionKind.Dance, TribeOf(p).home + rng.InCircle(7), "We dance! The drums are in my chest.", 60);
             Choose(p, opts);
         }
 
@@ -248,6 +275,12 @@ namespace Evolution.Core
             float dist = Vec2.Dist(p.pos, target);
             Vec2 dir = (target - p.pos).Normalized;
             Vec2 next = p.pos + dir * Math.Min(step, dist);
+            if (p.onBoat && !world.IsWalkable(next) && world.BiomeAt(next) != Biome.Pond)
+            {
+                float boat = (TribeHas(p, Idea.Sail) ? 90f : 50f) * (world.IsDark ? 0.5f : 1f);
+                p.pos = p.pos + dir * Math.Min(boat, dist);
+                return;
+            }
             if (world.IsWalkable(next)) { p.pos = next; return; }
             var ak = p.action.kind;
             if ((ak == ActionKind.Drink || ak == ActionKind.Fish) && dist < 70f) { p.action.arrived = true; p.action.workMinutes = Math.Max(p.action.workMinutes, 5); return; }
@@ -275,7 +308,23 @@ namespace Evolution.Core
                 case ActionKind.GoHome:
                 case ActionKind.Flee:
                     DepositAtHome(p);
+                    if (AtHome(p, 60)) p.onBoat = false;
                     return true;
+                case ActionKind.Voyage:
+                    {
+                        int idx = world.islets.FindIndex(il => Vec2.Dist(il.center, p.pos) < il.radius * 1.5f);
+                        var tr = TribeOf(p);
+                        if (idx >= 0 && tr.visitedIslets.Add(idx))
+                        {
+                            foreach (var n in world.NodesNear(p.pos, world.islets[idx].radius * 1.4f)) foreach (var m in Members(p.tribe)) m.knownNodes.Add(n.id);
+                            var rare = world.NodesNear(p.pos, world.islets[idx].radius * 1.4f).FirstOrDefault(n => n.item == Item.TinOre || n.item == Item.IronOre || n.item == Item.Obsidian);
+                            chronicle.Add(world, EventKind.Milestone, $"{p.name} paddled across the sea and set foot on an island" + (rare != null ? $" where {Items.Name(rare.item)} lies on the ground" : "") + ".", p);
+                            p.Think(world.minute, "Land across the water! Nobody has walked here. " + (rare != null ? $"And {Items.Name(rare.item)}..." : ""), "island" + idx);
+                            if (rare != null && p.Add(rare.item, 2)) rare.amount -= 2;
+                        }
+                        p.action = new PersonAction { kind = ActionKind.GoHome, target = TribeOf(p).home, reason = "Back across the water to the others." };
+                        return false;
+                    }
                 case ActionKind.Explore:
                 case ActionKind.Wander:
                     p.Log("explored new land");
@@ -633,6 +682,9 @@ namespace Evolution.Core
         Vec2 SleepSpot(Person p)
         {
             var t = TribeOf(p);
+            foreach (var st in world.structures)
+                if (st.tribe == t.id && st.Complete && (st.kind == StructureKind.Longhouse || st.kind == StructureKind.StoneHouse) && (p.id % 3 != 0 || t.homeStructure == null))
+                    return st.pos + new Vec2((p.id % 4) - 1.5f, (p.id % 3) - 1f);
             var hut = world.structures.FirstOrDefault(s => s.kind == StructureKind.Hut && s.tribe == t.id && s.Complete);
             if (t.homeStructure != null) return t.homeStructure.pos + new Vec2((p.id % 5) * 1.2f - 2.4f, (p.id / 5 % 4) * 1.2f - 2f);
             if (hut != null) return hut.pos + rng.InCircle(2);

@@ -9,7 +9,7 @@ namespace Evolution.Core
     {
         Tree, AppleTree, HazelBush, BerryBush, PoisonBerryBush, Willow, GrassPatch, FiberPlants, Reeds,
         RootPatch, MushroomPatch, ToadstoolPatch, GrainPatch, Field,
-        FlintRocks, GraniteRocks, LimestoneRocks, ObsidianRocks, PyriteRocks, CopperRocks, ClayBank,
+        FlintRocks, GraniteRocks, LimestoneRocks, ObsidianRocks, PyriteRocks, CopperRocks, ClayBank, TinRocks, IronRocks,
         Pond, Shore, ShellfishBed, FishShoal, Carcass
     }
 
@@ -47,7 +47,7 @@ namespace Evolution.Core
         public float TempC => kind == FireKind.Kiln ? 1150f : 750f;
     }
 
-    public enum StructureKind : byte { Cave, Hut, Kiln }
+    public enum StructureKind : byte { Cave, Hut, Kiln, Longhouse, StoneHouse, Granary, Forge, Mill, Factory, Grave, Painting }
 
     [Serializable]
     public class Structure
@@ -59,10 +59,14 @@ namespace Evolution.Core
         public int capacity;
         public float condition = 1f;
         public float progress = 1f;   // 0-1 while being built
+        public string label;          // who lies in a grave, what a painting shows
+        public int subject;
+        public int year;
+        public bool IsHome => kind == StructureKind.Cave || kind == StructureKind.Hut || kind == StructureKind.Longhouse || kind == StructureKind.StoneHouse;
         public bool Complete => progress >= 1f;
     }
 
-    public enum Species : byte { Deer, Wolf, Fox }
+    public enum Species : byte { Deer, Wolf, Fox, Alpaca, Horse, Aurochs, Dog }
 
     [Serializable]
     public class Animal
@@ -74,6 +78,8 @@ namespace Evolution.Core
         public int herd;
         public bool alive = true;
         public float hunger;      // wolves only
+        public int ownerTribe = -1;   // tamed / herded animals
+        public int ownerId = -1;      // a dog's person
         public int fleeUntil;     // minute
         public float ageDays;
     }
@@ -110,6 +116,14 @@ namespace Evolution.Core
 
         public long minute;            // game minutes since start
         public bool raining, storm;
+        public float snow;             // 0-1 snow lying on the ground
+        public float pondIce;          // 0-1 ice on the ponds
+        public float yearTempOffset;   // a cold or warm year
+        public bool drought;
+        public float ash;              // volcanic ash in the sky (0-1)
+        public int volcanoDay = -1;
+        public Vec2 volcano;
+        public readonly List<(Vec2 center, float radius)> islets = new List<(Vec2, float)>();
         public float rainHours;
         public Vec2 caveEntrance;
         public Structure cave;
@@ -140,9 +154,13 @@ namespace Evolution.Core
         public bool IsNight => HourOfDay < 6f || HourOfDay >= 20.5f;
         public bool IsDark => HourOfDay < 5.5f || HourOfDay >= 21f;
 
-        public World(int seed)
+        public readonly float predators;
+        public float baseTempOffset;
+
+        public World(int seed, float predators = 1f)
         {
             this.seed = seed;
+            this.predators = predators;
             rng = new Rng(seed * 31 + 7);
             for (int x = 0; x < Buckets; x++)
                 for (int y = 0; y < Buckets; y++)
@@ -165,7 +183,7 @@ namespace Evolution.Core
                     float wx = x * Cell, wy = y * Cell;
                     float d = Vec2.Dist(new Vec2(wx, wy), c) / (Size * 0.5f);
                     float coastWobble = (hn.Fbm(wx / 900f + 50, wy / 900f + 50, 3) - 0.5f) * 0.35f;
-                    float island = MathUtil.Clamp01(1f - (float)Math.Pow(MathUtil.Clamp01((d + coastWobble - 0.5f) / 0.45f), 1.6));
+                    float island = MathUtil.Clamp01(1f - (float)Math.Pow(MathUtil.Clamp01((d + coastWobble - 0.32f) / 0.45f), 1.6));
                     float n = hn.Fbm(wx / 1400f, wy / 1400f, 5);
                     // Domain-warped ridges give real mountain chains with valleys between them.
                     float warpX = (hn.Fbm(wx / 1600f + 9, wy / 1600f, 3) - 0.5f) * 500f, warpY = (hn.Fbm(wx / 1600f, wy / 1600f + 9, 3) - 0.5f) * 500f;
@@ -175,6 +193,24 @@ namespace Evolution.Core
                     float h = island * (30f + n * 110f + (float)Math.Pow(ridge, 2.4) * 330f * mountainMask * island + detail) - 18f;
                     height[x, y] = h;
                 }
+
+            // Small islands out at sea, only reachable by boat.
+            for (int k = 0; k < 3; k++)
+            {
+                float ang = (seed * 0.37f + k * 2.1f) % 6.2831853f;
+                Vec2 ic = c + new Vec2((float)Math.Cos(ang), (float)Math.Sin(ang)) * (Size * 0.445f);
+                float ir = 150f + k * 40f;
+                islets.Add((ic, ir));
+                int cx0 = (int)(ic.x / Cell), cy0 = (int)(ic.y / Cell), rr = (int)(ir * 1.6f / Cell);
+                for (int x = Math.Max(0, cx0 - rr); x <= Math.Min(Grid, cx0 + rr); x++)
+                    for (int y = Math.Max(0, cy0 - rr); y <= Math.Min(Grid, cy0 + rr); y++)
+                    {
+                        float dd = Vec2.Dist(new Vec2(x * Cell, y * Cell), ic) / ir;
+                        if (dd > 1.6f) continue;
+                        float bump = (float)Math.Exp(-dd * dd * 1.8f) * (60f + k * 15f) + (hn.Fbm(x * 0.15f, y * 0.15f, 3) - 0.5f) * 10f - 22f;
+                        if (bump > height[x, y]) height[x, y] = bump;
+                    }
+            }
 
             // Fresh-water ponds in low inland hollows
             int pondTries = 0;
@@ -201,6 +237,9 @@ namespace Evolution.Core
                     biome[x, y] = Classify(new Vec2(wx, wy), h, m);
                 }
 
+            // The highest peak can wake as a volcano.
+            float top = float.MinValue;
+            for (int x = 0; x <= Grid; x += 4) for (int y = 0; y <= Grid; y += 4) if (height[x, y] > top) { top = height[x, y]; volcano = new Vec2(x * Cell, y * Cell); }
             PlaceCave();
             PopulateNodes();
             SpawnAnimals();
@@ -346,6 +385,24 @@ namespace Evolution.Core
             Scatter(Biome.Mountain, 30, p => AddNode(NodeKind.CopperRocks, Item.CopperOre, p, 30, 0.05f));
             Scatter(Biome.Hills, 12, p => AddNode(NodeKind.CopperRocks, Item.CopperOre, p, 20, 0.05f));
             Scatter(Biome.Beach, 140, p => AddNode(NodeKind.ShellfishBed, Item.Shellfish, p, 15, 2));
+            Scatter(Biome.Hills, 25, p => AddNode(NodeKind.IronRocks, Item.IronOre, p, 40, 0.05f));
+            Scatter(Biome.Mountain, 10, p => AddNode(NodeKind.TinRocks, Item.TinOre, p, 25, 0.03f));
+            // Islands: rare stones that are not found at home
+            for (int k = 0; k < islets.Count; k++)
+            {
+                var il = islets[k];
+                for (int i = 0; i < 4; i++)
+                {
+                    Vec2 p = il.center + rng.InCircle(il.radius * 0.6f);
+                    if (!IsWalkable(p)) continue;
+                    if (k == 0) AddNode(NodeKind.TinRocks, Item.TinOre, p, 40, 0.05f);
+                    else if (k == 1) AddNode(NodeKind.ObsidianRocks, Item.Obsidian, p, 30, 0.05f);
+                    else AddNode(NodeKind.IronRocks, Item.IronOre, p, 40, 0.05f);
+                }
+                for (int i = 0; i < 18; i++) { Vec2 p = il.center + rng.InCircle(il.radius * 0.8f); if (IsWalkable(p)) AddNode(NodeKind.Tree, Item.Stick, p, 6, 1.5f, Item.Log, 4); }
+                for (int i = 0; i < 4; i++) { Vec2 p = il.center + rng.InCircle(il.radius * 0.7f); if (IsWalkable(p)) AddNode(NodeKind.BerryBush, Item.BlueBerries, p, 20, 0); }
+                var w2 = AddNode(NodeKind.Pond, Item.FreshWater, il.center + rng.InCircle(20), 1, 0); w2.infinite = true;
+            }
 
             // Things that cluster around ponds; ponds themselves; shore water
             foreach (var pd in ponds)
@@ -408,12 +465,25 @@ namespace Evolution.Core
         {
             for (int h = 0; h < 7; h++) SpawnHerd(h, rng.Range(4, 8));
             SpawnFoxes();
-            for (int pk = 0; pk < 2; pk++)
+            SpawnGrazers(Species.Alpaca, Biome.Hills, 3, 5, 300);
+            SpawnGrazers(Species.Horse, Biome.Grassland, 2, 6, 400);
+            SpawnGrazers(Species.Aurochs, Biome.Grassland, 2, 5, 500);
+            for (int pk = 0; pk < (int)Math.Round(2 * predators); pk++)
             {
                 Vec2 c = RandomLand(Biome.Forest);
                 int n = rng.Range(3, 5);
                 for (int i = 0; i < n; i++)
                     animals.Add(new Animal { id = NewId(), species = Species.Wolf, pos = c + rng.InCircle(20), target = c, herd = 100 + pk, ageDays = rng.Range(400, 1500) });
+            }
+        }
+
+        void SpawnGrazers(Species s, Biome b, int herds, int size, int herdBase)
+        {
+            for (int h = 0; h < herds; h++)
+            {
+                Vec2 c = RandomLand(b);
+                for (int i = 0; i < size; i++)
+                    animals.Add(new Animal { id = NewId(), species = s, pos = c + rng.InCircle(20), target = c, herd = herdBase + h, ageDays = rng.Range(300, 2000) });
             }
         }
 
@@ -454,13 +524,19 @@ namespace Evolution.Core
             float daily = -5f * (float)Math.Cos((HourOfDay - 3f) / 24f * 6.2831853f);
             float altitude = -Math.Max(0, HeightAt(p) - SeaLevel) * 0.0065f;
             float rain = raining ? -3f : 0f;
-            return seasonal + daily + altitude + rain;
+            return seasonal + daily + altitude + rain + yearTempOffset + baseTempOffset - ash * 5f;
         }
 
         public void TickWeather(Rng r)
         {
             if (minute % 60 != 0) return;
             float rainChance = Season switch { Season.Spring => 0.035f, Season.Summer => 0.018f, Season.Autumn => 0.045f, _ => 0.04f };
+            if (drought && Season == Season.Summer) rainChance *= 0.15f;
+            float tNow = TemperatureAt(caveEntrance);
+            if (raining && tNow < 1f) snow = Math.Min(1f, snow + (storm ? 0.08f : 0.04f));
+            else if (tNow > 2f) snow = Math.Max(0f, snow - (tNow - 2f) * 0.006f * (raining ? 2f : 1f));
+            if (tNow < -1f) pondIce = Math.Min(1f, pondIce + 0.01f); else if (tNow > 1f) pondIce = Math.Max(0f, pondIce - 0.02f);
+            ash = Math.Max(0f, ash - 0.0004f);
             if (!raining)
             {
                 if (r.Chance(rainChance))
