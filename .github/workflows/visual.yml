@@ -35,7 +35,9 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri > /dev/null
           sudo chmod -R a+rwx build
-          cd build/StandaloneLinux64
+          GAME=$(find build -name 'Evolution.x86_64' -type f | head -1)
+          echo "game: $GAME"
+          cd "$(dirname "$GAME")"
           chmod +x Evolution.x86_64
           mkdir -p "$GITHUB_WORKSPACE/shots"
           timeout 900 xvfb-run -a -s "-screen 0 1600x900x24" ./Evolution.x86_64 -force-glcore -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -evoshots "$GITHUB_WORKSPACE/shots" -logFile "$GITHUB_WORKSPACE/shots/player.log" || true
