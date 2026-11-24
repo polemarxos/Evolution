@@ -725,7 +725,7 @@ namespace Evolution.Game
             lightGo.transform.SetParent(go.transform, false);
             lightGo.transform.localPosition = Vector3.up * 1.5f * size;
             var l = lightGo.AddComponent<Light>();
-            l.type = LightType.Point; l.color = new Color(1f, 0.6f, 0.25f); l.range = 22f * size; l.intensity = 2.2f;
+            l.type = LightType.Point; l.color = new Color(1f, 0.6f, 0.25f); l.range = 18f * size; l.intensity = 1.4f;
             l.shadows = LightShadows.None;
             return go;
         }
@@ -787,7 +787,7 @@ namespace Evolution.Game
                 var f = world.fires.Find(x => x.id == kv.Key);
                 if (f == null || !f.alive) { Destroy(kv.Value); dead.Add(kv.Key); continue; }
                 var l = kv.Value.GetComponentInChildren<Light>();
-                if (l != null) l.intensity = (f.fuelMinutes < 20 ? 0.8f : 2.2f) * (0.85f + Mathf.PerlinNoise(Time.time * 4f, f.id) * 0.3f);
+                if (l != null) l.intensity = (f.fuelMinutes < 20 ? 0.5f : 1.4f) * (0.85f + Mathf.PerlinNoise(Time.time * 4f, f.id) * 0.3f);
             }
             foreach (var d in dead) fireObjects.Remove(d);
 

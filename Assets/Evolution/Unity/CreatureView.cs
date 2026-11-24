@@ -33,6 +33,7 @@ namespace Evolution.Game
             public Vector3 vis;
             public bool hasVis;
             public float visSpeed;
+            public Vector3 sleepOff;
             public Quaternion facing = Quaternion.identity;
             public float scale = 1f;
             /// <summary>Joints whose rest scale is not 1 (unit conversion inside the file). Some clips key them to 1,
@@ -513,6 +514,20 @@ namespace Evolution.Game
             Vector3 delta = pos - rig.lastPos; delta.y = 0;
             float realSpeed = rig.visSpeed;          // metres per real second, as drawn
             bool asleep = sim.IsAsleep(p);
+            // The simulation lets the whole band sleep on one spot; on screen each lies in its own place around the fire.
+            Vector3 wantOff = Vector3.zero;
+            if (asleep && p.Stage != LifeStage.Baby)
+            {
+                var tr = sim.TribeOf(p);
+                Vec2 centre = p.pos; float r = 0.8f + (p.id % 4) * 0.55f;
+                if (tr != null && tr.HasFire && Vec2.Dist(tr.fire.pos, p.pos) < 25f) { centre = tr.fire.pos; r = 2.2f + (p.id % 3) * 0.75f; }
+                float ang = p.id * 2.39996f;
+                Vec2 spot = centre + new Vec2(Mathf.Cos(ang), Mathf.Sin(ang)) * r;
+                wantOff = new Vector3(spot.x - p.pos.x, 0, spot.y - p.pos.y);
+                rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(new Vector3(-Mathf.Sin(ang), 0, Mathf.Cos(ang))), Mathf.Clamp01(dt * 3f));
+            }
+            rig.sleepOff = Vector3.MoveTowards(rig.sleepOff, wantOff, dt * 2.5f);
+            if (rig.sleepOff.sqrMagnitude > 0.0001f) { pos += rig.sleepOff; pos.y = world.HeightAt(new Vec2(pos.x, pos.z)); }
             bool moving = realSpeed > 0.08f && !asleep && p.Stage != LifeStage.Baby;
             if (delta.sqrMagnitude > 0.000025f && !asleep) rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(delta), Mathf.Clamp01(dt * 8f));
             rig.lastPos = pos;
