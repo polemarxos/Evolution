@@ -107,7 +107,10 @@ namespace Evolution.Game
                         shadowCastingMode = cast ? ShadowCastingMode.On : ShadowCastingMode.Off,
                         receiveShadows = true,
                         worldBounds = bigBounds,
-                        layer = layer
+                        layer = layer,
+                        // Without this, instanced plants and rocks get no sky light at all and turn black in shade.
+                        lightProbeUsage = LightProbeUsage.BlendProbes,
+                        reflectionProbeUsage = ReflectionProbeUsage.BlendProbes
                     };
                     for (int i = 0; i < list.Count; i += 1023)
                         Graphics.RenderMeshInstanced(rp, mesh, s, list, Mathf.Min(1023, list.Count - i), i);
