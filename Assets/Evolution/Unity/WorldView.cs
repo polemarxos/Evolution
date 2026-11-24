@@ -745,14 +745,6 @@ namespace Evolution.Game
             Rock(slab, new Vector3(0f, 4.4f, 5.8f), 8f, new Vector3(6f, 2f, 4.5f), 3f);      // roof
             Rock(moss, new Vector3(-7.5f, -0.4f, -1.5f), 40f, Vector3.one * 0.6f);
             Rock(moss, new Vector3(7.8f, -0.4f, -2f), 160f, Vector3.one * 0.55f);
-            // The darkness inside.
-            var dark = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Destroy(dark.GetComponent<Collider>());
-            dark.name = "Inside";
-            dark.transform.SetParent(root.transform, false);
-            dark.transform.localPosition = new Vector3(0, 2f + Ground(new Vector3(0, 0, 7.5f)), 9.5f);
-            dark.transform.localScale = new Vector3(8.4f, 4.6f, 4f);
-            dark.GetComponent<MeshRenderer>().sharedMaterial = ArtLibrary.ColorMat(new Color(0.025f, 0.02f, 0.018f), 0f);
         }
 
         void SyncFires()
@@ -801,9 +793,9 @@ namespace Evolution.Game
             if (home != null && home.name == "Cave")
             {
                 go.transform.SetParent(home.transform, false);
-                Vector3 wp = home.transform.TransformPoint(new Vector3(0, 0, 7.42f));
+                Vector3 wp = home.transform.TransformPoint(new Vector3(0, 0, 8.3f));
                 float g = world.HeightAt(new Vec2(wp.x, wp.z)) - home.transform.position.y;
-                go.transform.localPosition = new Vector3(-3.2f + (i % 6) * 1.3f, g + 1.3f + (i / 6) * 1.05f, 7.42f);   // on the dark rock face inside the mouth
+                go.transform.localPosition = new Vector3(-3.2f + (i % 6) * 1.3f, g + 1.3f + (i / 6) * 1.05f, 8.3f);   // on the face of the back rock, inside the shelter
                 go.transform.localRotation = Quaternion.Euler(0, 0, (i * 13) % 11 - 5);   // a quad shows its face towards -z: out of the cave
             }
             else
