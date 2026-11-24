@@ -310,11 +310,24 @@ namespace Evolution.Game
 
         public static Mesh Woodpile()
         {
+            // Split firewood stacked the way people stack it: a wide bottom row, fewer logs on each row above,
+            // every log a little different in thickness, length and colour.
             var b = new MeshBuilder(13);
-            for (int i = 0; i < 12; i++)
+            int[] rows = { 5, 4, 3, 2 };
+            float y = 0f;
+            for (int r = 0; r < rows.Length; r++)
             {
-                float y = 0.08f + (i / 4) * 0.14f, z = (i % 4) * 0.15f - 0.22f;
-                b.Cylinder(new Vector3(-0.6f, y, z), new Vector3(0.6f, y, z), 0.07f, 0.07f, 5, new Color(0.4f, 0.28f, 0.17f) * b.R(0.85f, 1.1f));
+                int n = rows[r];
+                float rad = 0.075f;
+                y += r == 0 ? rad : rad * 1.75f;
+                for (int i = 0; i < n; i++)
+                {
+                    float z = (i - (n - 1) * 0.5f) * rad * 2.05f;
+                    float len = b.R(0.45f, 0.6f), jitter = b.R(-0.06f, 0.06f);
+                    float rr = rad * b.R(0.8f, 1.1f);
+                    var bark = Color.Lerp(new Color(0.27f, 0.2f, 0.14f), new Color(0.42f, 0.33f, 0.24f), b.R(0f, 1f));
+                    b.Cylinder(new Vector3(-len + jitter, y, z), new Vector3(len + jitter, y + b.R(-0.02f, 0.02f), z), rr, rr * b.R(0.9f, 1f), 9, bark);
+                }
             }
             return b.Build("Woodpile");
         }

@@ -591,6 +591,8 @@ namespace Evolution.Core
             {
                 string fail = rng.Pick(e.fails);
                 p.Story(e.idea, $"{When}: tried — {fail}");
+                if (chronicledFirsts.Add("try" + e.idea))
+                    chronicle.Add(world, EventKind.Info, $"{p.name} tried something nobody had tried before ({def.name.ToLower()}). {fail}", p);
                 p.Think(world.minute, rng.Pick(e.fails), "fail" + e.idea);
                 p.Log($"tried something new but it did not work ({def.name.ToLower()})");
             }

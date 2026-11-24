@@ -76,6 +76,8 @@ namespace Evolution.Game
         public void Build(Simulation s)
         {
             sim = s; world = s.world;
+            var w0 = world;
+            InstanceField.GroundHeight = (x, z) => w0.HeightAt(new Vec2(x, z));
             EnsureMaterials();
             BuildTerrain();
             BuildWater();
@@ -433,6 +435,15 @@ namespace Evolution.Game
         }
         static float H01(int x, int y, int salt) => (Hash(x, y, salt) & 0xFFFFFF) / (float)0x1000000;
 
+        /// <summary>A point lowered to the lowest ground within the radius, so an object rests on a slope instead of hovering.</summary>
+        Vector3 Seated(Vector3 p, float radius)
+        {
+            float hc = world.HeightAt(new Vec2(p.x, p.z)), m = hc;
+            for (int i = 0; i < 8; i++) { float a = i * Mathf.PI / 4f; m = Mathf.Min(m, world.HeightAt(new Vec2(p.x + Mathf.Cos(a) * radius, p.z + Mathf.Sin(a) * radius))); }
+            p.y = Mathf.Min(p.y, hc) - (hc - m) * 0.5f;
+            return p;
+        }
+
         float Slope(Vec2 p)
         {
             float a = world.HeightAt(p + new Vec2(3, 0)) - world.HeightAt(p - new Vec2(3, 0));
@@ -668,6 +679,10 @@ namespace Evolution.Game
                 logs.AddComponent<MeshFilter>().sharedMesh = MeshFactory.LogsAndStones();
                 logs.AddComponent<MeshRenderer>().sharedMaterial = LitVertexMaterial;
                 logs.transform.localScale = Vector3.one * 0.6f;
+                // The stone ring lies on the hillside; the flames and smoke still rise straight up.
+                Quaternion lie = Quaternion.FromToRotation(Vector3.up, CreatureView.TerrainNormal(world, go.transform.position, 1.1f));
+                pit.transform.rotation = lie; logs.transform.rotation = lie;
+                go.transform.position = Seated(go.transform.position, 0.9f) + Vector3.up * 0.03f;
             }
             float size = f.kind == FireKind.Wild ? 4f : 1f;
             var flames = new GameObject("Flames").AddComponent<ParticleSystem>();
@@ -785,7 +800,9 @@ namespace Evolution.Game
                     go.transform.SetParent(transform);
                     go.AddComponent<MeshFilter>().sharedMesh = MeshFactory.Woodpile();
                     go.AddComponent<MeshRenderer>().sharedMaterial = LitVertexMaterial;
-                    go.transform.position = ToWorld(world, t.fire.pos + new Vec2(2.5f, 1.5f));
+                    var wp = ToWorld(world, t.fire.pos + new Vec2(2.5f, 1.5f));
+                    go.transform.position = Seated(wp, 0.7f);
+                    go.transform.rotation = Quaternion.FromToRotation(Vector3.up, CreatureView.TerrainNormal(world, wp, 0.8f)) * Quaternion.Euler(0, t.id * 37f, 0);
                     woodpiles[t.id] = go;
                 }
                 woodpiles[t.id].transform.localScale = Vector3.one * Mathf.Clamp(t.woodpile / 30f, 0.3f, 1.4f);

@@ -29,6 +29,10 @@ namespace Evolution.Game
             public string current;
             public float cycleTimer;
             public Vector3 lastPos;
+            /// <summary>Where the body is drawn. It follows the simulated position smoothly and never jumps.</summary>
+            public Vector3 vis;
+            public bool hasVis;
+            public float visSpeed;
             public Quaternion facing = Quaternion.identity;
             public float scale = 1f;
             /// <summary>Joints whose rest scale is not 1 (unit conversion inside the file). Some clips key them to 1,
@@ -125,6 +129,8 @@ namespace Evolution.Game
             public Renderer eyebrows;
             public int lookKey = -1;
             public GameObject canoe;
+            public Vector3 headRest;
+            public float headScale = 1f;
         }
 
         static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -168,10 +174,58 @@ namespace Evolution.Game
         {
             var g = EvolutionGame.Instance;
             if (g.FastMode || !prevPos.TryGetValue(key, out var prev)) return now;
-            if (Vec2.Dist(prev, now) > 40) return now;
+            if (Vec2.Dist(prev, now) > 250) return now;   // a real jump (boat landing, carried child): no sliding across the map
             float t = g.Interp;
             return new Vec2(Mathf.Lerp(prev.x, now.x, t), Mathf.Lerp(prev.y, now.y, t));
         }
+
+        /// <summary>
+        /// Moves the drawn body towards where the simulation says it is. Slow speeds use the exact interpolated path; in the
+        /// fast speeds (whole days per second) the body walks or runs there visibly instead of jumping, and only snaps if it
+        /// has fallen very far behind.
+        /// </summary>
+        static Vector3 Follow(Rig rig, Vector3 target, float dt, float runSpeed)
+        {
+            if (!rig.hasVis || (target - rig.vis).sqrMagnitude > 450f * 450f) { rig.vis = target; rig.hasVis = true; rig.visSpeed = 0; return target; }
+            var g = EvolutionGame.Instance;
+            Vector3 next;
+            if (g.FastMode)
+            {
+                float d = Vector3.Distance(rig.vis, target);
+                float v = Mathf.Clamp(d * 1.5f, 0f, runSpeed);
+                next = Vector3.MoveTowards(rig.vis, target, v * dt);
+            }
+            else next = target;
+            Vector3 flat = next - rig.vis; flat.y = 0;
+            float inst = dt > 0 ? flat.magnitude / dt : 0f;
+            rig.visSpeed = Mathf.Lerp(rig.visSpeed, inst, Mathf.Clamp01(dt * 6f));
+            rig.vis = next;
+            return next;
+        }
+
+        /// <summary>The ground speed (m/s) at which each locomotion clip's feet do not slide.</summary>
+        static float NaturalSpeed(string clip)
+        {
+            switch (clip)
+            {
+                case "Walk_Loop": return 1.35f;
+                case "Walk_Carry_Loop": return 1.2f;
+                case "Jog_Fwd_Loop": return 3.2f;
+                case "Sprint_Loop": return 6f;
+                case "Crouch_Fwd_Loop": return 0.9f;
+                case "Swim_Fwd_Loop": return 0.9f;
+                default: return 0f;
+            }
+        }
+
+        public static Vector3 TerrainNormal(World w, Vector3 pos, float r = 0.9f)
+        {
+            float hx = w.HeightAt(new Vec2(pos.x + r, pos.z)) - w.HeightAt(new Vec2(pos.x - r, pos.z));
+            float hz = w.HeightAt(new Vec2(pos.x, pos.z + r)) - w.HeightAt(new Vec2(pos.x, pos.z - r));
+            return new Vector3(-hx, 2f * r, -hz).normalized;
+        }
+
+        Person mb2(Person baby) { var m = sim.Get(baby.motherId); return m != null && m.alive && bodies.ContainsKey(m.id) ? m : null; }
 
         static int ToneFor(Person p) => p.genes.skinTone < 0.36f ? 0 : p.genes.skinTone < 0.68f ? 1 : 2;   // inherited from the parents
 
@@ -252,6 +306,7 @@ namespace Evolution.Game
                     if (h > 0.5f && h < 5f) humanBaseHeight = h;
                 }
                 b.head = FindDeep(b.rig.model, "Head");
+                if (b.head != null) b.headRest = b.head.localScale;
             }
             return b;
         }
@@ -452,13 +507,14 @@ namespace Evolution.Game
         void UpdateBody(Person p, Body b, float dt)
         {
             Vec2 sp = Smoothed(p.id, p.pos);
-            Vector3 pos = WorldView.ToWorld(world, sp);
             var rig = b.rig;
+            Vector3 pos = Follow(rig, WorldView.ToWorld(world, sp), dt, 9f);
+            pos.y = world.HeightAt(new Vec2(pos.x, pos.z));
             Vector3 delta = pos - rig.lastPos; delta.y = 0;
-            float realSpeed = dt > 0 ? delta.magnitude / dt : 0f;
-            bool moving = delta.sqrMagnitude > 0.0001f && !sim.IsAsleep(p) && p.Stage != LifeStage.Baby;
-            if (EvolutionGame.Instance.FastMode) moving = !p.action.arrived && p.action.kind != ActionKind.Idle && !sim.IsAsleep(p) && p.Stage != LifeStage.Baby;
-            if (delta.sqrMagnitude > 0.0004f) rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(delta), Mathf.Clamp01(dt * 8f));
+            float realSpeed = rig.visSpeed;          // metres per real second, as drawn
+            bool asleep = sim.IsAsleep(p);
+            bool moving = realSpeed > 0.08f && !asleep && p.Stage != LifeStage.Baby;
+            if (delta.sqrMagnitude > 0.000025f && !asleep) rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(delta), Mathf.Clamp01(dt * 8f));
             rig.lastPos = pos;
             // Face the work when arrived.
             if (p.action.arrived && !moving)
@@ -479,23 +535,48 @@ namespace Evolution.Game
             rig.scale = height / humanBaseHeight;
             if (rig.model != null) rig.model.localScale = Vector3.one * rig.scale;
 
-            string clip = ClipFor(p, b, moving, realSpeed / Mathf.Max(0.0001f, EvolutionGame.Instance.CurrentSpeed() * 60f), out float animSpeed);
+            // The clip is chosen from how fast the person really goes (in game time: walk, jog, sprint); its playback rate
+            // from how fast the body moves on screen, so feet stay planted instead of running on the spot or skating.
+            float gameMs = realSpeed / Mathf.Max(0.0001f, EvolutionGame.Instance.CurrentSpeed() * 60f);
+            string clip = ClipFor(p, b, moving, gameMs, out float animSpeed);
+            float natural = NaturalSpeed(clip);
+            if (natural > 0f) animSpeed = Mathf.Clamp(realSpeed / natural, 0.35f, 3.5f);
             if (clip == "LayToIdle") rig.Play(clip, 0f, 0.4f, 0f);
             else rig.Play(clip, animSpeed);
+
+            // Babies have baby proportions: a big head on a small body.
+            float age = p.AgeYears;
+            b.headScale = age < 1 ? 1.75f : age < 4 ? Mathf.Lerp(1.75f, 1.4f, (age - 1) / 3f) : age < 14 ? Mathf.Lerp(1.4f, 1f, (age - 4) / 10f) : 1f;
 
             if (p.Stage == LifeStage.Baby)
             {
                 var mom = sim.Get(p.motherId);
                 Body mb = null;
                 if (mom != null && mom.alive) bodies.TryGetValue(mom.id, out mb);
-                if (mb != null && mb.spine != null)
+                if (mb != null && mb.spine != null && !sim.IsAsleep(mom))
                 {
-                    pos = mb.spine.position + mb.rig.facing * new Vector3(0.05f, -0.35f, 0.22f) - Vector3.up * 0.3f;
+                    // Carried on the mother's hip, sitting sideways in her arm, as people carry babies.
+                    pos = mb.spine.position + mb.rig.facing * new Vector3(0.17f * mb.rig.scale, -0.38f * mb.rig.scale, 0.12f * mb.rig.scale);
+                    rig.facing = mb.rig.facing * Quaternion.Euler(0, -70f, 0);
+                    rig.vis = pos; rig.lastPos = pos;
+                }
+                else if (mb != null && mb.spine != null)
+                {
+                    // Asleep next to the sleeping mother.
+                    pos = mb.rig.root.transform.position + mb.rig.facing * new Vector3(0.45f, 0f, 0.2f);
+                    pos.y = world.HeightAt(new Vec2(pos.x, pos.z));
                     rig.facing = mb.rig.facing;
+                    rig.vis = pos; rig.lastPos = pos;
                 }
             }
             if (p.onBoat) pos.y = World.SeaLevel - 0.15f;
-            rig.root.transform.SetPositionAndRotation(pos, rig.facing);
+            Quaternion rot = rig.facing;
+            // Lying down follows the hillside, so a sleeper is not half in the ground and half in the air.
+            if (clip == "LayToIdle" || (p.Stage == LifeStage.Baby && (mb2(p) == null)))
+                rot = Quaternion.FromToRotation(Vector3.up, TerrainNormal(world, pos)) * rig.facing;
+            else if (p.Stage != LifeStage.Baby && (clip.StartsWith("Sitting") || clip.StartsWith("Crouch") || clip == "Fixing_Kneeling" || clip == "Farm_Harvest"))
+                rot = Quaternion.Slerp(rig.facing, Quaternion.FromToRotation(Vector3.up, TerrainNormal(world, pos)) * rig.facing, 0.5f);
+            rig.root.transform.SetPositionAndRotation(pos, rot);
             UpdateLooks(p, b);
             UpdateProps(p, b, clip);
             UpdateCanoe(p, b);
@@ -662,18 +743,20 @@ namespace Evolution.Game
         void UpdateBeast(Animal a, Beast bst, float dt)
         {
             Vec2 sp = Smoothed(-a.id, a.pos);
-            Vector3 pos = WorldView.ToWorld(world, sp);
             var rig = bst.rig;
+            Vector3 pos = Follow(rig, WorldView.ToWorld(world, sp), dt, 14f);
+            pos.y = world.HeightAt(new Vec2(pos.x, pos.z));
             Vector3 delta = pos - rig.lastPos; delta.y = 0;
             float simSpeed = EvolutionGame.Instance.CurrentSpeed();
             float metersPerGameMinute = dt > 0 && simSpeed > 0 ? delta.magnitude / (dt * simSpeed) : 0f;
             if (delta.sqrMagnitude > 0.0004f) rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(delta), Mathf.Clamp01(dt * 6f));
             rig.lastPos = pos;
             bool fleeing = world.minute < a.fleeUntil;
-            bool moving = delta.sqrMagnitude > 0.00005f || (EvolutionGame.Instance.FastMode && Vec2.Dist(a.pos, a.target) > 3);
+            bool moving = rig.visSpeed > 0.08f;
+            float vs = rig.visSpeed;
             if (!a.alive) rig.Play("Death", 1f);
-            else if (fleeing || metersPerGameMinute > (a.species == Species.Dog ? 120f : 50f)) rig.Play("Gallop", 1.1f);
-            else if (moving) rig.Play("Walk", 1f);
+            else if (moving && (fleeing || metersPerGameMinute > (a.species == Species.Dog ? 120f : 50f))) rig.Play("Gallop", Mathf.Clamp(vs / 7f, 0.5f, 3f));
+            else if (moving) rig.Play("Walk", Mathf.Clamp(vs / 1.4f, 0.4f, 3f));
             else rig.Play(((Time.time * 0.05f + bst.idleSeed) % 3f) < 1.8f ? "Eating" : "Idle", 1f);
             // Follow the slope a little.
             Vector3 fwd = rig.facing * Vector3.forward;
@@ -810,7 +893,12 @@ namespace Evolution.Game
 
         void LateUpdate()
         {
-            foreach (var b in bodies.Values) if (b.rig.root.activeSelf) b.rig.RestoreScales();
+            foreach (var b in bodies.Values)
+            {
+                if (!b.rig.root.activeSelf) continue;
+                b.rig.RestoreScales();
+                if (b.head != null && b.headRest != Vector3.zero) b.head.localScale = b.headRest * b.headScale;
+            }
             foreach (var b in beasts.Values) if (b.rig.root.activeSelf) b.rig.RestoreScales();
         }
 

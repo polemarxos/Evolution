@@ -158,9 +158,16 @@ namespace Evolution.Core
         internal void WriteCounters(System.IO.BinaryWriter w) { w.Write(births); w.Write(deaths); w.Write(peakPopulation); w.Write(nextPersonId); w.Write(everLitHomeFire); }
         internal void ReadCounters(System.IO.BinaryReader r) { births = r.ReadInt32(); deaths = r.ReadInt32(); peakPopulation = r.ReadInt32(); nextPersonId = r.ReadInt32(); everLitHomeFire = r.ReadBoolean(); }
 
+        // First experiences worth writing down: the observer sees the band's first days, not only the big discoveries.
+        static readonly HashSet<string> firstTimeKeys = new HashSet<string> { "pond", "deerfled", "wolf", "wolfbite", "salt", "bark", "burn", "play", "torch", "cookidea", "spearbroke", "teachfail", "watchfire", "homefire", "torchdied", "kill" };
+        readonly HashSet<string> chronicledFirsts = new HashSet<string>();
+
         void OnThought(Person p, Thought t)
         {
             if (t.text == "What happens if...") return;
+            string key = p.lastThoughtKey;
+            if (key != null && firstTimeKeys.Contains(key) && chronicledFirsts.Add(key) && !t.fromAI)
+                chronicle.Add(world, EventKind.Info, $"{p.name}: \"{t.text}\"", p);
             for (int i = thoughtFeed.Count - 1; i >= Math.Max(0, thoughtFeed.Count - 30); i--)
                 if (thoughtFeed[i].personId == p.id && thoughtFeed[i].text == t.text && t.minute - thoughtFeed[i].minute < World.MinutesPerDay) return;
             bool idea = t.text.Contains("!") && (t.text.Contains("I can") || t.text.Contains("We can") || t.text.Contains("sharp") || t.text.Contains("fire") || t.text.Contains("make"));

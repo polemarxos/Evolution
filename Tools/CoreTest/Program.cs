@@ -12,7 +12,7 @@ for (int s = first; s < first + seeds; s++)
 {
     var sim = new Simulation(s);
     if (verbose) foreach (var e0 in sim.chronicle.entries) Console.WriteLine($"  Y{e0.year} D{e0.day} [{e0.kind}] {e0.text}");
-    if (verbose) sim.chronicle.OnEntry += e => { if (e.kind != EventKind.Learned && e.kind != EventKind.Info) Console.WriteLine($"  Y{e.year} D{e.day} [{e.kind}] {e.text}"); };
+    if (verbose) sim.chronicle.OnEntry += e => { if (e.kind != EventKind.Learned) Console.WriteLine($"  Y{e.year} D{e.day} [{e.kind}] {e.text}"); };
     long end = sim.world.minute + (long)years * World.DaysPerYear * World.MinutesPerDay;
     int lastYear = 0;
     while (sim.world.minute < end && sim.Population > 0)

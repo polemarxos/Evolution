@@ -14,6 +14,27 @@ namespace Evolution.Game
         public float baseScale = 1f;
         /// <summary>The model's own node rotation and scale inside the imported file (Blender files are Z-up and often in centimetres).</summary>
         public Matrix4x4 offset = Matrix4x4.identity;
+        /// <summary>Trees stand on a thin trunk: only the trunk needs to touch the ground.</summary>
+        public bool tree;
+        float footprint = -1f;
+        /// <summary>Half the width of the model on the ground at scale 1, in metres.</summary>
+        public float Footprint
+        {
+            get
+            {
+                if (footprint >= 0f || lods[0] == null) return Mathf.Max(0f, footprint);
+                var b = lods[0].bounds;
+                var m = Matrix4x4.Scale(Vector3.one * baseScale) * offset;
+                float x = 0f, z = 0f;
+                for (int i = 0; i < 8; i++)
+                {
+                    var c = m.MultiplyPoint3x4(new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z));
+                    x = Mathf.Max(x, Mathf.Abs(c.x)); z = Mathf.Max(z, Mathf.Abs(c.z));
+                }
+                footprint = Mathf.Min(x, z) * 0.5f + Mathf.Max(x, z) * 0.35f;
+                return footprint;
+            }
+        }
     }
 
     /// <summary>
@@ -172,9 +193,10 @@ namespace Evolution.Game
 
         static readonly Color White = Color.white;
 
-        public static VisualAsset Broadleaf(int v) => Get("broadleaf" + v, "Art/Trees/broadleaf" + v, White, false, 0.12f, 90f);
-        public static VisualAsset Conifer(int v) => Get("conifer" + v, "Art/Trees/conifer" + v, White, false, 0.08f, 90f);
-        public static VisualAsset AppleTree(int v) => Get("appletree" + v, "Art/Trees/appletree" + v, new Color(0.95f, 1f, 0.9f), false, 0.12f, 90f);
+        public static VisualAsset Broadleaf(int v) => TreeAsset(Get("broadleaf" + v, "Art/Trees/broadleaf" + v, White, false, 0.12f, 90f));
+        public static VisualAsset Conifer(int v) => TreeAsset(Get("conifer" + v, "Art/Trees/conifer" + v, White, false, 0.08f, 90f));
+        public static VisualAsset AppleTree(int v) => TreeAsset(Get("appletree" + v, "Art/Trees/appletree" + v, new Color(0.95f, 1f, 0.9f), false, 0.12f, 90f));
+        static VisualAsset TreeAsset(VisualAsset a) { if (a != null) a.tree = true; return a; }
         public static VisualAsset Bush(string kind, int v) => Get(kind + v, $"Art/Trees/{kind}{v}", White, false, 0.6f, 45f);
         public static VisualAsset Plant(string name, float lod0 = 35f, bool shadows = false, Color? tint = null) => Get(name, "Art/Nature/" + name, tint ?? White, true, 1.5f, lod0, shadows);
         public static VisualAsset Rock(string name, Color tint, string keySuffix = "", float lod0 = 60f) => Get(name + keySuffix, "Art/Nature/" + name, tint, false, 0f, lod0, true);

@@ -92,6 +92,44 @@ namespace Evolution.Game
             g.UI.SetHidden(false);
             if (p != null) { g.Selected = p; Place(cam, world, new Vec2(p.pos.x + 5, p.pos.y + 5), 2.5f, p.pos, 1f); }
             yield return Shot("08_ui");
+            // 10: the camp at night, people asleep around the fire (checks lying bodies and the fire on a slope)
+            g.UI.SetHidden(true);
+            var tribe = sim.tribes[0];
+            long limit = world.minute + 150L * World.MinutesPerDay;
+            while ((!tribe.HasFire || world.HourOfDay < 22.5f) && world.minute < limit) { g.Creatures.BeforeStep(); sim.Step(); }
+            if (tribe.HasFire)
+            {
+                Vec2 fp = tribe.fire.pos;
+                Place(cam, world, fp + new Vec2(5f, -4f), 2.6f, fp, 0.3f);
+                for (int i = 0; i < 4; i++) yield return null;
+                yield return Shot("10_camp_night");
+            }
+            else log.AppendLine("no fire after 150 days");
+            // 11: a baby with its mother
+            Person baby = null;
+            limit = world.minute + 5L * 360 * World.MinutesPerDay;
+            while (world.minute < limit && sim.Population > 0)
+            {
+                g.Creatures.BeforeStep(); sim.Step();
+                if (world.minute % 600 == 0)
+                {
+                    baby = null;
+                    foreach (var o in sim.people) if (o.alive && o.Stage == LifeStage.Baby && o.AgeYears > 0.3f && sim.Get(o.motherId) is Person m && m.alive && !sim.IsAsleep(m)) { baby = o; break; }
+                    if (baby != null && world.HourOfDay > 10 && world.HourOfDay < 15) break;
+                }
+            }
+            if (baby != null)
+            {
+                var mom = sim.Get(baby.motherId);
+                for (int i = 0; i < 3; i++) yield return null;
+                Place(cam, world, mom.pos + new Vec2(2.2f, 1.6f), 1.5f, mom.pos, 1.1f);
+                for (int i = 0; i < 3; i++) yield return null;
+                yield return Shot("11_baby");
+                log.AppendLine($"baby {baby.name} age {baby.AgeYears:0.00}, mother {mom.name} action {mom.action.kind}");
+            }
+            else log.AppendLine("no baby within 5 years");
+            log.AppendLine("chronicle: " + sim.chronicle.entries.Count + " entries");
+
             // 9: winter with snow
             g.UI.SetHidden(true);
             world.minute += (long)((300 - world.DayOfYear + 360) % 360) * World.MinutesPerDay;   // jump to mid-winter

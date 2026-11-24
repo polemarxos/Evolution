@@ -35,12 +35,36 @@ namespace Evolution.Game
             Count = 0;
         }
 
+        /// <summary>Terrain height lookup, set by WorldView, so models can be seated on slopes.</summary>
+        public static System.Func<float, float, float> GroundHeight;
+
+        /// <summary>
+        /// On a slope a model placed by its centre floats on the downhill side. Lower it to the lowest ground under its
+        /// footprint so it rests on the hillside (the uphill side sinks in, as a real rock or plant does).
+        /// </summary>
+        public static Vector3 Seat(VisualAsset a, Vector3 pos, float scale)
+        {
+            if (GroundHeight == null || a == null) return pos;
+            float r = a.tree ? 0.45f * scale : a.Footprint * scale * 0.8f;
+            r = Mathf.Min(r, 7f);
+            if (r < 0.12f) return pos;
+            float hc = GroundHeight(pos.x, pos.z), m = hc;
+            for (int i = 0; i < 8; i++)
+            {
+                float ang = i * Mathf.PI / 4f;
+                m = Mathf.Min(m, GroundHeight(pos.x + Mathf.Cos(ang) * r, pos.z + Mathf.Sin(ang) * r));
+            }
+            pos.y -= hc - m;
+            return pos;
+        }
+
         public void Add(VisualAsset a, Vector3 pos, float yaw, float scale, float tilt = 0f)
         {
             if (a == null || a.lods[0] == null) return;
             int cx = Mathf.Clamp((int)(pos.x / ChunkSize), 0, n - 1), cy = Mathf.Clamp((int)(pos.z / ChunkSize), 0, n - 1);
             var d = chunks[cx, cy];
             if (!d.TryGetValue(a, out var list)) { list = new List<Matrix4x4>(); d[a] = list; }
+            pos = Seat(a, pos, scale);
             var rot = Quaternion.Euler(tilt, yaw, tilt * 0.5f);
             list.Add(Matrix4x4.TRS(pos, rot, Vector3.one * scale * a.baseScale) * a.offset);
             float h = centers[cx, cy].y;
