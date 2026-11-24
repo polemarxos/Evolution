@@ -76,13 +76,14 @@ Shader "Evolution/Foliage"
             fixed3 straw = fixed3(0.78, 0.68, 0.42) * (lum * 1.6 + 0.2);
             c.rgb = lerp(c.rgb, straw, saturate(_EvoDry + _EvoBare * 0.8) * _Grassy * (0.6 + IN.rnd * 0.4));
             // Snow settles on the upper side of leaves and needles.
-            float snow = _EvoSnow * saturate(IN.up * 1.5 + 0.3);
-            c.rgb = lerp(c.rgb, fixed3(0.8, 0.82, 0.86), snow * 0.8);
+            fixed3 lit = c.rgb;    // emission (translucency, sky light) from the plant's own colour, so snow does not glow
+            float snow = _EvoSnow * saturate(IN.up * 1.5 + 0.3) * (_Grassy > 0.5 ? 0.5 : 0.8);
+            c.rgb = lerp(c.rgb, fixed3(0.75, 0.77, 0.8), snow);
             o.Albedo = c.rgb;
             o.Alpha = c.a;
-            o.Emission = c.rgb * _Translucency * 0.22;
+            o.Emission = lit * _Translucency * 0.22;
             // Instanced draws get no light probes, so add the sky and ground light here.
-            o.Emission += c.rgb * lerp(_EvoAmbGround.rgb, _EvoAmbSky.rgb, saturate(IN.up * 0.5 + 0.5)) * _InstAmbient * 1.4;
+            o.Emission += lerp(lit, c.rgb, 0.5) * lerp(_EvoAmbGround.rgb, _EvoAmbSky.rgb, saturate(IN.up * 0.5 + 0.5)) * _InstAmbient * 1.4;
         }
         ENDCG
     }
