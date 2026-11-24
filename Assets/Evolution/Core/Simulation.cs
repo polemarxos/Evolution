@@ -838,17 +838,20 @@ namespace Evolution.Core
                     }
         }
 
+        readonly HashSet<int> campMap = new HashSet<int>();
+
         void ShareMaps(List<Person> group)
         {
-            // People describe places they found (food, water, stones).
-            foreach (var a in group)
-                foreach (var b in group)
-                {
-                    if (a == b || !rng.Chance(0.15f)) continue;
-                    int shared = 0;
-                    foreach (var id in a.knownNodes)
-                        if (b.knownNodes.Add(id) && ++shared > 40) break;
-                }
+            // People describe places they found (food, water, stones): everyone hears a little of what the camp knows.
+            campMap.Clear();
+            foreach (var a in group) campMap.UnionWith(a.knownNodes);
+            foreach (var b in group)
+            {
+                if (b.knownNodes.Count >= campMap.Count) continue;
+                int shared = 0;
+                foreach (var id in campMap)
+                    if (b.knownNodes.Add(id) && ++shared > 40 * Math.Min(4, group.Count / 4 + 1)) break;
+            }
         }
 
         public void Learn(Person p, Idea idea, float skill, string how)

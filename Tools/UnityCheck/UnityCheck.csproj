@@ -10,4 +10,11 @@
     <Compile Include="../../Assets/Evolution/Unity/*.cs" />
     <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" />
   </ItemGroup>
+  <!-- Only the engine modules enabled in Packages/manifest.json (plus core ones), so a missing module fails here, not in the Unity build. -->
+  <PropertyGroup><AllowedUnityModules>;CoreModule;SharedInternalsModule;IMGUIModule;InputLegacyModule;AudioModule;AnimationModule;ParticleSystemModule;PhysicsModule;TerrainModule;TerrainPhysicsModule;UIModule;UIElementsModule;UIElementsNativeModule;JSONSerializeModule;UnityWebRequestModule;ScreenCaptureModule;ImageConversionModule;TextRenderingModule;TextCoreFontEngineModule;TextCoreTextEngineModule;SubsystemsModule;</AllowedUnityModules></PropertyGroup>
+  <Target Name="LimitUnityModules" AfterTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <ReferencePath Remove="@(ReferencePath)" Condition="$([System.String]::Copy('%(Filename)').StartsWith('UnityEngine')) And !$(AllowedUnityModules.Contains(';$([System.String]::Copy('%(Filename)').Replace('UnityEngine.',''));'))" />
+    </ItemGroup>
+  </Target>
 </Project>

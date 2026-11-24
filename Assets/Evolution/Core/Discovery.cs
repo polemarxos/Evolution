@@ -57,7 +57,7 @@ namespace Evolution.Core
         void AddProductionOptions(Person p, Tribe t, Action<float, ActionKind, Vec2, string, float, ResourceNode, Fire, Item, Idea, Animal, Structure, Person> add)
         {
             if (!p.IsAdult && p.AgeYears < 12) return;
-            var members = people.Where(o => o.alive && o.tribe == t.id).ToList();
+            var members = Members(t.id);
             int adults = members.Count(o => o.IsAdult);
             Vec2 home = t.home;
 
@@ -747,7 +747,7 @@ namespace Evolution.Core
             if (p.Count(Item.Spear) == 0 && !TribeOf(p).Take(Item.Spear)) return true;
             if (p.Count(Item.Spear) == 0) p.Add(Item.Spear);
 
-            int hunters = people.Count(o => o.alive && o != p && o.action.kind == ActionKind.Hunt && Vec2.SqrDist(o.pos, p.pos) < 80 * 80);
+            int hunters = Members(p.tribe).Count(o => o.alive && o != p && o.action.kind == ActionKind.Hunt && Vec2.SqrDist(o.pos, p.pos) < 80 * 80);
             float chance = (0.04f + 0.12f * p.Skill(Idea.Hunting) + 0.06f * p.genes.strength) * (1f + hunters * 0.6f) * HuntBonus(p) * (deer.species == Species.Aurochs ? 0.5f : 1f);
             if (deer.species == Species.Aurochs && rng.Chance(TribeHas(p, Idea.Bow) ? 0.0015f : 0.004f)) { p.injury = Math.Min(1f, p.injury + 0.4f); p.Think(world.minute, "The great bull turned on me! Its horns...", "gored"); chronicle.Add(world, EventKind.Danger, $"{p.name} was gored by an aurochs.", p); }
             if (rng.Chance(chance))

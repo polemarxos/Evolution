@@ -53,6 +53,7 @@ namespace Evolution.Core
             {
                 float respect = Math.Min(p.AgeYears, 55) * 0.02f + p.skills.Count * 0.08f + p.discoveries * 0.15f + p.genes.sociability * 0.5f + p.genes.strength * 0.3f + p.IQ * 0.006f;
                 foreach (var o in members) respect += o.Affinity(p.id) * 0.1f;
+                if (p.id == t.leaderId) respect += 0.5f;      // a leader keeps the role unless someone clearly stands out
                 if (respect > bestScore) { bestScore = respect; best = p; }
             }
             if (best != null && best.id != t.leaderId)

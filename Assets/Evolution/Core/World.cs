@@ -332,6 +332,28 @@ namespace Evolution.Core
             return nodeGrid[bx, by];
         }
 
+        /// <summary>The nearest live node within a radius that passes a test, without allocating (hot path of every decision).</summary>
+        public ResourceNode NearestNode(Vec2 p, float radius, Func<ResourceNode, bool> ok)
+        {
+            int x0 = (int)MathUtil.Clamp((p.x - radius) / Bucket, 0, Buckets - 1), x1 = (int)MathUtil.Clamp((p.x + radius) / Bucket, 0, Buckets - 1);
+            int y0 = (int)MathUtil.Clamp((p.y - radius) / Bucket, 0, Buckets - 1), y1 = (int)MathUtil.Clamp((p.y + radius) / Bucket, 0, Buckets - 1);
+            ResourceNode best = null; float bd = radius * radius;
+            for (int x = x0; x <= x1; x++)
+                for (int y = y0; y <= y1; y++)
+                {
+                    var list = nodeGrid[x, y];
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        var n = list[i];
+                        if (!n.alive) continue;
+                        float d = Vec2.SqrDist(n.pos, p);
+                        if (d > bd || !ok(n)) continue;
+                        bd = d; best = n;
+                    }
+                }
+            return best;
+        }
+
         public IEnumerable<ResourceNode> NodesNear(Vec2 p, float radius)
         {
             int x0 = (int)MathUtil.Clamp((p.x - radius) / Bucket, 0, Buckets - 1), x1 = (int)MathUtil.Clamp((p.x + radius) / Bucket, 0, Buckets - 1);

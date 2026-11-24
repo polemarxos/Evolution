@@ -180,7 +180,7 @@ namespace Evolution.Core
 
                 // Gather food for the store when it runs low.
                 int stored = StoredFoodKcal(tribe);
-                int members = people.Count(o => o.alive && o.tribe == tribe.id);
+                int members = Members(tribe.id).Count;
                 float need = MathUtil.Clamp01(1f - stored / (members * 6000f));
                 if (world.Season == Season.Autumn) need = Math.Max(need, 0.5f);   // prepare for winter
                 if (need > 0.1f && p.AgeYears >= 6)
@@ -459,7 +459,7 @@ namespace Evolution.Core
                     p.loneliness = Math.Max(0, p.loneliness - 0.003f);
                     if (rng.Chance(0.02f))
                     {
-                        var other = people.FirstOrDefault(o => o.alive && o != p && o.tribe == p.tribe && Vec2.SqrDist(o.pos, p.pos) < 100);
+                        var other = Members(p.tribe).FirstOrDefault(o => o.alive && o != p && Vec2.SqrDist(o.pos, p.pos) < 100);
                         if (other != null)
                         {
                             p.AddAffinity(other.id, 0.02f); other.AddAffinity(p.id, 0.02f); WatchAndLearn(p, other);
@@ -667,16 +667,11 @@ namespace Evolution.Core
         /// <summary>Nearest node the person knows about that matches, searching outward in rings.</summary>
         ResourceNode FindNode(Person p, Func<ResourceNode, bool> match, float range)
         {
+            var known = p.knownNodes;
             foreach (float r0 in rings)
             {
                 float r = Math.Min(r0, range);
-                ResourceNode best = null; float bd = r * r;
-                foreach (var n in world.NodesNear(p.pos, r))
-                {
-                    if (!p.knownNodes.Contains(n.id) || !match(n)) continue;
-                    float d = Vec2.SqrDist(p.pos, n.pos);
-                    if (d < bd) { bd = d; best = n; }
-                }
+                var best = world.NearestNode(p.pos, r, n => known.Contains(n.id) && match(n));
                 if (best != null || r >= range) return best;
             }
             return null;
@@ -741,7 +736,7 @@ namespace Evolution.Core
         {
             var partner = Get(p.partnerId);
             if (partner != null && partner.alive && rng.Chance(0.4f)) return $"I sit close to {partner.name}. Warm.";
-            var kids = people.Where(o => o.alive && (o.motherId == p.id || o.fatherId == p.id) && o.AgeYears < 12).ToList();
+            var kids = Members(p.tribe).Where(o => o.alive && (o.motherId == p.id || o.fatherId == p.id) && o.AgeYears < 12).ToList();
             if (kids.Count > 0 && rng.Chance(0.5f)) return $"{rng.Pick(kids).name} laughs and runs around. Good.";
             return p.loneliness > 0.5f ? "I need the others' voices." : "We sit together as the sky turns red.";
         }
