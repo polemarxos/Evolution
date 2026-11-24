@@ -1,0 +1,146 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using Evolution.Core;
+using UnityEngine;
+
+namespace Evolution.Game
+{
+    /// <summary>
+    /// Automatic visual check, used by CI: start the game with "-evoshots &lt;folder&gt;" and it creates a world,
+    /// flies the camera to a set of places (cave, people up close, forest, grassland, beach, aerial, with UI),
+    /// saves a screenshot of each, writes a report of what is being drawn, and quits.
+    /// </summary>
+    public class VisualTest : MonoBehaviour
+    {
+        string dir;
+        readonly StringBuilder log = new StringBuilder();
+
+        public static bool TryStart(GameObject host)
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+                if (args[i] == "-evoshots")
+                {
+                    var t = host.AddComponent<VisualTest>();
+                    t.dir = args[i + 1];
+                    return true;
+                }
+            return false;
+        }
+
+        void Awake()
+        {
+            Application.logMessageReceived += (msg, stack, type) =>
+            {
+                if (type == LogType.Error || type == LogType.Exception || type == LogType.Warning)
+                    log.AppendLine($"[{type}] {msg}" + (type == LogType.Exception ? "\n" + stack : ""));
+            };
+        }
+
+        IEnumerator Start()
+        {
+            Directory.CreateDirectory(dir);
+            var g = EvolutionGame.Instance;
+            yield return null;
+            g.NewWorld(1234, new SimOptions());
+            g.started = true;
+            g.speedIndex = 3;
+            for (int i = 0; i < 90; i++) yield return null;      // let people start moving
+            var sim = g.Sim; var world = sim.world;
+            g.speedIndex = 0;
+            Report(g);
+
+            Vec2 home = sim.tribes[0].home;
+            var cam = Camera.main;
+
+            // 1: the cave from outside
+            g.UI.SetHidden(true);
+            Place(cam, world, home + new Vec2(-22, -18), 6f, home, 1.5f);
+            yield return Shot("01_cave");
+
+            // 2: a person up close
+            Person p = null; foreach (var o in sim.people) if (o.alive) { p = o; break; }
+            if (p != null && g.Creatures.HeadPosition(p, out var head))
+            {
+                log.AppendLine($"person {p.name} head at {head}, ground {world.HeightAt(p.pos):0.0}");
+                var at = new Vec2(p.pos.x + 3f, p.pos.y + 3f);
+                Place(cam, world, at, 1.7f, p.pos, 1.0f);
+                yield return Shot("02_person");
+            }
+            else log.AppendLine("no person head position available");
+
+            // 3-5: forest, grassland, hills, beach at eye height
+            int k = 3;
+            foreach (var b in new[] { Biome.Forest, Biome.Grassland, Biome.Hills, Biome.Beach })
+            {
+                Vec2 spot = FindBiome(world, b, home);
+                Place(cam, world, spot, 1.8f, spot + new Vec2(30, 20), 2f);
+                yield return Shot($"0{k++}_{b.ToString().ToLower()}");
+            }
+            // 7: aerial
+            Place(cam, world, home + new Vec2(-250, -250), 180f, home, 0f);
+            yield return Shot("07_aerial");
+            // 8: with the interface and a selected person
+            g.UI.SetHidden(false);
+            if (p != null) { g.Selected = p; Place(cam, world, new Vec2(p.pos.x + 5, p.pos.y + 5), 2.5f, p.pos, 1f); }
+            yield return Shot("08_ui");
+            // 9: winter with snow
+            g.UI.SetHidden(true);
+            world.snow = 1f; world.pondIce = 1f;
+            Shader.SetGlobalFloat("_EvoSnow", 1f); Shader.SetGlobalFloat("_EvoBare", 1f);
+            Vec2 f2 = FindBiome(world, Biome.Forest, home);
+            Place(cam, world, f2, 2f, f2 + new Vec2(30, 20), 2f);
+            for (int i = 0; i < 5; i++) yield return null;
+            yield return Shot("09_winter");
+
+            Report(g);
+            File.WriteAllText(Path.Combine(dir, "report.txt"), log.ToString());
+            Application.Quit(0);
+        }
+
+        static Vec2 FindBiome(World w, Biome b, Vec2 near)
+        {
+            for (int r = 50; r < 2500; r += 50)
+                for (int a = 0; a < 24; a++)
+                {
+                    float ang = a / 24f * Mathf.PI * 2;
+                    Vec2 p = near + new Vec2(Mathf.Cos(ang), Mathf.Sin(ang)) * r;
+                    if (w.BiomeAt(p) == b) return p;
+                }
+            return near;
+        }
+
+        static void Place(Camera cam, World w, Vec2 at, float height, Vec2 lookAt, float lookHeight)
+        {
+            var oc = cam.GetComponent<ObserverCamera>();
+            if (oc != null) { oc.Follow(false); oc.Director = false; oc.enabled = false; }
+            Vector3 pos = new Vector3(at.x, Mathf.Max(w.HeightAt(at), World.SeaLevel) + height, at.y);
+            Vector3 target = new Vector3(lookAt.x, w.HeightAt(lookAt) + lookHeight, lookAt.y);
+            cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(target - pos));
+        }
+
+        IEnumerator Shot(string name)
+        {
+            for (int i = 0; i < 12; i++) yield return null;     // let ground cover, LODs and fades settle
+            yield return new WaitForEndOfFrame();
+            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(Path.Combine(dir, name + ".png"), tex.EncodeToPNG());
+            Destroy(tex);
+            log.AppendLine($"shot {name} at {Camera.main.transform.position}");
+        }
+
+        void Report(EvolutionGame g)
+        {
+            log.AppendLine($"--- report at {Time.realtimeSinceStartup:0.0}s, screen {Screen.width}x{Screen.height}, gfx {SystemInfo.graphicsDeviceType} {SystemInfo.graphicsDeviceName}");
+            foreach (var n in new[] { "Evolution/Lit", "Evolution/Foliage", "Evolution/Textured", "Evolution/Triplanar", "Evolution/Terrain", "Evolution/Water", "Evolution/Sky", "Evolution/Particle", "Hidden/Evolution/Post", "Standard" })
+            {
+                var s = Shader.Find(n);
+                log.AppendLine($"shader {n}: {(s == null ? "MISSING" : s.isSupported ? "ok" : "NOT SUPPORTED")}");
+            }
+            log.AppendLine(g.WorldView.DebugInfo());
+            log.AppendLine(g.Creatures.DebugInfo());
+        }
+    }
+}

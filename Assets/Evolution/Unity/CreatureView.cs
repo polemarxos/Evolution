@@ -752,6 +752,23 @@ namespace Evolution.Game
             UpdateFish(camPos);
         }
 
+        public string DebugInfo()
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine($"humanBaseHeight {humanBaseHeight:0.00}, bodies {bodies.Count}, beasts {beasts.Count}");
+            foreach (var kv in bodies)
+            {
+                var b = kv.Value;
+                sb.AppendLine($"  body {b.rig.root.name} pos {b.rig.root.transform.position} scale {b.rig.scale:0.000} clip {b.rig.current} active {b.rig.root.activeInHierarchy}");
+                if (b.rig.model == null) { sb.AppendLine("    NO MODEL"); continue; }
+                foreach (var r in b.rig.model.GetComponentsInChildren<Renderer>(true))
+                    sb.AppendLine($"    {r.name} on={r.enabled && r.gameObject.activeInHierarchy} bounds {r.bounds.center} {r.bounds.size} mat {(r.sharedMaterial != null ? r.sharedMaterial.shader.name + "/" + (r.sharedMaterial.mainTexture != null ? r.sharedMaterial.mainTexture.name : "notex") : "null")}");
+            }
+            int n = 0;
+            foreach (var kv in beasts) { if (n++ > 3) break; sb.AppendLine($"  beast {kv.Value.species} pos {kv.Value.rig.root.transform.position} scale {kv.Value.rig.scale:0.000}"); }
+            return sb.ToString();
+        }
+
         /// <summary>Head position of a person for labels.</summary>
         public bool HeadPosition(Person p, out Vector3 pos)
         {

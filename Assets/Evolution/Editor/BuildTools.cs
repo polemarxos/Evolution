@@ -117,7 +117,19 @@ namespace Evolution.EditorTools
             EditorApplication.Exit(ok ? 0 : 1);
         }
 
-        static bool Build(string exePath)
+        /// <summary>Linux player used only by the screenshot test in CI (runs on a virtual screen).</summary>
+        public static void BuildLinuxCI()
+        {
+            string path = null;
+            var args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-customBuildPath") path = args[i + 1];
+            if (string.IsNullOrEmpty(path)) path = "Build/StandaloneLinux64/Evolution.x86_64";
+            if (!path.EndsWith(".x86_64")) path = Path.Combine(path, "Evolution.x86_64");
+            bool ok = Build(path, BuildTarget.StandaloneLinux64);
+            EditorApplication.Exit(ok ? 0 : 1);
+        }
+
+        static bool Build(string exePath, BuildTarget target = BuildTarget.StandaloneWindows64)
         {
             EnsureScene();
             Directory.CreateDirectory(Path.GetDirectoryName(exePath));
@@ -125,7 +137,7 @@ namespace Evolution.EditorTools
             {
                 scenes = new[] { ScenePath },
                 locationPathName = exePath,
-                target = BuildTarget.StandaloneWindows64,
+                target = target,
                 options = BuildOptions.None
             };
             BuildReport report = BuildPipeline.BuildPlayer(options);

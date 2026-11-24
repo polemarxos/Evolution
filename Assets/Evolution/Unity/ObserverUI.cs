@@ -21,6 +21,7 @@ namespace Evolution.Game
         string seedText;
         bool showChronicle = true, showLabels = true;
         public bool HideUI { get; private set; }
+        public void SetHidden(bool hidden) => HideUI = hidden;
         const float Top = 72f;
         int lastEntryCount;
 

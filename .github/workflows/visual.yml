@@ -1,0 +1,46 @@
+name: Visual test
+
+# Builds a Linux copy of the game, runs it on a virtual screen and saves screenshots of the
+# cave, people, forest, grassland, hills, beach, an aerial view, the interface and winter.
+on:
+  push:
+    branches: [visual]
+  workflow_dispatch:
+
+jobs:
+  shots:
+    name: Screenshots
+    runs-on: ubuntu-latest
+    steps:
+      - uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-Linux-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-Linux-
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: StandaloneLinux64
+          buildName: Evolution
+          buildMethod: Evolution.EditorTools.BuildTools.BuildLinuxCI
+      - name: Run the game on a virtual screen
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri > /dev/null
+          sudo chmod -R a+rwx build
+          cd build/StandaloneLinux64
+          chmod +x Evolution.x86_64
+          mkdir -p "$GITHUB_WORKSPACE/shots"
+          timeout 900 xvfb-run -a -s "-screen 0 1600x900x24" ./Evolution.x86_64 -force-glcore -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -evoshots "$GITHUB_WORKSPACE/shots" -logFile "$GITHUB_WORKSPACE/shots/player.log" || true
+          ls -la "$GITHUB_WORKSPACE/shots"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: shots

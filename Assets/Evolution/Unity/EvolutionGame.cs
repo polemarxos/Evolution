@@ -73,6 +73,7 @@ namespace Evolution.Game
             Mind = gameObject.AddComponent<MindService>();
             AudioManager.Ensure(gameObject);
             NewWorld(seed);
+            VisualTest.TryStart(gameObject);
         }
 
         public void NewWorld(int newSeed, SimOptions options = null)

@@ -874,5 +874,23 @@ namespace Evolution.Game
         }
 
         public void ShowLightning() { flash = 1f; }
+
+        /// <summary>What is being drawn this frame (for the automatic visual test).</summary>
+        public string DebugInfo()
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine($"sun {sun.intensity:0.00} {sun.color} ambient sky {RenderSettings.ambientSkyColor} fog {RenderSettings.fogStartDistance:0}-{RenderSettings.fogEndDistance:0}");
+            int total = 0;
+            foreach (var kv in frame)
+            {
+                if (kv.Value.Count == 0) continue;
+                total += kv.Value.Count;
+                var a = kv.Key.Item1; var mesh = a.lods[kv.Key.Item2]; var mats = a.materials[kv.Key.Item2];
+                string ms = mats == null ? "no mats" : string.Join(",", System.Array.ConvertAll(mats, m => m == null ? "null" : $"{m.shader.name}[{(m.mainTexture != null ? m.mainTexture.name : "no tex")}]"));
+                sb.AppendLine($"  draw {a.key} lod{kv.Key.Item2} x{kv.Value.Count} mesh {(mesh != null ? mesh.name + " v" + mesh.vertexCount + " sub" + mesh.subMeshCount + " b" + mesh.bounds.size : "null")} {ms} first {kv.Value[0].GetColumn(3)}");
+            }
+            sb.AppendLine($"instances drawn {total}, structures {structureObjects.Count}, fires {fireObjects.Count}");
+            return sb.ToString();
+        }
     }
 }
