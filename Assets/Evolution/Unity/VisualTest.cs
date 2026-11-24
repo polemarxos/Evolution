@@ -43,11 +43,14 @@ namespace Evolution.Game
         {
             Directory.CreateDirectory(dir);
             var g = EvolutionGame.Instance;
+            // Software rendering in CI is slow: keep everything, but cheaper anti-aliasing and shadow cascades.
+            QualitySettings.antiAliasing = 0;
+            QualitySettings.shadowCascades = 2;
+            Debug.Log("[VT] start");
             yield return null;
-            g.NewWorld(1234, new SimOptions());
             g.started = true;
             g.speedIndex = 3;
-            for (int i = 0; i < 90; i++) yield return null;      // let people start moving
+            for (int i = 0; i < 30; i++) { yield return null; if (i % 10 == 0) Debug.Log($"[VT] frame {i} t={Time.realtimeSinceStartup:0.0}"); }
             var sim = g.Sim; var world = sim.world;
             g.speedIndex = 0;
             Report(g);
@@ -123,12 +126,14 @@ namespace Evolution.Game
 
         IEnumerator Shot(string name)
         {
-            for (int i = 0; i < 12; i++) yield return null;     // let ground cover, LODs and fades settle
+            for (int i = 0; i < 5; i++) yield return null;     // let ground cover and LODs settle
             yield return new WaitForEndOfFrame();
             var tex = ScreenCapture.CaptureScreenshotAsTexture();
             File.WriteAllBytes(Path.Combine(dir, name + ".png"), tex.EncodeToPNG());
             Destroy(tex);
             log.AppendLine($"shot {name} at {Camera.main.transform.position}");
+            Debug.Log($"[VT] shot {name} t={Time.realtimeSinceStartup:0.0}");
+            File.WriteAllText(Path.Combine(dir, "report.txt"), log.ToString());
         }
 
         void Report(EvolutionGame g)

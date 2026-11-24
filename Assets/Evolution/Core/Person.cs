@@ -207,7 +207,7 @@ namespace Evolution.Core
 
         public float CarryLimitKg => (AgeYears < 10 ? 3f : 10f) + genes.strength * 8f + carryBonus;
         public float carryBonus, speedBonus = 1f;
-        public Role role;
+        public Role role = Role.Gatherer;
         public float mood = 0.6f, grief;
         public long festiveUntil;
         public string nameMeaning;
