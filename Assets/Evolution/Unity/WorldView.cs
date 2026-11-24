@@ -487,8 +487,8 @@ namespace Evolution.Game
         {
             ground.Clear();
             if (grassDensity <= 0.01f) return;
-            const float step = 2.6f;
-            const float radius = 120f;
+            const float step = 1.9f;
+            const float radius = 110f;
             int r = (int)(radius / step);
             int ox = (int)(cam.x / step), oy = (int)(cam.z / step);
             var grassA = ArtLibrary.Plant("grass_medium_01", 30f);
@@ -523,8 +523,8 @@ namespace Evolution.Game
                     switch (b)
                     {
                         case Biome.Grassland:
-                            if (roll < 0.55f) ground.Add(roll < 0.3f ? grassA : grassB, Ground(p), yaw, sc * 1.3f);
-                            else if (roll < 0.7f) ground.Add(bermuda, Ground(p), yaw, sc * 1.6f);
+                            if (roll < 0.5f) ground.Add(roll < 0.25f ? grassA : grassB, Ground(p), yaw, sc * 1.5f);
+                            else if (roll < 0.72f) ground.Add(bermuda, Ground(p), yaw, sc * 1.8f);
                             else if (roll < 0.74f) ground.Add(weed, Ground(p), yaw, sc);
                             else if (roll < 0.75f) ground.Add(pebbles, Ground(p, 0.02f), yaw, sc);
                             else if (blooming && roll < 0.83f)
@@ -543,7 +543,7 @@ namespace Evolution.Game
                             else if (roll < 0.338f) ground.Add(log, Ground(p, 0.05f), yaw, sc * 1.2f);
                             break;
                         case Biome.Hills:
-                            if (roll < 0.3f && Slope(p) < 0.7f) ground.Add(roll < 0.15f ? grassA : bermuda, Ground(p), yaw, sc * 1.2f);
+                            if (roll < 0.5f && Slope(p) < 0.9f) ground.Add(roll < 0.2f ? grassA : bermuda, Ground(p), yaw, sc * 1.4f);
                             else if (roll < 0.36f) ground.Add(stone, Ground(p, 0.05f), yaw, sc * 2f);
                             break;
                         case Biome.Mountain:
