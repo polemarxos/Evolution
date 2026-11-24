@@ -10,6 +10,17 @@ namespace Evolution.EditorTools
 
         void OnPreprocessModel()
         {
+            if (assetPath.StartsWith("Assets/Evolution/ArtSource/Anim/"))
+            {
+                // Animation libraries: only their clips are used (copied into Resources by AnimRetarget at build time).
+                var ai = (ModelImporter)assetImporter;
+                ai.animationType = ModelImporterAnimationType.Legacy;
+                ai.importAnimation = true;
+                ai.generateAnimations = ModelImporterGenerateAnimations.GenerateAnimations;
+                ai.materialImportMode = ModelImporterMaterialImportMode.None;
+                ai.importCameras = false; ai.importLights = false;
+                return;
+            }
             if (!assetPath.StartsWith(Root)) return;
             var mi = (ModelImporter)assetImporter;
             bool animated = assetPath.Contains("/Humans/") || assetPath.Contains("/Animals/") || assetPath.Contains("/Fish/");

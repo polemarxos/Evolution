@@ -182,15 +182,7 @@ namespace Evolution.Game
         static void LoadExtraHumanClips()
         {
             if (extraHumanClips.Count > 0) return;
-            foreach (var path in new[] { "Art/Humans/Anim/UAL1", "Art/Humans/Anim/UAL2" })
-            {
-                var prefab = Resources.Load<GameObject>(path);
-                if (prefab == null) continue;
-                var tmp = Instantiate(prefab);
-                var an = tmp.GetComponentInChildren<Animation>();
-                if (an != null) foreach (AnimationState st in an) if (st.clip != null && !st.name.Contains("TPose")) extraHumanClips.Add(st.clip);
-                Destroy(tmp);
-            }
+            foreach (var c in Resources.LoadAll<AnimationClip>("Art/Humans/Anim/Clips")) if (c != null && c.legacy) extraHumanClips.Add(c);
         }
 
         static void AddExtraClips(Rig r)

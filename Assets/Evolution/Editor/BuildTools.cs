@@ -35,6 +35,7 @@ namespace Evolution.EditorTools
             }
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             EnsureRenderingAssets();
+            AnimRetarget.Ensure();
             PlayerSettings.companyName = "polemarxos";
             PlayerSettings.productName = "Evolution";
             PlayerSettings.SplashScreen.show = false;

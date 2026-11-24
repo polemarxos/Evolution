@@ -126,7 +126,10 @@ namespace Evolution.Game
                 var mom = sim.Get(baby.motherId);
                 g.Creatures.BeforeStep();
                 for (int i = 0; i < 3; i++) yield return null;
-                Place(cam, world, mom.pos + new Vec2(2.2f, 1.6f), 1.5f, mom.pos, 1.1f);
+                // stand on the downhill side so the hillside does not block the view
+                Vec2 best = mom.pos + new Vec2(2.6f, 0); float low = float.MaxValue;
+                for (int i = 0; i < 8; i++) { float a = i * Mathf.PI / 4f; var c = mom.pos + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * 2.6f; float h = world.HeightAt(c); if (h < low) { low = h; best = c; } }
+                Place(cam, world, best, 1.4f + (world.HeightAt(mom.pos) - low) * 0.6f, mom.pos, 1.0f);
                 for (int i = 0; i < 3; i++) yield return null;
                 yield return Shot("11_baby");
                 log.AppendLine($"baby {baby.name} age {baby.AgeYears:0.00}, mother {mom.name} action {mom.action.kind}");
