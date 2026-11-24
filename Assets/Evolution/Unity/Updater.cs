@@ -26,10 +26,32 @@ namespace Evolution.Game
         string newFolder;            // extracted new version (folder containing Evolution.exe)
         bool installing;
 
-        /// <summary>Optional GitHub token, needed only while the game's repository is private.</summary>
+        /// <summary>Reversible scrambling so the build's access token is not stored as plain text (not real security).</summary>
+        public static byte[] Scramble(byte[] data)
+        {
+            var key = System.Text.Encoding.UTF8.GetBytes("evolution-two-couples-cave");
+            var o = new byte[data.Length];
+            for (int i = 0; i < data.Length; i++) o[i] = (byte)(data[i] ^ key[i % key.Length] ^ (byte)(i * 31 + 7));
+            return o;
+        }
+
+        static string builtIn;
+        static string BuiltInToken
+        {
+            get
+            {
+                if (builtIn != null) return builtIn;
+                var ta = Resources.Load<TextAsset>("u");
+                builtIn = ta != null ? System.Text.Encoding.UTF8.GetString(Scramble(ta.bytes)) : "";
+                return builtIn;
+            }
+        }
+
+        /// <summary>GitHub token for the private repository: the one built into the game, unless one is entered in Settings.</summary>
+        public static string UserToken => PlayerPrefs.GetString("evo_update_token", "");
         public static string Token
         {
-            get => PlayerPrefs.GetString("evo_update_token", "");
+            get { string t = PlayerPrefs.GetString("evo_update_token", ""); return string.IsNullOrEmpty(t) ? BuiltInToken : t; }
             set { PlayerPrefs.SetString("evo_update_token", value ?? ""); PlayerPrefs.Save(); }
         }
         public static bool AutoUpdate

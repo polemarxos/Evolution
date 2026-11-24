@@ -45,6 +45,16 @@ namespace Evolution.EditorTools
             // The release number from CI, so the game can tell whether a newer release exists.
             var args = Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-buildVersion") PlayerSettings.bundleVersion = args[i + 1];
+            // Update access: the token comes from a CI secret, is scrambled into a resource for this build only,
+            // and is never written into the repository.
+            string token = null;
+            for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-updateToken") token = args[i + 1];
+            string tokenFile = "Assets/Evolution/Resources/u.bytes";
+            if (!string.IsNullOrEmpty(token) && !token.StartsWith("-"))
+            {
+                File.WriteAllBytes(tokenFile, Evolution.Game.Updater.Scramble(System.Text.Encoding.UTF8.GetBytes(token.Trim())));
+                AssetDatabase.ImportAsset(tokenFile);
+            }
         }
 
         /// <summary>

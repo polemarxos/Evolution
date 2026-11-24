@@ -269,11 +269,11 @@ namespace Evolution.Game
             if (up != null) GUILayout.Label(up.status, small);
             GUILayout.BeginHorizontal();
             GUILayout.Label("Access token", small, GUILayout.Width(150));
-            string tok = GUILayout.PasswordField(Updater.Token, '•', GUILayout.Width(300));
-            if (tok != Updater.Token) Updater.Token = tok;
+            string tok = GUILayout.PasswordField(Updater.UserToken, '•', GUILayout.Width(300));
+            if (tok != Updater.UserToken) Updater.Token = tok;
             if (up != null && GUILayout.Button("Check now", button, GUILayout.Width(100))) up.CheckNow();
             GUILayout.EndHorizontal();
-            GUILayout.Label("The token is only needed while the game's GitHub repository is private.", small);
+            GUILayout.Label("Leave empty to use the access built into the game.", small);
             GUILayout.EndScrollView();
             GUILayout.EndArea();
         }

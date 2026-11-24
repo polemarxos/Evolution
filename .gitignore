@@ -23,3 +23,4 @@ Tools/**/obj/
 
 # Downloaded AI (model + llama.cpp) when running from the editor
 /AI/
+Assets/Evolution/Resources/u.bytes*
