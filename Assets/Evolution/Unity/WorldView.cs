@@ -325,6 +325,9 @@ namespace Evolution.Game
         {
             var sh = new SphericalHarmonicsL2();
             Color sky = RenderSettings.ambientSkyColor.linear, eq = RenderSettings.ambientEquatorColor.linear, gr = RenderSettings.ambientGroundColor.linear;
+            // Skylight in shade looks grey-blue in photos, not cyan: take out most of the sky's saturation.
+            float sl = sky.grayscale; sky = Color.Lerp(new Color(sl, sl, sl), sky, 0.35f);
+            float el = eq.grayscale; eq = Color.Lerp(new Color(el, el, el), eq, 0.4f);
             // Open sky lights shade far more than the old flat term did: real shadows are blue-grey, not black.
             // A uniform part plus light from above (sky) and below (bounce off the ground).
             sh.AddAmbientLight((sky * 0.45f + eq * 0.4f + gr * 0.15f) * 1.5f);
@@ -375,7 +378,9 @@ namespace Evolution.Game
             RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.03f, 0.03f, 0.03f), new Color(0.22f, 0.2f, 0.16f), day);
             RenderSettings.fogColor = horizon;
             UpdateAmbientProbe();
-            Shader.SetGlobalColor("_EvoAmbSky", RenderSettings.ambientSkyColor * 0.9f + RenderSettings.ambientEquatorColor * 0.3f);
+            Color ambSky = RenderSettings.ambientSkyColor * 0.9f + RenderSettings.ambientEquatorColor * 0.3f;
+            float asl = ambSky.grayscale;
+            Shader.SetGlobalColor("_EvoAmbSky", Color.Lerp(new Color(asl, asl, asl), ambSky, 0.45f));
             Shader.SetGlobalColor("_EvoAmbGround", RenderSettings.ambientGroundColor * 0.6f + RenderSettings.ambientEquatorColor * 0.5f);
             RenderSettings.fogStartDistance = world.raining ? 60f : viewDistance * 0.3f;
             RenderSettings.fogEndDistance = world.raining ? viewDistance * 0.45f : viewDistance;

@@ -94,6 +94,9 @@ namespace Evolution.Game
             return m;
         }
 
+        // The leaf photos are a little yellow: pull them towards a deeper summer green.
+        static readonly Color LeafGreen = new Color(0.8f, 0.9f, 0.68f, 1f);
+
         /// <summary>Material for one sub-mesh of a model, chosen by the material name Blender gave it.</summary>
         static Material MaterialFor(string matName, Color importedColor, Color tint, bool plant, float windHeight)
         {
@@ -103,11 +106,12 @@ namespace Evolution.Game
             {
                 case "Bark": return TexturedMat("Art/Textures/bark_broad_diff", "Art/Textures/bark_broad_nor", tint, 0.05f, true);
                 case "BarkFir": return TexturedMat("Art/Textures/bark_fir_diff", "Art/Textures/bark_fir_nor", tint, 0.05f, true);
-                case "Leaves": return FoliageMat("Art/Textures/leafcard_broad", tint, 1f, windHeight, 0.4f, true);
-                case "Leaves2": return FoliageMat("Art/Textures/leafcard_broad2", tint, 1f, windHeight, 0.4f, true);
-                case "LeavesSmall": return FoliageMat("Art/Textures/leafcard_small", tint, 0.8f, windHeight, 0.4f, true);
+                case "Leaves": return FoliageMat("Art/Textures/leafcard_broad", tint * LeafGreen, 1f, windHeight, 0.4f, true);
+                case "Leaves2": return FoliageMat("Art/Textures/leafcard_broad2", tint * LeafGreen, 1f, windHeight, 0.4f, true);
+                case "LeavesSmall": return FoliageMat("Art/Textures/leafcard_small", tint * LeafGreen, 0.8f, windHeight, 0.4f, true);
                 case "Twig": return FoliageMat("Art/Textures/twig_fir", tint, 0.7f, windHeight * 0.8f);
-                case "Berry": case "Apple": return ColorMat(importedColor, 0.55f);
+                case "Berry": return ColorMat(new Color(0.42f, 0.04f, 0.06f), 0.45f);
+                case "Apple": return ColorMat(importedColor * new Color(0.75f, 0.7f, 0.65f, 1f), 0.45f);
             }
             if (plant) return FoliageMat($"Art/Textures/{n}_diff", tint, 1f, windHeight, 0.35f, false, n.Contains("grass") || n.Contains("weed") || n.Contains("nettle") || n.Contains("fern"));
             return TexturedMat($"Art/Textures/{n}_diff", $"Art/Textures/{n}_nor", tint);
