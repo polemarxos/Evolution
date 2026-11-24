@@ -8,7 +8,7 @@ namespace Evolution.Game
     /// <summary>The observer's screens: time controls, chronicle, person details, family tree, graphs, knowledge map.</summary>
     public partial class ObserverUI : MonoBehaviour
     {
-        enum Window { None, People, FamilyTree, Population, Knowledge, AI, Help, Mind, Tools, Words, Saves, History, Tribes, Beliefs, Timeline, Settings, Photo }
+        enum Window { None, People, FamilyTree, Population, Knowledge, AI, Help, Mind, Tools, Words, Saves, History, Tribes, Beliefs, Timeline, Settings, Photo, Exit }
         Window window = Window.None;
 
         public bool MouseOverUI { get; private set; }
@@ -67,7 +67,7 @@ namespace Evolution.Game
         {
             if (Game == null || Sim == null) return;
             Styles();
-            scale = Mathf.Max(0.75f, Screen.height / 1080f);
+            scale = Mathf.Max(0.75f, Screen.height / 1080f) * DisplaySettings.UiSize;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
             float W = Screen.width / scale, H = Screen.height / scale;
             if (Event.current.type == EventType.Layout) uiRects.Clear();
@@ -102,6 +102,7 @@ namespace Evolution.Game
                 case Window.Beliefs: BeliefsWindow(W, H); break;
                 case Window.Timeline: TimelineWindow(W, H); break;
                 case Window.Settings: SettingsWindow(W, H); break;
+                case Window.Exit: ExitWindow(W, H); break;
                 case Window.Photo: PhotoWindow(W, H); break;
             }
             Hotkeys();
@@ -139,7 +140,7 @@ namespace Evolution.Game
                 case KeyCode.N: Game.Cam.SetDirector(!Game.Cam.Director); break;
                 case KeyCode.L: showLabels = !showLabels; break;
                 case KeyCode.J: showChronicle = !showChronicle; break;
-                case KeyCode.Escape: if (window != Window.None) window = Window.None; else Game.Selected = null; break;
+                case KeyCode.Escape: if (window != Window.None) window = Window.None; else if (Game.Selected != null) Game.Selected = null; else window = Window.Exit; break;
                 case KeyCode.Tab: CycleSelection(); break;
             }
         }
@@ -280,7 +281,7 @@ namespace Evolution.Game
             B("Beliefs", Window.Beliefs, 62); B("History", Window.History, 62); B("Real history", Window.Timeline, 92);
             GUILayout.FlexibleSpace();
             if (GUILayout.Button("Documentary (N)", Game.Cam.Director ? buttonOn : button, GUILayout.Width(120))) Game.Cam.SetDirector(!Game.Cam.Director);
-            B("Photo", Window.Photo, 56); B("Save", Window.Saves, 50); B("Settings", Window.Settings, 70); B("AI", Window.AI, 36); B("?", Window.Help, 26);
+            B("Photo", Window.Photo, 56); B("Save", Window.Saves, 50); B("Settings", Window.Settings, 70); B("AI", Window.AI, 36); B("?", Window.Help, 26); B("Exit", Window.Exit, 44);
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
         }

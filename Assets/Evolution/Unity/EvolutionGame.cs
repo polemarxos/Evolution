@@ -72,7 +72,15 @@ namespace Evolution.Game
             UI = gameObject.AddComponent<ObserverUI>();
             Mind = gameObject.AddComponent<MindService>();
             AudioManager.Ensure(gameObject);
+            Updater.Ensure(gameObject);
+            DisplaySettings.Apply();
             NewWorld(seed);
+            // After an update the game restarts with -continue and carries on from where it was.
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-continue") >= 0)
+            {
+                string auto = System.IO.Path.Combine(SaveDir, "Autosave.evo");
+                if (System.IO.File.Exists(auto) && LoadFrom(auto)) speedIndex = 3;
+            }
             VisualTest.TryStart(gameObject);
         }
 
@@ -231,10 +239,32 @@ namespace Evolution.Game
                 if (Input.GetKeyDown(KeyCode.Alpha1 + i)) { speedIndex = i; started = true; }
         }
 
+        bool exiting;
+        /// <summary>Saves, installs a downloaded update if there is one, and closes the game (restarting it after an update if asked).</summary>
+        public void ExitGame(bool restartAfterUpdate = false)
+        {
+            if (exiting) return;
+            exiting = true;
+            if (started && Sim != null && Sim.Population > 0) SaveTo("Autosave");
+            Updater.Instance?.InstallOnExit(restartAfterUpdate);
+            Mind?.Shutdown();
+            Application.Quit();
+        }
+
         void OnApplicationQuit()
         {
+            if (exiting) return;
+            exiting = true;
             if (started && Sim != null && Sim.Population > 0) SaveTo("Autosave");
+            Updater.Instance?.InstallOnExit(false);
             Mind?.Shutdown();
+        }
+
+        // Autosave also when the window loses focus for a while (alt-tab, power loss risk) - at most every 2 minutes.
+        float lastFocusSave;
+        void OnApplicationFocus(bool focus)
+        {
+            if (!focus && started && Sim != null && Sim.Population > 0 && Time.unscaledTime - lastFocusSave > 120f) { lastFocusSave = Time.unscaledTime; SaveTo("Autosave"); }
         }
     }
 }

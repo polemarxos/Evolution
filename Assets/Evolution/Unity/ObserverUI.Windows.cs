@@ -203,11 +203,28 @@ namespace Evolution.Game
 
         void SettingsWindow(float W, float H)
         {
-            var area = CenterWindow(W, H, 620, 560, "Settings");
+            var area = CenterWindow(W, H, 680, 760, "Settings");
             GUILayout.BeginArea(area);
+            settingsScroll = GUILayout.BeginScrollView(settingsScroll);
             var wv = Game.WorldView;
             var fx = PostEffects.Instance;
             var au = AudioManager.Instance;
+            GUILayout.Label("Screen", header);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Resolution", small, GUILayout.Width(150));
+            int rc = DisplaySettings.Choice;
+            int nrc = GUILayout.SelectionGrid(rc, DisplaySettings.Names, 3, button, GUILayout.Width(470));
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            GUILayout.Space(154);
+            bool fs = GUILayout.Toggle(DisplaySettings.Fullscreen, " Full screen", GUILayout.Width(130));
+            GUILayout.Label($"now {Screen.width}×{Screen.height}", small);
+            GUILayout.EndHorizontal();
+            if (nrc != rc || fs != DisplaySettings.Fullscreen) { DisplaySettings.Choice = nrc; DisplaySettings.Fullscreen = fs; DisplaySettings.Apply(); }
+            float ui = DisplaySettings.UiSize;
+            Slider("Interface size", ref ui, 0.6f, 1.8f, $"{ui * 100:0}%");
+            if (Mathf.Abs(ui - DisplaySettings.UiSize) > 0.001f) DisplaySettings.UiSize = ui;
+            GUILayout.Space(8);
             GUILayout.Label("Graphics", header);
             GUILayout.BeginHorizontal();
             wv.shadowsOn = GUILayout.Toggle(wv.shadowsOn, " Shadows", GUILayout.Width(110));
@@ -242,7 +259,39 @@ namespace Evolution.Game
             GUILayout.Space(8);
             GUILayout.Label("Game", header);
             Slider("Autosave every", ref Game.AutosaveMinutes, 0, 60, Game.AutosaveMinutes < 0.5f ? "off" : $"{Game.AutosaveMinutes:0} min");
+            GUILayout.Label($"Saves also when you exit, when you switch away from the game, and with F5 (quick save).", small);
             GUILayout.Label($"Simulation cost: {Game.LastStepCost:0.000} ms per game minute · {Sim.Population} people · {Sim.world.animals.Count} animals", small);
+            GUILayout.Space(8);
+            GUILayout.Label($"Updates (this is version {Application.version})", header);
+            var up = Updater.Instance;
+            bool auto = GUILayout.Toggle(Updater.AutoUpdate, " Update automatically (downloads in the background, installs when you exit)");
+            if (auto != Updater.AutoUpdate) Updater.AutoUpdate = auto;
+            if (up != null) GUILayout.Label(up.status, small);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Access token", small, GUILayout.Width(150));
+            string tok = GUILayout.PasswordField(Updater.Token, '•', GUILayout.Width(300));
+            if (tok != Updater.Token) Updater.Token = tok;
+            if (up != null && GUILayout.Button("Check now", button, GUILayout.Width(100))) up.CheckNow();
+            GUILayout.EndHorizontal();
+            GUILayout.Label("The token is only needed while the game's GitHub repository is private.", small);
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
+        }
+
+        Vector2 settingsScroll;
+
+        void ExitWindow(float W, float H)
+        {
+            var area = CenterWindow(W, H, 420, 170, "Exit");
+            GUILayout.BeginArea(area);
+            bool update = Updater.Instance != null && Updater.Instance.state == Updater.State.Ready;
+            GUILayout.Label(update ? "The game will be saved, and the new version installed. Exit now?" : "The game will be saved, so you can continue later. Exit now?", small);
+            GUILayout.Space(12);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Save and exit", button, GUILayout.Width(140), GUILayout.Height(30))) Game.ExitGame(false);
+            if (update && GUILayout.Button("Update and restart", button, GUILayout.Width(150), GUILayout.Height(30))) Game.ExitGame(true);
+            if (GUILayout.Button("Cancel", button, GUILayout.Width(90), GUILayout.Height(30))) window = Window.None;
+            GUILayout.EndHorizontal();
             GUILayout.EndArea();
         }
 

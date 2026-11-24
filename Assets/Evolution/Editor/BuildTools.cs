@@ -40,6 +40,11 @@ namespace Evolution.EditorTools
             PlayerSettings.SplashScreen.show = false;
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             PlayerSettings.runInBackground = true;
+            PlayerSettings.defaultIsNativeResolution = true;
+            PlayerSettings.resizableWindow = true;
+            // The release number from CI, so the game can tell whether a newer release exists.
+            var args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-buildVersion") PlayerSettings.bundleVersion = args[i + 1];
         }
 
         /// <summary>

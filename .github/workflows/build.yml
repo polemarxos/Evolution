@@ -55,6 +55,8 @@ jobs:
           targetPlatform: StandaloneWindows64
           buildName: Evolution
           buildMethod: Evolution.EditorTools.BuildTools.BuildWindowsCI
+          versioning: Custom
+          version: 0.1.${{ github.run_number }}
       - name: Zip the game
         if: env.HAS_LICENSE == 'true'
         run: |
