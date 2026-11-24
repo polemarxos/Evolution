@@ -30,6 +30,7 @@ namespace Evolution.Game
         public bool shadowsOn = true;
         public float viewDistance = 2000f;
         public float grassDensity = 1f;
+        GrassField meadow;
 
         public static void EnsureMaterials()
         {
@@ -83,6 +84,7 @@ namespace Evolution.Game
             decor = new InstanceField(World.Size);
             simNodes = new InstanceField(World.Size);
             ground = new InstanceField(World.Size);
+            meadow = new GrassField(world);
             BuildDecor();
             RebuildSimNodes();
         }
@@ -405,7 +407,7 @@ namespace Evolution.Game
                 fx.fogBase = World.SeaLevel + 4f;
                 fx.warmth = dusk * 0.9f - sSnow * 0.4f - (1f - day) * 0.6f;
                 fx.exposure = Mathf.Lerp(2.3f, 1.55f, day);
-                fx.saturation = Mathf.Lerp(0.8f, 1.12f, day) - cloud * 0.12f;
+                fx.saturation = Mathf.Lerp(0.8f, 1.03f, day) - cloud * 0.1f;
             }
 
             if (world.storm && Random.value < 0.004f) flash = 1f;
@@ -523,8 +525,8 @@ namespace Evolution.Game
                     switch (b)
                     {
                         case Biome.Grassland:
-                            if (roll < 0.5f) ground.Add(roll < 0.25f ? grassA : grassB, Ground(p), yaw, sc * 1.5f);
-                            else if (roll < 0.72f) ground.Add(bermuda, Ground(p), yaw, sc * 1.8f);
+                            if (roll < 0.16f) ground.Add(roll < 0.08f ? grassA : grassB, Ground(p), yaw, sc * 1.5f);
+                            else if (roll < 0.22f || (roll >= 0.5f && roll < 0.56f)) ground.Add(bermuda, Ground(p), yaw, sc * 1.8f);
                             else if (roll < 0.74f) ground.Add(weed, Ground(p), yaw, sc);
                             else if (roll < 0.75f) ground.Add(pebbles, Ground(p, 0.02f), yaw, sc);
                             else if (blooming && roll < 0.83f)
@@ -543,8 +545,8 @@ namespace Evolution.Game
                             else if (roll < 0.338f) ground.Add(log, Ground(p, 0.05f), yaw, sc * 1.2f);
                             break;
                         case Biome.Hills:
-                            if (roll < 0.5f && Slope(p) < 0.9f) ground.Add(roll < 0.2f ? grassA : bermuda, Ground(p), yaw, sc * 1.4f);
-                            else if (roll < 0.36f) ground.Add(stone, Ground(p, 0.05f), yaw, sc * 2f);
+                            if (roll < 0.22f && Slope(p) < 0.9f) ground.Add(roll < 0.1f ? grassA : bermuda, Ground(p), yaw, sc * 1.4f);
+                            else if (roll >= 0.5f && roll < 0.53f) ground.Add(stone, Ground(p, 0.05f), yaw, sc * 2f);
                             break;
                         case Biome.Mountain:
                             if (roll < 0.05f) ground.Add(stone, Ground(p, 0.05f), yaw, sc * 3f);
@@ -636,6 +638,7 @@ namespace Evolution.Game
             simNodes.Collect(cp, viewDistance, lodScale, frame);
             ground.Collect(cp, 130f, lodScale, frame);
             InstanceField.Draw(frame, shadowsOn, cp);
+            if (meadow != null) { meadow.density = grassDensity; meadow.Draw(cp, shadowsOn); }
         }
 
         // ------------------------------------------------------------ fires & structures

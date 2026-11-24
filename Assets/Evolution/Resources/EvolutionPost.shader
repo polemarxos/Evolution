@@ -5,7 +5,7 @@ Shader "Hidden/Evolution/Post"
     Properties { _MainTex ("", 2D) = "black" {} }
     CGINCLUDE
     #include "UnityCG.cginc"
-    sampler2D _MainTex, _Bloom, _Shafts;
+    sampler2D _MainTex, _Bloom, _Shafts, _AO;
     float4 _MainTex_TexelSize;
     UNITY_DECLARE_DEPTH_TEXTURE(_CameraDepthTexture);
     float4 _Threshold;           // x threshold, y knee, z clamp
@@ -17,6 +17,16 @@ Shader "Hidden/Evolution/Post"
     float4 _Extras;              // x bloom, y vignette, z grain, w shafts
     float4 _CornerBL, _CornerBR, _CornerTL, _CornerTR;
     float4 _CamPos, _SunDir;
+    float4 _AOParams;            // x radius (m), y projection scale, z strength, w on
+    float4 _AOTexel;             // texel size of the AO buffer
+
+    float3 ViewRay(float2 uvd) { return lerp(lerp(_CornerBL.xyz, _CornerBR.xyz, uvd.x), lerp(_CornerTL.xyz, _CornerTR.xyz, uvd.x), uvd.y); }
+    // Position relative to the camera, in world units.
+    float3 PosAt(float2 uvd, out float eye)
+    {
+        eye = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE_LOD(_CameraDepthTexture, float4(uvd, 0, 0)));
+        return ViewRay(uvd) * eye;
+    }
 
     struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float2 uvd : TEXCOORD1; };
     v2f vert (appdata_img v)
@@ -82,6 +92,8 @@ Shader "Hidden/Evolution/Post"
             half4 f (v2f i) : SV_Target
             {
                 half3 c = tex2D(_MainTex, i.uv).rgb;
+                // Ambient occlusion: creases, grass roots, the ground under rocks and the inside of the cave darken.
+                if (_AOParams.w > 0.5) c *= tex2D(_AO, i.uv).r;
 
                 // Height fog: thicker in valleys and over water, glowing towards the sun.
                 float raw = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uvd);
@@ -108,6 +120,7 @@ Shader "Hidden/Evolution/Post"
                 c = ACES(c);
                 half l = dot(c, half3(0.2126, 0.7152, 0.0722));
                 c = lerp(l.xxx, c, _Grade.z);
+                c *= lerp(half3(0.95, 0.985, 1.05), half3(1.01, 1.0, 0.98), saturate(l * 1.8));   // cool shadows, warm light, like film
                 c = saturate((c - 0.5) * _Grade.y + 0.5);
 
                 float2 d = i.uv - 0.5;
@@ -142,6 +155,61 @@ Shader "Hidden/Evolution/Post"
                 half acc = 0, w = 1;
                 [unroll] for (int s = 0; s < 16; s++) { acc += tex2Dlod(_MainTex, float4(uv, 0, 0)).r * w; w *= 0.94; uv += stp; }
                 return (acc / 9).xxxx;
+            }
+        ENDCG }
+            // 6: ambient occlusion at half resolution (screen-space, normals from the depth buffer)
+        Pass { CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment f
+            #pragma target 3.0
+            half4 f (v2f i) : SV_Target
+            {
+                float raw = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uvd);
+                if (Linear01Depth(raw) > 0.995) return half4(1, 1, 0, 0);
+                float eye;
+                float3 P = PosAt(i.uvd, eye);
+                float3 N = normalize(cross(ddy(P), ddx(P)));
+                if (dot(N, P) > 0) N = -N;                       // face the camera
+                float rad = _AOParams.x * (1 + eye * 0.004);
+                float r = min(rad * _AOParams.y / eye, 0.12);    // radius in screen heights
+                float ang = hash(i.uv * _ScreenParams.xy) * 6.2831;
+                float occ = 0;
+                [unroll] for (int s = 0; s < 8; s++)
+                {
+                    float t = (s + 0.5) / 8;
+                    float a = ang + s * 2.3999;                  // golden-angle spiral
+                    float2 o = float2(cos(a), sin(a)) * t * r;
+                    o.x *= _ScreenParams.y / _ScreenParams.x;
+                    float e2;
+                    float3 v = PosAt(i.uvd + o, e2) - P;
+                    float d2 = dot(v, v);
+                    float hor = dot(v, N) * rsqrt(d2 + 1e-4);
+                    occ += saturate(hor - 0.12) * saturate(1 - d2 / (rad * rad * 4));
+                }
+                occ /= 8;
+                float fade = saturate(1 - eye / 220);
+                return half4(saturate(1 - occ * _AOParams.z * 1.6 * fade), eye / 1000, 0, 0);
+            }
+        ENDCG }
+        // 7: depth-aware blur of the occlusion
+        Pass { CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment f
+            #pragma target 3.0
+            half4 f (v2f i) : SV_Target
+            {
+                float e0 = tex2Dlod(_MainTex, float4(i.uv, 0, 0)).g * 1000;
+                float acc = 0, wsum = 0;
+                [unroll] for (int y = -2; y <= 2; y++)
+                [unroll] for (int x = -2; x <= 2; x++)
+                {
+                    float2 o = float2(x, y) * _AOTexel.xy;
+                    float2 t = tex2Dlod(_MainTex, float4(i.uv + o, 0, 0)).rg;
+                    float w = exp(-abs(t.y * 1000 - e0) / (e0 * 0.03 + 0.05)) * (1 - 0.12 * (abs(x) + abs(y)));
+                    acc += t.x * w;
+                    wsum += w;
+                }
+                return half4(acc / max(wsum, 1e-4), e0 / 1000, 0, 0);
             }
         ENDCG }
     }

@@ -32,7 +32,7 @@ Shader "Evolution/Foliage"
             UNITY_DEFINE_INSTANCED_PROP(fixed4, _Color)
         UNITY_INSTANCING_BUFFER_END(Props)
 
-        struct Input { float2 uv_MainTex; float rnd; float up; };
+        struct Input { float2 uv_MainTex; float rnd; float up; float base; };
 
         // Leaves and grass are thin: light reaches both sides and shines through, so no side goes black.
         half4 LightingFoliage (SurfaceOutput s, half3 lightDir, half atten)
@@ -51,6 +51,8 @@ Shader "Evolution/Foliage"
             float3 origin = mul(unity_ObjectToWorld, float4(0,0,0,1)).xyz;
             o.rnd = frac(sin(dot(origin.xz, float2(12.9898, 78.233))) * 43758.5453);
             o.up = UnityObjectToWorldNormal(v.normal).y;
+            // Darker low down where blades and leaves shade each other (vertex red: 0 at the root, 1 at the tip).
+            o.base = lerp(1.0, lerp(0.5, 1.0, v.color.r), _Grassy);
             float h = saturate(v.vertex.y * _WindHeight);
             float w = _Wind * h * h * (v.color.r * 0.7 + 0.3);
             float t = _Time.y;
@@ -65,6 +67,10 @@ Shader "Evolution/Foliage"
         void surf (Input IN, inout SurfaceOutput o)
         {
             fixed4 c = tex2D(_MainTex, IN.uv_MainTex) * UNITY_ACCESS_INSTANCED_PROP(Props, _Color);
+            // No two plants share exactly the same green: shift brightness and hue a little per plant.
+            float r2 = frac(IN.rnd * 7.31);
+            c.rgb *= lerp(0.8, 1.12, IN.rnd) * IN.base;
+            c.rgb *= float3(lerp(1.06, 0.9, r2), 1.0, lerp(0.92, 1.08, frac(IN.rnd * 3.7)));
             float lum = dot(c.rgb, float3(0.3, 0.59, 0.11));
             // Autumn: each tree turns its own shade of yellow, orange or red.
             float turn = saturate(_EvoAutumn * 1.4 - IN.rnd * 0.4) * _Deciduous;

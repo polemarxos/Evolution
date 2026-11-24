@@ -13,7 +13,9 @@ namespace Evolution.Game
         public static PostEffects Instance { get; private set; }
 
         public bool on = true;
-        public float bloom = 0.55f, exposure = 1.55f, contrast = 1.07f, saturation = 1.12f, warmth = 0f;
+        public float bloom = 0.5f, exposure = 1.55f, contrast = 1.1f, saturation = 1.03f, warmth = 0f;
+        public bool ambientOcclusion = true;
+        public float aoRadius = 0.8f, aoStrength = 0.85f;
         public float vignette = 0.55f, grain = 0.01f, shafts = 0.9f;
         public float fogDensity = 0.00018f, fogFalloff = 0.012f, fogBase = 0f, fogScatter = 0.6f;
         public Color fogColor = new Color(0.7f, 0.78f, 0.85f), sunColor = Color.white;
@@ -97,7 +99,31 @@ namespace Evolution.Game
             }
             else mat.SetTexture("_Shafts", Texture2D.blackTexture);
 
+            // Ambient occlusion at half resolution, then a depth-aware blur.
+            RenderTexture aoA = null, aoB = null;
+            bool ao = ambientOcclusion && SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.RGHalf);
+            if (ao)
+            {
+                int aw = Mathf.Max(8, src.width / 2), ah = Mathf.Max(8, src.height / 2);
+                aoA = RenderTexture.GetTemporary(aw, ah, 0, RenderTextureFormat.RGHalf);
+                aoB = RenderTexture.GetTemporary(aw, ah, 0, RenderTextureFormat.RGHalf);
+                aoA.filterMode = FilterMode.Point; aoB.filterMode = FilterMode.Bilinear;
+                float proj = 0.5f / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+                mat.SetVector("_AOParams", new Vector4(aoRadius, proj, aoStrength, 1));
+                mat.SetVector("_AOTexel", new Vector4(1f / aw, 1f / ah, 0, 0));
+                Graphics.Blit(src, aoA, mat, 6);
+                Graphics.Blit(aoA, aoB, mat, 7);
+                mat.SetTexture("_AO", aoB);
+            }
+            else
+            {
+                mat.SetVector("_AOParams", Vector4.zero);
+                mat.SetTexture("_AO", Texture2D.whiteTexture);
+            }
+
             Graphics.Blit(src, dst, mat, 3);
+            if (aoA != null) RenderTexture.ReleaseTemporary(aoA);
+            if (aoB != null) RenderTexture.ReleaseTemporary(aoB);
 
             for (int i = 0; i < down.Length; i++)
             {
