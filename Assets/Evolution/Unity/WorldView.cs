@@ -239,7 +239,7 @@ namespace Evolution.Game
 
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientMode = AmbientMode.Custom;     // we fill the ambient probe ourselves (see UpdateAmbientProbe)
             RenderSettings.skybox = null;
         }
 
@@ -315,6 +315,18 @@ namespace Evolution.Game
             WaterMaterial.SetFloat("_WaveScale", world.storm ? 2.6f : 1.6f);
         }
 
+        /// <summary>
+        /// Unity only fills the ambient light probe when lighting is baked, so set it ourselves every frame from the
+        /// sky, horizon and ground colours. Without this everything in shade is pitch black.
+        /// </summary>
+        void UpdateAmbientProbe()
+        {
+            var sh = new SphericalHarmonicsL2();
+            Color sky = RenderSettings.ambientSkyColor.linear, eq = RenderSettings.ambientEquatorColor.linear, gr = RenderSettings.ambientGroundColor.linear;
+            sh.AddAmbientLight(sky * 0.5f + eq * 0.35f + gr * 0.15f);
+            RenderSettings.ambientProbe = sh;
+        }
+
         void UpdateSkyAndLight()
         {
             float hour = world.HourOfDay;
@@ -356,6 +368,7 @@ namespace Evolution.Game
             RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.05f, 0.05f, 0.08f), horizon * 0.7f, day);
             RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.03f, 0.03f, 0.03f), new Color(0.22f, 0.2f, 0.16f), day);
             RenderSettings.fogColor = horizon;
+            UpdateAmbientProbe();
             Shader.SetGlobalColor("_EvoAmbSky", RenderSettings.ambientSkyColor * 0.9f + RenderSettings.ambientEquatorColor * 0.3f);
             Shader.SetGlobalColor("_EvoAmbGround", RenderSettings.ambientGroundColor * 0.6f + RenderSettings.ambientEquatorColor * 0.5f);
             RenderSettings.fogStartDistance = world.raining ? 60f : viewDistance * 0.3f;
@@ -713,10 +726,17 @@ namespace Evolution.Game
             var wall = ArtLibrary.Rock("namaqualand_boulder_02", new Color(0.92f, 0.9f, 0.88f), "_cave", 200f);   // 2.5 long, 1.2 deep, 0.9 high
             var slab = ArtLibrary.Rock("boulder_01", new Color(0.9f, 0.88f, 0.86f), "_cave", 200f);               // 2.0 x 2.9 x 1.6
             var moss = ArtLibrary.Rock("rock_moss_set_02", Color.white, "_cave", 200f);
+            // Each rock stands on the ground under it (the cave sits on a slope).
+            float Ground(Vector3 local)
+            {
+                Vector3 wpos = root.transform.TransformPoint(new Vector3(local.x, 0, local.z));
+                return world.HeightAt(new Vec2(wpos.x, wpos.z)) - root.transform.position.y;
+            }
             void Rock(VisualAsset a, Vector3 pos, float yaw, Vector3 scale, float tilt = 0f)
             {
                 var r = AssetObject(a, "Rock");
                 r.transform.SetParent(root.transform, false);
+                pos.y += pos.y > 2f ? Mathf.Max(Ground(new Vector3(-5, 0, pos.z)), Ground(new Vector3(5, 0, pos.z))) : Ground(pos);
                 r.transform.localPosition = pos; r.transform.localRotation = Quaternion.Euler(tilt, yaw, 0); r.transform.localScale = scale;
             }
             Rock(wall, new Vector3(-5.2f, -0.6f, 5.5f), 90f, new Vector3(5f, 6.5f, 4f));     // left wall, 12.5 m deep, 5.8 m high
@@ -730,7 +750,7 @@ namespace Evolution.Game
             Destroy(dark.GetComponent<Collider>());
             dark.name = "Inside";
             dark.transform.SetParent(root.transform, false);
-            dark.transform.localPosition = new Vector3(0, 2f, 9.5f);
+            dark.transform.localPosition = new Vector3(0, 2f + Ground(new Vector3(0, 0, 7.5f)), 9.5f);
             dark.transform.localScale = new Vector3(8.4f, 4.6f, 4f);
             dark.GetComponent<MeshRenderer>().sharedMaterial = ArtLibrary.ColorMat(new Color(0.025f, 0.02f, 0.018f), 0f);
         }
@@ -781,7 +801,9 @@ namespace Evolution.Game
             if (home != null && home.name == "Cave")
             {
                 go.transform.SetParent(home.transform, false);
-                go.transform.localPosition = new Vector3(-3.2f + (i % 6) * 1.3f, 1.3f + (i / 6) * 1.05f, 7.42f);   // on the dark rock face inside the mouth
+                Vector3 wp = home.transform.TransformPoint(new Vector3(0, 0, 7.42f));
+                float g = world.HeightAt(new Vec2(wp.x, wp.z)) - home.transform.position.y;
+                go.transform.localPosition = new Vector3(-3.2f + (i % 6) * 1.3f, g + 1.3f + (i / 6) * 1.05f, 7.42f);   // on the dark rock face inside the mouth
                 go.transform.localRotation = Quaternion.Euler(0, 0, (i * 13) % 11 - 5);   // a quad shows its face towards -z: out of the cave
             }
             else
@@ -806,25 +828,32 @@ namespace Evolution.Game
                     if (s.kind == StructureKind.Painting) { structureObjects[s.id] = PlacePainting(s); continue; }
                     go = new GameObject(s.kind.ToString());
                     go.transform.SetParent(transform);
+                    Vector3 pos = ToWorld(world, s.pos, -0.3f);
+                    float yaw = (s.id * 61) % 360;
+                    if (s.kind == StructureKind.Cave)
+                    {
+                        // Open towards the valley, the rock set into the slope behind.
+                        Vec2 dx = new Vec2(8, 0), dy = new Vec2(0, 8);
+                        float gx = world.HeightAt(s.pos + dx) - world.HeightAt(s.pos - dx), gy = world.HeightAt(s.pos + dy) - world.HeightAt(s.pos - dy);
+                        Vector3 uphill = new Vector3(gx, 0, gy).normalized;
+                        if (uphill.sqrMagnitude < 0.01f) uphill = Vector3.forward;
+                        yaw = Quaternion.LookRotation(uphill).eulerAngles.y;
+                    }
+                    else if (s.kind != StructureKind.Grave)
+                    {
+                        // Buildings sit on the lowest corner of their footprint so none float above a slope.
+                        float r = s.kind == StructureKind.Factory ? 9f : s.kind == StructureKind.Longhouse ? 6.5f : 3.5f;
+                        float low = pos.y + 0.3f;
+                        for (int i = 0; i < 8; i++) { float a = i * Mathf.PI / 4; low = Mathf.Min(low, world.HeightAt(s.pos + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * r)); }
+                        pos.y = low - 0.1f;
+                    }
+                    go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
                     if (s.kind == StructureKind.Cave) BuildCave(go);
                     else
                     {
                         var tribe = s.tribe >= 0 && s.tribe < sim.tribes.Count ? sim.tribes[s.tribe] : null;
                         StructureVisuals.Build(go, s, tribe != null ? (int)tribe.era : 0);
                     }
-                    Vector3 pos = ToWorld(world, s.pos, -0.3f);
-                    float yaw = (s.id * 61) % 360;
-                    if (s.kind == StructureKind.Cave)
-                    {
-                        // Face downhill, set the rock behind the entrance.
-                        Vec2 dx = new Vec2(8, 0), dy = new Vec2(0, 8);
-                        float gx = world.HeightAt(s.pos + dx) - world.HeightAt(s.pos - dx), gy = world.HeightAt(s.pos + dy) - world.HeightAt(s.pos - dy);
-                        Vector3 uphill = new Vector3(gx, 0, gy).normalized;
-                        if (uphill.sqrMagnitude < 0.01f) uphill = Vector3.forward;
-                        yaw = Quaternion.LookRotation(uphill).eulerAngles.y;
-                        pos += uphill * 0.5f - Vector3.up * 0.4f;
-                    }
-                    go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
                     structureObjects[s.id] = go;
                 }
                 if (go == null) continue;

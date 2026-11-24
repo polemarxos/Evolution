@@ -224,7 +224,7 @@ namespace Evolution.Game
                 {
                     string n = smr.name;
                     Material m;
-                    if (n.Contains("Superhero")) { m = SkinMaterial(female, b.tone); humanBaseHeight = Mathf.Max(0.5f, smr.bounds.size.y); }
+                    if (n.Contains("Superhero")) m = SkinMaterial(female, b.tone);
                     else if (n.StartsWith("Eyes")) m = EyeMaterial();
                     else if (n.StartsWith("Hide_Clothes")) { m = HideMaterial(); b.clothes = smr; }
                     else if (n.StartsWith("Hair_Beard")) { m = HairMaterial(); b.beard = smr; }
@@ -243,6 +243,14 @@ namespace Evolution.Game
                 b.handL = FindDeep(b.rig.model, "hand_l");
                 b.lowerArmR = FindDeep(b.rig.model, "lowerarm_r");
                 b.spine = FindDeep(b.rig.model, "spine_03");
+                // Real height from the skeleton (renderer bounds are in the file's centimetres): the head bone sits
+                // about 12 cm below the top of the head.
+                var headBone = FindDeep(b.rig.model, "Head");
+                if (headBone != null)
+                {
+                    float h = headBone.position.y - b.rig.model.position.y + 0.12f;
+                    if (h > 0.5f && h < 5f) humanBaseHeight = h;
+                }
                 b.head = FindDeep(b.rig.model, "Head");
             }
             return b;
