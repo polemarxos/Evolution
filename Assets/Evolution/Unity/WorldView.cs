@@ -487,8 +487,8 @@ namespace Evolution.Game
         {
             ground.Clear();
             if (grassDensity <= 0.01f) return;
-            const float step = 1.9f;
-            const float radius = 110f;
+            const float step = 2.3f;
+            const float radius = 100f;
             int r = (int)(radius / step);
             int ox = (int)(cam.x / step), oy = (int)(cam.z / step);
             var grassA = ArtLibrary.Plant("grass_medium_01", 30f);

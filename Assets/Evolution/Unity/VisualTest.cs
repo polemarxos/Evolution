@@ -50,7 +50,8 @@ namespace Evolution.Game
             yield return null;
             g.started = true;
             g.speedIndex = 3;
-            for (int i = 0; i < 30; i++) { yield return null; if (i % 10 == 0) Debug.Log($"[VT] frame {i} t={Time.realtimeSinceStartup:0.0}"); }
+            g.WorldView.viewDistance = 900f;      // software rendering in CI is very slow
+            for (int i = 0; i < 6; i++) { yield return null; Debug.Log($"[VT] frame {i} t={Time.realtimeSinceStartup:0.0}"); }
             var sim = g.Sim; var world = sim.world;
             g.speedIndex = 0;
             Report(g);
@@ -128,7 +129,7 @@ namespace Evolution.Game
 
         IEnumerator Shot(string name)
         {
-            for (int i = 0; i < 5; i++) yield return null;     // let ground cover and LODs settle
+            for (int i = 0; i < 2; i++) yield return null;     // let ground cover and LODs settle
             yield return new WaitForEndOfFrame();
             var tex = ScreenCapture.CaptureScreenshotAsTexture();
             File.WriteAllBytes(Path.Combine(dir, name + ".png"), tex.EncodeToPNG());
