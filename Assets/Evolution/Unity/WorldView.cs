@@ -325,7 +325,11 @@ namespace Evolution.Game
         {
             var sh = new SphericalHarmonicsL2();
             Color sky = RenderSettings.ambientSkyColor.linear, eq = RenderSettings.ambientEquatorColor.linear, gr = RenderSettings.ambientGroundColor.linear;
-            sh.AddAmbientLight(sky * 0.5f + eq * 0.35f + gr * 0.15f);
+            // Open sky lights shade far more than the old flat term did: real shadows are blue-grey, not black.
+            // A uniform part plus light from above (sky) and below (bounce off the ground).
+            sh.AddAmbientLight((sky * 0.45f + eq * 0.4f + gr * 0.15f) * 1.5f);
+            sh.AddDirectionalLight(Vector3.up, sky * 0.9f, 1f);
+            sh.AddDirectionalLight(Vector3.down, gr * 0.5f, 1f);
             RenderSettings.ambientProbe = sh;
         }
 
@@ -406,7 +410,7 @@ namespace Evolution.Game
                 fx.fogFalloff = Mathf.Lerp(0.012f, 0.045f, mist);
                 fx.fogBase = World.SeaLevel + 4f;
                 fx.warmth = dusk * 0.9f - sSnow * 0.4f - (1f - day) * 0.6f;
-                fx.exposure = Mathf.Lerp(2.3f, 1.55f, day);
+                fx.exposure = Mathf.Lerp(2.3f, 1.45f, day);
                 fx.saturation = Mathf.Lerp(0.8f, 1.03f, day) - cloud * 0.1f;
             }
 
