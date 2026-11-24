@@ -68,14 +68,15 @@ namespace Evolution.Game
             // the person farthest from the cave, so the shot is outdoors
             Person p = null; float far = -1;
             foreach (var o in sim.people) if (o.alive && o.Stage != LifeStage.Baby) { float d = Vec2.Dist(o.pos, home); if (d > far) { far = d; p = o; } }
-            if (p != null && g.Creatures.HeadPosition(p, out var head))
+            if (p != null)
             {
-                log.AppendLine($"person {p.name} head at {head}, ground {world.HeightAt(p.pos):0.0}");
+                g.Creatures.BeforeStep();     // paused: draw everyone exactly at their simulated position
                 var at = new Vec2(p.pos.x + 3f, p.pos.y + 3f);
                 Place(cam, world, at, 1.7f, p.pos, 1.0f);
+                for (int i = 0; i < 2; i++) yield return null;
+                if (g.Creatures.HeadPosition(p, out var head)) log.AppendLine($"person {p.name} head at {head}, ground {world.HeightAt(p.pos):0.0}");
                 yield return Shot("02_person");
             }
-            else log.AppendLine("no person head position available");
 
             // 3-5: forest, grassland, hills, beach at eye height
             int k = 3;
@@ -90,6 +91,7 @@ namespace Evolution.Game
             yield return Shot("07_aerial");
             // 8: with the interface and a selected person
             g.UI.SetHidden(false);
+            g.Creatures.BeforeStep();
             if (p != null) { g.Selected = p; Place(cam, world, new Vec2(p.pos.x + 5, p.pos.y + 5), 2.5f, p.pos, 1f); }
             yield return Shot("08_ui");
             // 10: the camp at night, people asleep around the fire (checks lying bodies and the fire on a slope)
@@ -97,6 +99,7 @@ namespace Evolution.Game
             var tribe = sim.tribes[0];
             long limit = world.minute + 150L * World.MinutesPerDay;
             while ((!tribe.HasFire || world.HourOfDay < 22.5f) && world.minute < limit) { g.Creatures.BeforeStep(); sim.Step(); }
+            g.Creatures.BeforeStep();
             if (tribe.HasFire)
             {
                 Vec2 fp = tribe.fire.pos;
@@ -121,6 +124,7 @@ namespace Evolution.Game
             if (baby != null)
             {
                 var mom = sim.Get(baby.motherId);
+                g.Creatures.BeforeStep();
                 for (int i = 0; i < 3; i++) yield return null;
                 Place(cam, world, mom.pos + new Vec2(2.2f, 1.6f), 1.5f, mom.pos, 1.1f);
                 for (int i = 0; i < 3; i++) yield return null;

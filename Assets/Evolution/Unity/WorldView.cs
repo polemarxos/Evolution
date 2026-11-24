@@ -513,7 +513,7 @@ namespace Evolution.Game
             const float radius = 100f;
             int r = (int)(radius / step);
             int ox = (int)(cam.x / step), oy = (int)(cam.z / step);
-            var grassA = ArtLibrary.Plant("grass_medium_01", 30f);
+            var grassA = ArtLibrary.Plant("grass_bermuda_01", 25f);   // grass_medium_01 is a 6 m row of variants with striped alpha: it rendered as black shapes
             var grassB = ArtLibrary.Plant("grass_medium_02", 30f);
             var bermuda = ArtLibrary.Plant("grass_bermuda_01", 25f);
             var fern = ArtLibrary.Plant("fern_02", 40f);
@@ -624,7 +624,7 @@ namespace Evolution.Game
                     case NodeKind.BerryBush: simNodes.Add(n.amount > 2 ? ArtLibrary.Bush("bluebush", 1 + v % 2) : ArtLibrary.Bush("bush", 1), Ground(p, 0.1f), yaw, sc); break;
                     case NodeKind.PoisonBerryBush: simNodes.Add(n.amount > 2 ? ArtLibrary.Bush("redbush", 1 + v % 2) : ArtLibrary.Bush("bush", 1), Ground(p, 0.1f), yaw, sc); break;
                     case NodeKind.HazelBush: simNodes.Add(ArtLibrary.Bush("hazel", 1 + v % 2), Ground(p, 0.1f), yaw, sc); break;
-                    case NodeKind.GrassPatch: simNodes.Add(ArtLibrary.Plant("grass_medium_01", 30f, false, new Color(1.1f, 1.0f, 0.75f)), Ground(p), yaw, 1f); break;
+                    case NodeKind.GrassPatch: simNodes.Add(ArtLibrary.Plant("grass_medium_02", 30f, false, new Color(1.05f, 1.0f, 0.8f)), Ground(p), yaw, 1.2f); break;
                     case NodeKind.FiberPlants: simNodes.Add(ArtLibrary.Plant("nettle_plant", 30f), Ground(p), yaw, 1.4f); break;
                     case NodeKind.Reeds: simNodes.Add(ArtLibrary.Plant("grass_medium_02", 30f), Ground(p), yaw, 3f); break;
                     case NodeKind.RootPatch: simNodes.Add(ArtLibrary.Plant("shrub_02", 30f), Ground(p), yaw, 0.7f); break;
