@@ -12,6 +12,8 @@ namespace Evolution.Game
         public float lod0Distance = 70f;
         public bool castShadows = true;
         public float baseScale = 1f;
+        /// <summary>The model's own node rotation and scale inside the imported file (Blender files are Z-up and often in centimetres).</summary>
+        public Matrix4x4 offset = Matrix4x4.identity;
     }
 
     /// <summary>
@@ -124,6 +126,7 @@ namespace Evolution.Game
                     int lod = mf.name.EndsWith("LOD1") ? 1 : 0;
                     if (a.lods[lod] != null) continue;
                     a.lods[lod] = mf.sharedMesh;
+                    if (lod == 0 || a.lods[0] == null) a.offset = NodeMatrix(prefab.transform, mf.transform);
                     var mr = mf.GetComponent<MeshRenderer>();
                     var src = mr != null ? mr.sharedMaterials : new Material[0];
                     var mats = new Material[mf.sharedMesh.subMeshCount];
@@ -140,6 +143,16 @@ namespace Evolution.Game
             if (a.lods[0] == null) Debug.LogWarning("[Evolution] Missing art: " + resourcePath);
             assets[key] = a;
             return a;
+        }
+
+        /// <summary>Rotation and scale from the file's root down to a mesh node (position dropped: models sit on their own origin).</summary>
+        public static Matrix4x4 NodeMatrix(Transform root, Transform node)
+        {
+            Matrix4x4 m = Matrix4x4.identity;
+            for (var t = node; t != null && t != root; t = t.parent)
+                m = Matrix4x4.TRS(t == node ? Vector3.zero : t.localPosition, t.localRotation, t.localScale) * m;
+            m = Matrix4x4.TRS(Vector3.zero, root.localRotation, root.localScale) * m;
+            return m;
         }
 
         public static void Init()

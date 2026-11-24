@@ -693,8 +693,14 @@ namespace Evolution.Game
         {
             var go = new GameObject(name);
             if (a == null || a.lods[0] == null) return go;
-            go.AddComponent<MeshFilter>().sharedMesh = a.lods[0];
-            go.AddComponent<MeshRenderer>().sharedMaterials = a.materials[0];
+            // The mesh sits in a child that carries the model's own rotation and scale from its file.
+            var child = new GameObject("Mesh");
+            child.transform.SetParent(go.transform, false);
+            child.transform.localPosition = a.offset.GetColumn(3);
+            child.transform.localRotation = a.offset.rotation;
+            child.transform.localScale = a.offset.lossyScale * a.baseScale;
+            child.AddComponent<MeshFilter>().sharedMesh = a.lods[0];
+            child.AddComponent<MeshRenderer>().sharedMaterials = a.materials[0];
             return go;
         }
 
@@ -886,8 +892,8 @@ namespace Evolution.Game
                 if (kv.Value.Count == 0) continue;
                 total += kv.Value.Count;
                 var a = kv.Key.Item1; var mesh = a.lods[kv.Key.Item2]; var mats = a.materials[kv.Key.Item2];
-                string ms = mats == null ? "no mats" : string.Join(",", System.Array.ConvertAll(mats, m => m == null ? "null" : $"{m.shader.name}[{(m.mainTexture != null ? m.mainTexture.name : "no tex")}]"));
-                sb.AppendLine($"  draw {a.key} lod{kv.Key.Item2} x{kv.Value.Count} mesh {(mesh != null ? mesh.name + " v" + mesh.vertexCount + " sub" + mesh.subMeshCount + " b" + mesh.bounds.size : "null")} {ms} first {kv.Value[0].GetColumn(3)}");
+                string ms = mats == null ? "no mats" : string.Join(",", System.Array.ConvertAll(mats, m => m == null ? "null" : $"{m.shader.name}[{(m.HasProperty("_MainTex") && m.mainTexture != null ? m.mainTexture.name : "no tex")}]"));
+                sb.AppendLine($"  draw {a.key} lod{kv.Key.Item2} x{kv.Value.Count} mesh {(mesh != null ? mesh.name + " v" + mesh.vertexCount + " sub" + mesh.subMeshCount + " b" + mesh.bounds.size : "null")} {ms} offset {a.offset.lossyScale} {a.offset.rotation.eulerAngles} first {kv.Value[0].GetColumn(3)}");
             }
             sb.AppendLine($"instances drawn {total}, structures {structureObjects.Count}, fires {fireObjects.Count}");
             return sb.ToString();

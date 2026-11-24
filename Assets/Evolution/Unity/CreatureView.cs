@@ -152,19 +152,30 @@ namespace Evolution.Game
 
         static int ToneFor(Person p) => p.genes.skinTone < 0.36f ? 0 : p.genes.skinTone < 0.68f ? 1 : 2;   // inherited from the parents
 
-        Material SkinMaterial(Material original, bool female, int tone)
+        Material SkinMaterial(bool female, int tone)
         {
-            string key = original.name + female + tone;
+            string key = "skin" + female + tone;
             if (skinMats.TryGetValue(key, out var m)) return m;
-            m = new Material(original);
+            m = new Material(Shader.Find("Standard")) { name = key };
             string toneName = tone == 0 ? "Light" : tone == 1 ? "Medium" : "Dark";
             var tex = ArtLibrary.Tex($"Art/HumanTex/{(female ? "Female" : "Male")}_{toneName}");
             if (tex != null) m.mainTexture = tex;
             var nor = ArtLibrary.Tex($"Art/HumanTex/{(female ? "Female" : "Male")}_Normal");
-            if (nor != null && m.HasProperty("_BumpMap")) { m.SetTexture("_BumpMap", nor); m.EnableKeyword("_NORMALMAP"); }
-            if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.32f);
+            if (nor != null) { m.SetTexture("_BumpMap", nor); m.EnableKeyword("_NORMALMAP"); }
+            m.SetFloat("_Glossiness", 0.32f);
             skinMats[key] = m;
             return m;
+        }
+
+        static Material eyeMat;
+        static Material EyeMaterial()
+        {
+            if (eyeMat != null) return eyeMat;
+            eyeMat = new Material(Shader.Find("Standard")) { name = "Eyes" };
+            var t = ArtLibrary.Tex("Art/HumanTex/Eye_Brown");
+            if (t != null) eyeMat.mainTexture = t;
+            eyeMat.SetFloat("_Glossiness", 0.85f);
+            return eyeMat;
         }
 
         static Transform FindDeep(Transform t, string name)
@@ -184,28 +195,24 @@ namespace Evolution.Game
             var col = root.AddComponent<CapsuleCollider>(); col.center = new Vector3(0, 0.9f, 0); col.height = 1.9f; col.radius = 0.4f;
             if (b.rig.model != null)
             {
-                humanBaseHeight = Mathf.Max(1.5f, ModelHeight(b.rig.model.gameObject));
-                foreach (var smr in b.rig.model.GetComponentsInChildren<SkinnedMeshRenderer>())
-                {
-                    var mats = smr.sharedMaterials;
-                    for (int i = 0; i < mats.Length; i++)
-                        if (mats[i] != null && mats[i].mainTexture != null && mats[i].mainTexture.name.Contains("Superhero")) mats[i] = SkinMaterial(mats[i], female, b.tone);
-                    smr.sharedMaterials = mats;
-                }
+                // Our own opaque materials for every part: the materials inside the file are unreliable
+                // (no textures, and Blender's alpha settings can make the whole body invisible).
                 foreach (var smr in b.rig.model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 {
                     string n = smr.name;
-                    if (n.StartsWith("Hair_Beard")) b.beard = smr;
-                    else if (n.StartsWith("Hair_")) b.hairStyles.Add(smr);
-                    else if (n.StartsWith("Hide_Clothes")) b.clothes = smr;
-                    else if (n.StartsWith("Eyebrows")) b.eyebrows = smr;
+                    Material m;
+                    if (n.Contains("Superhero")) { m = SkinMaterial(female, b.tone); humanBaseHeight = Mathf.Max(0.5f, smr.bounds.size.y); }
+                    else if (n.StartsWith("Eyes")) m = EyeMaterial();
+                    else if (n.StartsWith("Hide_Clothes")) { m = HideMaterial(); b.clothes = smr; }
+                    else if (n.StartsWith("Hair_Beard")) { m = HairMaterial(); b.beard = smr; }
+                    else if (n.StartsWith("Hair_")) { m = HairMaterial(); b.hairStyles.Add(smr); }
+                    else if (n.StartsWith("Eyebrows")) { m = HairMaterial(); b.eyebrows = smr; }
+                    else m = SkinMaterial(female, b.tone);
+                    var mats = new Material[Mathf.Max(1, smr.sharedMaterials.Length)];
+                    for (int i = 0; i < mats.Length; i++) mats[i] = m;
+                    smr.sharedMaterials = mats;
                 }
                 b.hairStyles.Sort((x, y) => string.CompareOrdinal(x.name, y.name));
-                if (b.clothes != null) b.clothes.sharedMaterial = HideMaterial();
-                // Hair and brows are alpha cards: draw them cut out, or they show as solid sheets.
-                foreach (var hs in b.hairStyles) hs.sharedMaterial = HairMaterial(hs.sharedMaterial);
-                if (b.beard != null) b.beard.sharedMaterial = HairMaterial(b.beard.sharedMaterial);
-                if (b.eyebrows is SkinnedMeshRenderer eb && b.hairStyles.Count > 0) eb.sharedMaterial = HairMaterial(b.hairStyles[0].sharedMaterial);
                 // Each person keeps one hairstyle for life, picked from their id.
                 if (b.hairStyles.Count > 0) b.hair = b.hairStyles[Mathf.Abs(p.id * 7 + 3) % b.hairStyles.Count];
                 foreach (var hs in b.hairStyles) hs.gameObject.SetActive(hs == b.hair);
@@ -470,7 +477,8 @@ namespace Evolution.Game
             int key = ageBand * 8 + (p.wearsClothes ? 1 : 0) + (p.clothesCloth ? 2 : 0) + (p.Stage == LifeStage.Baby ? 4 : 0);
             if (key == b.lookKey) return;
             b.lookKey = key;
-            Color hc = HairColor(p);
+            Color hc = HairColor(p) * 1.9f;     // the strand texture is mid-grey
+            hc.a = 1f;
             mpb.Clear(); mpb.SetColor(ColorId, hc);
             if (b.hair != null) { b.hair.gameObject.SetActive(p.AgeYears >= 1.5f); b.hair.SetPropertyBlock(mpb); }
             if (b.eyebrows != null) b.eyebrows.SetPropertyBlock(mpb);
@@ -491,17 +499,14 @@ namespace Evolution.Game
         }
 
         static Material hairMat;
-        static Material HairMaterial(Material src)
+        /// <summary>Solid hair meshes with a grey strand texture; each person's colour is applied as a tint.</summary>
+        static Material HairMaterial()
         {
             if (hairMat != null) return hairMat;
-            hairMat = new Material(Shader.Find("Standard")) { name = "HairCutout" };
-            if (src != null && src.mainTexture != null) hairMat.mainTexture = src.mainTexture;
-            if (src != null && src.HasProperty("_BumpMap") && src.GetTexture("_BumpMap") != null) { hairMat.SetTexture("_BumpMap", src.GetTexture("_BumpMap")); hairMat.EnableKeyword("_NORMALMAP"); }
-            hairMat.SetFloat("_Mode", 1f);
-            hairMat.EnableKeyword("_ALPHATEST_ON");
-            hairMat.SetFloat("_Cutoff", 0.4f);
-            hairMat.SetFloat("_Glossiness", 0.3f);
-            hairMat.renderQueue = 2450;
+            hairMat = new Material(Shader.Find("Standard")) { name = "Hair" };
+            var t = ArtLibrary.Tex("Art/HumanTex/Hair_Base");
+            if (t != null) hairMat.mainTexture = t;
+            hairMat.SetFloat("_Glossiness", 0.35f);
             return hairMat;
         }
 

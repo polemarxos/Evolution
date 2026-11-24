@@ -42,7 +42,7 @@ namespace Evolution.Game
             var d = chunks[cx, cy];
             if (!d.TryGetValue(a, out var list)) { list = new List<Matrix4x4>(); d[a] = list; }
             var rot = Quaternion.Euler(tilt, yaw, tilt * 0.5f);
-            list.Add(Matrix4x4.TRS(pos, rot, Vector3.one * scale * a.baseScale));
+            list.Add(Matrix4x4.TRS(pos, rot, Vector3.one * scale * a.baseScale) * a.offset);
             float h = centers[cx, cy].y;
             if (pos.y > h) centers[cx, cy].y = pos.y;
             Count++;
