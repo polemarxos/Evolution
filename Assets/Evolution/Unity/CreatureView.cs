@@ -202,6 +202,10 @@ namespace Evolution.Game
                 }
                 b.hairStyles.Sort((x, y) => string.CompareOrdinal(x.name, y.name));
                 if (b.clothes != null) b.clothes.sharedMaterial = HideMaterial();
+                // Hair and brows are alpha cards: draw them cut out, or they show as solid sheets.
+                foreach (var hs in b.hairStyles) hs.sharedMaterial = HairMaterial(hs.sharedMaterial);
+                if (b.beard != null) b.beard.sharedMaterial = HairMaterial(b.beard.sharedMaterial);
+                if (b.eyebrows is SkinnedMeshRenderer eb && b.hairStyles.Count > 0) eb.sharedMaterial = HairMaterial(b.hairStyles[0].sharedMaterial);
                 // Each person keeps one hairstyle for life, picked from their id.
                 if (b.hairStyles.Count > 0) b.hair = b.hairStyles[Mathf.Abs(p.id * 7 + 3) % b.hairStyles.Count];
                 foreach (var hs in b.hairStyles) hs.gameObject.SetActive(hs == b.hair);
@@ -484,6 +488,21 @@ namespace Evolution.Game
                 mpb.SetColor(ColorId, cloth);
                 b.clothes.SetPropertyBlock(mpb);
             }
+        }
+
+        static Material hairMat;
+        static Material HairMaterial(Material src)
+        {
+            if (hairMat != null) return hairMat;
+            hairMat = new Material(Shader.Find("Standard")) { name = "HairCutout" };
+            if (src != null && src.mainTexture != null) hairMat.mainTexture = src.mainTexture;
+            if (src != null && src.HasProperty("_BumpMap") && src.GetTexture("_BumpMap") != null) { hairMat.SetTexture("_BumpMap", src.GetTexture("_BumpMap")); hairMat.EnableKeyword("_NORMALMAP"); }
+            hairMat.SetFloat("_Mode", 1f);
+            hairMat.EnableKeyword("_ALPHATEST_ON");
+            hairMat.SetFloat("_Cutoff", 0.4f);
+            hairMat.SetFloat("_Glossiness", 0.3f);
+            hairMat.renderQueue = 2450;
+            return hairMat;
         }
 
         static Material hideMat;

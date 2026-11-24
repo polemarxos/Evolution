@@ -86,7 +86,7 @@ namespace Evolution.Core
             // ---- New Stone Age
             Add(Idea.FiredClay, "Fired clay", "Clay left in a fire turns hard as stone.", "Hard clay", 0.45f, 1, "≈26,000 years ago", Idea.FireKeeping);
             Add(Idea.Pottery, "Pottery", "Shape clay into a bowl, then fire it: it holds water.", "Storage, cooking pots", 0.55f, 1, "≈20,000 years ago", Idea.FiredClay);
-            Add(Idea.Planting, "Planting", "Seeds pushed into earth near home grow into food.", "Fields of grain", 0.75f, 1, "≈11,500 years ago");
+            Add(Idea.Planting, "Planting", "Seeds pushed into earth near home grow into food.", "Fields of grain", 0.75f, 1, "≈11,500 years ago").insight = true;
             Add(Idea.Baking, "Bread", "Crushed grain on a hot stone becomes bread.", "Food that keeps", 0.5f, 1, "≈14,000 years ago", Idea.Planting, Idea.FireKeeping);
             Add(Idea.Weaving, "Weaving cloth", "Twisted fibers crossed on a frame become soft cloth.", "Light clothes from plants", 0.6f, 1, "≈9,000 years ago", Idea.Baskets).insight = true;
             Add(Idea.Herding, "Herding", "Wild sheep kept and bred near home give milk, wool and meat.", "Living food store", 0.7f, 1, "≈11,000 years ago", Idea.Taming).insight = true;

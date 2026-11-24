@@ -100,8 +100,8 @@ namespace Evolution.Core
             SpeechStage s = SpeechStage.Gestures;
             if (n >= 5) s = SpeechStage.FirstWords;
             if (n >= 40 && avgIq >= 90) s = SpeechStage.Phrases;
-            if (n >= 90 && avgIq >= 98) s = SpeechStage.Sentences;
-            if (n >= 150 && avgIq >= 104) s = SpeechStage.Stories;
+            if (n >= 90 && avgIq >= 95) s = SpeechStage.Sentences;
+            if (n >= 140 && avgIq >= 99) s = SpeechStage.Stories;
             if (s > lex.stage)
             {
                 lex.stage = s;

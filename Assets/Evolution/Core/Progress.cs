@@ -81,6 +81,7 @@ namespace Evolution.Core
                 case Idea.Riding: return world.animals.Any(a => a.alive && a.species == Species.Horse && Vec2.Dist(a.pos, t.home) < 1500);
                 case Idea.Salt: return world.HeightAt(t.home) < 200 && p.knownNodes.Any(id => NodeById(id)?.item == Item.SeaWater);
                 case Idea.Boats: return p.knownNodes.Any(id => NodeById(id)?.item == Item.SeaWater);
+                case Idea.Planting: return world.volunteers.Any(n => n.alive && Vec2.Dist(n.pos, t.home) < 200) || world.NodesNear(t.home, 400).Any(n => n.kind == NodeKind.GrainPatch);
                 case Idea.Painting: return t.homeStructure != null || world.structures.Any(s => s.tribe == t.id && s.kind == StructureKind.Hut);
                 default: return true;
             }
@@ -233,7 +234,7 @@ namespace Evolution.Core
                 t.Put(Item.Milk, Math.Max(1, herd / 2));
                 if (world.DayOfYear % 7 == 0) t.Put(Item.Wool, herd / 2);
                 // The herd grows in spring, up to what the band can keep; extra animals are slaughtered in autumn.
-                int herdMax = members * 3 / 2 + 6;
+                int herdMax = members + 6;
                 bool Herded(Animal x) => x.alive && x.ownerTribe == t.id && (x.species == Species.Alpaca || x.species == Species.Aurochs);
                 if (world.Season == Season.Spring && herd < herdMax && rng.Chance(Math.Min(0.5f, 0.01f * herd)))
                 {

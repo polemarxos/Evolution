@@ -268,6 +268,16 @@ namespace Evolution.Core
             return Work(p) || a.workMinutes <= 0 && Finish(p);
         }
 
+        // Everyday things people need words for, beyond food and skills.
+        static readonly string[] CommonTopics =
+        {
+            "water", "tree", "stone", "moon", "star", "snow", "cold", "hot", "night", "day", "wind", "sea", "mountain", "island",
+            "mother", "father", "child", "friend", "old one", "dead", "born", "happy", "sad", "afraid", "hurt", "love", "angry",
+            "hunt", "run", "make", "give", "take", "sing", "dance", "dream", "spirit", "far", "near", "big", "small", "yes", "no",
+            "where", "when", "why", "home", "path", "smoke", "blood", "bird", "fish", "wolf", "baby", "sick", "strong", "tired"
+        };
+        static readonly string[] NumberTopics = { "one", "two", "three", "many", "hand of", "season", "year" };
+
         void Walk(Person p, Vec2 target)
         {
             float step = p.Speed;
@@ -458,6 +468,9 @@ namespace Evolution.Core
                             foreach (var kv in p.foodBeliefs) if (kv.Value != FoodBelief.Unknown) topics.Add(Items.Name(kv.Key));
                             foreach (var k in p.skills.Keys) topics.Add(ConceptOf(k));
                             topics.Add("fire"); topics.Add("sun"); topics.Add("rain"); topics.Add("deer"); topics.Add("sleep"); topics.Add("eat"); topics.Add("good"); topics.Add("come");
+                            topics.AddRange(CommonTopics);
+                            if (p.Knows(Idea.Counting)) topics.AddRange(NumberTopics);
+                            foreach (var kv in TribeOf(p).store) if (kv.Value > 0) topics.Add(Items.Name(kv.Key));
                             string said = Say(p, rng.Pick(topics), rng.Pick(new[] { "good", "come", "eat", "look" }));
                             if (said != null && rng.Chance(0.3f)) p.Think(world.minute, $"I tell {other.name}: \"{said}\"", "talk" + other.id);
                         }

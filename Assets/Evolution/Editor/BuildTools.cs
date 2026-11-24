@@ -72,6 +72,8 @@ namespace Evolution.EditorTools
             Mat("Keep_Triplanar", "Evolution/Triplanar", true);
             Mat("Keep_Post", "Hidden/Evolution/Post", false);
             Mat("Keep_Standard", "Standard", true, "_NORMALMAP");
+            Mat("Keep_StandardCutout", "Standard", false, "_NORMALMAP", "_ALPHATEST_ON");
+            Mat("Keep_StandardCutoutPlain", "Standard", false, "_ALPHATEST_ON");
             AssetDatabase.SaveAssets();
 
             // Keep every instancing variant and the linear fog variant.

@@ -682,7 +682,7 @@ namespace Evolution.Core
         void MaybeVolunteerPlant(Person p, Item food)
         {
             if (!(food == Item.WildGrain || food == Item.BlueBerries || food == Item.Apples)) return;
-            if (!rng.Chance(0.004f)) return;
+            if (!rng.Chance(0.015f)) return;
             var t = TribeOf(p);
             if (world.volunteers.Count(n => n.alive && Vec2.Dist(n.pos, t.home) < 150) > 3) return;
             var kind = food == Item.WildGrain ? NodeKind.GrainPatch : NodeKind.BerryBush;
