@@ -24,6 +24,8 @@ Shader "Evolution/Textured"
         sampler2D _MainTex, _BumpMap;
         half _Glossiness, _BumpScale;
         float _EvoSnow;
+        float _InstAmbient;
+        fixed4 _EvoAmbSky, _EvoAmbGround;
         UNITY_INSTANCING_BUFFER_START(Props)
             UNITY_DEFINE_INSTANCED_PROP(fixed4, _Color)
         UNITY_INSTANCING_BUFFER_END(Props)
@@ -38,6 +40,7 @@ Shader "Evolution/Textured"
             fixed4 c = tex2D(_MainTex, IN.uv_MainTex) * UNITY_ACCESS_INSTANCED_PROP(Props, _Color);
             float snow = _EvoSnow * saturate(IN.up * 2.0 - 0.6);
             o.Albedo = lerp(c.rgb, fixed3(0.92, 0.94, 0.98), snow);
+            o.Emission = o.Albedo * lerp(_EvoAmbGround.rgb, _EvoAmbSky.rgb, saturate(IN.up * 0.5 + 0.5)) * _InstAmbient;
             o.Normal = UnpackScaleNormal(tex2D(_BumpMap, IN.uv_MainTex), _BumpScale);
             o.Specular = 0.08 + _Glossiness * 0.6;
             o.Gloss = _Glossiness * 0.5;

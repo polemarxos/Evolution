@@ -13,11 +13,18 @@ Shader "Evolution/Lit"
         Tags { "RenderType"="Opaque" }
         LOD 200
         CGPROGRAM
-        #pragma surface surf Standard fullforwardshadows addshadow
+        #pragma surface surf Standard fullforwardshadows addshadow vertex:vert
         #pragma multi_compile_instancing
         #pragma target 3.0
 
-        struct Input { float4 color : COLOR; };
+        struct Input { float4 color : COLOR; float up; };
+        float _InstAmbient;
+        fixed4 _EvoAmbSky, _EvoAmbGround;
+        void vert (inout appdata_full v, out Input o)
+        {
+            UNITY_INITIALIZE_OUTPUT(Input, o);
+            o.up = UnityObjectToWorldNormal(v.normal).y;
+        }
         half _Glossiness;
         half _UseVertexColor;
         fixed4 _Emission;
@@ -33,7 +40,7 @@ Shader "Evolution/Lit"
             o.Albedo = c.rgb;
             o.Smoothness = _Glossiness;
             o.Metallic = 0;
-            o.Emission = _Emission.rgb;
+            o.Emission = _Emission.rgb + c.rgb * lerp(_EvoAmbGround.rgb, _EvoAmbSky.rgb, saturate(IN.up * 0.5 + 0.5)) * _InstAmbient;
             o.Alpha = 1;
         }
         ENDCG

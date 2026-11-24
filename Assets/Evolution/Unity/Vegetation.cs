@@ -87,6 +87,17 @@ namespace Evolution.Game
             return l;
         }
 
+        static MaterialPropertyBlock instancedProps;
+        /// <summary>Tells the shaders to add the sky light themselves (instanced draws get no light probes).</summary>
+        static MaterialPropertyBlock InstancedProps
+        {
+            get
+            {
+                if (instancedProps == null) { instancedProps = new MaterialPropertyBlock(); instancedProps.SetFloat("_InstAmbient", 1f); }
+                return instancedProps;
+            }
+        }
+
         static readonly Bounds bigBounds = new Bounds(new Vector3(2048, 150, 2048), new Vector3(9000, 1200, 9000));
 
         public static void Draw(Dictionary<(VisualAsset, int), List<Matrix4x4>> lists, bool shadows, Vector3 cam, int layer = 0)
@@ -109,8 +120,9 @@ namespace Evolution.Game
                         worldBounds = bigBounds,
                         layer = layer,
                         // Without this, instanced plants and rocks get no sky light at all and turn black in shade.
-                        lightProbeUsage = LightProbeUsage.BlendProbes,
-                        reflectionProbeUsage = ReflectionProbeUsage.BlendProbes
+                        lightProbeUsage = LightProbeUsage.Off,
+                        reflectionProbeUsage = ReflectionProbeUsage.Off,
+                        matProps = InstancedProps
                     };
                     for (int i = 0; i < list.Count; i += 1023)
                         Graphics.RenderMeshInstanced(rp, mesh, s, list, Mathf.Min(1023, list.Count - i), i);

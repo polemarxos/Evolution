@@ -64,7 +64,9 @@ namespace Evolution.Game
             yield return Shot("01_cave");
 
             // 2: a person up close
-            Person p = null; foreach (var o in sim.people) if (o.alive) { p = o; break; }
+            // the person farthest from the cave, so the shot is outdoors
+            Person p = null; float far = -1;
+            foreach (var o in sim.people) if (o.alive && o.Stage != LifeStage.Baby) { float d = Vec2.Dist(o.pos, home); if (d > far) { far = d; p = o; } }
             if (p != null && g.Creatures.HeadPosition(p, out var head))
             {
                 log.AppendLine($"person {p.name} head at {head}, ground {world.HeightAt(p.pos):0.0}");

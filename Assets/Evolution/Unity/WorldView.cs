@@ -356,6 +356,8 @@ namespace Evolution.Game
             RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.05f, 0.05f, 0.08f), horizon * 0.7f, day);
             RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.03f, 0.03f, 0.03f), new Color(0.22f, 0.2f, 0.16f), day);
             RenderSettings.fogColor = horizon;
+            Shader.SetGlobalColor("_EvoAmbSky", RenderSettings.ambientSkyColor * 0.9f + RenderSettings.ambientEquatorColor * 0.3f);
+            Shader.SetGlobalColor("_EvoAmbGround", RenderSettings.ambientGroundColor * 0.6f + RenderSettings.ambientEquatorColor * 0.5f);
             RenderSettings.fogStartDistance = world.raining ? 60f : viewDistance * 0.3f;
             RenderSettings.fogEndDistance = world.raining ? viewDistance * 0.45f : viewDistance;
 
@@ -704,31 +706,33 @@ namespace Evolution.Game
             return go;
         }
 
-        /// <summary>A rock shelter: big scanned boulders around a dark opening.</summary>
+        /// <summary>A rock shelter: two long boulders as walls, one across the back, a slab for the roof and darkness inside.
+        /// Local +z points into the hill; the opening faces -z.</summary>
         void BuildCave(GameObject root)
         {
-            var big = ArtLibrary.Rock("namaqualand_boulder_02", new Color(0.92f, 0.9f, 0.88f), "_cave", 200f);
-            var moss = ArtLibrary.Rock("rock_moss_set_01", Color.white, "_cave", 200f);
-            var boulder = ArtLibrary.Rock("boulder_01", new Color(0.9f, 0.88f, 0.86f), "_cave", 200f);
-            void Rock(VisualAsset a, Vector3 pos, Vector3 euler, float scale)
+            var wall = ArtLibrary.Rock("namaqualand_boulder_02", new Color(0.92f, 0.9f, 0.88f), "_cave", 200f);   // 2.5 long, 1.2 deep, 0.9 high
+            var slab = ArtLibrary.Rock("boulder_01", new Color(0.9f, 0.88f, 0.86f), "_cave", 200f);               // 2.0 x 2.9 x 1.6
+            var moss = ArtLibrary.Rock("rock_moss_set_02", Color.white, "_cave", 200f);
+            void Rock(VisualAsset a, Vector3 pos, float yaw, Vector3 scale, float tilt = 0f)
             {
                 var r = AssetObject(a, "Rock");
                 r.transform.SetParent(root.transform, false);
-                r.transform.localPosition = pos; r.transform.localRotation = Quaternion.Euler(euler); r.transform.localScale = Vector3.one * scale;
+                r.transform.localPosition = pos; r.transform.localRotation = Quaternion.Euler(tilt, yaw, 0); r.transform.localScale = scale;
             }
-            Rock(big, new Vector3(-5.5f, -0.5f, 2.5f), new Vector3(0, 80, 0), 7f);
-            Rock(big, new Vector3(5.5f, -0.5f, 2.5f), new Vector3(0, -95, 0), 7.5f);
-            Rock(boulder, new Vector3(0, 3.2f, 3.5f), new Vector3(15, 30, 0), 6.5f);
-            Rock(big, new Vector3(0, 0.5f, 9f), new Vector3(0, 0, 0), 10f);
-            Rock(moss, new Vector3(-8, -0.5f, -0.5f), new Vector3(0, 40, 0), 2.2f);
-            Rock(moss, new Vector3(8.5f, -0.5f, -1f), new Vector3(0, 160, 0), 2.0f);
-            var dark = new GameObject("Shadow");
+            Rock(wall, new Vector3(-5.2f, -0.6f, 5.5f), 90f, new Vector3(5f, 6.5f, 4f));     // left wall, 12.5 m deep, 5.8 m high
+            Rock(wall, new Vector3(5.2f, -0.6f, 5.5f), -90f, new Vector3(5f, 6.8f, 4f));     // right wall
+            Rock(wall, new Vector3(0f, -0.8f, 11.5f), 0f, new Vector3(6f, 7.5f, 5f));        // back
+            Rock(slab, new Vector3(0f, 4.4f, 5.8f), 8f, new Vector3(6f, 2f, 4.5f), 3f);      // roof
+            Rock(moss, new Vector3(-7.5f, -0.4f, -1.5f), 40f, Vector3.one * 0.6f);
+            Rock(moss, new Vector3(7.8f, -0.4f, -2f), 160f, Vector3.one * 0.55f);
+            // The darkness inside.
+            var dark = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(dark.GetComponent<Collider>());
+            dark.name = "Inside";
             dark.transform.SetParent(root.transform, false);
-            dark.AddComponent<MeshFilter>().sharedMesh = MeshFactory.Flat(9, new Color(0.03f, 0.025f, 0.02f), 1f);
-            dark.AddComponent<MeshRenderer>().sharedMaterial = LitVertexMaterial;
-            dark.transform.localPosition = new Vector3(0, 1.8f, 3.6f);
-            dark.transform.localRotation = Quaternion.Euler(-80, 0, 0);
-            dark.transform.localScale = new Vector3(3.2f, 1f, 2.4f);
+            dark.transform.localPosition = new Vector3(0, 2f, 9.5f);
+            dark.transform.localScale = new Vector3(8.4f, 4.6f, 4f);
+            dark.GetComponent<MeshRenderer>().sharedMaterial = ArtLibrary.ColorMat(new Color(0.025f, 0.02f, 0.018f), 0f);
         }
 
         void SyncFires()
@@ -777,8 +781,8 @@ namespace Evolution.Game
             if (home != null && home.name == "Cave")
             {
                 go.transform.SetParent(home.transform, false);
-                go.transform.localPosition = new Vector3(-3.2f + (i % 6) * 1.3f, 1.4f + (i / 6) * 1.1f, 4.4f + Mathf.Abs((i % 6) - 2.5f) * 0.25f);
-                go.transform.localRotation = Quaternion.Euler(0, ((i % 6) - 2.5f) * 9f, (i * 13) % 11 - 5);   // a quad shows its face towards -z: out of the cave
+                go.transform.localPosition = new Vector3(-3.2f + (i % 6) * 1.3f, 1.3f + (i / 6) * 1.05f, 7.42f);   // on the dark rock face inside the mouth
+                go.transform.localRotation = Quaternion.Euler(0, 0, (i * 13) % 11 - 5);   // a quad shows its face towards -z: out of the cave
             }
             else
             {

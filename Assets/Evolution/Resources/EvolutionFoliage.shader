@@ -25,6 +25,8 @@ Shader "Evolution/Foliage"
         sampler2D _MainTex;
         float _Wind, _WindHeight, _Translucency, _Deciduous, _Grassy;
         float _EvoAutumn, _EvoBare, _EvoSnow, _EvoDry;
+        float _InstAmbient;
+        fixed4 _EvoAmbSky, _EvoAmbGround;
 
         UNITY_INSTANCING_BUFFER_START(Props)
             UNITY_DEFINE_INSTANCED_PROP(fixed4, _Color)
@@ -68,6 +70,8 @@ Shader "Evolution/Foliage"
             o.Albedo = c.rgb;
             o.Alpha = c.a;
             o.Emission = c.rgb * _Translucency * 0.22;
+            // Instanced draws get no light probes, so add the sky and ground light here.
+            o.Emission += c.rgb * lerp(_EvoAmbGround.rgb, _EvoAmbSky.rgb, saturate(IN.up * 0.5 + 0.5)) * _InstAmbient;
         }
         ENDCG
     }
