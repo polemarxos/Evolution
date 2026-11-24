@@ -518,7 +518,7 @@ namespace Evolution.Game
             var bermuda = ArtLibrary.Plant("grass_bermuda_01", 25f);
             var fern = ArtLibrary.Plant("fern_02", 40f);
             var weed = ArtLibrary.Plant("shrub_02", 30f);
-            var nettle = ArtLibrary.Plant("nettle_plant", 30f);
+            var nettle = ArtLibrary.Plant("fern_02", 40f);   // nettle_plant is a 3 m row with striped alpha that drew black leaves
             var shrub = ArtLibrary.Plant("shrub_04", 40f);
             var pebbles = ArtLibrary.Rock("rock_07", Color.white, "", 30f);
             var stone = ArtLibrary.Rock("stone_01", Color.white, "", 30f);
@@ -625,7 +625,7 @@ namespace Evolution.Game
                     case NodeKind.PoisonBerryBush: simNodes.Add(n.amount > 2 ? ArtLibrary.Bush("redbush", 1 + v % 2) : ArtLibrary.Bush("bush", 1), Ground(p, 0.1f), yaw, sc); break;
                     case NodeKind.HazelBush: simNodes.Add(ArtLibrary.Bush("hazel", 1 + v % 2), Ground(p, 0.1f), yaw, sc); break;
                     case NodeKind.GrassPatch: simNodes.Add(ArtLibrary.Plant("grass_medium_02", 30f, false, new Color(1.05f, 1.0f, 0.8f)), Ground(p), yaw, 1.2f); break;
-                    case NodeKind.FiberPlants: simNodes.Add(ArtLibrary.Plant("nettle_plant", 30f), Ground(p), yaw, 1.4f); break;
+                    case NodeKind.FiberPlants: simNodes.Add(ArtLibrary.Plant("shrub_02", 30f, false, new Color(0.85f, 1f, 0.8f)), Ground(p), yaw, 1.1f); break;
                     case NodeKind.Reeds: simNodes.Add(ArtLibrary.Plant("grass_medium_02", 30f), Ground(p), yaw, 3f); break;
                     case NodeKind.RootPatch: simNodes.Add(ArtLibrary.Plant("shrub_02", 30f), Ground(p), yaw, 0.7f); break;
                     case NodeKind.MushroomPatch: if (n.amount >= 1) simNodes.Add(Proc(ref procMushroom, "mush", MeshFactory.Mushrooms(1, new Color(0.5f, 0.35f, 0.2f))), Ground(p, 0f), yaw, 1f); break;

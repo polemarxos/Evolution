@@ -46,17 +46,26 @@ namespace Evolution.EditorTools
             var mine = Clips(Target);
             if (mine.Count == 0) { Debug.LogWarning("[AnimRetarget] people's clips not found"); return; }
             var have = new HashSet<string>(mine.Select(c => Base(c.name)));
-            var myWalk = mine.FirstOrDefault(c => Base(c.name) == "Walk_Loop");
-            Vector3 myPelvis = myWalk != null ? PelvisAt0(myWalk, out string myPath) : Vector3.zero;
             Directory.CreateDirectory(OutDir);
+            float lastK = 0.01f;
             int made = 0;
             foreach (var src in Sources)
             {
                 var clips = Clips(src);
-                var walk = clips.FirstOrDefault(c => Base(c.name) == "Walk_Loop");
-                Vector3 theirPelvis = walk != null ? PelvisAt0(walk, out _) : Vector3.zero;
-                float k = theirPelvis.magnitude > 1e-5f && myPelvis.magnitude > 1e-5f ? myPelvis.magnitude / theirPelvis.magnitude : 1f;
-                Debug.Log($"[AnimRetarget] {Path.GetFileName(src)}: {clips.Count} clips, pelvis mine {myPelvis} theirs {theirPelvis}, position scale {k}");
+                // Measure the unit ratio on a clip both files have (Walk_Loop in UAL1; Walk_Carry_Loop, Consume... in UAL2).
+                float k = -1f; string via = "";
+                foreach (var shared in new[] { "Walk_Loop", "Walk_Carry_Loop", "Consume", "Idle_FoldArms_Loop", "Yes", "TreeChopping_Loop" })
+                {
+                    var theirs = clips.FirstOrDefault(c => Base(c.name) == shared);
+                    var mineC = mine.FirstOrDefault(c => Base(c.name) == shared);
+                    if (theirs == null || mineC == null) continue;
+                    Vector3 tp = PelvisAt0(theirs, out _), mp = PelvisAt0(mineC, out _);
+                    if (tp.magnitude < 1e-5f || mp.magnitude < 1e-5f) continue;
+                    k = mp.magnitude / tp.magnitude; via = shared; break;
+                }
+                if (k <= 0f) { k = lastK; via = "previous library"; }
+                lastK = k;
+                Debug.Log($"[AnimRetarget] {Path.GetFileName(src)}: {clips.Count} clips, position scale {k} (measured on {via})");
                 foreach (var c in clips)
                 {
                     string b = Base(c.name);
