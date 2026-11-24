@@ -69,7 +69,7 @@ Shader "Hidden/Evolution/Post"
         Pass { CGPROGRAM
             #pragma vertex vert
             #pragma fragment f
-            half4 f (v2f i) : SV_Target { return half4(Prefilter(Box(i.uv, 1)), 1); }
+            half4 f (v2f i) : SV_Target { half3 b = Prefilter(Box(i.uv, 1)); if (any(b != b)) b = 0; return half4(b, 1); }
         ENDCG }
         // 1: downsample
         Pass { CGPROGRAM
@@ -92,8 +92,10 @@ Shader "Hidden/Evolution/Post"
             half4 f (v2f i) : SV_Target
             {
                 half3 c = tex2D(_MainTex, i.uv).rgb;
+                if (any(c != c)) c = tex2D(_MainTex, i.uv + float2(_MainTex_TexelSize.x * 2, 0)).rgb;
+                if (any(c != c)) c = tex2D(_MainTex, i.uv - float2(0, _MainTex_TexelSize.y * 2)).rgb;
                 // Ambient occlusion: creases, grass roots, the ground under rocks and the inside of the cave darken.
-                if (_AOParams.w > 0.5) c *= tex2D(_AO, i.uv).r;
+                if (_AOParams.w > 0.5) { half ao = tex2D(_AO, i.uv).r; c *= (ao == ao) ? saturate(ao) : 1; }
 
                 // Height fog: thicker in valleys and over water, glowing towards the sun.
                 float raw = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uvd);
@@ -122,6 +124,7 @@ Shader "Hidden/Evolution/Post"
                 c = lerp(l.xxx, c, _Grade.z);
                 c *= lerp(half3(0.95, 0.985, 1.05), half3(1.01, 1.0, 0.98), saturate(l * 1.8));   // cool shadows, warm light, like film
                 c = saturate((c - 0.5) * _Grade.y + 0.5);
+                if (any(c != c)) c = half3(0.5, 0.5, 0.5);      // never show a NaN pixel as a black dot
 
                 float2 d = i.uv - 0.5;
                 c *= 1 - dot(d, d) * _Extras.y;
@@ -168,7 +171,9 @@ Shader "Hidden/Evolution/Post"
                 if (Linear01Depth(raw) > 0.995) return half4(1, 1, 0, 0);
                 float eye;
                 float3 P = PosAt(i.uvd, eye);
-                float3 N = normalize(cross(ddy(P), ddx(P)));
+                float3 cr = cross(ddy(P), ddx(P));
+                if (dot(cr, cr) < 1e-14) return half4(1, eye / 1000, 0, 0);     // flat-on depth step: no normal, no occlusion (avoids NaN black dots)
+                float3 N = cr * rsqrt(dot(cr, cr));
                 if (dot(N, P) > 0) N = -N;                       // face the camera
                 float rad = _AOParams.x * (1 + eye * 0.004);
                 float r = min(rad * _AOParams.y / eye, 0.12);    // radius in screen heights
@@ -205,6 +210,7 @@ Shader "Hidden/Evolution/Post"
                 {
                     float2 o = float2(x, y) * _AOTexel.xy;
                     float2 t = tex2Dlod(_MainTex, float4(i.uv + o, 0, 0)).rg;
+                    if (!(t.x == t.x)) t.x = 1;
                     float w = exp(-abs(t.y * 1000 - e0) / (e0 * 0.03 + 0.05)) * (1 - 0.12 * (abs(x) + abs(y)));
                     acc += t.x * w;
                     wsum += w;
