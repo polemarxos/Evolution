@@ -553,7 +553,7 @@ namespace Evolution.Game
                             {
                                 // flowers grow in patches of one kind
                                 int kind = (int)(H01(x / 5, y / 5, 31) * 4);
-                                if (H01(x / 4, y / 4, 32) < 0.45f) ground.Add(flowers[kind], Ground(p), yaw, sc * 1.1f);
+                                { }   // the scanned flower files are rows of plants with dark, partly wrong alpha (black serrated leaves on screen): not drawn
                             }
                             break;
                         case Biome.Forest:
