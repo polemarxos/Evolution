@@ -31,6 +31,19 @@ namespace Evolution.Game
             public Vector3 lastPos;
             public Quaternion facing = Quaternion.identity;
             public float scale = 1f;
+            /// <summary>Joints whose rest scale is not 1 (unit conversion inside the file). Some clips key them to 1,
+            /// which shrinks the whole skeleton to a dot on the ground, so they are put back after animation.</summary>
+            public readonly List<(Transform t, Vector3 rest)> fixedScales = new List<(Transform, Vector3)>();
+            public string restDump;
+
+            public void RestoreScales()
+            {
+                foreach (var (t, rest) in fixedScales)
+                {
+                    var s = t.localScale;
+                    if (Mathf.Abs(s.x - rest.x) > rest.x * 0.05f || Mathf.Abs(s.y - rest.y) > rest.y * 0.05f) t.localScale = rest;
+                }
+            }
 
             public void Play(string baseName, float speed = 1f, float fade = 0.25f, float atTime = -1f)
             {
@@ -75,6 +88,16 @@ namespace Evolution.Game
                 smr.updateWhenOffscreen = false;
                 smr.shadowCastingMode = ShadowCastingMode.On;
             }
+            var dump = new System.Text.StringBuilder();
+            foreach (var t in m.GetComponentsInChildren<Transform>(true))
+            {
+                if (t == m.transform) continue;
+                var s = t.localScale;
+                if (Mathf.Abs(s.x - 1f) > 0.01f || Mathf.Abs(s.y - 1f) > 0.01f || Mathf.Abs(s.z - 1f) > 0.01f) r.fixedScales.Add((t, s));
+                if (t.name == "Armature" || t.name == "root" || t.name == "pelvis" || t.name == "Head" || t.name.StartsWith("AnimalArmature") || t.name == "Body")
+                    dump.Append($"{t.name} pos {t.localPosition} scale {t.localScale} world {t.position}; ");
+            }
+            r.restDump = dump.ToString();
             return r;
         }
 
@@ -766,12 +789,21 @@ namespace Evolution.Game
                 var b = kv.Value;
                 sb.AppendLine($"  body {b.rig.root.name} pos {b.rig.root.transform.position} scale {b.rig.scale:0.000} clip {b.rig.current} active {b.rig.root.activeInHierarchy}");
                 if (b.rig.model == null) { sb.AppendLine("    NO MODEL"); continue; }
+                sb.AppendLine($"    rest: {b.rig.restDump}");
+                sb.AppendLine($"    fixed scales: {b.rig.fixedScales.Count}; now: " + string.Join("; ", b.rig.fixedScales.ConvertAll(x => $"{x.t.name} {x.t.localScale}")));
+                if (b.head != null) sb.AppendLine($"    head now {b.head.position} (root {b.rig.root.transform.position})");
                 foreach (var r in b.rig.model.GetComponentsInChildren<Renderer>(true))
                     sb.AppendLine($"    {r.name} on={r.enabled && r.gameObject.activeInHierarchy} bounds {r.bounds.center} {r.bounds.size} mat {(r.sharedMaterial != null ? r.sharedMaterial.shader.name + "/" + (r.sharedMaterial.mainTexture != null ? r.sharedMaterial.mainTexture.name : "notex") : "null")}");
             }
             int n = 0;
             foreach (var kv in beasts) { if (n++ > 3) break; sb.AppendLine($"  beast {kv.Value.species} pos {kv.Value.rig.root.transform.position} scale {kv.Value.rig.scale:0.000}"); }
             return sb.ToString();
+        }
+
+        void LateUpdate()
+        {
+            foreach (var b in bodies.Values) if (b.rig.root.activeSelf) b.rig.RestoreScales();
+            foreach (var b in beasts.Values) if (b.rig.root.activeSelf) b.rig.RestoreScales();
         }
 
         /// <summary>Head position of a person for labels.</summary>
