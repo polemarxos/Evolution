@@ -40,7 +40,7 @@ jobs:
           cd "$(dirname "$GAME")"
           sudo chmod +x Evolution.x86_64 || true
           mkdir -p "$GITHUB_WORKSPACE/shots"
-          timeout 2700 xvfb-run -a -s "-screen 0 1280x720x24" ./Evolution.x86_64 -force-glcore -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -evoshots "$GITHUB_WORKSPACE/shots" -logFile "$GITHUB_WORKSPACE/shots/player.log" || true
+          timeout 3900 xvfb-run -a -s "-screen 0 1280x720x24" ./Evolution.x86_64 -force-glcore -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -evoshots "$GITHUB_WORKSPACE/shots" -logFile "$GITHUB_WORKSPACE/shots/player.log" || true
           ls -la "$GITHUB_WORKSPACE/shots"
       - uses: actions/upload-artifact@v4
         if: always()
