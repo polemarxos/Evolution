@@ -723,6 +723,9 @@ namespace Evolution.Game
             float walkV = p.Speed / 60f * (world.IsDark && p.Count(Item.Torch) == 0 ? 0.6f : 1.1f);
             float fastV = p.action.kind == ActionKind.Flee || p.fear > 0.6f ? 6f : p.action.kind == ActionKind.Hunt ? 4.5f : 3f;
             if (p.AgeYears < 10) fastV = Mathf.Min(fastV, 2.5f);
+            Vector3 fw = rig.facing * Vector3.forward;
+            float hill = world.WalkFactor(p.pos, new Vec2(fw.x, fw.z).Normalized);
+            walkV *= hill; fastV *= Mathf.Lerp(1f, hill, 0.6f);
             Vector3 pos = Follow(rig, WorldView.ToWorld(world, sp), dt, walkV, fastV, 9f);
             pos.y = world.HeightAt(new Vec2(pos.x, pos.z));
             Vector3 delta = pos - rig.lastPos; delta.y = 0;

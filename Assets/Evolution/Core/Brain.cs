@@ -284,6 +284,7 @@ namespace Evolution.Core
             if (world.IsDark && p.Count(Item.Torch) == 0) step *= 0.5f;
             float dist = Vec2.Dist(p.pos, target);
             Vec2 dir = (target - p.pos).Normalized;
+            if (!p.onBoat) step *= world.WalkFactor(p.pos, dir);        // uphill is slow, steep downhill too
             Vec2 next = p.pos + dir * Math.Min(step, dist);
             // Sea crossings: with dugouts, people push off from the shore and paddle; on reaching land the boat is pulled up.
             var nb = world.BiomeAt(next);

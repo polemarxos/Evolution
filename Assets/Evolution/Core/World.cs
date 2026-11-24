@@ -282,6 +282,17 @@ namespace Evolution.Core
             return MathUtil.Lerp(MathUtil.Lerp(a, b, fx), MathUtil.Lerp(c, d, fx), fy);
         }
 
+        /// <summary>
+        /// Tobler's hiking function: walking speed on a slope relative to flat ground (fastest slightly downhill,
+        /// much slower up steep hills or down very steep ones). dir must be a unit vector.
+        /// </summary>
+        public float WalkFactor(Vec2 at, Vec2 dir)
+        {
+            float slope = (HeightAt(at + dir * 4f) - HeightAt(at - dir * 4f)) / 8f;
+            float f = (float)(Math.Exp(-3.5 * Math.Abs(slope + 0.05)) / Math.Exp(-3.5 * 0.05));
+            return Math.Max(0.3f, Math.Min(1.15f, f));
+        }
+
         public Biome BiomeAt(Vec2 p)
         {
             int x = (int)MathUtil.Clamp(p.x / Cell, 0, Grid - 1), y = (int)MathUtil.Clamp(p.y / Cell, 0, Grid - 1);
