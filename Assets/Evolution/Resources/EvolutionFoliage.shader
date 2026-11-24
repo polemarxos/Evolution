@@ -85,6 +85,8 @@ Shader "Evolution/Foliage"
             fixed3 lit = c.rgb;    // emission (translucency, sky light) from the plant's own colour, so snow does not glow
             float snow = _EvoSnow * saturate(IN.up * 1.5 + 0.3) * (_Grassy > 0.5 ? 0.5 : 0.8);
             c.rgb = lerp(c.rgb, fixed3(0.75, 0.77, 0.8), snow);
+            // Leaves that face down sit inside and under the crown: they get less light, which gives a tree depth.
+            c.rgb *= lerp(1.0, lerp(0.62, 1.0, saturate(IN.up * 0.6 + 0.6)), _Deciduous);
             o.Albedo = c.rgb;
             o.Alpha = c.a;
             o.Emission = lit * _Translucency * 0.22;

@@ -33,7 +33,11 @@ namespace Evolution.Game
             public Vector3 vis;
             public bool hasVis;
             public float visSpeed;
-            public Vector3 sleepOff;
+            public Vector3 lastTarget;
+            public float stillTime, alpha = 1f;
+            public bool hiding;
+            public List<FadeState> fades;
+            public Vector3 sleepOff, sepOff;
             public Quaternion facing = Quaternion.identity;
             public float scale = 1f;
             /// <summary>Joints whose rest scale is not 1 (unit conversion inside the file). Some clips key them to 1,
@@ -139,6 +143,7 @@ namespace Evolution.Game
             public int lookKey = -1;
             public GameObject canoe;
             public Vector3 headRest;
+            public float throwAt = -1f;
             public float headScale = 1f;
         }
 
@@ -221,23 +226,100 @@ namespace Evolution.Game
         /// fast speeds (whole days per second) the body walks or runs there visibly instead of jumping, and only snaps if it
         /// has fallen very far behind.
         /// </summary>
-        static Vector3 Follow(Rig rig, Vector3 target, float dt, float runSpeed)
+        static Vector3 Follow(Rig rig, Vector3 target, float dt, float walkSpeed, float fastSpeed, float fadeGap)
         {
-            if (!rig.hasVis || (target - rig.vis).sqrMagnitude > 450f * 450f) { rig.vis = target; rig.hasVis = true; rig.visSpeed = 0; return target; }
-            var g = EvolutionGame.Instance;
-            Vector3 next;
-            if (g.FastMode)
+            if (!rig.hasVis) { rig.vis = target; rig.lastTarget = target; rig.hasVis = true; rig.visSpeed = 0; rig.alpha = 1f; return target; }
+            // Bodies never move faster than a real person or animal can. When the simulation (in fast-forward) is further
+            // ahead than that allows, the body fades out, and fades back in where the simulation has it once it stops there.
+            Vector3 tm = target - rig.lastTarget; tm.y = 0;
+            rig.lastTarget = target;
+            rig.stillTime = tm.sqrMagnitude < 0.0004f ? rig.stillTime + dt : 0f;
+            Vector3 d = target - rig.vis; d.y = 0;
+            float gap = d.magnitude;
+            if (!rig.hiding && gap > fadeGap) rig.hiding = true;
+            if (rig.hiding)
             {
-                float d = Vector3.Distance(rig.vis, target);
-                float v = Mathf.Clamp(d * 1.5f, 0f, runSpeed);
-                next = Vector3.MoveTowards(rig.vis, target, v * dt);
+                rig.alpha = Mathf.MoveTowards(rig.alpha, 0f, dt / 0.35f);
+                if (rig.alpha <= 0f)
+                {
+                    if (rig.stillTime > 0.3f || gap < 1.5f) { rig.vis = target; rig.hiding = false; rig.visSpeed = 0f; }
+                    return rig.vis;
+                }
             }
-            else next = target;
+            else rig.alpha = Mathf.MoveTowards(rig.alpha, 1f, dt / 0.35f);
+            float v = gap > 2.5f ? fastSpeed : walkSpeed;
+            Vector3 next = gap <= v * dt ? target : rig.vis + d / gap * v * dt;
+            next.y = target.y;
             Vector3 flat = next - rig.vis; flat.y = 0;
             float inst = dt > 0 ? flat.magnitude / dt : 0f;
             rig.visSpeed = Mathf.Lerp(rig.visSpeed, inst, Mathf.Clamp01(dt * 6f));
             rig.vis = next;
             return next;
+        }
+
+        // ------------------------------------------------------------ fading a body in and out
+
+        static readonly Dictionary<Material, Material> fadeMats = new Dictionary<Material, Material>();
+        static Material FadeVariant(Material m)
+        {
+            if (m == null) return null;
+            if (fadeMats.TryGetValue(m, out var f)) return f;
+            if (m.shader == null || m.shader.name != "Standard") { fadeMats[m] = null; return null; }
+            f = new Material(m) { name = m.name + " (fade)" };
+            f.SetFloat("_Mode", 2f);
+            f.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            f.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            f.SetInt("_ZWrite", 0);
+            f.DisableKeyword("_ALPHATEST_ON"); f.EnableKeyword("_ALPHABLEND_ON"); f.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            f.renderQueue = 3000;
+            fadeMats[m] = f;
+            return f;
+        }
+
+        class FadeState { public Renderer r; public Material[] orig; public bool hadColor; public Color color; }
+
+        /// <summary>Shows the rig at its current alpha: normal materials when fully visible, see-through copies while fading, nothing when gone.</summary>
+        static void ApplyAlpha(Rig rig)
+        {
+            bool full = rig.alpha >= 0.999f;
+            if (full && rig.fades == null) return;
+            if (rig.fades == null)
+            {
+                rig.fades = new List<FadeState>();
+                foreach (var r in rig.root.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r is ParticleSystemRenderer) continue;
+                    var fs = new FadeState { r = r, orig = r.sharedMaterials };
+                    var blk = new MaterialPropertyBlock(); r.GetPropertyBlock(blk);
+                    if (blk.HasColor(ColorId)) { fs.hadColor = true; fs.color = blk.GetColor(ColorId); }
+                    rig.fades.Add(fs);
+                }
+            }
+            var mb = new MaterialPropertyBlock();
+            foreach (var fs in rig.fades)
+            {
+                if (fs.r == null) continue;
+                if (full)
+                {
+                    fs.r.sharedMaterials = fs.orig;
+                    mb.Clear(); if (fs.hadColor) mb.SetColor(ColorId, fs.color);
+                    fs.r.SetPropertyBlock(mb);
+                    fs.r.forceRenderingOff = false;
+                    fs.r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                    continue;
+                }
+                fs.r.forceRenderingOff = rig.alpha <= 0.01f;
+                fs.r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                var mats = new Material[fs.orig.Length];
+                bool any = false;
+                for (int i = 0; i < mats.Length; i++) { mats[i] = FadeVariant(fs.orig[i]); if (mats[i] == null) mats[i] = fs.orig[i]; else any = true; }
+                if (!any && rig.alpha < 0.5f) fs.r.forceRenderingOff = true;
+                fs.r.sharedMaterials = mats;
+                Color c = fs.hadColor ? fs.color : Color.white; c.a = rig.alpha;
+                mb.Clear(); mb.SetColor(ColorId, c);
+                fs.r.SetPropertyBlock(mb);
+            }
+            if (full) rig.fades = null;
         }
 
         /// <summary>The ground speed (m/s) at which each locomotion clip's feet do not slide.</summary>
@@ -359,6 +441,80 @@ namespace Evolution.Game
                 if (b.head != null) b.headRest = b.head.localScale;
             }
             return b;
+        }
+
+        readonly List<Body> nearBodies = new List<Body>();
+        /// <summary>Two people never stand inside each other: bodies closer than ~0.65 m are eased apart.</summary>
+        void SeparateBodies(float dt)
+        {
+            nearBodies.Clear();
+            foreach (var b in bodies.Values) if (b.rig.root.activeSelf && !b.carried && b.rig.current != "LayToIdle" && b.rig.alpha > 0.5f) nearBodies.Add(b);
+            foreach (var a in nearBodies)
+            {
+                Vector3 push = Vector3.zero;
+                Vector3 pa = a.rig.root.transform.position - a.rig.sepOff;
+                foreach (var o in nearBodies)
+                {
+                    if (o == a) continue;
+                    Vector3 d = pa - (o.rig.root.transform.position - o.rig.sepOff); d.y = 0;
+                    float m = d.magnitude, min = 0.32f * (a.rig.scale + o.rig.scale) * 1.1f;
+                    if (m >= min) continue;
+                    if (m < 1e-3f) d = Quaternion.Euler(0, (a.GetHashCode() % 360), 0) * Vector3.forward * 0.01f;
+                    push += d.normalized * (min - m) * 0.5f;
+                }
+                a.rig.sepOff = Vector3.Lerp(a.rig.sepOff, push, Mathf.Clamp01(dt * 4f));
+            }
+        }
+
+        // ------------------------------------------------------------ thrown spears (real ballistics)
+
+        class Projectile { public GameObject go; public Vector3 pos, vel; public float landedAt = -1f; }
+        readonly List<Projectile> projectiles = new List<Projectile>();
+
+        /// <summary>
+        /// A spear thrown at an animal flies on a real ballistic arc (gravity 9.81 m/s², about 15 m/s release speed),
+        /// turns to follow its path, and sticks in the ground where it lands.
+        /// </summary>
+        void ThrowSpear(Vector3 from, Vector3 target)
+        {
+            const float g = 9.81f;
+            Vector3 d = target - from; Vector3 flat = new Vector3(d.x, 0, d.z);
+            float dist = flat.magnitude;
+            if (dist < 1f) return;
+            float t = Mathf.Clamp(dist / 15f, 0.25f, 2.5f);         // time of flight
+            Vector3 v = flat / t; v.y = (d.y + 0.5f * g * t * t) / t;
+            var go = new GameObject("Thrown spear");
+            go.transform.SetParent(transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = ToolMeshes.Spear();
+            go.AddComponent<MeshRenderer>().sharedMaterial = WorldView.LitVertexMaterial;
+            go.transform.position = from;
+            go.transform.rotation = Quaternion.LookRotation(v);
+            projectiles.Add(new Projectile { go = go, pos = from, vel = v });
+        }
+
+        void UpdateProjectiles(float dt)
+        {
+            for (int i = projectiles.Count - 1; i >= 0; i--)
+            {
+                var pr = projectiles[i];
+                if (pr.landedAt >= 0f) { if (Time.time - pr.landedAt > 12f) { Destroy(pr.go); projectiles.RemoveAt(i); } continue; }
+                float step = Mathf.Min(dt, 0.05f);
+                for (float tt = 0; tt < dt; tt += step)
+                {
+                    pr.vel += new Vector3(0f, -9.81f, 0f) * step;   // gravity
+                    pr.pos += pr.vel * step;
+                    float ground = world.HeightAt(new Vec2(pr.pos.x, pr.pos.z));
+                    // the tip is 2.25 m ahead of the pivot along the shaft
+                    Vector3 tip = pr.pos + pr.vel.normalized * 2.25f;
+                    if (tip.y <= world.HeightAt(new Vec2(tip.x, tip.z)) || pr.pos.y < ground)
+                    {
+                        pr.pos += pr.vel.normalized * 0.25f;     // the point digs in a little
+                        pr.landedAt = Time.time;
+                        break;
+                    }
+                }
+                pr.go.transform.SetPositionAndRotation(pr.pos, Quaternion.LookRotation(pr.vel.sqrMagnitude > 0.01f ? pr.vel : Vector3.forward));
+            }
         }
 
         // ------------------------------------------------------------ tool props
@@ -562,7 +718,12 @@ namespace Evolution.Game
         {
             Vec2 sp = Smoothed(p.id, p.pos);
             var rig = b.rig;
-            Vector3 pos = Follow(rig, WorldView.ToWorld(world, sp), dt, 9f);
+            // Real human speeds: walking about 1.1-1.4 m/s (slower in the dark, for children and the old), a jog to catch up,
+            // a sprint only when fleeing or chasing.
+            float walkV = p.Speed / 60f * (world.IsDark && p.Count(Item.Torch) == 0 ? 0.6f : 1.1f);
+            float fastV = p.action.kind == ActionKind.Flee || p.fear > 0.6f ? 6f : p.action.kind == ActionKind.Hunt ? 4.5f : 3f;
+            if (p.AgeYears < 10) fastV = Mathf.Min(fastV, 2.5f);
+            Vector3 pos = Follow(rig, WorldView.ToWorld(world, sp), dt, walkV, fastV, 9f);
             pos.y = world.HeightAt(new Vec2(pos.x, pos.z));
             Vector3 delta = pos - rig.lastPos; delta.y = 0;
             float realSpeed = rig.visSpeed;          // metres per real second, as drawn
@@ -580,6 +741,7 @@ namespace Evolution.Game
                 rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(new Vector3(-Mathf.Sin(ang), 0, Mathf.Cos(ang))), Mathf.Clamp01(dt * 3f));
             }
             rig.sleepOff = Vector3.MoveTowards(rig.sleepOff, wantOff, dt * 2.5f);
+            if (!asleep && rig.sepOff.sqrMagnitude > 0.0001f) { pos += rig.sepOff; pos.y = world.HeightAt(new Vec2(pos.x, pos.z)); }
             if (rig.sleepOff.sqrMagnitude > 0.0001f) { pos += rig.sleepOff; pos.y = world.HeightAt(new Vec2(pos.x, pos.z)); }
             bool moving = realSpeed > 0.08f && !asleep && p.AgeYears >= 1.5f;
             if (delta.sqrMagnitude > 0.000025f && !asleep) rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(delta), Mathf.Clamp01(dt * 8f));
@@ -627,8 +789,21 @@ namespace Evolution.Game
             { b.transitionTo = clip; b.transitionUntil = Time.time + rig.Length("Sitting_Exit") * 0.95f; clip = "Sitting_Exit"; }
             float natural = NaturalSpeed(clip);
             if (natural > 0f) animSpeed = Mathf.Clamp(realSpeed / natural, 0.35f, 3.5f);
+            if (clip == "OverhandThrow" && rig.current != "OverhandThrow") b.throwAt = Time.time + 0.45f;   // release point of the clip
             if (clip == "LayToIdle") rig.Play(clip, 0f, 0.4f, 0f);
             else rig.Play(clip, animSpeed);
+            if (b.throwAt > 0f && Time.time >= b.throwAt)
+            {
+                b.throwAt = -1f;
+                var prey = p.action.animal;
+                if (prey != null && b.handR != null && rig.alpha > 0.5f)
+                {
+                    Vector3 aim = WorldView.ToWorld(world, prey.pos, 0.6f);
+                    // hunters are not perfect: a miss lands a little short or wide
+                    aim += new Vector3(Mathf.Sin(p.id + Time.time) * 1.5f, 0, Mathf.Cos(p.id * 3 + Time.time) * 1.5f);
+                    ThrowSpear(b.handR.position + Vector3.up * 0.1f, aim);
+                }
+            }
 
             // Babies have baby proportions: a big head on a small body.
             float age = p.AgeYears;
@@ -651,7 +826,7 @@ namespace Evolution.Game
                             rig.facing = mf * Quaternion.Euler(0, 100f, 0);
                             break;
                         case 2:   // on her back while she works
-                            b.seat = mb.spine.position + mf * new Vector3(0f, -0.12f * ms, -0.2f * ms);
+                            b.seat = mb.spine.position + mf * new Vector3(0f, -0.08f * ms, -0.3f * ms);
                             rig.facing = mf;
                             break;
                         default:  // on her lap while she sits
@@ -661,7 +836,8 @@ namespace Evolution.Game
                     }
                     pos = b.seat;
                     b.carried = true;
-                    rig.vis = pos; rig.lastPos = pos;
+                    rig.vis = pos; rig.lastPos = pos; rig.lastTarget = pos;
+                    rig.alpha = mb.rig.alpha; rig.hiding = false;
                 }
                 else if (mb != null && mb.spine != null && sim.IsAsleep(mom))
                 {
@@ -681,6 +857,7 @@ namespace Evolution.Game
                 rot = Quaternion.Slerp(rig.facing, Quaternion.FromToRotation(Vector3.up, TerrainNormal(world, pos)) * rig.facing, 0.5f);
             rig.root.transform.SetPositionAndRotation(pos, rot);
             UpdateLooks(p, b);
+            ApplyAlpha(rig);
             UpdateProps(p, b, clip);
             UpdateCanoe(p, b);
         }
@@ -847,7 +1024,10 @@ namespace Evolution.Game
         {
             Vec2 sp = Smoothed(-a.id, a.pos);
             var rig = bst.rig;
-            Vector3 pos = Follow(rig, WorldView.ToWorld(world, sp), dt, 14f);
+            bool runs = world.minute < a.fleeUntil || a.species == Species.Wolf;
+            float aw = a.species == Species.Dog || a.species == Species.Wolf ? 1.6f : a.species == Species.Horse ? 1.7f : 1.3f;
+            float af = runs ? (a.species == Species.Horse ? 14f : a.species == Species.Deer ? 12f : 9f) : 3.5f;
+            Vector3 pos = Follow(rig, WorldView.ToWorld(world, sp), dt, aw, af, 25f);
             pos.y = world.HeightAt(new Vec2(pos.x, pos.z));
             Vector3 delta = pos - rig.lastPos; delta.y = 0;
             float simSpeed = EvolutionGame.Instance.CurrentSpeed();
@@ -866,6 +1046,7 @@ namespace Evolution.Game
             float hf = world.HeightAt(new Vec2(pos.x + fwd.x, pos.z + fwd.z)) - world.HeightAt(new Vec2(pos.x - fwd.x, pos.z - fwd.z));
             Quaternion tilt = Quaternion.Euler(-Mathf.Atan2(hf, 2f) * Mathf.Rad2Deg * 0.7f, 0, 0);
             rig.root.transform.SetPositionAndRotation(pos, rig.facing * tilt);
+            ApplyAlpha(rig);
         }
 
         // ------------------------------------------------------------ fish
@@ -941,6 +1122,7 @@ namespace Evolution.Game
                 if (b.rig.root.activeSelf != near) b.rig.root.SetActive(near);
                 if (near) UpdateBody(p, b, dt);
             }
+            SeparateBodies(dt);
             remove.Clear();
             foreach (var kv in bodies)
             {
@@ -976,6 +1158,7 @@ namespace Evolution.Game
             foreach (var id in remove) beasts.Remove(id);
 
             UpdateFish(camPos);
+            if (EvolutionGame.Instance.speedIndex != 0) UpdateProjectiles(dt);
         }
 
         public string DebugInfo()
@@ -1092,7 +1275,7 @@ namespace Evolution.Game
         public bool HeadPosition(Person p, out Vector3 pos)
         {
             pos = default;
-            if (!bodies.TryGetValue(p.id, out var b) || !b.rig.root.activeSelf) return false;
+            if (!bodies.TryGetValue(p.id, out var b) || !b.rig.root.activeSelf || b.rig.alpha < 0.5f) return false;
             pos = b.head != null ? b.head.position + Vector3.up * 0.35f : b.rig.root.transform.position + Vector3.up * 2f * b.rig.scale;
             return true;
         }

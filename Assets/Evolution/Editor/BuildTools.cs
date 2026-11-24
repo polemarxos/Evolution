@@ -90,6 +90,8 @@ namespace Evolution.EditorTools
             Mat("Keep_Standard", "Standard", true, "_NORMALMAP");
             Mat("Keep_StandardCutout", "Standard", false, "_NORMALMAP", "_ALPHATEST_ON");
             Mat("Keep_StandardCutoutPlain", "Standard", false, "_ALPHATEST_ON");
+            Mat("Keep_StandardFade", "Standard", false, "_NORMALMAP", "_ALPHABLEND_ON");     // people fading in and out
+            Mat("Keep_StandardFadePlain", "Standard", false, "_ALPHABLEND_ON");
             AssetDatabase.SaveAssets();
 
             // Keep every instancing variant and the linear fog variant.

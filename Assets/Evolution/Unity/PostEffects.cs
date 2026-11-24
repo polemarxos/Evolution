@@ -15,7 +15,7 @@ namespace Evolution.Game
         public bool on = true;
         public float bloom = 0.5f, exposure = 1.55f, contrast = 1.1f, saturation = 1.03f, warmth = 0f;
         public bool ambientOcclusion = true;
-        public float aoRadius = 0.8f, aoStrength = 0.85f;
+        public float aoRadius = 0.8f, aoStrength = 0.6f;
         public float vignette = 0.55f, grain = 0.01f, shafts = 0.9f;
         public float fogDensity = 0.00018f, fogFalloff = 0.012f, fogBase = 0f, fogScatter = 0.6f;
         public Color fogColor = new Color(0.7f, 0.78f, 0.85f), sunColor = Color.white;

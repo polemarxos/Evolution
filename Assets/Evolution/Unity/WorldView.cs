@@ -714,6 +714,9 @@ namespace Evolution.Game
             sm.startLifetime = 6f; sm.startSpeed = new ParticleSystem.MinMaxCurve(1f, 2f); sm.startSize = new ParticleSystem.MinMaxCurve(0.8f * size, 1.6f * size);
             sm.startColor = new Color(0.35f, 0.35f, 0.35f, 0.25f); sm.simulationSpace = ParticleSystemSimulationSpace.World; sm.maxParticles = 200;
             var sem = smoke.emission; sem.rateOverTime = 6 * size;
+            // Smoke drifts with the wind instead of rising in a perfect column.
+            var svel = smoke.velocityOverLifetime; svel.enabled = true; svel.space = ParticleSystemSimulationSpace.World;
+            svel.x = new ParticleSystem.MinMaxCurve(0.3f, 0.9f); svel.y = new ParticleSystem.MinMaxCurve(0f, 0f); svel.z = new ParticleSystem.MinMaxCurve(0.1f, 0.5f);
             var ssz = smoke.sizeOverLifetime; ssz.enabled = true; ssz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 0.6f, 1, 2.5f));
             var scol = smoke.colorOverLifetime; scol.enabled = true;
             var sg = new Gradient();
