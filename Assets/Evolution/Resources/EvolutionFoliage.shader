@@ -18,7 +18,7 @@ Shader "Evolution/Foliage"
         Cull Off
         LOD 200
         CGPROGRAM
-        #pragma surface surf Lambert alphatest:_Cutoff vertex:vert addshadow
+        #pragma surface surf Foliage alphatest:_Cutoff vertex:vert addshadow
         #pragma multi_compile_instancing
         #pragma target 3.0
 
@@ -33,6 +33,17 @@ Shader "Evolution/Foliage"
         UNITY_INSTANCING_BUFFER_END(Props)
 
         struct Input { float2 uv_MainTex; float rnd; float up; };
+
+        // Leaves and grass are thin: light reaches both sides and shines through, so no side goes black.
+        half4 LightingFoliage (SurfaceOutput s, half3 lightDir, half atten)
+        {
+            half nl = dot(s.Normal, lightDir);
+            half front = saturate(abs(nl) * 0.65 + 0.35);
+            half4 c;
+            c.rgb = s.Albedo * _LightColor0.rgb * front * atten;
+            c.a = s.Alpha;
+            return c;
+        }
 
         void vert (inout appdata_full v, out Input o)
         {
@@ -66,12 +77,12 @@ Shader "Evolution/Foliage"
             c.rgb = lerp(c.rgb, straw, saturate(_EvoDry + _EvoBare * 0.8) * _Grassy * (0.6 + IN.rnd * 0.4));
             // Snow settles on the upper side of leaves and needles.
             float snow = _EvoSnow * saturate(IN.up * 1.5 + 0.3);
-            c.rgb = lerp(c.rgb, fixed3(0.93, 0.95, 1.0), snow * 0.85);
+            c.rgb = lerp(c.rgb, fixed3(0.8, 0.82, 0.86), snow * 0.8);
             o.Albedo = c.rgb;
             o.Alpha = c.a;
             o.Emission = c.rgb * _Translucency * 0.22;
             // Instanced draws get no light probes, so add the sky and ground light here.
-            o.Emission += c.rgb * lerp(_EvoAmbGround.rgb, _EvoAmbSky.rgb, saturate(IN.up * 0.5 + 0.5)) * _InstAmbient;
+            o.Emission += c.rgb * lerp(_EvoAmbGround.rgb, _EvoAmbSky.rgb, saturate(IN.up * 0.5 + 0.5)) * _InstAmbient * 1.4;
         }
         ENDCG
     }

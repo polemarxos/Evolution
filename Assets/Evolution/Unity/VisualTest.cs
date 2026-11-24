@@ -94,8 +94,8 @@ namespace Evolution.Game
             yield return Shot("08_ui");
             // 9: winter with snow
             g.UI.SetHidden(true);
+            world.minute += (long)((300 - world.DayOfYear + 360) % 360) * World.MinutesPerDay;   // jump to mid-winter
             world.snow = 1f; world.pondIce = 1f;
-            Shader.SetGlobalFloat("_EvoSnow", 1f); Shader.SetGlobalFloat("_EvoBare", 1f);
             Vec2 f2 = FindBiome(world, Biome.Forest, home);
             Place(cam, world, f2, 2f, f2 + new Vec2(30, 20), 2f);
             for (int i = 0; i < 5; i++) yield return null;
