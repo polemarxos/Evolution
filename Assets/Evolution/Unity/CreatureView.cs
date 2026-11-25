@@ -147,7 +147,7 @@ namespace Evolution.Game
             public int seenReact;
             public float reactUntil;
             public string reactClip;
-            public float pain, grief, cold, fear;
+            public float pain, grief, cold, fear, age;
             public float headScale = 1f;
         }
 
@@ -780,7 +780,7 @@ namespace Evolution.Game
             // from how fast the body moves on screen, so feet stay planted instead of running on the spot or skating.
             float gameMs = realSpeed / Mathf.Max(0.0001f, EvolutionGame.Instance.CurrentSpeed() * 60f);
             b.gesture = null; b.hasLook = false;
-            b.pain = p.pain; b.grief = p.grief; b.cold = asleep ? 0f : p.cold; b.fear = p.fear;
+            b.age = p.AgeYears; b.pain = p.pain; b.grief = p.grief; b.cold = asleep ? 0f : p.cold; b.fear = p.fear;
             if (p.reactSerial != b.seenReact)
             {
                 b.seenReact = p.reactSerial;
@@ -1271,6 +1271,8 @@ namespace Evolution.Game
                     else if (w > 0.01f) TwoBoneIK(b.upperArmR, b.lowerArmR, b.handR, mouth, f * Vector3.right + Vector3.down, w);
                     if (b.gesture == "drink" && b.neck != null) b.neck.rotation = Quaternion.AngleAxis(18f * (1f - w), f * Vector3.right) * b.neck.rotation;
                 }
+                // old age: a stooped back and a forward-tilted head
+                if (b.spine != null && b.age > 52f) b.spine.rotation = Quaternion.AngleAxis(Mathf.Clamp01((b.age - 52f) / 20f) * 14f, f * Vector3.right) * b.spine.rotation;
                 // grief bows the head; cold makes the body shiver; fear hunches the shoulders
                 if (b.neck != null && b.grief > 0.4f) b.neck.rotation = Quaternion.AngleAxis(22f * Mathf.Clamp01((b.grief - 0.4f) * 2.5f), f * Vector3.right) * b.neck.rotation;
                 if (b.spine != null && b.cold > 0.35f) b.spine.rotation = Quaternion.AngleAxis(Mathf.Sin(t * 38f + kv.Key) * 1.6f * Mathf.Clamp01((b.cold - 0.35f) * 3f), f * Vector3.forward) * b.spine.rotation;
