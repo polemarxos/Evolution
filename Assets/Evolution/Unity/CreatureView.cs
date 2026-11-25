@@ -815,7 +815,8 @@ namespace Evolution.Game
             {
                 b.throwAt = -1f;
                 var prey = p.action.animal;
-                if (prey != null && b.handR != null && rig.alpha > 0.5f)
+                int spd = EvolutionGame.Instance.speedIndex;
+                if (prey != null && b.handR != null && rig.alpha > 0.5f && spd >= 1 && spd <= 4)   // no spears hanging in the air while paused or in fast-forward
                 {
                     Vector3 aim = WorldView.ToWorld(world, prey.pos, 0.6f);
                     // hunters are not perfect: a miss lands a little short or wide
