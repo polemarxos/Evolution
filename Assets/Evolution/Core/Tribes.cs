@@ -105,7 +105,7 @@ namespace Evolution.Core
             {
                 foreach (var it in defender.store.Keys.Where(k => Items.Get(k).isFood).ToList()) { int take = defender.Stock(it) / 2; if (take > 0) { defender.Take(it, take); attacker.Put(it, take); } }
             }
-            foreach (var p in Members(defender.id)) { p.fear = Math.Max(p.fear, 0.6f); p.Think(world.minute, $"Men from {attacker.name} came with spears! " + (win ? "They took our food." : "We drove them away."), "raid" + world.Day); foreach (var w in warriors) p.AddAffinity(w.id, -0.5f); }
+            foreach (var p in Members(defender.id)) { p.fear = Math.Max(p.fear, 0.6f); p.anger = Math.Min(1f, p.anger + 0.6f); p.React("anger"); p.Think(world.minute, $"Men from {attacker.name} came with spears! " + (win ? "They took our food." : "We drove them away."), "raid" + world.Day); foreach (var w in warriors) p.AddAffinity(w.id, -0.5f); }
             ChangeAttitude(attacker.id, defender.id, -0.25f);
             chronicle.Add(world, EventKind.War, $"{attacker.name} raided {defender.name}" + (win ? " and carried off food" : " but were driven off") + (deaths > 0 ? $"; {deaths} died" : "") + ".", warriors[0], defender.home);
         }

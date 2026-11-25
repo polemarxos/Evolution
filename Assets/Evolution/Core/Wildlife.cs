@@ -186,7 +186,7 @@ namespace Evolution.Core
                     float wound = rng.Range(0.15f, 0.55f) * (1.2f - p.genes.strength * 0.4f);
                     p.injury = Math.Min(1f, p.injury + wound);
                     p.health -= wound * 0.4f;
-                    p.fear = 1f;
+                    p.fear = 1f; p.React("fear");
                     p.Think(world.minute, "Teeth! Blood! Run!", "wolfbite");
                     p.Log("was attacked by a wolf");
                     chronicle.Add(world, EventKind.Danger, $"{p.name} was attacked by a wolf in the dark.", p);

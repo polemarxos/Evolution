@@ -733,6 +733,16 @@ namespace Evolution.Game
             return go;
         }
 
+        /// <summary>Lowers a placed rock object until its underside rests on the ground (no edge in the air).</summary>
+        public static void SettleObject(GameObject go, VisualAsset a)
+        {
+            if (go == null || a == null || go.transform.childCount == 0) return;
+            var child = go.transform.GetChild(0);
+            var m = child.localToWorldMatrix;
+            var m2 = InstanceField.DropToGround(a, m, 0.06f);
+            go.transform.position += new Vector3(0, m2.m13 - m.m13, 0);
+        }
+
         /// <summary>A GameObject showing the detailed version of an art asset.</summary>
         public static GameObject AssetObject(VisualAsset a, string name)
         {
@@ -768,6 +778,7 @@ namespace Evolution.Game
                 r.transform.SetParent(root.transform, false);
                 pos.y += pos.y > 2f ? Mathf.Max(Ground(new Vector3(-5, 0, pos.z)), Ground(new Vector3(5, 0, pos.z))) : Ground(pos);
                 r.transform.localPosition = pos; r.transform.localRotation = Quaternion.Euler(tilt, yaw, 0); r.transform.localScale = scale;
+                SettleObject(r, a);
             }
             Rock(wall, new Vector3(-5.2f, -0.6f, 5.5f), 90f, new Vector3(5f, 6.5f, 4f));     // left wall, 12.5 m deep, 5.8 m high
             Rock(wall, new Vector3(5.2f, -0.6f, 5.5f), -90f, new Vector3(5f, 6.8f, 4f));     // right wall

@@ -159,7 +159,7 @@ namespace Evolution.Core
         internal void ReadCounters(System.IO.BinaryReader r) { births = r.ReadInt32(); deaths = r.ReadInt32(); peakPopulation = r.ReadInt32(); nextPersonId = r.ReadInt32(); everLitHomeFire = r.ReadBoolean(); }
 
         // First experiences worth writing down: the observer sees the band's first days, not only the big discoveries.
-        static readonly HashSet<string> firstTimeKeys = new HashSet<string> { "pond", "deerfled", "wolf", "wolfbite", "salt", "bark", "burn", "play", "torch", "cookidea", "spearbroke", "teachfail", "watchfire", "homefire", "torchdied", "kill" };
+        static readonly HashSet<string> firstTimeKeys = new HashSet<string> { "pond", "deerfled", "wolf", "wolfbite", "salt", "bark", "burn", "play", "torch", "cookidea", "spearbroke", "teachfail", "watchfire", "homefire", "torchdied", "kill", "burnt", "pain" };
         readonly HashSet<string> chronicledFirsts = new HashSet<string>();
 
         void OnThought(Person p, Thought t)
@@ -353,6 +353,53 @@ namespace Evolution.Core
             return n;
         }
 
+        /// <summary>Nobody walks or sleeps in a fire. Whoever touches the flames is burned, cries out and jumps back.</summary>
+        void FireContact(Person p, bool asleep)
+        {
+            if (p.onBoat) return;
+            foreach (var f in world.fires)
+            {
+                if (!f.alive) continue;
+                float r = f.kind == FireKind.Wild ? 5f : 0.7f;
+                float d = Vec2.Dist(p.pos, f.pos);
+                if (d >= r) continue;
+                p.burn = Math.Min(1f, p.burn + (f.kind == FireKind.Wild ? 0.35f : 0.15f));
+                p.injury = Math.Min(1f, p.injury + 0.05f);
+                p.fear = Math.Max(p.fear, 0.6f);
+                p.anger = Math.Min(1f, p.anger + 0.05f);
+                p.React("pain");
+                p.Think(world.minute, p.AgeYears < 6 ? "Hot! It bit me! Mama!" : "Aah! The fire bites my skin! Back, back!", "burnt");
+                Vec2 away = d > 0.01f ? (p.pos - f.pos).Normalized : new Vec2((float)Math.Cos(p.id), (float)Math.Sin(p.id));
+                p.pos = f.pos + away * (r + 0.7f);
+                if (asleep) p.action.arrived = false;
+                p.nextDecision = (int)Math.Min(p.nextDecision, world.minute + 1);
+                return;
+            }
+        }
+
+        /// <summary>Pain from the body; joy and anger fade with time.</summary>
+        void Feelings(Person p)
+        {
+            float need = Math.Max(p.hunger, p.thirst) > 0.9f ? (Math.Max(p.hunger, p.thirst) - 0.9f) * 5f : 0f;
+            float target = Math.Max(Math.Max(p.burn, p.injury * 0.9f), Math.Max(p.sickness * 0.6f, Math.Max(need * 0.5f, p.bodyHeat > 0.45f ? p.bodyHeat * 0.6f : 0f)));
+            if (p.pregnant && world.Day - p.conceivedDay > 260) target = Math.Max(target, 0.35f);
+            float before = p.pain;
+            p.pain = MathUtil.Clamp01(p.pain + (target - p.pain) * 0.05f);
+            if (p.pain > 0.45f && before <= 0.45f) { p.React("pain"); p.Think(world.minute, p.burn > 0.3f ? "My skin burns where the fire touched it." : p.injury > 0.3f ? "It hurts. Every step hurts." : p.sickness > 0.3f ? "My body aches all over." : "I hurt. I need rest.", "pain"); }
+            p.anger = Math.Max(0f, p.anger - 0.0015f);
+            p.joy = Math.Max(0f, p.joy - 0.001f);
+        }
+
+        /// <summary>A happy moment: shows on the face and the body, lifts the mood.</summary>
+        public void Rejoice(Person p, float amount, string thought = null, string key = null)
+        {
+            if (p == null || !p.alive) return;
+            p.joy = Math.Min(1f, p.joy + amount);
+            p.mood = Math.Min(1f, p.mood + amount * 0.3f);
+            p.React("joy");
+            if (thought != null) p.Think(world.minute, thought, key);
+        }
+
         void TickPerson(Person p)
         {
             p.ageDays += 1f / World.MinutesPerDay;
@@ -406,6 +453,10 @@ namespace Evolution.Core
             if (p.bodyHeat > 0.6f) dmg += (p.bodyHeat - 0.6f) * 0.0012f;
             if (p.sickness > 0) { dmg += p.sickness * 0.00022f; p.sickness = Math.Max(0, p.sickness - (asleep ? 0.0005f : 0.00025f) * (0.5f + p.genes.resilience)); }
             if (p.injury > 0) { dmg += p.injury * 0.00003f; p.injury = Math.Max(0, p.injury - (asleep ? 0.00015f : 0.00008f)); }
+            // Burns heal over a couple of weeks; until then they hurt and slowly sap strength.
+            if (p.burn > 0) { dmg += p.burn * 0.00004f; p.burn = Math.Max(0f, p.burn - (asleep ? 0.00009f : 0.00005f)); }
+            FireContact(p, asleep);
+            Feelings(p);
             if (dmg > 0) p.health -= dmg;
             else if (p.hunger < 0.7f && p.thirst < 0.7f && p.bodyHeat < 0.3f) p.health = Math.Min(1f, p.health + 0.0004f * (asleep ? 2f : 1f));
 
@@ -495,7 +546,7 @@ namespace Evolution.Core
 
             // Grief
             foreach (var o in people)
-                if (o.alive && (o.partnerId == p.id || o.motherId == p.id || o.fatherId == p.id || p.motherId == o.id || p.fatherId == o.id)) o.grief = Math.Min(1f, o.grief + 0.6f);
+                if (o.alive && (o.partnerId == p.id || o.motherId == p.id || o.fatherId == p.id || p.motherId == o.id || p.fatherId == o.id)) { o.grief = Math.Min(1f, o.grief + 0.6f); o.React("grief"); }
             OnDeathRituals(p);
             // Knowledge only lives in heads (unless it was written down).
             foreach (var idea in p.skills.Keys)
@@ -702,6 +753,8 @@ namespace Evolution.Core
             string parents = father != null ? $"{mother.name} and {father.name}" : mother.name;
             chronicle.Add(world, EventKind.Birth, $"{child.name} is born to {parents}." + (child.nameMeaning != null ? $" The name means \"{child.nameMeaning}\"." : "") + (inbreeding >= 0.06f ? " (close kin parents)" : ""), child);
             mother.Think(world.minute, $"Pain... then a small crying one. {child.name}. Mine.");
+            Rejoice(mother, 0.7f);
+            if (father != null && father.alive) Rejoice(father, 0.6f);
             mother.Log($"gave birth to {child.name}");
             if (father != null && father.alive) { father.Think(world.minute, $"A new small one: {child.name}. I must find more food now."); father.Log($"became father of {child.name}"); }
             foreach (var o in people) if (o.alive && o.tribe == mother.tribe && o != mother) o.AddAffinity(mother.id, 0.05f);

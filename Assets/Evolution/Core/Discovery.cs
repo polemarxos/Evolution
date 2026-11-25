@@ -594,6 +594,8 @@ namespace Evolution.Core
                 if (chronicledFirsts.Add("try" + e.idea))
                     chronicle.Add(world, EventKind.Info, $"{p.name} tried something nobody had tried before ({def.name.ToLower()}). {fail}", p);
                 p.Think(world.minute, rng.Pick(e.fails), "fail" + e.idea);
+                p.anger = Math.Min(1f, p.anger + 0.04f * (1.2f - p.genes.caution));     // frustration
+                if (p.anger > 0.3f && rng.Chance(0.3f)) p.React("anger");
                 p.Log($"tried something new but it did not work ({def.name.ToLower()})");
             }
             return true;
@@ -630,6 +632,7 @@ namespace Evolution.Core
             Learn(p, idea, 0.2f, "discovered");
             p.discoveries++;
             p.Think(world.minute, eureka, "eureka" + idea);
+            Rejoice(p, 0.6f);
             string text = string.Format(story, p.name);
             if (firstEver) chronicle.Add(world, EventKind.Discovery, $"{text} ({Ideas.Name(idea)} discovered)", p);
             else if (!tribeKnew) chronicle.Add(world, EventKind.Discovery, $"{text} ({Ideas.Name(idea)} rediscovered)", p);

@@ -12,7 +12,7 @@ namespace Evolution.Core
     public static class SaveGame
     {
         const int Magic = 0x45564F31;   // "EVO1"
-        const int Version = 3;
+        const int Version = 4;
 
         public class Info
         {
@@ -106,6 +106,7 @@ namespace Evolution.Core
             w.Write(p.wearsClothes); w.Write(p.discoveries); w.Write(p.wordsCoined); w.Write(p.nurture);
             w.Write(p.genes.skinTone); w.Write(p.genes.hairColor); w.Write(p.genes.height);
             w.Write((byte)p.role); w.Write(p.mood); w.Write(p.grief); w.Write(p.nameMeaning ?? ""); w.Write(p.clothesCloth); w.Write(p.onBoat);
+            w.Write(p.burn); w.Write(p.anger); w.Write(p.joy);
             WriteDict(w, p.inventory, k => w.Write((int)k), v => w.Write(v));
             WriteDict(w, p.skills, k => w.Write((int)k), v => w.Write(v));
             WriteDict(w, p.foodBeliefs, k => w.Write((int)k), v => w.Write((byte)v));
@@ -284,6 +285,7 @@ namespace Evolution.Core
                 p.role = (Role)r.ReadByte(); p.mood = r.ReadSingle(); p.grief = r.ReadSingle(); p.nameMeaning = r.ReadString(); if (p.nameMeaning == "") p.nameMeaning = null;
                 p.clothesCloth = r.ReadBoolean(); p.onBoat = r.ReadBoolean();
             }
+            if (version >= 4) { p.burn = r.ReadSingle(); p.anger = r.ReadSingle(); p.joy = r.ReadSingle(); }
             ReadDict(r, p.inventory, () => (Item)r.ReadInt32(), () => r.ReadInt32());
             ReadDict(r, p.skills, () => (Idea)r.ReadInt32(), () => r.ReadSingle());
             ReadDict(r, p.foodBeliefs, () => (Item)r.ReadInt32(), () => (FoodBelief)r.ReadByte());

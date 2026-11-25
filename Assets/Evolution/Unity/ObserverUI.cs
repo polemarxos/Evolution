@@ -411,6 +411,12 @@ namespace Evolution.Game
                 Bar("Thirst", p.thirst, new Color(0.3f, 0.6f, 0.95f));
                 Bar("Tired", p.fatigue, new Color(0.6f, 0.5f, 0.9f));
                 Bar("Cold", p.bodyHeat, new Color(0.6f, 0.85f, 1f), $"{Sim.FeltTemperature(p):0}°C");
+                if (p.pain > 0.05f) Bar("Pain", p.pain, new Color(0.95f, 0.3f, 0.25f), p.burn > 0.2f ? "burn" : p.injury > 0.2f ? "wound" : p.sickness > 0.2f ? "sick" : "");
+                if (p.fear > 0.05f) Bar("Fear", p.fear, new Color(0.75f, 0.55f, 0.95f));
+                if (p.grief > 0.05f) Bar("Grief", p.grief, new Color(0.45f, 0.5f, 0.65f));
+                if (p.anger > 0.05f) Bar("Anger", p.anger, new Color(0.9f, 0.45f, 0.15f));
+                if (p.joy > 0.05f) Bar("Joy", p.joy, new Color(1f, 0.9f, 0.4f));
+                if (p.loneliness > 0.2f) Bar("Lonely", p.loneliness, new Color(0.5f, 0.65f, 0.8f));
                 if (p.sickness > 0.02f) Bar("Sick", p.sickness, new Color(0.6f, 0.8f, 0.3f));
                 if (p.injury > 0.02f) Bar("Wounded", p.injury, new Color(0.9f, 0.3f, 0.3f));
                 if (p.fear > 0.05f) Bar("Fear", p.fear, new Color(0.95f, 0.4f, 0.6f));

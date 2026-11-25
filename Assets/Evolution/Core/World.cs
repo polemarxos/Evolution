@@ -322,6 +322,18 @@ namespace Evolution.Core
                 if (score > bestScore) { bestScore = score; best = p; }
             }
             caveEntrance = best;
+            // A rock shelter has a level floor: shape a terrace into the hillside (the back of the shelter is cut into the slope).
+            float floor = HeightAt(best);
+            int cx = (int)(best.x / Cell), cy = (int)(best.y / Cell);
+            for (int gx = cx - 5; gx <= cx + 5; gx++)
+                for (int gy = cy - 5; gy <= cy + 5; gy++)
+                {
+                    if (gx < 0 || gy < 0 || gx > Grid || gy > Grid) continue;
+                    float d = Vec2.Dist(new Vec2(gx * Cell, gy * Cell), best);
+                    float w = d < 14f ? 1f : d > 34f ? 0f : 1f - (d - 14f) / 20f;
+                    w = w * w * (3f - 2f * w);
+                    height[gx, gy] = height[gx, gy] + (floor - height[gx, gy]) * w;
+                }
             cave = new Structure { id = NewId(), kind = StructureKind.Cave, pos = best, capacity = 12, tribe = 0 };
             structures.Add(cave);
         }

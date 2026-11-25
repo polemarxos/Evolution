@@ -38,24 +38,61 @@ namespace Evolution.Game
         /// <summary>Terrain height lookup, set by WorldView, so models can be seated on slopes.</summary>
         public static System.Func<float, float, float> GroundHeight;
 
+        static readonly Vector3[] faceDirs = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
+
         /// <summary>
-        /// On a slope a model placed by its centre floats on the downhill side. Lower it to the lowest ground under its
-        /// footprint so it rests on the hillside (the uphill side sinks in, as a real rock or plant does).
+        /// Rests a model on the terrain the way gravity would: rocks, logs and stumps lie along the slope, plants lean a
+        /// little, trees stay upright. Then the model is lowered (or raised) until the lowest part of its underside
+        /// touches the ground, measured at 25 points spread over its real underside, so no edge hangs in the air.
         /// </summary>
-        public static Vector3 Seat(VisualAsset a, Vector3 pos, float scale)
+        public static Matrix4x4 Settle(VisualAsset a, Vector3 pos, Quaternion rot, float scale, bool lie)
         {
-            if (GroundHeight == null || a == null) return pos;
-            float r = a.tree ? 0.45f * scale : a.Footprint * scale * 0.8f;
-            r = Mathf.Min(r, 7f);
-            if (r < 0.12f) return pos;
-            float hc = GroundHeight(pos.x, pos.z), m = hc;
-            for (int i = 0; i < 8; i++)
+            var m = Matrix4x4.TRS(pos, rot, Vector3.one * scale * a.baseScale) * a.offset;
+            if (GroundHeight == null || a.lods[0] == null) return m;
+            var b = a.lods[0].bounds;
+            if (lie)
             {
-                float ang = i * Mathf.PI / 4f;
-                m = Mathf.Min(m, GroundHeight(pos.x + Mathf.Cos(ang) * r, pos.z + Mathf.Sin(ang) * r));
+                // lean onto the slope under the model
+                float r = Mathf.Clamp(Mathf.Max(b.extents.x, Mathf.Max(b.extents.y, b.extents.z)) * scale * a.baseScale * Mathf.Max(a.offset.lossyScale.x, 0.0001f), 0.4f, 6f);
+                float hx = GroundHeight(pos.x + r, pos.z) - GroundHeight(pos.x - r, pos.z);
+                float hz = GroundHeight(pos.x, pos.z + r) - GroundHeight(pos.x, pos.z - r);
+                var n = new Vector3(-hx, 2f * r, -hz).normalized;
+                rot = Quaternion.FromToRotation(Vector3.up, n) * rot;
+                m = Matrix4x4.TRS(pos, rot, Vector3.one * scale * a.baseScale) * a.offset;
             }
-            pos.y -= hc - m;
-            return pos;
+            return DropToGround(a, m);
+        }
+
+        /// <summary>Moves a placed model up or down so its underside rests on the terrain (returns the new matrix).</summary>
+        public static Matrix4x4 DropToGround(VisualAsset a, Matrix4x4 m, float embed = 0.04f)
+        {
+            if (GroundHeight == null || a == null || a.lods[0] == null) return m;
+            var b = a.lods[0].bounds;
+            // which face of the mesh's box points down in the world
+            int best = 0; float low = float.MaxValue;
+            for (int i = 0; i < 6; i++) { float y = m.MultiplyVector(faceDirs[i]).normalized.y; if (y < low) { low = y; best = i; } }
+            Vector3 fd = faceDirs[best];
+            Vector3 u = Mathf.Abs(fd.x) > 0.5f ? Vector3.up : Vector3.right;
+            Vector3 v = Vector3.Cross(fd, u);
+            u = Vector3.Scale(u, b.extents); v = Vector3.Scale(new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z)), b.extents);
+            Vector3 face = b.center + Vector3.Scale(fd, b.extents);
+            float gap = float.MinValue, minGap = float.MaxValue;
+            for (int i = -2; i <= 2; i++)
+                for (int j = -2; j <= 2; j++)
+                {
+                    // rounded shapes: corner points come in towards the middle (an ellipse inside the box)
+                    float fi = i / 2f * 0.75f, fj = j / 2f * 0.75f;
+                    if (fi * fi + fj * fj > 0.6f) { float k = Mathf.Sqrt(0.6f / (fi * fi + fj * fj)); fi *= k; fj *= k; }
+                    Vector3 w = m.MultiplyPoint3x4(face + u * fi + v * fj);
+                    float g = w.y - GroundHeight(w.x, w.z);
+                    if (g > gap) gap = g;
+                    if (g < minGap) minGap = g;
+                }
+            if (gap == float.MinValue) return m;
+            float height = (m.MultiplyPoint3x4(b.center) - m.MultiplyPoint3x4(face)).magnitude * 2f;
+            float drop = gap + embed * height;
+            m.m13 -= drop;
+            return m;
         }
 
         public void Add(VisualAsset a, Vector3 pos, float yaw, float scale, float tilt = 0f)
@@ -64,9 +101,12 @@ namespace Evolution.Game
             int cx = Mathf.Clamp((int)(pos.x / ChunkSize), 0, n - 1), cy = Mathf.Clamp((int)(pos.z / ChunkSize), 0, n - 1);
             var d = chunks[cx, cy];
             if (!d.TryGetValue(a, out var list)) { list = new List<Matrix4x4>(); d[a] = list; }
-            pos = Seat(a, pos, scale);
             var rot = Quaternion.Euler(tilt, yaw, tilt * 0.5f);
-            list.Add(Matrix4x4.TRS(pos, rot, Vector3.one * scale * a.baseScale) * a.offset);
+            Matrix4x4 m;
+            if (a.tree) { pos.y -= 0.15f * scale; m = Matrix4x4.TRS(pos, rot, Vector3.one * scale * a.baseScale) * a.offset; }  // trunks stand upright, roots a little in the soil
+            else m = Settle(a, pos, rot, scale, a.liesOnGround);
+            pos = m.GetColumn(3);
+            list.Add(m);
             float h = centers[cx, cy].y;
             if (pos.y > h) centers[cx, cy].y = pos.y;
             Count++;

@@ -84,12 +84,20 @@ namespace Evolution.Core
             void Add(float s, ActionKind k, Vec2 target, string reason, float work = 0, ResourceNode node = null, Fire fire = null, Item item = Item.None, Idea idea = default, Animal animal = null, Structure st = null, Person other = null)
             {
                 if (s <= 0) return;
+                target = OffFire(p, target);
                 opts.Add(new Option { score = s + rng.Value() * 0.05f, act = new PersonAction { kind = k, target = target, reason = reason, workMinutes = work, node = node, fire = fire, item = item, idea = idea, animal = animal, structure = st, other = other } });
             }
 
             // ---- danger
             if (p.fear > 0.5f)
                 Add(2f + p.fear, ActionKind.Flee, tribe.home, "Danger! Back to the others.");
+
+            // ---- pain: a hurt body wants rest
+            if (p.pain > 0.4f)
+                Add(0.6f + p.pain * 1.4f, ActionKind.WarmUp, SleepSpot(p), p.burn > 0.3f ? "The burn throbs. Lie still, let it heal." : "It hurts too much. I rest.", 40);
+            // ---- grief: sit by the grave or alone for a while
+            if (p.grief > 0.5f && rng.Chance(0.3f))
+                Add(0.5f + p.grief * 0.6f, ActionKind.Idle, p.pos + rng.InCircle(6), "My heart is heavy. I sit and remember.", 30);
 
             // ---- body
             if (p.thirst > 0.3f)
@@ -286,6 +294,7 @@ namespace Evolution.Core
             Vec2 dir = (target - p.pos).Normalized;
             if (!p.onBoat) step *= world.WalkFactor(p.pos, dir);        // uphill is slow, steep downhill too
             Vec2 next = p.pos + dir * Math.Min(step, dist);
+            if (!p.onBoat) next = SkirtFires(p.pos, next);
             // Sea crossings: with dugouts, people push off from the shore and paddle; on reaching land the boat is pulled up.
             var nb = world.BiomeAt(next);
             bool seaAhead = !world.IsWalkable(next) && nb != Biome.Pond;
@@ -701,6 +710,35 @@ namespace Evolution.Core
                 if (h < bh) { bh = h; best = t; }
             }
             return best;
+        }
+
+        /// <summary>Targets never sit inside a fire: people stand or lie in a ring around it, each in their own place.</summary>
+        Vec2 OffFire(Person p, Vec2 t)
+        {
+            foreach (var f in world.fires)
+            {
+                if (!f.alive) continue;
+                float r = f.kind == FireKind.Wild ? 9f : 1.4f + (p.id % 3) * 0.45f;
+                if (Vec2.Dist(t, f.pos) >= r) continue;
+                float ang = p.id * 2.39996f;
+                return f.pos + new Vec2((float)Math.Cos(ang), (float)Math.Sin(ang)) * r;
+            }
+            return t;
+        }
+
+        /// <summary>Walking past a fire means going around it, never through the flames.</summary>
+        Vec2 SkirtFires(Vec2 from, Vec2 next)
+        {
+            foreach (var f in world.fires)
+            {
+                if (!f.alive) continue;
+                float r = f.kind == FireKind.Wild ? 7f : 1.1f;
+                if (Vec2.Dist(next, f.pos) >= r) continue;
+                Vec2 out1 = (next - f.pos); float m = out1.Length;
+                if (m < 0.01f) { out1 = new Vec2(from.y - f.pos.y, f.pos.x - from.x); m = Math.Max(0.01f, out1.Length); }
+                return f.pos + out1 * (r / m);
+            }
+            return next;
         }
 
         Vec2 SleepSpot(Person p)

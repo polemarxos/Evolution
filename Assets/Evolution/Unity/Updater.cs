@@ -18,12 +18,14 @@ namespace Evolution.Game
         public static Updater Instance { get; private set; }
         const string Repo = "polemarxos/Evolution";
 
-        public enum State { Idle, Checking, UpToDate, Downloading, Ready, Failed, Disabled }
+        public enum State { Idle, Checking, UpToDate, Available, Downloading, Ready, Failed, Disabled }
         public State state = State.Idle;
         public string status = "";
         public string latestVersion;
         public float progress;
-        string newFolder;            // extracted new version (folder containing Evolution.exe)
+        string newFolder;
+        Asset pendingZip;
+        bool popup, restartWhenReady, later;            // extracted new version (folder containing Evolution.exe)
         bool installing;
 
         /// <summary>Reversible scrambling so the build's access token is not stored as plain text (not real security).</summary>
@@ -114,13 +116,36 @@ namespace Evolution.Game
             Asset zip = null;
             if (rel.assets != null) foreach (var a in rel.assets) if (a.name.EndsWith(".zip")) zip = a;
             if (zip == null) { state = State.Failed; status = "The new release has no download yet."; yield break; }
+            // Ask the player first (popup at start).
+            pendingZip = zip;
+            state = State.Available; status = $"Version {rel.tag_name} is available (you have {Application.version}).";
+            popup = !later;
+        }
 
+        public void StartDownload(bool restart) { if (pendingZip != null && state == State.Available) { restartWhenReady = restart; popup = restart; StartCoroutine(Download(pendingZip, latestVersion)); } }
+
+        IEnumerator Download(Asset zip, string tag)
+        {
+            var rel = new Release { tag_name = tag };
             state = State.Downloading; status = $"Downloading version {rel.tag_name}...";
             string tmp = Path.Combine(Application.temporaryCachePath, "update");
             try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); Directory.CreateDirectory(tmp); } catch { }
             string zipPath = Path.Combine(tmp, "Evolution.zip");
             string url = string.IsNullOrEmpty(Token) ? zip.browser_download_url : zip.url;
-            using (var req = Get(url, true))
+            bool authed = !string.IsNullOrEmpty(Token);
+            if (authed)
+            {
+                // GitHub answers with a redirect to a signed storage link, which refuses a second login header:
+                // read the link without following it, then download from it without the token.
+                using (var head = Get(url, true))
+                {
+                    head.redirectLimit = 0;
+                    yield return head.SendWebRequest();
+                    string loc = head.GetResponseHeader("Location");
+                    if (!string.IsNullOrEmpty(loc)) { url = loc; authed = false; }
+                }
+            }
+            using (var req = authed ? Get(url, true) : UnityWebRequest.Get(url))
             {
                 req.downloadHandler = new DownloadHandlerFile(zipPath) { removeFileOnAbort = true };
                 var op = req.SendWebRequest();
@@ -139,6 +164,7 @@ namespace Evolution.Game
                 status = $"Version {rel.tag_name} is ready. It installs when you exit, or restart now.";
             }
             catch (Exception e) { state = State.Failed; status = "Could not unpack the update: " + e.Message; }
+            if (state == State.Ready && restartWhenReady) EvolutionGame.Instance?.ExitGame(true);
         }
 
         /// <summary>Copies the new version over this one after the game has closed, then starts it again.</summary>
@@ -166,18 +192,43 @@ namespace Evolution.Game
 
         void OnGUI()
         {
-            if (state != State.Ready && state != State.Downloading) return;
             var g = EvolutionGame.Instance;
-            if (g != null && g.UI != null && g.UI.HideUI) return;
-            float s = Mathf.Max(0.75f, Screen.height / 1080f);
+            float sc = Mathf.Max(0.75f, Screen.height / 1080f) * DisplaySettings.UiSize;
             var m = GUI.matrix;
-            GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1));
-            float W = Screen.width / s, H = Screen.height / s;
-            var r = new Rect(W / 2 - 260, H - 52, 520, 40);
-            GUI.Box(r, GUIContent.none);
-            GUI.Label(new Rect(r.x + 10, r.y + 10, 380, 24), state == State.Ready ? $"Update {latestVersion} ready." : status);
-            if (state == State.Ready && GUI.Button(new Rect(r.xMax - 120, r.y + 7, 110, 26), "Restart now"))
-                g?.ExitGame(true);
+            GUI.matrix = Matrix4x4.Scale(new Vector3(sc, sc, 1));
+            float W = Screen.width / sc, H = Screen.height / sc;
+            if (popup && (state == State.Available || state == State.Downloading || state == State.Ready))
+            {
+                // Modal popup in the middle of the screen.
+                GUI.color = new Color(0, 0, 0, 0.55f); GUI.DrawTexture(new Rect(0, 0, W, H), Texture2D.whiteTexture); GUI.color = Color.white;
+                var r = new Rect(W / 2 - 260, H / 2 - 95, 520, 190);
+                GUI.Box(r, GUIContent.none); GUI.Box(r, GUIContent.none);
+                var big = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+                var txt = new GUIStyle(GUI.skin.label) { fontSize = 15, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+                GUI.Label(new Rect(r.x, r.y + 14, r.width, 30), "A new version is available", big);
+                if (state == State.Available)
+                {
+                    GUI.Label(new Rect(r.x + 20, r.y + 52, r.width - 40, 50), $"Evolution {latestVersion} is ready to download (you have {Application.version}).\nYour game is saved and continues after the update.", txt);
+                    if (GUI.Button(new Rect(r.x + 70, r.y + 120, 180, 40), "Update now")) StartDownload(true);
+                    if (GUI.Button(new Rect(r.x + 270, r.y + 120, 180, 40), "Later")) { popup = false; later = true; }
+                }
+                else
+                {
+                    GUI.Label(new Rect(r.x + 20, r.y + 56, r.width - 40, 30), status, txt);
+                    var bar = new Rect(r.x + 40, r.y + 110, r.width - 80, 22);
+                    GUI.Box(bar, GUIContent.none);
+                    GUI.color = new Color(1f, 0.75f, 0.3f);
+                    GUI.DrawTexture(new Rect(bar.x + 2, bar.y + 2, (bar.width - 4) * (state == State.Ready ? 1f : progress), bar.height - 4), Texture2D.whiteTexture);
+                    GUI.color = Color.white;
+                }
+            }
+            else if (state == State.Ready && !(g != null && g.UI != null && g.UI.HideUI))
+            {
+                var r = new Rect(W / 2 - 260, H - 52, 520, 40);
+                GUI.Box(r, GUIContent.none);
+                GUI.Label(new Rect(r.x + 10, r.y + 10, 380, 24), $"Update {latestVersion} ready.");
+                if (GUI.Button(new Rect(r.xMax - 120, r.y + 7, 110, 26), "Restart now")) g?.ExitGame(true);
+            }
             GUI.matrix = m;
         }
     }

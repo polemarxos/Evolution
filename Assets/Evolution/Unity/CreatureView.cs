@@ -144,6 +144,10 @@ namespace Evolution.Game
             public GameObject canoe;
             public Vector3 headRest;
             public float throwAt = -1f;
+            public int seenReact;
+            public float reactUntil;
+            public string reactClip;
+            public float pain, grief, cold, fear;
             public float headScale = 1f;
         }
 
@@ -664,6 +668,8 @@ namespace Evolution.Game
             animSpeed = 1f;
             var a = p.action;
             if (sim.IsAsleep(p)) return "LayToIdle";
+            // A fresh feeling shows in the whole body for a moment: flinching, cheering, a shake of the head...
+            if (Time.time < b.reactUntil && b.reactClip != null && !moving && p.AgeYears >= 1.5f) return b.reactClip;
             if (p.AgeYears < 1.5f) return p.AgeYears < 0.4f && !b.carried ? "LayToIdle" : "Sitting_Idle_Loop";
             if (p.onBoat) return moving ? "Sitting_Talking_Loop" : "Sitting_Idle_Loop";
             if (a.kind == ActionKind.Dance && a.arrived) return "Dance_Loop";
@@ -678,7 +684,9 @@ namespace Evolution.Game
                 animSpeed = Mathf.Clamp(speedMs / 1.35f, 0.6f, 1.8f);
                 return "Walk_Loop";
             }
-            if (!a.arrived) return p.Count(Item.Torch) > 0 ? "Idle_Torch_Loop" : "Idle_Loop";
+            if (!a.arrived) return p.Count(Item.Torch) > 0 ? "Idle_Torch_Loop" : p.cold > 0.35f ? "Idle_FoldArms_Loop" : "Idle_Loop";
+            // Hurt or grieving people sit down when they can.
+            if ((p.pain > 0.5f || p.grief > 0.6f) && (a.kind == ActionKind.Idle || a.kind == ActionKind.WarmUp || a.kind == ActionKind.Socialize)) return "Sitting_Idle_Loop";
             switch (a.kind)
             {
                 case ActionKind.Drink: b.gesture = "drink"; return "Crouch_Idle_Loop";
@@ -709,7 +717,7 @@ namespace Evolution.Game
                     if (a.other != null) { b.lookAt = WorldView.ToWorld(world, a.other.pos, 1.5f); b.hasLook = true; }
                     return p.id % 3 == 0 ? "Idle_Talking_Loop" : "Sitting_Talking_Loop";
                 case ActionKind.WarmUp: return "Sitting_Idle_Loop";
-                case ActionKind.Idle: return p.AgeYears < 10 && p.id % 2 == 0 ? "Dance_Loop" : (Time.time * 0.05f + p.id) % 4f < 1f ? "Idle_FoldArms_Loop" : "Idle_Loop";
+                case ActionKind.Idle: if (p.cold > 0.35f) return "Idle_FoldArms_Loop"; if (p.joy > 0.6f && p.AgeYears < 14) return "Dance_Loop"; return p.AgeYears < 10 && p.id % 2 == 0 ? "Dance_Loop" : (Time.time * 0.05f + p.id) % 4f < 1f ? "Idle_FoldArms_Loop" : "Idle_Loop";
                 default: return p.Count(Item.Torch) > 0 ? "Idle_Torch_Loop" : "Idle_Loop";
             }
         }
@@ -772,6 +780,14 @@ namespace Evolution.Game
             // from how fast the body moves on screen, so feet stay planted instead of running on the spot or skating.
             float gameMs = realSpeed / Mathf.Max(0.0001f, EvolutionGame.Instance.CurrentSpeed() * 60f);
             b.gesture = null; b.hasLook = false;
+            b.pain = p.pain; b.grief = p.grief; b.cold = asleep ? 0f : p.cold; b.fear = p.fear;
+            if (p.reactSerial != b.seenReact)
+            {
+                b.seenReact = p.reactSerial;
+                string rc = p.reaction == "pain" ? "Hit_Chest" : p.reaction == "joy" ? (rig.Has("Yes") && p.id % 2 == 0 ? "Yes" : "Dance_Loop")
+                          : p.reaction == "anger" ? "Idle_No_Loop" : p.reaction == "fear" ? "Crouch_Idle_Loop" : p.reaction == "grief" ? "Sitting_Idle_Loop" : null;
+                if (rc != null && rig.Has(rc)) { b.reactClip = rc; b.reactUntil = Time.time + (p.reaction == "grief" ? 8f : p.reaction == "pain" ? 1.6f : 3f); }
+            }
             string clip = ClipFor(p, b, moving, gameMs, out float animSpeed);
             // A mother with a small baby carries it in her arms while walking or standing, on her back while she works.
             b.babyMode = 0;
@@ -851,6 +867,19 @@ namespace Evolution.Game
                     rig.vis = pos; rig.lastPos = pos;
                 }
             }
+            // Bodies keep out of the flames on screen too (the smoothing could otherwise cut through a camp fire).
+            if (!b.carried)
+                foreach (var f in world.fires)
+                {
+                    if (!f.alive || f.kind == FireKind.Wild) continue;
+                    Vector3 fp = WorldView.ToWorld(world, f.pos);
+                    Vector3 off = pos - fp; off.y = 0;
+                    float m = off.magnitude, min = 0.95f;
+                    if (m >= min) continue;
+                    off = m > 0.01f ? off / m : Quaternion.Euler(0, p.id * 137f, 0) * Vector3.forward;
+                    pos = fp + off * min; pos.y = world.HeightAt(new Vec2(pos.x, pos.z));
+                    rig.vis = pos;
+                }
             if (p.onBoat) pos.y = World.SeaLevel - 0.15f;
             Quaternion rot = rig.facing;
             // Lying down follows the hillside, so a sleeper is not half in the ground and half in the air.
@@ -1222,6 +1251,12 @@ namespace Evolution.Game
                     TwoBoneIK(b.upperArmL, b.lowerArmL, b.handL, under, f * Vector3.left + Vector3.down, 1f);
                     TwoBoneIK(b.upperArmR, b.lowerArmR, b.handR, back, f * Vector3.right + Vector3.down, 1f);
                 }
+                else if (b.pain > 0.35f && b.spine != null && b.handL != null && b.rig.current != null && !b.rig.current.StartsWith("Sitting") && b.babyMode == 0)
+                {
+                    // holding the place that hurts
+                    Vector3 hurt = b.spine.position + f * new Vector3(0.05f, -0.12f, 0.16f) * sc;
+                    TwoBoneIK(b.upperArmL, b.lowerArmL, b.handL, hurt, f * Vector3.left + Vector3.down, Mathf.Clamp01((b.pain - 0.35f) * 3f));
+                }
                 else if ((b.gesture == "eat" || b.gesture == "drink") && b.head != null && b.handR != null)
                 {
                     // Every few seconds the hand goes to the mouth (with food, or water scooped from the stream).
@@ -1236,6 +1271,10 @@ namespace Evolution.Game
                     else if (w > 0.01f) TwoBoneIK(b.upperArmR, b.lowerArmR, b.handR, mouth, f * Vector3.right + Vector3.down, w);
                     if (b.gesture == "drink" && b.neck != null) b.neck.rotation = Quaternion.AngleAxis(18f * (1f - w), f * Vector3.right) * b.neck.rotation;
                 }
+                // grief bows the head; cold makes the body shiver; fear hunches the shoulders
+                if (b.neck != null && b.grief > 0.4f) b.neck.rotation = Quaternion.AngleAxis(22f * Mathf.Clamp01((b.grief - 0.4f) * 2.5f), f * Vector3.right) * b.neck.rotation;
+                if (b.spine != null && b.cold > 0.35f) b.spine.rotation = Quaternion.AngleAxis(Mathf.Sin(t * 38f + kv.Key) * 1.6f * Mathf.Clamp01((b.cold - 0.35f) * 3f), f * Vector3.forward) * b.spine.rotation;
+                if (b.spine != null && b.fear > 0.5f) b.spine.rotation = Quaternion.AngleAxis(10f * Mathf.Clamp01((b.fear - 0.5f) * 2f), f * Vector3.right) * b.spine.rotation;
                 if (b.hasLook && b.head != null)
                 {
                     Vector3 to = b.lookAt - b.head.position; to.y *= 0.5f;

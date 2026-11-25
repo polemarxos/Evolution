@@ -16,6 +16,8 @@ namespace Evolution.Game
         public Matrix4x4 offset = Matrix4x4.identity;
         /// <summary>Trees stand on a thin trunk: only the trunk needs to touch the ground.</summary>
         public bool tree;
+        /// <summary>Rocks, logs and stumps lie along the slope; plants and trees grow upright.</summary>
+        public bool liesOnGround;
         float footprint = -1f;
         /// <summary>Half the width of the model on the ground at scale 1, in metres.</summary>
         public float Footprint
@@ -199,6 +201,6 @@ namespace Evolution.Game
         static VisualAsset TreeAsset(VisualAsset a) { if (a != null) a.tree = true; return a; }
         public static VisualAsset Bush(string kind, int v) => Get(kind + v, $"Art/Trees/{kind}{v}", White, false, 0.6f, 45f);
         public static VisualAsset Plant(string name, float lod0 = 35f, bool shadows = false, Color? tint = null) => Get(name, "Art/Nature/" + name, tint ?? White, true, 1.5f, lod0, shadows);
-        public static VisualAsset Rock(string name, Color tint, string keySuffix = "", float lod0 = 60f) => Get(name + keySuffix, "Art/Nature/" + name, tint, false, 0f, lod0, true);
+        public static VisualAsset Rock(string name, Color tint, string keySuffix = "", float lod0 = 60f) { var a = Get(name + keySuffix, "Art/Nature/" + name, tint, false, 0f, lod0, true); if (a != null) a.liesOnGround = true; return a; }
     }
 }

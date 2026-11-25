@@ -178,6 +178,8 @@ namespace Evolution.Core
                 float s = 65f;   // meters per minute, walking
                 if (AgeYears < 3) s = 20f; else if (AgeYears < 10) s = 45f; else if (AgeYears > 55) s = 45f;
                 if (pregnant) s *= 0.85f;
+                s *= 1f - 0.5f * pain;          // hurt people limp and go slowly
+                s *= 1f - 0.25f * Math.Max(0f, fatigue - 0.6f) / 0.4f;
                 s *= speedBonus;
                 s *= 0.6f + 0.4f * health;
                 s *= 1f - injury * 0.5f;
@@ -209,6 +211,13 @@ namespace Evolution.Core
         public float carryBonus, speedBonus = 1f;
         public Role role = Role.Gatherer;
         public float mood = 0.6f, grief;
+        /// <summary>More feelings, 0-1: burns from fire, anger (raids, theft, failure), joy (births, discoveries, feasts),
+        /// and pain, which is worked out every minute from wounds, burns, sickness, hunger and cold.</summary>
+        public float burn, anger, joy, pain;
+        /// <summary>The latest visible reaction ("pain", "joy", "anger", "fear", "grief"); the serial changes each time.</summary>
+        [NonSerialized] public string reaction;
+        [NonSerialized] public int reactSerial;
+        public void React(string what) { reaction = what; reactSerial++; }
         public long festiveUntil;
         public string nameMeaning;
         public Idea inspiredBy;
