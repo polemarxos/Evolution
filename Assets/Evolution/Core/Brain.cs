@@ -215,6 +215,15 @@ namespace Evolution.Core
                             break;
                         }
                 }
+                // Children stay close to their mother and play together near camp.
+                if (kid && p.AgeYears >= 2f)
+                {
+                    var mom = Get(p.motherId);
+                    if (mom != null && mom.alive && Vec2.Dist(mom.pos, p.pos) > 20f && !IsAsleep(mom))
+                        Add(0.9f + (p.AgeYears < 6 ? 0.6f : 0f), ActionKind.Wander, mom.pos + rng.InCircle(4), p.AgeYears < 6 ? "Mama! Wait for me!" : "I go where mother goes.", 5);
+                    else if (distHome < 60 && !world.IsDark)
+                        Add(idle * 0.7f, ActionKind.Idle, p.pos + rng.InCircle(5), rng.Pick(playThoughts), 20);
+                }
                 int knownFood = p.knownNodes.Count;
                 Add(idle * (0.08f + p.genes.curiosity * 0.3f) * (knownFood < 15 ? 2f : 1f) * (kid ? 0.3f : 1f), ActionKind.Explore, ExploreTarget(p, kid ? 250 : 1200), "What is beyond those trees?", 10);
             }
@@ -740,6 +749,8 @@ namespace Evolution.Core
             }
             return next;
         }
+
+        static readonly string[] playThoughts = { "We chase each other! I am fast!", "I throw stones at a tree. One, two, three.", "Hide! Nobody finds me.", "I build a little hut of sticks.", "We dance like the grown ones." };
 
         Vec2 SleepSpot(Person p)
         {
