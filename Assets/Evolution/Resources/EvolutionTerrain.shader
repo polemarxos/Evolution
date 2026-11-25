@@ -92,7 +92,7 @@ Shader "Evolution/Terrain"
             n = lerp(n, float3(0, 0, 1), path * 0.5);
             // Wildfire: black ash, then the first green comes back and the scar fades over the years.
             float sAge = IN.scar.y; float burnt = saturate(IN.scar.x * 1.3 - (vnoise(wp.xz * 0.2) - 0.5) * 0.4) * (1 - snowW);
-            float3 ash = lerp(float3(0.05, 0.045, 0.04), float3(0.16, 0.15, 0.12), vnoise(wp.xz * 0.7));
+            float3 ash = lerp(float3(0.11, 0.095, 0.08), float3(0.2, 0.18, 0.15), vnoise(wp.xz * 0.7) * 0.6 + vnoise(wp.xz * 3.1) * 0.4);
             float3 regrow = lerp(ash, col, saturate(sAge * 1.6 - 0.15));
             col = lerp(col, lerp(ash, regrow, saturate(sAge * 3)), burnt);
             // Wet sand near the waterline
@@ -109,7 +109,7 @@ Shader "Evolution/Terrain"
 
             o.Albedo = col;
             o.Normal = normalize(lerp(float3(0,0,1), n, 0.85));
-            o.Smoothness = saturate(0.05 + wet * 0.45 + snowW * 0.2 + puddle * 0.9);
+            o.Smoothness = saturate(0.05 + wet * 0.45 + snowW * 0.2 + puddle * 0.9) * (1 - burnt * 0.9);   // ash is matte
             o.Metallic = 0;
         }
         ENDCG
