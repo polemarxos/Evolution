@@ -137,6 +137,23 @@ namespace Evolution.Game
             else log.AppendLine("no baby within 5 years");
             log.AppendLine("chronicle: " + sim.chronicle.entries.Count + " entries");
 
+            // 12: a storm: soaked ground, puddles, slanting rain, plants bent by the wind
+            g.UI.SetHidden(true);
+            world.raining = true; world.storm = true; world.rainHours = 20; world.wet = 1f; world.wind = 1f;
+            Vec2 gl = FindBiome(world, Biome.Grassland, home);
+            Place(cam, world, gl, 1.8f, gl + new Vec2(30, 10), 1.5f);
+            for (int i = 0; i < 4; i++) yield return null;      // let the shader values catch up
+            yield return Shot("12_storm");
+            world.raining = false; world.storm = false; world.wet = 0f; world.wind = 0.2f;
+            // 13: forest after a wildfire (fresh scar with a fire still burning at its edge)
+            Vec2 fo = FindBiome(world, Biome.Forest, home + new Vec2(300, 300));
+            world.scars.Add(new Scar { pos = fo, radius = 45f, day = world.Day - 20 });
+            world.StartFire(FireKind.Wild, fo + new Vec2(40, 0), 600f, -1);
+            Place(cam, world, fo + new Vec2(-30, -25), 3f, fo, 2f);
+            for (int i = 0; i < 4; i++) yield return null;
+            yield return Shot("13_wildfire_scar");
+            world.scars.Clear();
+
             // 9: winter with snow
             g.UI.SetHidden(true);
             world.minute += (long)((300 - world.DayOfYear + 360) % 360) * World.MinutesPerDay;   // jump to mid-winter

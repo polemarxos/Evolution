@@ -34,6 +34,9 @@ namespace Evolution.Core
                 var world = sim.world;
                 w.Write(world.minute); w.Write(world.raining); w.Write(world.storm); w.Write(world.rainHours);
                 w.Write(world.snow); w.Write(world.pondIce); w.Write(world.yearTempOffset); w.Write(world.drought); w.Write(world.ash); w.Write(world.volcanoDay);
+                w.Write(world.wind); w.Write(world.windDir); w.Write(world.wet);
+                w.Write(world.scars.Count); foreach (var sc in world.scars) { WriteVec(w, sc.pos); w.Write(sc.radius); w.Write(sc.day); }
+                w.Write(world.trample);
                 w.Write(world.PeekNextId());
                 w.Write(sim.options.couples); w.Write(sim.options.climate); w.Write(sim.options.predators); w.Write(sim.options.discovery);
                 sim.rng.Write(w);
@@ -149,6 +152,13 @@ namespace Evolution.Core
                 long minute = r.ReadInt64(); bool raining = r.ReadBoolean(), storm = r.ReadBoolean(); float rainHours = r.ReadSingle();
                 float snow = 0, ice = 0, yto = 0, ash = 0; bool drought = false; int vday = -1;
                 if (version >= 2) { snow = r.ReadSingle(); ice = r.ReadSingle(); yto = r.ReadSingle(); drought = r.ReadBoolean(); ash = r.ReadSingle(); vday = r.ReadInt32(); }
+                float wind = 0.25f, windDir = 1f, wet = 0f; var scars = new System.Collections.Generic.List<Scar>(); byte[] trample = null;
+                if (version >= 4)
+                {
+                    wind = r.ReadSingle(); windDir = r.ReadSingle(); wet = r.ReadSingle();
+                    int nsc = r.ReadInt32(); for (int i = 0; i < nsc; i++) scars.Add(new Scar { pos = ReadVec(r), radius = r.ReadSingle(), day = r.ReadInt32() });
+                    trample = r.ReadBytes(World.TrampleGrid * World.TrampleGrid);
+                }
                 int nextId = r.ReadInt32();
                 var opts = new SimOptions();
                 if (version >= 2) { opts.couples = r.ReadInt32(); opts.climate = r.ReadInt32(); opts.predators = r.ReadSingle(); opts.discovery = r.ReadSingle(); }
@@ -157,6 +167,8 @@ namespace Evolution.Core
                 world.minute = minute; world.raining = raining; world.storm = storm; world.rainHours = rainHours;
                 world.snow = snow; world.pondIce = ice; world.yearTempOffset = yto; world.drought = drought; world.ash = ash; world.volcanoDay = vday;
                 world.SetNextId(nextId);
+                world.wind = wind; world.windDir = windDir; world.wet = wet; world.scars.AddRange(scars);
+                if (trample != null) Buffer.BlockCopy(trample, 0, world.trample, 0, Math.Min(trample.Length, world.trample.Length));
                 sim.rng.Read(r);
                 sim.ReadCounters(r);
 

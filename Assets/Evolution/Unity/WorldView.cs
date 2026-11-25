@@ -317,6 +317,57 @@ namespace Evolution.Game
             Shader.SetGlobalFloat("_EvoSnow", sSnow);
             PondMaterial.SetFloat("_Ice", sIce);
             WaterMaterial.SetFloat("_WaveScale", world.storm ? 2.6f : 1.6f);
+            UpdateWeatherGlobals(k);
+        }
+
+        float sWind, sWet;
+        readonly Vector4[] scarData = new Vector4[16];
+        Texture2D trampleTex;
+        int trampleVersionShown = -1;
+        float trampleTimer;
+
+        /// <summary>Wind, wet ground, wildfire scars and worn paths for the shaders; rain and smoke drift with the wind.</summary>
+        void UpdateWeatherGlobals(float k)
+        {
+            sWind = Mathf.Lerp(sWind, world.wind, k); sWet = Mathf.Lerp(sWet, world.wet, k);
+            Shader.SetGlobalFloat("_EvoWind", sWind);
+            Shader.SetGlobalVector("_EvoWindDir", new Vector4(Mathf.Cos(world.windDir), 0, Mathf.Sin(world.windDir), 0));
+            Shader.SetGlobalFloat("_EvoWet", sWet);
+            int n = 0;
+            float day = world.Day;
+            foreach (var sc in world.scars)
+            {
+                if (n >= 16) break;
+                float age = Mathf.Clamp01((day - sc.day) / (World.DaysPerYear * 3.5f));
+                scarData[n++] = new Vector4(sc.pos.x, sc.pos.y, sc.radius, age);
+            }
+            for (int i = n; i < 16; i++) scarData[i] = Vector4.zero;
+            Shader.SetGlobalVectorArray("_EvoScars", scarData);
+            Shader.SetGlobalFloat("_EvoScarCount", n);
+
+            // worn paths: refresh the footprint map now and then
+            trampleTimer -= Time.unscaledDeltaTime;
+            if (trampleTex == null || (trampleTimer <= 0f && trampleVersionShown != world.trampleVersion))
+            {
+                if (trampleTex == null)
+                {
+                    trampleTex = new Texture2D(World.TrampleGrid, World.TrampleGrid, TextureFormat.R8, false, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "Trample" };
+                    TerrainMaterial.SetTexture("_Trample", trampleTex);
+                    TerrainMaterial.SetVector("_TrampleScale", new Vector4(1f / World.Size, 0, 0, 0));
+                }
+                trampleTex.SetPixelData(world.trample, 0);
+                trampleTex.Apply(false);
+                trampleVersionShown = world.trampleVersion;
+                trampleTimer = 3f;
+            }
+
+            // rain slants with the wind
+            if (rain != null)
+            {
+                var vel = rain.velocityOverLifetime;
+                float wx = Mathf.Cos(world.windDir) * sWind * (rainIsSnow ? 4f : 9f), wz = Mathf.Sin(world.windDir) * sWind * (rainIsSnow ? 4f : 9f);
+                vel.x = new ParticleSystem.MinMaxCurve(wx); vel.z = new ParticleSystem.MinMaxCurve(wz);
+            }
         }
 
         /// <summary>
@@ -617,6 +668,8 @@ namespace Evolution.Game
                 switch (n.kind)
                 {
                     case NodeKind.Tree:
+                        // felled for its logs: only the stump is left (the tree grows back slowly)
+                        if (n.extra == Item.Log && n.extraAmount <= 0) { simNodes.Add(ArtLibrary.Rock("tree_stump_01", Color.white, "", 50f), Ground(p, 0.1f), yaw, sc * 0.9f); break; }
                         bool pine = world.BiomeAt(p) == Biome.Forest && (n.id % 3 == 0 || world.HeightAt(p) > 120);
                         simNodes.Add(pine ? ArtLibrary.Conifer(1 + v % 3) : ArtLibrary.Broadleaf(1 + v), Ground(p, 0.3f), yaw, sc); break;
                     case NodeKind.AppleTree: simNodes.Add(n.amount > 2 ? ArtLibrary.AppleTree(1 + v % 2) : ArtLibrary.Broadleaf(1 + v), Ground(p, 0.3f), yaw, sc * 0.8f); break;
@@ -800,6 +853,14 @@ namespace Evolution.Game
             {
                 var f = world.fires.Find(x => x.id == kv.Key);
                 if (f == null || !f.alive) { Destroy(kv.Value); dead.Add(kv.Key); continue; }
+                var smokeT = kv.Value.transform.Find("Smoke");
+                if (smokeT != null)
+                {
+                    var sv = smokeT.GetComponent<ParticleSystem>().velocityOverLifetime;
+                    float ws = 0.3f + sWind * 4f;
+                    sv.x = new ParticleSystem.MinMaxCurve(Mathf.Cos(world.windDir) * ws * 0.6f, Mathf.Cos(world.windDir) * ws);
+                    sv.z = new ParticleSystem.MinMaxCurve(Mathf.Sin(world.windDir) * ws * 0.6f, Mathf.Sin(world.windDir) * ws);
+                }
                 var l = kv.Value.GetComponentInChildren<Light>();
                 if (l != null) l.intensity = (f.fuelMinutes < 20 ? 0.5f : 1.4f) * (0.85f + Mathf.PerlinNoise(Time.time * 4f, f.id) * 0.3f);
             }

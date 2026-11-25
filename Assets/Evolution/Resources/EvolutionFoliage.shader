@@ -22,6 +22,7 @@ Shader "Evolution/Foliage"
         #pragma multi_compile_instancing
         #pragma target 3.0
 
+        #include "EvolutionWeather.cginc"
         sampler2D _MainTex;
         float _Wind, _WindHeight, _Translucency, _Deciduous, _Grassy;
         float _EvoAutumn, _EvoBare, _EvoSnow, _EvoDry;
@@ -32,7 +33,7 @@ Shader "Evolution/Foliage"
             UNITY_DEFINE_INSTANCED_PROP(fixed4, _Color)
         UNITY_INSTANCING_BUFFER_END(Props)
 
-        struct Input { float2 uv_MainTex; float rnd; float up; float base; };
+        struct Input { float2 uv_MainTex; float rnd; float up; float base; float scorch; float healed; };
 
         // Leaves and grass are thin: light reaches both sides and shines through, so no side goes black.
         half4 LightingFoliage (SurfaceOutput s, half3 lightDir, half atten)
@@ -53,6 +54,8 @@ Shader "Evolution/Foliage"
             o.up = UnityObjectToWorldNormal(v.normal).y;
             // Darker low down where blades and leaves shade each other (vertex red: 0 at the root, 1 at the tip).
             o.base = lerp(1.0, lerp(0.5, 1.0, v.color.r), _Grassy);
+            float3 wpos = mul(unity_ObjectToWorld, v.vertex).xyz;
+            float sAge; o.scorch = EvoScorch(wpos, sAge); o.healed = sAge;
             float h = saturate(v.vertex.y * _WindHeight);
             float w = _Wind * h * h * (v.color.r * 0.7 + 0.3);
             float t = _Time.y;
@@ -61,7 +64,11 @@ Shader "Evolution/Foliage"
             off.x = sin(t * 1.3 + origin.x * 0.07 + origin.z * 0.03) + 0.35 * sin(t * 3.7 + v.vertex.x * 3.0 + v.vertex.z * 2.0);
             off.z = cos(t * 1.1 + origin.z * 0.06) * 0.7 + 0.35 * sin(t * 4.1 + v.vertex.y * 3.0);
             off.y = 0;
-            v.vertex.xyz += off * w * 0.13 * gust;
+            float strength = 0.45 + _EvoWind * 1.8;          // calm days barely move, storms whip the plants
+            v.vertex.xyz += off * w * 0.13 * gust * strength;
+            // steady lean away from the wind, stronger in gusts (world direction, turned into the model's own space)
+            float3 lean = float3(_EvoWindDir.x, 0, _EvoWindDir.z) * (_EvoWind * _EvoWind * 0.35 * gust) * w;
+            v.vertex.xyz += mul((float3x3)unity_WorldToObject, lean) * length(mul((float3x3)unity_ObjectToWorld, float3(0, 1, 0)));
         }
 
         void surf (Input IN, inout SurfaceOutput o)
@@ -81,6 +88,14 @@ Shader "Evolution/Foliage"
             // Grass dries to straw in hot summers and dies back in winter.
             fixed3 straw = fixed3(0.78, 0.68, 0.42) * (lum * 1.6 + 0.2);
             c.rgb = lerp(c.rgb, straw, saturate(_EvoDry + _EvoBare * 0.8) * _Grassy * (0.6 + IN.rnd * 0.4));
+            // Wildfire: leaves and needles are gone for years; grass turns to black stubble, then comes back green within months.
+            float leafGone = IN.scorch * saturate(1.0 - IN.healed * 1.25) * (1.0 - _Grassy);
+            c.a -= leafGone * 1.5;
+            float grassBlack = IN.scorch * saturate(1.0 - IN.healed * 6.0) * _Grassy;
+            c.rgb = lerp(c.rgb, fixed3(0.05, 0.045, 0.04), grassBlack);
+            c.a -= grassBlack * 0.6;
+            // Rain darkens leaves and grass a little.
+            c.rgb *= 1.0 - _EvoWet * 0.15;
             // Snow settles on the upper side of leaves and needles.
             fixed3 lit = c.rgb;    // emission (translucency, sky light) from the plant's own colour, so snow does not glow
             float snow = _EvoSnow * saturate(IN.up * 1.5 + 0.3) * (_Grassy > 0.5 ? 0.5 : 0.8);

@@ -309,7 +309,7 @@ namespace Evolution.Core
                 return;
             }
             if (p.onBoat && world.IsWalkable(next)) p.onBoat = false;
-            if (world.IsWalkable(next)) { p.pos = next; return; }
+            if (world.IsWalkable(next)) { p.pos = next; if (p.AgeYears >= 3f) world.Tread(next); return; }
             var ak = p.action.kind;
             if ((ak == ActionKind.Drink || ak == ActionKind.Fish) && dist < 70f) { p.action.arrived = true; p.action.workMinutes = Math.Max(p.action.workMinutes, 5); return; }
             if (dist < 60f && world.BiomeAt(next) != Biome.DeepSea) { p.pos = next; return; }

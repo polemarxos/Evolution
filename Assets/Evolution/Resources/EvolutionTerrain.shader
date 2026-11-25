@@ -21,6 +21,9 @@ Shader "Evolution/Terrain"
         CGPROGRAM
         #pragma surface surf Standard fullforwardshadows vertex:vert
         #pragma target 3.5
+        #include "EvolutionWeather.cginc"
+        sampler2D _Trample;
+        float4 _TrampleScale;   // x: 1 / world size
         sampler2D _Grass, _GrassN, _Forest, _ForestN, _Sand, _SandN, _Dirt, _DirtN, _Rock, _RockN, _Snow;
         float _Tile, _SnowLine, _SeaLevel;
         float _EvoSnow, _EvoDry, _EvoBare;
@@ -81,13 +84,31 @@ Shader "Evolution/Terrain"
             float lowSnow = saturate(_EvoSnow * 1.3 - (1 - macro) * 0.35) * saturate(wn.y * 2.5 - 1.4) * saturate((wp.y - _SeaLevel - 0.5) / 2);
             snowW = max(snowW, lowSnow);
             col = lerp(col, tex2D(_Snow, uv).rgb, snowW);
+            // Paths worn by feet: bare packed earth where people walk often.
+            float tr = tex2D(_Trample, wp.xz * _TrampleScale.x).r;
+            float path = saturate((tr - 0.06 + (vnoise(wp.xz * 0.9) - 0.5) * 0.05) * 9.0) * (1 - rockW) * (1 - snowW);
+            col = lerp(col, Two(_Dirt, uv, far).rgb * 0.82, path * 0.85);
+            n = lerp(n, float3(0, 0, 1), path * 0.5);
+            // Wildfire: black ash, then the first green comes back and the scar fades over the years.
+            float sAge; float burnt = EvoScorch(wp, sAge) * (1 - snowW);
+            float3 ash = lerp(float3(0.05, 0.045, 0.04), float3(0.16, 0.15, 0.12), vnoise(wp.xz * 0.7));
+            float3 regrow = lerp(ash, col, saturate(sAge * 1.6 - 0.15));
+            col = lerp(col, lerp(ash, regrow, saturate(sAge * 3)), burnt);
             // Wet sand near the waterline
             float wet = saturate(1 - (wp.y - _SeaLevel) / 1.5) * w.b;
             col *= 1 - wet * 0.35;
+            // Rain soaks the ground: darker and glossy; water stands in puddles on flat, low spots.
+            float soak = _EvoWet * (1 - snowW);
+            col *= 1 - soak * 0.32;
+            float puddle = saturate((vnoise(wp.xz * 0.11) * 0.6 + vnoise(wp.xz * 0.43) * 0.4 - 1.05 + soak * 0.55) * 8.0) * saturate((wn.y - 0.985) * 80.0) * (1 - w.b);
+            puddle = max(puddle, path * saturate(soak * 2 - 0.8) * saturate((vnoise(wp.xz * 0.35) - 0.45) * 6));   // muddy pools on paths
+            col = lerp(col, col * 0.35 + float3(0.02, 0.025, 0.03), puddle);
+            n = lerp(n, float3(0, 0, 1), puddle);
+            wet = max(wet, soak * 0.6);
 
             o.Albedo = col;
             o.Normal = normalize(lerp(float3(0,0,1), n, 0.85));
-            o.Smoothness = 0.05 + wet * 0.4 + snowW * 0.2;
+            o.Smoothness = saturate(0.05 + wet * 0.45 + snowW * 0.2 + puddle * 0.9);
             o.Metallic = 0;
         }
         ENDCG

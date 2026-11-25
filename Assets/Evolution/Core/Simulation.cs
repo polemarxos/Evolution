@@ -272,15 +272,44 @@ namespace Evolution.Core
             }
         }
 
+        /// <summary>
+        /// A wildfire creeps through dry grass and forest, faster with the wind behind it; rain and wet ground stop it.
+        /// It leaves black, burned land that greens again over the next years.
+        /// </summary>
+        void SpreadWildfire(Fire f)
+        {
+            if (world.minute % 20 != 0) return;
+            var b = world.BiomeAt(f.pos);
+            if (b == Biome.Forest || b == Biome.Grassland || b == Biome.Hills) world.Scorch(f.pos, 14f);
+            if (world.raining || world.wet > 0.35f) return;
+            int wild = 0; foreach (var o in world.fires) if (o.alive && o.kind == FireKind.Wild) wild++;
+            if (wild > 24) return;
+            float dry = (world.drought ? 2f : 1f) * (world.Season == Season.Summer ? 1.6f : world.Season == Season.Winter ? 0.3f : 0.8f) * (1f - world.wet);
+            if (!rng.Chance(0.22f * dry * (0.5f + world.wind))) return;
+            float ang = world.windDir + rng.Range(-1.1f, 1.1f) * (1.2f - world.wind);
+            Vec2 np = f.pos + new Vec2((float)Math.Cos(ang), (float)Math.Sin(ang)) * rng.Range(12f, 26f);
+            var nb = world.BiomeAt(np);
+            if (nb != Biome.Forest && nb != Biome.Grassland && nb != Biome.Hills) return;
+            foreach (var s in world.scars) if (Vec2.Dist(s.pos, np) < s.radius * 0.6f && world.Day - s.day > 2) return;   // already burned
+            foreach (var o in world.fires) if (o.alive && o.kind == FireKind.Wild && Vec2.Dist(o.pos, np) < 10f) return;
+            world.StartFire(FireKind.Wild, np, rng.Range(180f, 480f) * (nb == Biome.Forest ? 1.6f : 0.7f), -1);
+            // what grows there is burned
+            foreach (var n in world.nodes)
+                if (n.alive && Vec2.SqrDist(n.pos, np) < 18f * 18f && (n.kind == NodeKind.BerryBush || n.kind == NodeKind.HazelBush || n.kind == NodeKind.GrassPatch || n.kind == NodeKind.MushroomPatch || n.kind == NodeKind.Field || n.kind == NodeKind.GrainPatch))
+                    n.amount = 0;
+        }
+
         void TickFires()
         {
-            foreach (var f in world.fires)
+            for (int fi = 0, fc = world.fires.Count; fi < fc; fi++)    // new wildfire spots join next minute
             {
+                var f = world.fires[fi];
                 if (!f.alive) continue;
                 float burn = 1f;
                 bool sheltered = false;
                 foreach (var t in tribes) if (t.fire == f && t.homeStructure != null && Vec2.Dist(f.pos, t.homeStructure.pos) < 25) sheltered = true;
                 if (world.raining && !sheltered && f.kind != FireKind.Kiln) burn = f.kind == FireKind.Wild ? 3f : 2f;
+                if (f.kind == FireKind.Wild) SpreadWildfire(f);
                 if (f.kind == FireKind.Camp && world.IsNight) burn *= 0.5f;   // banked embers at night
                 f.fuelMinutes -= burn;
                 if (f.fuelMinutes < 30)

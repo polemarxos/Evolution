@@ -36,6 +36,9 @@ namespace Evolution.Core
     public enum FireKind : byte { Wild, Camp, Kiln }
 
     [Serializable]
+    public class Scar { public Vec2 pos; public float radius; public int day; }
+
+    [Serializable]
     public class Fire
     {
         public int id;
@@ -116,6 +119,42 @@ namespace Evolution.Core
 
         public long minute;            // game minutes since start
         public bool raining, storm;
+        /// <summary>Wind strength 0-1 and the direction it blows towards (radians).</summary>
+        public float wind = 0.25f, windDir = 1f;
+        /// <summary>How wet the ground is, 0-1: rain soaks it, sun and warmth dry it.</summary>
+        public float wet;
+        /// <summary>Land burned by wildfire; it turns green again over a few years.</summary>
+        public readonly List<Scar> scars = new List<Scar>();
+        /// <summary>Foot traffic on a 4 m grid: where people walk often, a path is worn into the ground.</summary>
+        public const int TrampleGrid = 1024;
+        public readonly byte[] trample = new byte[TrampleGrid * TrampleGrid];
+        public void Tread(Vec2 p)
+        {
+            int x = (int)(p.x / (Size / TrampleGrid)), y = (int)(p.y / (Size / TrampleGrid));
+            if (x < 0 || y < 0 || x >= TrampleGrid || y >= TrampleGrid) return;
+            int i = y * TrampleGrid + x;
+            if (trample[i] < 255) trample[i]++;
+        }
+        public int trampleVersion;
+        /// <summary>Grass grows back on paths nobody uses any more.</summary>
+        public void RegrowPaths()
+        {
+            for (int i = 0; i < trample.Length; i++) if (trample[i] > 0) trample[i] = (byte)(trample[i] * 31 / 32);
+            trampleVersion++;
+        }
+        public void Scorch(Vec2 p, float radius)
+        {
+            foreach (var s in scars)
+                if (Vec2.Dist(s.pos, p) < s.radius + radius * 0.5f && Day - s.day < 200)
+                {
+                    float d = Vec2.Dist(s.pos, p) + radius;
+                    if (d > s.radius) { s.pos = s.pos + (p - s.pos) * (0.5f * (d - s.radius) / Math.Max(d, 0.01f)); s.radius = Math.Min(160f, (s.radius + d) * 0.5f + 2f); }
+                    s.day = Day;
+                    return;
+                }
+            scars.Add(new Scar { pos = p, radius = radius, day = Day });
+            if (scars.Count > 16) scars.RemoveAt(0);
+        }
         public float snow;             // 0-1 snow lying on the ground
         public float pondIce;          // 0-1 ice on the ponds
         public float yearTempOffset;   // a cold or warm year
@@ -597,6 +636,16 @@ namespace Evolution.Core
         public void TickWeather(Rng r)
         {
             if (minute % 60 != 0) return;
+            // Wind: calm most days, gusty in rain, strong in storms; it slowly turns.
+            float windTarget = storm ? 0.9f : raining ? 0.55f : 0.15f + 0.25f * (float)Math.Abs(Math.Sin(minute * 0.00021 + seed));
+            wind = MathUtil.Clamp01(wind + (windTarget - wind) * 0.35f + r.Range(-0.06f, 0.06f));
+            windDir += r.Range(-0.15f, 0.15f);
+            // Ground: soaked by rain, dried by sun and warmth.
+            float tAir = TemperatureAt(caveEntrance);
+            if (raining) wet = Math.Min(1f, wet + (storm ? 0.25f : 0.12f));
+            else wet = Math.Max(0f, wet - (0.006f + Math.Max(0f, tAir) * 0.0025f) * (IsNight ? 0.4f : 1.4f) * (1f + wind));
+            if (minute % (MinutesPerDay * 3) == 0) RegrowPaths();
+            scars.RemoveAll(s => Day - s.day > DaysPerYear * 4);
             float rainChance = Season switch { Season.Spring => 0.035f, Season.Summer => 0.018f, Season.Autumn => 0.045f, _ => 0.04f };
             if (drought && Season == Season.Summer) rainChance *= 0.15f;
             float tNow = TemperatureAt(caveEntrance);
@@ -692,6 +741,8 @@ namespace Evolution.Core
                         break;
                     case NodeKind.Tree:
                         n.amount = Math.Min(n.max, n.amount + n.regrowPerDay * (raining || storm ? 2 : 1));
+                        // a felled tree's stump sprouts and a new tree grows over about 25 years
+                        if (n.extra == Item.Log && n.extraAmount <= 0 && (n.id + Day) % (DaysPerYear * 25) == 0) n.extraAmount = 3;
                         break;
                     default:
                         if (n.regrowPerDay > 0) n.amount = Math.Min(n.max, n.amount + n.regrowPerDay);
