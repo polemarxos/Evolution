@@ -30,18 +30,19 @@ Shader "Evolution/Textured"
         UNITY_INSTANCING_BUFFER_START(Props)
             UNITY_DEFINE_INSTANCED_PROP(fixed4, _Color)
         UNITY_INSTANCING_BUFFER_END(Props)
-        struct Input { float2 uv_MainTex; float up; float3 worldPos; };
+        struct Input { float2 uv_MainTex; float up; float charred; };
         void vert (inout appdata_full v, out Input o)
         {
             UNITY_INITIALIZE_OUTPUT(Input, o);
             o.up = UnityObjectToWorldNormal(v.normal).y;
+            float sAge; float sc = EvoScorch(mul(unity_ObjectToWorld, v.vertex).xyz, sAge);
+            o.charred = sc * saturate(1.0 - sAge * 1.1);
         }
         void surf (Input IN, inout SurfaceOutput o)
         {
             fixed4 c = tex2D(_MainTex, IN.uv_MainTex) * UNITY_ACCESS_INSTANCED_PROP(Props, _Color);
             // charred bark and sooty stones after a wildfire, slowly weathering clean
-            float sAge; float sc = EvoScorch(IN.worldPos, sAge);
-            c.rgb *= 1.0 - sc * 0.8 * saturate(1.0 - sAge * 1.1);
+            c.rgb *= 1.0 - IN.charred * 0.8;
             // wet: darker, shinier
             c.rgb *= 1.0 - _EvoWet * 0.3 * saturate(IN.up + 0.6);
             float snow = _EvoSnow * saturate(IN.up * 2.0 - 0.6);

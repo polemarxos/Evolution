@@ -20,7 +20,7 @@ Shader "Evolution/Foliage"
         CGPROGRAM
         #pragma surface surf Foliage alphatest:_Cutoff vertex:vert addshadow
         #pragma multi_compile_instancing
-        #pragma target 3.0
+        #pragma target 3.5
 
         #include "EvolutionWeather.cginc"
         sampler2D _MainTex;
@@ -33,7 +33,7 @@ Shader "Evolution/Foliage"
             UNITY_DEFINE_INSTANCED_PROP(fixed4, _Color)
         UNITY_INSTANCING_BUFFER_END(Props)
 
-        struct Input { float2 uv_MainTex; float rnd; float up; float base; float scorch; float healed; };
+        struct Input { float2 uv_MainTex; float4 misc; float burnt; };   // misc: random, up, base shade, leaves burned; burnt: grass burned
 
         // Leaves and grass are thin: light reaches both sides and shines through, so no side goes black.
         half4 LightingFoliage (SurfaceOutput s, half3 lightDir, half atten)
@@ -50,12 +50,15 @@ Shader "Evolution/Foliage"
         {
             UNITY_INITIALIZE_OUTPUT(Input, o);
             float3 origin = mul(unity_ObjectToWorld, float4(0,0,0,1)).xyz;
-            o.rnd = frac(sin(dot(origin.xz, float2(12.9898, 78.233))) * 43758.5453);
-            o.up = UnityObjectToWorldNormal(v.normal).y;
+            o.misc.x = frac(sin(dot(origin.xz, float2(12.9898, 78.233))) * 43758.5453);
+            o.misc.y = UnityObjectToWorldNormal(v.normal).y;
             // Darker low down where blades and leaves shade each other (vertex red: 0 at the root, 1 at the tip).
-            o.base = lerp(1.0, lerp(0.5, 1.0, v.color.r), _Grassy);
+            o.misc.z = lerp(1.0, lerp(0.5, 1.0, v.color.r), _Grassy);
             float3 wpos = mul(unity_ObjectToWorld, v.vertex).xyz;
-            float sAge; o.scorch = EvoScorch(wpos, sAge); o.healed = sAge;
+            float sAge; float scorch = EvoScorch(wpos, sAge);
+            // Wildfire: leaves and needles are gone for years; grass turns to black stubble, then comes back within months.
+            o.misc.w = scorch * saturate(1.0 - sAge * 1.25) * (1.0 - _Grassy);
+            o.burnt = scorch * saturate(1.0 - sAge * 6.0) * _Grassy;
             float h = saturate(v.vertex.y * _WindHeight);
             float w = _Wind * h * h * (v.color.r * 0.7 + 0.3);
             float t = _Time.y;
@@ -75,38 +78,37 @@ Shader "Evolution/Foliage"
         {
             fixed4 c = tex2D(_MainTex, IN.uv_MainTex) * UNITY_ACCESS_INSTANCED_PROP(Props, _Color);
             // No two plants share exactly the same green: shift brightness and hue a little per plant.
-            float r2 = frac(IN.rnd * 7.31);
-            c.rgb *= lerp(0.8, 1.12, IN.rnd) * IN.base;
-            c.rgb *= float3(lerp(1.06, 0.9, r2), 1.0, lerp(0.92, 1.08, frac(IN.rnd * 3.7)));
+            float r2 = frac(IN.misc.x * 7.31);
+            c.rgb *= lerp(0.8, 1.12, IN.misc.x) * IN.misc.z;
+            c.rgb *= float3(lerp(1.06, 0.9, r2), 1.0, lerp(0.92, 1.08, frac(IN.misc.x * 3.7)));
             float lum = dot(c.rgb, float3(0.3, 0.59, 0.11));
             // Autumn: each tree turns its own shade of yellow, orange or red.
-            float turn = saturate(_EvoAutumn * 1.4 - IN.rnd * 0.4) * _Deciduous;
-            fixed3 fall = lerp(fixed3(0.95, 0.75, 0.15), fixed3(0.85, 0.22, 0.08), IN.rnd) * lum * 2.2;
+            float turn = saturate(_EvoAutumn * 1.4 - IN.misc.x * 0.4) * _Deciduous;
+            fixed3 fall = lerp(fixed3(0.95, 0.75, 0.15), fixed3(0.85, 0.22, 0.08), IN.misc.x) * lum * 2.2;
             c.rgb = lerp(c.rgb, fall, turn);
             // Winter: leaves drop (cut away), earliest trees first.
-            c.a -= saturate(_EvoBare * 1.3 - IN.rnd * 0.3) * _Deciduous * 1.2;
+            c.a -= saturate(_EvoBare * 1.3 - IN.misc.x * 0.3) * _Deciduous * 1.2;
             // Grass dries to straw in hot summers and dies back in winter.
             fixed3 straw = fixed3(0.78, 0.68, 0.42) * (lum * 1.6 + 0.2);
-            c.rgb = lerp(c.rgb, straw, saturate(_EvoDry + _EvoBare * 0.8) * _Grassy * (0.6 + IN.rnd * 0.4));
-            // Wildfire: leaves and needles are gone for years; grass turns to black stubble, then comes back green within months.
-            float leafGone = IN.scorch * saturate(1.0 - IN.healed * 1.25) * (1.0 - _Grassy);
+            c.rgb = lerp(c.rgb, straw, saturate(_EvoDry + _EvoBare * 0.8) * _Grassy * (0.6 + IN.misc.x * 0.4));
+            float leafGone = IN.misc.w;
             c.a -= leafGone * 1.5;
-            float grassBlack = IN.scorch * saturate(1.0 - IN.healed * 6.0) * _Grassy;
+            float grassBlack = IN.burnt;
             c.rgb = lerp(c.rgb, fixed3(0.05, 0.045, 0.04), grassBlack);
             c.a -= grassBlack * 0.6;
             // Rain darkens leaves and grass a little.
             c.rgb *= 1.0 - _EvoWet * 0.15;
             // Snow settles on the upper side of leaves and needles.
             fixed3 lit = c.rgb;    // emission (translucency, sky light) from the plant's own colour, so snow does not glow
-            float snow = _EvoSnow * saturate(IN.up * 1.5 + 0.3) * (_Grassy > 0.5 ? 0.5 : 0.8);
+            float snow = _EvoSnow * saturate(IN.misc.y * 1.5 + 0.3) * (_Grassy > 0.5 ? 0.5 : 0.8);
             c.rgb = lerp(c.rgb, fixed3(0.75, 0.77, 0.8), snow);
             // Leaves that face down sit inside and under the crown: they get less light, which gives a tree depth.
-            c.rgb *= lerp(1.0, lerp(0.62, 1.0, saturate(IN.up * 0.6 + 0.6)), _Deciduous);
+            c.rgb *= lerp(1.0, lerp(0.62, 1.0, saturate(IN.misc.y * 0.6 + 0.6)), _Deciduous);
             o.Albedo = c.rgb;
             o.Alpha = c.a;
             o.Emission = lit * _Translucency * 0.22;
             // Instanced draws get no light probes, so add the sky and ground light here.
-            o.Emission += lerp(lit, c.rgb, 0.5) * lerp(_EvoAmbGround.rgb, _EvoAmbSky.rgb, saturate(IN.up * 0.5 + 0.5)) * _InstAmbient * 1.4;
+            o.Emission += lerp(lit, c.rgb, 0.5) * lerp(_EvoAmbGround.rgb, _EvoAmbSky.rgb, saturate(IN.misc.y * 0.5 + 0.5)) * _InstAmbient * 1.4;
         }
         ENDCG
     }

@@ -95,7 +95,7 @@ Shader "Hidden/Evolution/Post"
                 if (any(c != c)) c = tex2D(_MainTex, i.uv + float2(_MainTex_TexelSize.x * 2, 0)).rgb;
                 if (any(c != c)) c = tex2D(_MainTex, i.uv - float2(0, _MainTex_TexelSize.y * 2)).rgb;
                 // Ambient occlusion: creases, grass roots, the ground under rocks and the inside of the cave darken.
-                if (_AOParams.w > 0.5) { half ao = tex2D(_AO, i.uv).r; c *= (ao == ao) ? lerp(0.45, 1, saturate(ao)) : 1;   // occlusion darkens creases, never to black }
+                if (_AOParams.w > 0.5) { half ao = tex2D(_AO, i.uv).r; c *= (ao == ao) ? lerp(0.45, 1, saturate(ao)) : 1; }   // occlusion darkens creases, never to black
 
                 // Height fog: thicker in valleys and over water, glowing towards the sun.
                 float raw = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uvd);

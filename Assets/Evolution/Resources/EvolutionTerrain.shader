@@ -28,12 +28,13 @@ Shader "Evolution/Terrain"
         float _Tile, _SnowLine, _SeaLevel;
         float _EvoSnow, _EvoDry, _EvoBare;
 
-        struct Input { float3 worldPos; float4 color : COLOR; float3 wn; };
+        struct Input { float3 worldPos; float4 color : COLOR; float3 wn; float2 scar; };
 
         void vert (inout appdata_full v, out Input o)
         {
             UNITY_INITIALIZE_OUTPUT(Input, o);
             o.wn = UnityObjectToWorldNormal(v.normal);
+            float sAge; o.scar.x = EvoScorch(mul(unity_ObjectToWorld, v.vertex).xyz, sAge); o.scar.y = sAge;
         }
 
         float hash(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
@@ -90,7 +91,7 @@ Shader "Evolution/Terrain"
             col = lerp(col, Two(_Dirt, uv, far).rgb * 0.82, path * 0.85);
             n = lerp(n, float3(0, 0, 1), path * 0.5);
             // Wildfire: black ash, then the first green comes back and the scar fades over the years.
-            float sAge; float burnt = EvoScorch(wp, sAge) * (1 - snowW);
+            float sAge = IN.scar.y; float burnt = saturate(IN.scar.x * 1.3 - (vnoise(wp.xz * 0.2) - 0.5) * 0.4) * (1 - snowW);
             float3 ash = lerp(float3(0.05, 0.045, 0.04), float3(0.16, 0.15, 0.12), vnoise(wp.xz * 0.7));
             float3 regrow = lerp(ash, col, saturate(sAge * 1.6 - 0.15));
             col = lerp(col, lerp(ash, regrow, saturate(sAge * 3)), burnt);
