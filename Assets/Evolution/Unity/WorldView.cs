@@ -321,7 +321,7 @@ namespace Evolution.Game
         }
 
         float sWind, sWet;
-        readonly Vector4[] scarData = new Vector4[16];
+        Texture2D scarTex; Color32[] scarPix; float scarTimer; int scarHash = -1;
         Texture2D trampleTex;
         int trampleVersionShown = -1;
         float trampleTimer;
@@ -333,17 +333,45 @@ namespace Evolution.Game
             Shader.SetGlobalFloat("_EvoWind", sWind);
             Shader.SetGlobalVector("_EvoWindDir", new Vector4(Mathf.Cos(world.windDir), 0, Mathf.Sin(world.windDir), 0));
             Shader.SetGlobalFloat("_EvoWet", sWet);
-            int n = 0;
-            float day = world.Day;
-            foreach (var sc in world.scars)
+            // burned land: paint the scars into a small map of the island every few seconds
+            scarTimer -= Time.unscaledDeltaTime;
+            if (scarTex == null || scarTimer <= 0f)
             {
-                if (n >= 16) break;
-                float age = Mathf.Clamp01((day - sc.day) / (World.DaysPerYear * 3.5f));
-                scarData[n++] = new Vector4(sc.pos.x, sc.pos.y, sc.radius, age);
+                scarTimer = 2f;
+                const int N = 256;
+                if (scarTex == null)
+                {
+                    scarTex = new Texture2D(N, N, TextureFormat.RGBA32, false, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "Scars" };
+                    scarPix = new Color32[N * N];
+                    Shader.SetGlobalTexture("_EvoScarTex", scarTex);
+                    Shader.SetGlobalVector("_EvoScarScale", new Vector4(1f / World.Size, 0, 0, 0));
+                }
+                int hash = world.scars.Count * 7919 + world.Day;
+                foreach (var sc in world.scars) hash = hash * 31 + (int)(sc.radius * 10) + sc.day + (int)sc.pos.x;
+                if (hash != scarHash)
+                {
+                    scarHash = hash;
+                    System.Array.Clear(scarPix, 0, scarPix.Length);
+                    float cell = World.Size / N;
+                    foreach (var sc in world.scars)
+                    {
+                        float age = Mathf.Clamp01((world.Day - sc.day) / (World.DaysPerYear * 3.5f));
+                        int x0 = Mathf.Max(0, (int)((sc.pos.x - sc.radius) / cell) - 1), x1 = Mathf.Min(N - 1, (int)((sc.pos.x + sc.radius) / cell) + 1);
+                        int y0 = Mathf.Max(0, (int)((sc.pos.y - sc.radius) / cell) - 1), y1 = Mathf.Min(N - 1, (int)((sc.pos.y + sc.radius) / cell) + 1);
+                        for (int y = y0; y <= y1; y++)
+                            for (int x = x0; x <= x1; x++)
+                            {
+                                float dx = (x + 0.5f) * cell - sc.pos.x, dy = (y + 0.5f) * cell - sc.pos.y;
+                                float b = Mathf.Clamp01((sc.radius - Mathf.Sqrt(dx * dx + dy * dy)) / 12f + 0.35f);
+                                int i = y * N + x;
+                                byte br = (byte)(b * 255);
+                                if (br > scarPix[i].r) { scarPix[i].r = br; scarPix[i].g = (byte)(age * 255); }
+                            }
+                    }
+                    scarTex.SetPixels32(scarPix);
+                    scarTex.Apply(false);
+                }
             }
-            for (int i = n; i < 16; i++) scarData[i] = Vector4.zero;
-            Shader.SetGlobalVectorArray("_EvoScars", scarData);
-            Shader.SetGlobalFloat("_EvoScarCount", n);
 
             // worn paths: refresh the footprint map now and then
             trampleTimer -= Time.unscaledDeltaTime;
@@ -1015,6 +1043,7 @@ namespace Evolution.Game
         {
             var sb = new System.Text.StringBuilder();
             sb.AppendLine($"sun {sun.intensity:0.00} {sun.color} ambient sky {RenderSettings.ambientSkyColor} fog {RenderSettings.fogStartDistance:0}-{RenderSettings.fogEndDistance:0}");
+            sb.AppendLine($"weather wind {world.wind:0.00} wet {world.wet:0.00} scars {world.scars.Count} scarTex {(scarTex != null)} trample {(trampleTex != null)} globals wet {Shader.GetGlobalFloat("_EvoWet"):0.00} wind {Shader.GetGlobalFloat("_EvoWind"):0.00}");
             int total = 0;
             foreach (var kv in frame)
             {
