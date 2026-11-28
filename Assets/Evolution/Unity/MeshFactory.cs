@@ -428,7 +428,7 @@ namespace Evolution.Game
         public static Mesh Build(int seed)
         {
             const int NA = 36, NB = 14;
-            var v = new List<Vector3>(); var tris = new List<int>();
+            var v = new List<Vector3>(); var tris = new List<int>(); var uv = new List<Vector2>();
             float psi0 = -0.3f, psi1 = Mathf.PI * 0.5f;
             int Grid(bool inner)
             {
@@ -439,6 +439,8 @@ namespace Evolution.Game
                         float phi = Mathf.Lerp(-MouthHalfAngle, MouthHalfAngle, i / (float)NA);
                         float psi = Mathf.Lerp(psi0, psi1, j / (float)NB);
                         v.Add(inner ? Inner(phi, psi, seed) : Outer(phi, psi, seed));
+                        float r = inner ? RadiusX : RadiusX + Thickness;
+                        uv.Add(new Vector2(phi * r / 3.2f, psi * (inner ? Height : Height + Thickness) / 3.2f));
                     }
                 for (int j = 0; j < NB; j++)
                     for (int i = 0; i < NA; i++)
@@ -463,7 +465,7 @@ namespace Evolution.Game
                 }
             }
             var m = new Mesh { name = "CaveShelter", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-            m.SetVertices(v); m.SetTriangles(tris, 0);
+            m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(tris, 0);
             m.RecalculateNormals();
             // Make sure the inside faces the room and the outside faces the hill (flip if the winding came out backwards).
             var n = m.normals;
@@ -474,6 +476,7 @@ namespace Evolution.Game
                 for (int k = 0; k < tris.Count; k += 3) { int t = tris[k + 1]; tris[k + 1] = tris[k + 2]; tris[k + 2] = t; }
                 m.SetTriangles(tris, 0); m.RecalculateNormals();
             }
+            m.RecalculateTangents();
             m.RecalculateBounds();
             return m;
         }

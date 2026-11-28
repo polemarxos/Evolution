@@ -104,13 +104,13 @@ namespace Evolution.Game
                 yield return Shot("06b_river");
                 // the same river in flood
                 world.flood = 1f;
-                for (int i = 0; i < 90; i++) yield return null;     // the view eases the water up
+                g.WorldView.SnapFlood();
                 Place(cam, world, rp + side * (rv.width[mid] * 0.5f + 40f), 6f, rn, 0f);
                 for (int i = 0; i < 2; i++) yield return null;
                 log.AppendLine($"flood depth at bank {world.FloodDepthAt(rp + side * (rv.width[mid] * 0.5f + 10f)):0.00}");
                 yield return Shot("06c_flood");
                 world.flood = 0f;
-                for (int i = 0; i < 90; i++) yield return null;
+                g.WorldView.SnapFlood();
             }
             else log.AppendLine("no rivers");
             // a rockfall rolling down a steep slope near home
@@ -122,7 +122,8 @@ namespace Evolution.Game
                     Vec2 mid = rf.path[rf.path.Count / 2];
                     Vec2 side = new Vec2(e.y - a.y, a.x - e.x).Normalized;
                     Place(cam, world, mid + side * 25f + (e - a).Normalized * 10f, 4f, mid, 3f);
-                    for (int i = 0; i < 40; i++) yield return null;
+                    yield return null;          // the view picks the new rockfall up
+                    g.WorldView.AdvanceRockfalls(2.5f);
                     log.AppendLine($"rockfall {rf.path.Count} steps from {a} to {e}, drop {world.HeightAt(a) - world.HeightAt(e):0.0} m");
                     yield return Shot("06d_rockfall");
                 }

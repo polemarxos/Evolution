@@ -821,7 +821,17 @@ namespace Evolution.Game
         int rockfallSeen;
         VisualAsset rollRockAsset;
 
-        void UpdateRockfalls()
+        /// <summary>For the screenshot test: let rolling stones move on by this many seconds at once.</summary>
+        public void AdvanceRockfalls(float seconds) { for (float t = 0; t < seconds; t += 0.04f) UpdateRockfalls(0.04f); }
+        /// <summary>For the screenshot test: show the flood level at once instead of easing to it.</summary>
+        public void SnapFlood()
+        {
+            sFlood = world.flood;
+            foreach (var fs in floodSheets) { fs.SetActive(sFlood > 0.04f); fs.transform.localPosition = new Vector3(0f, -0.6f + sFlood * 2.6f, 0f); }
+        }
+
+        void UpdateRockfalls() => UpdateRockfalls(Mathf.Min(Time.deltaTime, 0.05f));
+        void UpdateRockfalls(float dt)
         {
             foreach (var rf in world.rockfalls)
             {
@@ -848,7 +858,6 @@ namespace Evolution.Game
                 rolling.Add(r);
                 if (rolling.Count > 30) { if (rolling[0].go != null) Destroy(rolling[0].go); rolling.RemoveAt(0); }
             }
-            float dt = Mathf.Min(Time.deltaTime, 0.05f);
             foreach (var r in rolling)
             {
                 if (r.done || r.go == null) continue;
@@ -1063,7 +1072,9 @@ namespace Evolution.Game
             child.transform.localRotation = a.offset.rotation;
             child.transform.localScale = a.offset.lossyScale * a.baseScale;
             child.AddComponent<MeshFilter>().sharedMesh = a.lods[0];
-            child.AddComponent<MeshRenderer>().sharedMaterials = a.materials[0];
+            var amr = child.AddComponent<MeshRenderer>(); amr.sharedMaterials = a.materials[0];
+            // single objects get the same sky fill in the shade as the instanced copies
+            var amp = new MaterialPropertyBlock(); amp.SetFloat("_InstAmbient", 1f); amr.SetPropertyBlock(amp);
             return go;
         }
 
@@ -1078,8 +1089,15 @@ namespace Evolution.Game
             shell.transform.localPosition = new Vector3(0, -0.05f, 0);
             shell.AddComponent<MeshFilter>().sharedMesh = CaveShelter.Build(seed);
             var mr = shell.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = StructureVisuals.Mat("rock", 3.2f, new Color(0.82f, 0.78f, 0.72f), 0.06f, "Ground");
-            mr.shadowCastingMode = ShadowCastingMode.TwoSided;
+            // a plain Standard rock material on the shell's own UVs (lit and shaded like the people standing in it)
+            var rockMat = new Material(Shader.Find("Standard")) { name = "CaveRock" };
+            var rd = ArtLibrary.Tex("Art/Ground/rock_diff"); var rn = ArtLibrary.Tex("Art/Ground/rock_nor");
+            if (rd != null) rockMat.SetTexture("_MainTex", rd);
+            if (rn != null) { rockMat.SetTexture("_BumpMap", rn); rockMat.EnableKeyword("_NORMALMAP"); }
+            rockMat.SetColor("_Color", new Color(0.85f, 0.8f, 0.74f));
+            rockMat.SetFloat("_Glossiness", 0.08f); rockMat.SetFloat("_Metallic", 0f);
+            mr.sharedMaterial = rockMat;
+            mr.shadowCastingMode = ShadowCastingMode.On;
             // a few fallen blocks at the mouth, resting on the ground
             var block = ArtLibrary.Rock("boulder_01", new Color(0.85f, 0.8f, 0.75f), "_cave", 200f);
             foreach (var (x, z, s, yaw) in new[] { (-5.6f, -0.6f, 0.55f, 40f), (5.9f, 0.4f, 0.45f, 160f), (-4.4f, -2.2f, 0.3f, 75f) })
