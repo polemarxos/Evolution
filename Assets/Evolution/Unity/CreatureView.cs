@@ -139,6 +139,9 @@ namespace Evolution.Game
             public int tone;
             public float deathTime = -1;
             public SkinnedMeshRenderer beard, clothes, hair;
+            public readonly List<SkinnedMeshRenderer> skin = new List<SkinnedMeshRenderer>();
+            public string skinVariant = "";
+            public readonly List<SkinnedMeshRenderer> eyes = new List<SkinnedMeshRenderer>();
             public readonly List<SkinnedMeshRenderer> hairStyles = new List<SkinnedMeshRenderer>();
             public Renderer eyebrows;
             public int lookKey = -1;
@@ -445,30 +448,55 @@ namespace Evolution.Game
 
         static int ToneFor(Person p) => p.genes.skinTone < 0.36f ? 0 : p.genes.skinTone < 0.68f ? 1 : 2;   // inherited from the parents
 
-        Material SkinMaterial(bool female, int tone)
+        Material SkinMaterial(bool female, int tone, string variant = "")
         {
-            string key = "skin" + female + tone;
+            string key = "skin" + female + tone + variant;
             if (skinMats.TryGetValue(key, out var m)) return m;
             m = new Material(Shader.Find("Standard")) { name = key };
             string toneName = tone == 0 ? "Light" : tone == 1 ? "Medium" : "Dark";
-            var tex = ArtLibrary.Tex($"Art/HumanTex/{(female ? "Female" : "Male")}_{toneName}");
+            var tex = ArtLibrary.Tex($"Art/HumanTex/{(female ? "Female" : "Male")}_{toneName}{(variant.Length > 0 ? "_" + variant : "")}")
+                      ?? ArtLibrary.Tex($"Art/HumanTex/{(female ? "Female" : "Male")}_{toneName}");
             if (tex != null) m.mainTexture = tex;
+            if (variant.StartsWith("Aged")) m.SetFloat("_Glossiness", 0.22f);
             var nor = ArtLibrary.Tex($"Art/HumanTex/{(female ? "Female" : "Male")}_Normal");
             if (nor != null) { m.SetTexture("_BumpMap", nor); m.EnableKeyword("_NORMALMAP"); }
-            m.SetFloat("_Glossiness", 0.32f);
+            if (!variant.StartsWith("Aged")) m.SetFloat("_Glossiness", 0.32f);
             skinMats[key] = m;
             return m;
         }
 
-        static Material eyeMat;
-        static Material EyeMaterial()
+        static readonly Dictionary<string, Material> eyeMats = new Dictionary<string, Material>();
+        /// <summary>Eye colour from the genes: dark brown, brown, hazel, green, grey or blue.</summary>
+        static string EyeName(Person p)
         {
-            if (eyeMat != null) return eyeMat;
-            eyeMat = new Material(Shader.Find("Standard")) { name = "Eyes" };
-            var t = ArtLibrary.Tex("Art/HumanTex/Eye_Brown");
-            if (t != null) eyeMat.mainTexture = t;
-            eyeMat.SetFloat("_Glossiness", 0.85f);
-            return eyeMat;
+            float e = p.genes.eyeColor;
+            return e < 0.35f ? "Dark" : e < 0.55f ? "Brown" : e < 0.68f ? "Hazel" : e < 0.8f ? "Green" : e < 0.9f ? "Grey" : "Blue";
+        }
+        static Material EyeMaterial(string colour = "Brown")
+        {
+            if (eyeMats.TryGetValue(colour, out var em)) return em;
+            em = new Material(Shader.Find("Standard")) { name = "Eyes" + colour };
+            var t = ArtLibrary.Tex("Art/HumanTex/Eye_" + colour) ?? ArtLibrary.Tex("Art/HumanTex/Eye_Brown");
+            if (t != null) em.mainTexture = t;
+            em.SetFloat("_Glossiness", 0.85f);
+            eyeMats[colour] = em;
+            return em;
+        }
+
+        /// <summary>Which skin the person shows: wrinkles and age spots when old, healed scars, and body paint once
+        /// the tribe paints (most adults; elders who know the myths wear white clay).</summary>
+        static string SkinVariant(Person p)
+        {
+            bool aged = p.AgeYears >= 52f;
+            bool scar = p.scars > 0 && p.AgeYears >= 12f;
+            bool paint = p.IsAdult && p.Knows(Idea.Painting) && (p.id % 5) < 3;
+            if (aged && paint && p.Knows(Idea.Myths)) return "AgedPaint";
+            if (aged && scar) return "AgedScar";
+            if (aged) return "Aged";
+            if (paint && scar) return "PaintScar";
+            if (paint) return "Paint";
+            if (scar) return "Scar";
+            return "";
         }
 
         static Transform FindDeep(Transform t, string name)
@@ -495,13 +523,13 @@ namespace Evolution.Game
                 {
                     string n = smr.name;
                     Material m;
-                    if (n.Contains("Superhero")) m = SkinMaterial(female, b.tone);
-                    else if (n.StartsWith("Eyes")) m = EyeMaterial();
+                    if (n.Contains("Superhero")) { m = SkinMaterial(female, b.tone); b.skin.Add(smr); }
+                    else if (n.StartsWith("Eyes")) { m = EyeMaterial(EyeName(p)); b.eyes.Add(smr); }
                     else if (n.StartsWith("Hide_Clothes")) { m = HideMaterial(); b.clothes = smr; }
                     else if (n.StartsWith("Hair_Beard")) { m = HairMaterial(); b.beard = smr; }
                     else if (n.StartsWith("Hair_")) { m = HairMaterial(); b.hairStyles.Add(smr); }
                     else if (n.StartsWith("Eyebrows")) { m = HairMaterial(); b.eyebrows = smr; }
-                    else m = SkinMaterial(female, b.tone);
+                    else { m = SkinMaterial(female, b.tone); b.skin.Add(smr); }
                     var mats = new Material[Mathf.Max(1, smr.sharedMaterials.Length)];
                     for (int i = 0; i < mats.Length; i++) mats[i] = m;
                     smr.sharedMaterials = mats;
@@ -860,8 +888,11 @@ namespace Evolution.Game
             float height = y < 1 ? 0.55f : y < 3 ? 0.55f + (y - 1) * 0.17f : y < 16 ? 0.9f + (y - 3) / 13f * 0.82f : 1.72f;
             if (p.sex == Sex.Female) height *= 0.95f;
             height *= 0.92f + p.genes.height * 0.16f;
+            if (y > 60f) height *= 1f - Mathf.Min(0.04f, (y - 60f) * 0.002f);     // the old shrink a little
             rig.scale = height / humanBaseHeight;
-            if (rig.model != null) rig.model.localScale = Vector3.one * rig.scale;
+            // build: slender to stocky, growing into it with age
+            float width = 1f + (p.genes.build - 0.5f) * 0.2f * Mathf.Clamp01((y - 8f) / 10f);
+            if (rig.model != null) rig.model.localScale = new Vector3(rig.scale * width, rig.scale, rig.scale * width);
 
             // The clip is chosen from how fast the person really goes (in game time: walk, jog, sprint); its playback rate
             // from how fast the body moves on screen, so feet stay planted instead of running on the spot or skating.
@@ -990,6 +1021,19 @@ namespace Evolution.Game
         /// <summary>Beard, hair colour, greying and clothes follow age, genes and what the tribe has invented.</summary>
         void UpdateLooks(Person p, Body b)
         {
+            string sv = SkinVariant(p);
+            if (sv != b.skinVariant && b.rig.fades == null)      // not while fading: the fade keeps a copy of the materials
+            {
+                b.skinVariant = sv;
+                var sm = SkinMaterial(b.female, b.tone, sv);
+                foreach (var smr in b.skin)
+                {
+                    if (smr == null) continue;
+                    var mats = smr.sharedMaterials;
+                    for (int i = 0; i < mats.Length; i++) mats[i] = sm;
+                    smr.sharedMaterials = mats;
+                }
+            }
             int ageBand = (int)(p.AgeYears / 3f);
             int key = ageBand * 8 + (p.wearsClothes ? 1 : 0) + (p.clothesCloth ? 2 : 0) + (p.Stage == LifeStage.Baby ? 4 : 0);
             if (key == b.lookKey) return;
@@ -1438,6 +1482,26 @@ namespace Evolution.Game
             pos = default;
             if (!bodies.TryGetValue(p.id, out var b) || !b.rig.root.activeSelf || b.rig.alpha < 0.5f) return false;
             pos = b.head != null ? b.head.position + Vector3.up * 0.35f : b.rig.root.transform.position + Vector3.up * 2f * b.rig.scale;
+            return true;
+        }
+
+        /// <summary>Re-applies eye colour, skin, hair and clothes at once (after genes or marks changed).</summary>
+        public void RefreshLooks(Person p)
+        {
+            if (!bodies.TryGetValue(p.id, out var b)) return;
+            var em = EyeMaterial(EyeName(p));
+            foreach (var e in b.eyes) { if (e == null) continue; var ms = e.sharedMaterials; for (int i = 0; i < ms.Length; i++) ms[i] = em; e.sharedMaterials = ms; }
+            b.lookKey = -1; b.skinVariant = "?";
+            UpdateLooks(p, b);
+        }
+
+        /// <summary>Where the face is and which way the body faces (for close-up shots).</summary>
+        public bool FaceView(Person p, out Vector3 face, out Vector3 forward)
+        {
+            face = default; forward = Vector3.forward;
+            if (!bodies.TryGetValue(p.id, out var b) || b.head == null) return false;
+            face = b.head.position + Vector3.up * 0.08f;
+            forward = b.rig.root.transform.forward;
             return true;
         }
     }

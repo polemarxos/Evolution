@@ -503,6 +503,9 @@ namespace Evolution.Core
         /// <summary>Pain from the body; joy and anger fade with time; heat in the sun; love near the people one loves.</summary>
         void Feelings(Person p)
         {
+            // A deep wound heals into a scar.
+            if (p.injury - p.lastInjury > 0.2f && p.scars < 9) p.scars++;
+            p.lastInjury = p.injury;
             if (world.minute % 5 == (p.id % 5))
             {
                 // Heat: hot air, the midday sun on bare skin, hard work. Shade, water and evening cool it.

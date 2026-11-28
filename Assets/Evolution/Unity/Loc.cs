@@ -88,7 +88,7 @@ namespace Evolution.Game
 
         static string Translate(string s, int depth)
         {
-            if (string.IsNullOrEmpty(s) || Lang == "en" || depth > 4) return s;
+            if (string.IsNullOrEmpty(s) || Lang == "en" || depth > 8) return s;
             if (cache.TryGetValue(s, out var hit)) return hit;
             string r = Lookup(s, depth);
             if (cache.Count > 40000) cache.Clear();

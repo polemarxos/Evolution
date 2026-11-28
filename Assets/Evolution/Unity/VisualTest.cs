@@ -82,6 +82,18 @@ namespace Evolution.Game
                 for (int i = 0; i < 2; i++) yield return null;
                 if (g.Creatures.HeadPosition(p, out var head)) log.AppendLine($"person {p.name} head at {head}, ground {world.HeightAt(p.pos):0.0}");
                 yield return Shot("02_person");
+                // the same person up close: eye colour, scars and body paint
+                p.scars = 3; p.skills[Idea.Painting] = 0.5f; p.genes.eyeColor = 0.95f;
+                g.Creatures.RefreshLooks(p);
+                for (int i = 0; i < 2; i++) yield return null;
+                if (g.Creatures.FaceView(p, out var face, out var fwd))
+                {
+                    Vector3 cp = face + fwd * 0.75f + Vector3.up * 0.02f;
+                    cam.transform.SetPositionAndRotation(cp, Quaternion.LookRotation(face - cp));
+                    float fov = cam.fieldOfView; cam.fieldOfView = 40f;
+                    yield return Shot("02b_face");
+                    cam.fieldOfView = fov;
+                }
             }
 
             // 3-5: forest, grassland, hills, beach at eye height

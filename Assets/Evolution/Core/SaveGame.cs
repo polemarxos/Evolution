@@ -12,7 +12,7 @@ namespace Evolution.Core
     public static class SaveGame
     {
         const int Magic = 0x45564F31;   // "EVO1"
-        const int Version = 4;
+        const int Version = 5;
 
         public class Info
         {
@@ -110,6 +110,7 @@ namespace Evolution.Core
             w.Write(p.genes.skinTone); w.Write(p.genes.hairColor); w.Write(p.genes.height);
             w.Write((byte)p.role); w.Write(p.mood); w.Write(p.grief); w.Write(p.nameMeaning ?? ""); w.Write(p.clothesCloth); w.Write(p.onBoat);
             w.Write(p.burn); w.Write(p.anger); w.Write(p.joy);
+            w.Write(p.genes.eyeColor); w.Write(p.genes.build); w.Write(p.scars);
             WriteDict(w, p.inventory, k => w.Write((int)k), v => w.Write(v));
             WriteDict(w, p.skills, k => w.Write((int)k), v => w.Write(v));
             WriteDict(w, p.foodBeliefs, k => w.Write((int)k), v => w.Write((byte)v));
@@ -298,6 +299,15 @@ namespace Evolution.Core
                 p.clothesCloth = r.ReadBoolean(); p.onBoat = r.ReadBoolean();
             }
             if (version >= 4) { p.burn = r.ReadSingle(); p.anger = r.ReadSingle(); p.joy = r.ReadSingle(); }
+            if (version >= 5) { p.genes.eyeColor = r.ReadSingle(); p.genes.build = r.ReadSingle(); p.scars = r.ReadInt32(); }
+            else
+            {
+                // older saves: looks the person never had, made up once from who they are
+                uint h = (uint)(p.id * 2654435761u);
+                p.genes.eyeColor = Math.Max(0f, (h % 1000) / 1000f * (1.05f - p.genes.skinTone * 0.85f));
+                p.genes.build = 0.3f + ((h / 1000) % 1000) / 2500f;
+            }
+            p.lastInjury = p.injury;
             ReadDict(r, p.inventory, () => (Item)r.ReadInt32(), () => r.ReadInt32());
             ReadDict(r, p.skills, () => (Idea)r.ReadInt32(), () => r.ReadSingle());
             ReadDict(r, p.foodBeliefs, () => (Item)r.ReadInt32(), () => (FoodBelief)r.ReadByte());

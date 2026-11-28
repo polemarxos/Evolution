@@ -1354,3 +1354,13 @@ A falling rock struck {0}.	Ένας βράχος που έπεφτε χτύπη�
 Rocks crashed down the slope near {0}.	Βράχοι κατρακύλησαν στην πλαγιά κοντά στη φυλή {0}.
 A stone came down the hill and struck me! The pain!	Μια πέτρα κατέβηκε από τον λόφο και με χτύπησε! Τι πόνος!
 Thunder from the hill! Rocks came rolling down.	Βροντή από τον λόφο! Βράχοι κατρακύλησαν κάτω.
+dark eyes	σκούρα μάτια
+brown eyes	καστανά μάτια
+hazel eyes	καστανοπράσινα μάτια
+green eyes	πράσινα μάτια
+grey eyes	γκρίζα μάτια
+blue eyes	γαλανά μάτια
+stocky	γεροδεμένος
+slender	λιγνός
+many scars	πολλές ουλές
+a scar	μια ουλή

@@ -14,6 +14,8 @@ namespace Evolution.Core
         public float intelligence, curiosity, strength, caution, sociability, fertility, longevity, resilience;
         // Visible traits (0-1): skin from light to dark, hair from black to blond/red, body height
         public float skinTone, hairColor, height;
+        // Eye colour (0 dark brown .. 1 blue; brown wins over light colours) and build (0 slender .. 1 stocky)
+        public float eyeColor, build;
 
         public static readonly string[] TraitNames = { "Intelligence", "Curiosity", "Strength", "Caution", "Sociability", "Fertility", "Longevity", "Resilience" };
 
@@ -36,6 +38,8 @@ namespace Evolution.Core
             var g = new Genome();
             for (int i = 0; i < 8; i++) g[i] = MathUtil.Clamp01(0.5f + r.Gaussian() * 0.15f);
             g.skinTone = r.Value(); g.hairColor = r.Value() * r.Value(); g.height = MathUtil.Clamp01(0.5f + r.Gaussian() * 0.18f);
+            g.eyeColor = MathUtil.Clamp01(r.Value() * (1.05f - g.skinTone * 0.85f));
+            g.build = MathUtil.Clamp01(0.5f + r.Gaussian() * 0.2f);
             return g;
         }
 
@@ -50,6 +54,10 @@ namespace Evolution.Core
             g.skinTone = MathUtil.Clamp01((a.skinTone + b.skinTone) * 0.5f + r.Gaussian() * 0.06f);
             g.hairColor = MathUtil.Clamp01((r.Chance(0.5f) ? a.hairColor : b.hairColor) + r.Gaussian() * 0.08f);
             g.height = MathUtil.Clamp01((a.height + b.height) * 0.5f + r.Gaussian() * 0.08f);
+            // Dark eyes are dominant: light eyes show when both parents carry them, now and then they skip a generation.
+            float lo = Math.Min(a.eyeColor, b.eyeColor), hi = Math.Max(a.eyeColor, b.eyeColor);
+            g.eyeColor = MathUtil.Clamp01((r.Chance(0.7f) ? lo : r.Chance(0.5f) ? hi : (lo + hi) * 0.5f) + r.Gaussian() * 0.05f);
+            g.build = MathUtil.Clamp01((a.build + b.build) * 0.5f + r.Gaussian() * 0.1f);
             // Inbreeding depression: harmful recessive traits show up more often.
             if (inbreeding > 0.01f)
             {
@@ -119,6 +127,9 @@ namespace Evolution.Core
         public float health = 1f;      // 0 = dead
         public float sickness;         // 0-1
         public float injury;           // 0-1
+        /// <summary>Healed wounds that left a scar (bad hunts, falls, fights), visible on the skin.</summary>
+        public int scars;
+        [NonSerialized] public float lastInjury;
         public float bodyHeat = 0f;    // accumulated chill 0-1
 
         // Pregnancy
