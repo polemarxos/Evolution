@@ -1035,7 +1035,8 @@ namespace Evolution.Game
                 }
             }
             int ageBand = (int)(p.AgeYears / 3f);
-            int key = ageBand * 8 + (p.wearsClothes ? 1 : 0) + (p.clothesCloth ? 2 : 0) + (p.Stage == LifeStage.Baby ? 4 : 0);
+            int era = p.tribe >= 0 && p.tribe < sim.tribes.Count ? (int)sim.tribes[p.tribe].era : 0;
+            int key = (ageBand * 8 + (p.wearsClothes ? 1 : 0) + (p.clothesCloth ? 2 : 0) + (p.Stage == LifeStage.Baby ? 4 : 0)) * 8 + era;
             if (key == b.lookKey) return;
             b.lookKey = key;
             Color hc = HairColor(p) * 1.9f;     // the strand texture is mid-grey
@@ -1054,6 +1055,12 @@ namespace Evolution.Game
                 mpb.Clear();
                 // Hide is brown leather; woven cloth is pale linen or wool, each person's a little different.
                 Color cloth = p.clothesCloth ? Color.Lerp(new Color(0.85f, 0.8f, 0.68f), new Color(0.55f, 0.32f, 0.22f), (p.id % 5) / 5f) : new Color(1f, 1f, 1f);
+                // from the Bronze Age on, cloth is dyed: madder red, woad blue, weld yellow, walnut brown; richer with each age
+                if (p.clothesCloth && era >= 2 && (p.id % 7) < 2 + era)
+                {
+                    Color[] dyes = { new Color(0.62f, 0.2f, 0.14f), new Color(0.22f, 0.3f, 0.5f), new Color(0.75f, 0.62f, 0.25f), new Color(0.35f, 0.24f, 0.15f), new Color(0.3f, 0.42f, 0.28f) };
+                    cloth = dyes[(p.id * 3 + era) % (era >= 3 ? 5 : 4)];
+                }
                 mpb.SetColor(ColorId, cloth);
                 b.clothes.SetPropertyBlock(mpb);
             }

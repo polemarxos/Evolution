@@ -52,11 +52,15 @@ namespace Evolution.Game
                 bool herd = TribeKnows(t.id, Idea.Herding) || TribeKnows(t.id, Idea.Taming);
                 bool dry = TribeKnows(t.id, Idea.Drying), fish = TribeKnows(t.id, Idea.Fishing), hide = TribeKnows(t.id, Idea.Clothing);
                 bool pots = TribeKnows(t.id, Idea.Pottery), boats = TribeKnows(t.id, Idea.Boats);
+                bool wheel = TribeKnows(t.id, Idea.Wheel), sail = TribeKnows(t.id, Idea.Sail), mill = TribeKnows(t.id, Idea.Watermill), well = TribeKnows(t.id, Idea.Masonry);
+                bool plough = TribeKnows(t.id, Idea.Plough), iron = TribeKnows(t.id, Idea.Ironworking);
                 int tame = 0; foreach (var a in world.animals) if (a.alive && a.ownerTribe == t.id && a.species != Species.Dog) tame++;
-                string key = $"{(int)t.home.x},{(int)t.home.y}|{n / 6}|{(herd && tame > 0 ? 1 : 0)}{(dry ? 1 : 0)}{(fish ? 1 : 0)}{(hide ? 1 : 0)}{(pots ? 1 : 0)}{(boats ? 1 : 0)}";
+                string key = $"{(int)t.home.x},{(int)t.home.y}|{n / 6}|{(herd && tame > 0 ? 1 : 0)}{(dry ? 1 : 0)}{(fish ? 1 : 0)}{(hide ? 1 : 0)}{(pots ? 1 : 0)}{(boats ? 1 : 0)}{(wheel ? 1 : 0)}{(sail ? 1 : 0)}{(mill ? 1 : 0)}{(well ? 1 : 0)}{(plough ? 1 : 0)}{(iron ? 1 : 0)}";
                 if (camps.TryGetValue(t.id, out var c) && c.key == key) continue;
                 if (c.go != null) Destroy(c.go);
-                camps[t.id] = (key, BuildCamp(t, n, herd && tame > 0, dry, fish, hide, pots, boats));
+                var camp = BuildCamp(t, n, herd && tame > 0, dry, fish, hide, pots, boats && !sail);
+                LaterAges(camp.transform, t, n, wheel, sail, mill, well, plough, iron);
+                camps[t.id] = (key, camp);
             }
             // tilled plots and fences under every field
             var alive = new HashSet<int>();
@@ -146,6 +150,148 @@ namespace Evolution.Game
             }
             Fence(go.transform, loop, 2);
             return go;
+        }
+
+        static Material Stone => StructureVisuals.Mat("stacked_stone_wall", 2.2f, Color.white);
+        static Material Planks => StructureVisuals.Mat("weathered_planks", 1.6f, new Color(0.85f, 0.75f, 0.65f));
+        static Material Linen => StructureVisuals.Mat("clay_plaster", 2f, new Color(0.95f, 0.9f, 0.8f));
+        static Material IronMat => StructureVisuals.Mat("rusty_metal_02", 1f, new Color(0.55f, 0.55f, 0.55f), 0.3f);
+
+        GameObject Local(Transform parent, string name, Vec2 at, float lift, float yawDeg)
+        {
+            var g = new GameObject(name); g.transform.SetParent(parent, false);
+            g.transform.SetPositionAndRotation(Ground(at, lift), Quaternion.Euler(0, yawDeg, 0));
+            return g;
+        }
+        static GameObject LPart(Transform parent, PrimitiveType type, Material m, Vector3 pos, Vector3 scale, Vector3 euler = default)
+        {
+            var go = GameObject.CreatePrimitive(type); Destroy(go.GetComponent<Collider>());
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos; go.transform.localScale = scale; go.transform.localRotation = Quaternion.Euler(euler);
+            var r = go.GetComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.On;
+            return go;
+        }
+
+        /// <summary>A wooden wheel: a disc rim, hub and spokes (iron-tyred once they smith iron).</summary>
+        static void Wheel(Transform parent, Vector3 pos, float r, bool ironTyre)
+        {
+            var w = new GameObject("Wheel"); w.transform.SetParent(parent, false); w.transform.localPosition = pos;
+            LPart(w.transform, PrimitiveType.Cylinder, ironTyre ? IronMat : Wood, Vector3.zero, new Vector3(r * 2f, 0.04f, r * 2f), new Vector3(0, 0, 90));
+            LPart(w.transform, PrimitiveType.Cylinder, Planks, Vector3.zero, new Vector3(r * 1.8f, 0.05f, r * 1.8f), new Vector3(0, 0, 90));
+            LPart(w.transform, PrimitiveType.Cylinder, Wood, Vector3.zero, new Vector3(0.18f, 0.12f, 0.18f), new Vector3(0, 0, 90));
+        }
+
+        /// <summary>The look of the Bronze and Iron Ages and after: carts by the houses, sailing boats instead of dugouts,
+        /// a stone well, a plough left at the field's edge, and a water mill turning on the nearest river.</summary>
+        void LaterAges(Transform parent, Tribe t, int n, bool wheel, bool sail, bool mill, bool well, bool plough, bool iron)
+        {
+            Vec2 home = t.home;
+            Vec2 Spot(float dist, float ang) { var q = home + new Vec2(Mathf.Cos(ang), Mathf.Sin(ang)) * dist; return world.IsWalkable(q) && !world.InCave(q) ? q : home + new Vec2(Mathf.Cos(ang + 1f), Mathf.Sin(ang + 1f)) * (dist + 4f); }
+            if (wheel)
+            {
+                int carts = 1 + Mathf.Min(3, n / 15);
+                for (int i = 0; i < carts; i++)
+                {
+                    // a two-wheeled cart, shafts resting on the ground
+                    var c = Local(parent, "Cart", Spot(14f + i * 4f, 0.7f + i * 0.5f), 0f, 40f + i * 70f);
+                    float wr = iron ? 0.62f : 0.55f;
+                    LPart(c.transform, PrimitiveType.Cube, Planks, new Vector3(0, wr + 0.1f, 0), new Vector3(1.3f, 0.08f, 2.2f));
+                    LPart(c.transform, PrimitiveType.Cube, Planks, new Vector3(-0.63f, wr + 0.35f, 0), new Vector3(0.05f, 0.45f, 2.2f));
+                    LPart(c.transform, PrimitiveType.Cube, Planks, new Vector3(0.63f, wr + 0.35f, 0), new Vector3(0.05f, 0.45f, 2.2f));
+                    LPart(c.transform, PrimitiveType.Cube, Planks, new Vector3(0, wr + 0.35f, -1.08f), new Vector3(1.3f, 0.45f, 0.05f));
+                    LPart(c.transform, PrimitiveType.Cylinder, Wood, new Vector3(0, wr, 0), new Vector3(0.08f, 0.85f, 0.08f), new Vector3(0, 0, 90));    // axle
+                    Wheel(c.transform, new Vector3(-0.85f, wr, 0), wr, iron);
+                    Wheel(c.transform, new Vector3(0.85f, wr, 0), wr, iron);
+                    for (int s = -1; s <= 1; s += 2)
+                        LPart(c.transform, PrimitiveType.Cylinder, Wood, new Vector3(s * 0.45f, wr * 0.5f + 0.05f, 2.0f), new Vector3(0.06f, 1.0f, 0.06f), new Vector3(90f - Mathf.Atan2(wr, 2f) * Mathf.Rad2Deg, 0, 0));
+                }
+            }
+            if (well)
+            {
+                // a round stone well with a wooden frame and a bucket
+                var w = Local(parent, "Well", Spot(11f, 3.4f), 0f, 0f);
+                LPart(w.transform, PrimitiveType.Cylinder, Stone, new Vector3(0, 0.45f, 0), new Vector3(1.7f, 0.45f, 1.7f));
+                LPart(w.transform, PrimitiveType.Cylinder, StructureVisuals.Mat("rough_wood", 1f, new Color(0.03f, 0.04f, 0.05f)), new Vector3(0, 0.88f, 0), new Vector3(1.25f, 0.02f, 1.25f));
+                for (int s = -1; s <= 1; s += 2) LPart(w.transform, PrimitiveType.Cylinder, Wood, new Vector3(s * 0.8f, 1.3f, 0), new Vector3(0.1f, 0.85f, 0.1f));
+                LPart(w.transform, PrimitiveType.Cylinder, Wood, new Vector3(0, 2.05f, 0), new Vector3(0.1f, 0.85f, 0.1f), new Vector3(0, 0, 90));
+                LPart(w.transform, PrimitiveType.Cylinder, Planks, new Vector3(0.3f, 1.3f, 0), new Vector3(0.28f, 0.16f, 0.28f));
+            }
+            if (plough)
+            {
+                // an ard leaning by the nearest field
+                ResourceNode field = null; float bd = float.MaxValue;
+                foreach (var nd in world.nodes) if (nd.alive && nd.kind == NodeKind.Field && nd.plantedByTribe == t.id) { float d = Vec2.Dist(nd.pos, home); if (d < bd) { bd = d; field = nd; } }
+                if (field != null)
+                {
+                    var a = Local(parent, "Ard", field.pos + new Vec2(7.5f, 2f), 0.1f, 25f);
+                    LPart(a.transform, PrimitiveType.Cylinder, Wood, new Vector3(0, 0.25f, 0.6f), new Vector3(0.09f, 1.5f, 0.09f), new Vector3(80, 0, 0));
+                    LPart(a.transform, PrimitiveType.Cylinder, iron ? IronMat : Wood, new Vector3(0, 0.15f, -0.9f), new Vector3(0.12f, 0.35f, 0.12f), new Vector3(40, 0, 0));
+                    LPart(a.transform, PrimitiveType.Cylinder, Wood, new Vector3(0, 0.6f, -1.05f), new Vector3(0.06f, 0.45f, 0.06f), new Vector3(-20, 0, 0));
+                }
+            }
+            if (sail)
+            {
+                // planked boats with a mast and a furled linen sail, moored just off the beach
+                Vec2 shore = home, sea = home; float best = float.MaxValue;
+                for (int i = 0; i < 64; i++)
+                {
+                    float a = i / 64f * Mathf.PI * 2f;
+                    for (float d = 30f; d < 900f; d += 10f)
+                    {
+                        Vec2 q = home + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * d;
+                        if (world.IsWaterAt(q)) { if (d < best) { best = d; shore = q; sea = home + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * (d + 25f); } break; }
+                    }
+                }
+                if (best < 900f)
+                {
+                    Vec2 dir = (sea - shore).Normalized, side = new Vec2(-dir.y, dir.x);
+                    int count = 1 + Mathf.Min(3, n / 12);
+                    for (int i = 0; i < count; i++)
+                    {
+                        Vec2 p = shore + dir * (10f + (i % 2) * 6f) + side * ((i - (count - 1) * 0.5f) * 7f);
+                        var b = new GameObject("SailBoat"); b.transform.SetParent(parent, false);
+                        b.transform.SetPositionAndRotation(new Vector3(p.x, World.SeaLevel + 0.15f, p.y), Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y)) * Quaternion.Euler(0, 20 * i, 0));
+                        LPart(b.transform, PrimitiveType.Sphere, Planks, new Vector3(0, 0.1f, 0), new Vector3(2f, 0.9f, 6.5f));
+                        LPart(b.transform, PrimitiveType.Cube, StructureVisuals.Mat("rough_wood", 1f, new Color(0.08f, 0.06f, 0.05f)), new Vector3(0, 0.52f, 0), new Vector3(1.5f, 0.06f, 5.2f));
+                        LPart(b.transform, PrimitiveType.Cylinder, Wood, new Vector3(0, 3.2f, 0.4f), new Vector3(0.14f, 2.9f, 0.14f));
+                        LPart(b.transform, PrimitiveType.Cylinder, Wood, new Vector3(0, 5.6f, 0.4f), new Vector3(0.09f, 1.9f, 0.09f), new Vector3(0, 0, 90));
+                        LPart(b.transform, PrimitiveType.Cylinder, Linen, new Vector3(0, 5.45f, 0.4f), new Vector3(0.32f, 1.75f, 0.32f), new Vector3(0, 0, 90));    // furled sail
+                        b.AddComponent<Bob>();
+                    }
+                }
+            }
+            if (mill)
+            {
+                // a water mill on the bank of the nearest river: stone house, undershot wheel turning in the current
+                Vec2 bank = default; Vec2 flow = default; float bd = 2500f; float level = 0f;
+                foreach (var rv in world.rivers)
+                    for (int i = 1; i < rv.path.Count - 1; i++)
+                    {
+                        float d = Vec2.Dist(rv.path[i], home);
+                        if (d < bd) { bd = d; flow = (rv.path[i + 1] - rv.path[i - 1]).Normalized; level = rv.level[i]; bank = rv.path[i] + new Vec2(-flow.y, flow.x) * (rv.width[i] * 0.5f + 1.2f); }
+                    }
+                if (bd < 2500f)
+                {
+                    Vec2 across = new Vec2(-flow.y, flow.x);
+                    var m = new GameObject("WaterMill"); m.transform.SetParent(parent, false);
+                    m.transform.SetPositionAndRotation(new Vector3(bank.x, level, bank.y), Quaternion.LookRotation(new Vector3(flow.x, 0, flow.y)));
+                    var house = new GameObject("House"); house.transform.SetParent(m.transform, false);
+                    house.transform.localPosition = new Vector3(3.2f, Mathf.Max(0f, world.HeightAt(bank + across * 3.2f) - level), 0);
+                    LPart(house.transform, PrimitiveType.Cube, Stone, new Vector3(0, 1.6f, 0), new Vector3(4f, 3.2f, 5f));
+                    LPart(house.transform, PrimitiveType.Cube, StructureVisuals.Mat("thatch_roof_angled", 2.2f, new Color(0.95f, 0.9f, 0.8f)), new Vector3(0, 3.6f, 0), new Vector3(4.6f, 0.9f, 5.6f));
+                    var hub = new GameObject("MillWheel"); hub.transform.SetParent(m.transform, false);
+                    hub.transform.localPosition = new Vector3(0.3f, 0.9f, 0);
+                    LPart(hub.transform, PrimitiveType.Cylinder, Wood, Vector3.zero, new Vector3(0.3f, 1.1f, 0.3f), new Vector3(0, 0, 90));
+                    for (int k = 0; k < 10; k++)
+                    {
+                        var arm = new GameObject("Paddle"); arm.transform.SetParent(hub.transform, false);
+                        arm.transform.localRotation = Quaternion.Euler(k * 36f, 0, 0);
+                        LPart(arm.transform, PrimitiveType.Cube, Planks, new Vector3(0, 1.25f, 0), new Vector3(0.9f, 0.08f, 0.5f));
+                        LPart(arm.transform, PrimitiveType.Cube, Wood, new Vector3(0, 0.65f, 0), new Vector3(0.08f, 1.3f, 0.08f));
+                    }
+                    var sp = hub.AddComponent<Spinner>(); sp.axis = Vector3.right; sp.degreesPerSecond = 30f;
+                }
+            }
         }
 
         GameObject BuildCamp(Tribe t, int n, bool pen, bool dry, bool fish, bool hide, bool pots, bool boats)
@@ -255,6 +401,18 @@ namespace Evolution.Game
                 }
             }
             return go;
+        }
+    }
+
+    /// <summary>A boat riding the swell.</summary>
+    public class Bob : MonoBehaviour
+    {
+        Vector3 basePos; Quaternion baseRot; float seed;
+        void Start() { basePos = transform.position; baseRot = transform.rotation; seed = basePos.x * 0.13f; }
+        void Update()
+        {
+            float t = Time.time + seed;
+            transform.SetPositionAndRotation(basePos + Vector3.up * Mathf.Sin(t * 0.9f) * 0.12f, baseRot * Quaternion.Euler(Mathf.Sin(t * 0.7f) * 2.5f, 0, Mathf.Sin(t * 0.8f) * 4f));
         }
     }
 }
