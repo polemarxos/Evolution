@@ -211,14 +211,23 @@ namespace Evolution.Core
 
         // ================================================================ main loop
 
+        /// <summary>Time spent per part of the step (ticks), when profiling is on (Tools/CoreTest "prof").</summary>
+        public static bool Profiling;
+        public static readonly long[] Prof = new long[6];
+        public static readonly string[] ProfNames = { "weather+fires", "animals", "people", "evening", "daily", "damage" };
+        static long T0 => System.Diagnostics.Stopwatch.GetTimestamp();
+
         public void Step()
         {
+            long t = Profiling ? T0 : 0;
             world.minute++;
             world.TickWeather(rng);
             if (world.minute % 60 == 0) Lightning();
-            if (world.minute % 60 == 30) WeatherDamage();
+            if (world.minute % 60 == 30) { WeatherDamage(); if (Profiling) { long n0 = T0; Prof[5] += n0 - t; t = n0; } }
             TickFires();
+            if (Profiling) { long n0 = T0; Prof[0] += n0 - t; t = n0; }
             TickAnimals();
+            if (Profiling) { long n0 = T0; Prof[1] += n0 - t; t = n0; }
 
             for (int i = 0; i < people.Count; i++)
             {
@@ -226,10 +235,13 @@ namespace Evolution.Core
                 if (!p.alive) continue;
                 TickPerson(p);
             }
+            if (Profiling) { long n0 = T0; Prof[2] += n0 - t; t = n0; }
 
             long m = world.minute % World.MinutesPerDay;
             if (m == 19 * 60) EveningGathering();
+            if (Profiling) { long n0 = T0; Prof[3] += n0 - t; t = n0; }
             if (m == 0) Daily();
+            if (Profiling) { long n0 = T0; Prof[4] += n0 - t; }
         }
 
         /// <summary>Branch history: same world and people, but a different future from here on.</summary>

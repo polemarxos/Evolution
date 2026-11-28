@@ -982,10 +982,11 @@ namespace Evolution.Game
             bool bloomNow = world.DayOfYear >= 20 && world.DayOfYear < 170;
             if ((cp - groundCenter).sqrMagnitude > 18f * 18f || bloomNow != groundSeason) RebuildGround(cp);
             foreach (var l in frame.Values) l.Clear();
-            float lodScale = Mathf.Clamp(cam.fieldOfView / 60f, 0.4f, 1.5f);
+            float detail = Mathf.Clamp(QualitySettings.lodBias / 1.4f, 0.8f, 1.6f);       // more detail further out at 1440p and 4K
+            float lodScale = Mathf.Clamp(cam.fieldOfView / 60f, 0.4f, 1.5f) * detail;
             decor.Collect(cp, viewDistance, lodScale, frame);
             simNodes.Collect(cp, viewDistance, lodScale, frame);
-            ground.Collect(cp, 130f, lodScale, frame);
+            ground.Collect(cp, 130f * detail, lodScale, frame);
             InstanceField.Draw(frame, shadowsOn, cp);
             if (meadow != null) { meadow.density = grassDensity; meadow.Draw(cp, shadowsOn); }
         }
@@ -1372,6 +1373,8 @@ namespace Evolution.Game
 
         public void ShowLightning() { flash = 1f; }
         static WorldView current;
+        /// <summary>Rebuild the village dressing now (for the screenshot test).</summary>
+        public void RefreshVillage() { var v = GetComponent<VillageView>(); if (v != null) v.ForceUpdate(); }
         /// <summary>A lightning flash (the thunder sound asks for it).</summary>
         public static void Lightning() { if (current != null) current.flash = 1f; }
 

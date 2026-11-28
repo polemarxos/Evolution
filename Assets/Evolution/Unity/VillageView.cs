@@ -41,6 +41,8 @@ namespace Evolution.Game
             return false;
         }
 
+        public void ForceUpdate() { nextCheck = 0f; Update(); }
+
         void Update()
         {
             if (sim == null || Time.unscaledTime < nextCheck) return;
@@ -60,6 +62,7 @@ namespace Evolution.Game
                 if (c.go != null) Destroy(c.go);
                 var camp = BuildCamp(t, n, herd && tame > 0, dry, fish, hide, pots, boats && !sail);
                 LaterAges(camp.transform, t, n, wheel, sail, mill, well, plough, iron);
+                Batch(camp);
                 camps[t.id] = (key, camp);
             }
             // tilled plots and fences under every field
@@ -68,11 +71,24 @@ namespace Evolution.Game
             {
                 if (!node.alive || node.kind != NodeKind.Field) continue;
                 alive.Add(node.id);
-                if (!plots.ContainsKey(node.id)) plots[node.id] = BuildPlot(node);
+                if (!plots.ContainsKey(node.id)) { plots[node.id] = BuildPlot(node); Batch(plots[node.id]); }
             }
             var gone = new List<int>();
             foreach (var kv in plots) if (!alive.Contains(kv.Key)) { Destroy(kv.Value); gone.Add(kv.Key); }
             foreach (var id in gone) plots.Remove(id);
+        }
+
+        /// <summary>Hundreds of posts, rails and jars become a few combined meshes (one draw per material), leaving out
+        /// anything that moves (mill wheels, boats on the swell).</summary>
+        static void Batch(GameObject root)
+        {
+            var list = new List<GameObject>();
+            foreach (var r in root.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (r.GetComponentInParent<Spinner>() != null || r.GetComponentInParent<Bob>() != null) continue;
+                list.Add(r.gameObject);
+            }
+            if (list.Count > 1) StaticBatchingUtility.Combine(list.ToArray(), root);
         }
 
         Vector3 Ground(Vec2 p, float lift = 0f) => new Vector3(p.x, world.HeightAt(p) + lift, p.y);

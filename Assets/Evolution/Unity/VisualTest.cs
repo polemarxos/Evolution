@@ -218,6 +218,39 @@ namespace Evolution.Game
             else log.AppendLine("no baby within 5 years");
             log.AppendLine("chronicle: " + sim.chronicle.entries.Count + " entries");
 
+            // 14: a grown village: fields with fences, a pen, racks, jars, carts, a well, boats and a mill
+            {
+                var t0 = sim.tribes[0];
+                Person elder = null;
+                foreach (var o in sim.people) if (o.alive && o.tribe == t0.id && o.IsAdult) { elder = o; break; }
+                if (elder != null)
+                {
+                    foreach (var idea in new[] { Idea.Pottery, Idea.Drying, Idea.Fishing, Idea.Clothing, Idea.Herding, Idea.Boats, Idea.Wheel, Idea.Masonry, Idea.Sail, Idea.Watermill, Idea.Plough, Idea.Planting })
+                        elder.skills[idea] = 0.5f;
+                    for (int i = 0; i < 2; i++)
+                    {
+                        Vec2 fp2 = t0.home + new Vec2(-30f - i * 15f, 18f);
+                        if (world.IsWalkable(fp2)) { var fld = world.AddNode(NodeKind.Field, Item.WildGrain, fp2, 30, 0); fld.amount = 20; fld.plantedByTribe = t0.id; }
+                    }
+                    int tamed = 0;
+                    foreach (var a in world.animals) if (a.alive && a.ownerTribe < 0 && (a.species == Species.Horse || a.species == Species.Aurochs) && tamed < 3) { a.ownerTribe = t0.id; a.pos = t0.home + new Vec2(40, 25); tamed++; }
+                    g.WorldView.RefreshVillage();
+                    g.Creatures.BeforeStep();
+                    for (int i = 0; i < 3; i++) yield return null;
+                    Place(cam, world, t0.home + new Vec2(-55f, -35f), 22f, t0.home + new Vec2(-10f, 10f), 0f);
+                    for (int i = 0; i < 2; i++) yield return null;
+                    yield return Shot("14_village");
+                }
+            }
+            // 15: birds over the shore
+            {
+                Vec2 sh = FindBiome(world, Biome.Beach, home);
+                Place(cam, world, sh, 3f, sh + new Vec2(60f, 40f), 25f);
+                for (int i = 0; i < 3; i++) yield return null;
+                log.AppendLine($"birds flying {Birds.Flying}, nearest {Birds.NearestFlock}");
+                yield return Shot("15_birds");
+            }
+
 
 
             // 9: winter with snow

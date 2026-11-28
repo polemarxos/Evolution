@@ -73,7 +73,8 @@ namespace Evolution.Core
                 if (missing == Item.None) add(score, ActionKind.Craft, home + rng.InCircle(4), why, r.minutes, null, null, output, r.idea, null, null, null);
                 else
                 {
-                    var node = FindNode(p, n => (n.item == missing && n.Has) || (n.extra == missing && n.extraAmount > 0 && (missing != Item.Log || Owned(Item.StoneAxe) > 0)), 1500);
+                    bool canFell = missing != Item.Log || Owned(Item.StoneAxe) > 0;     // once, not for every node looked at
+                    var node = FindNode(p, n => (n.item == missing && n.Has) || (n.extra == missing && n.extraAmount > 0 && canFell), 1500);
                     if (node != null) add(score * 0.85f, ActionKind.Gather, node.pos, $"I need {Items.Name(missing)} for {r.doing}.", 40, node, null, missing, default, null, null, null);
                 }
             }

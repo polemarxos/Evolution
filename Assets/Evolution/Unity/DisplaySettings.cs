@@ -28,6 +28,20 @@ namespace Evolution.Game
             if (!Fullscreen) { w = Mathf.Min(w, native.width); h = Mathf.Min(h, native.height - 60); }
             Screen.SetResolution(w, h, mode);
             PlayerPrefs.Save();
+            ScaleDetail(h);
+        }
+
+        /// <summary>Sharper at high resolutions: bigger shadow maps and four cascades at 1440p and 4K, textures filtered
+        /// at a steep angle (ground into the distance), and detail kept further out so nothing pops in close by.</summary>
+        public static void ScaleDetail(int height)
+        {
+            bool big = height >= 1400, huge = height >= 2000;
+            QualitySettings.shadowResolution = huge ? ShadowResolution.VeryHigh : big ? ShadowResolution.High : ShadowResolution.Medium;
+            QualitySettings.shadowCascades = big ? 4 : 2;
+            QualitySettings.shadowCascade4Split = new Vector3(0.04f, 0.12f, 0.35f);
+            QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
+            Texture.SetGlobalAnisotropicFilteringLimits(huge ? 16 : 8, 16);
+            QualitySettings.lodBias = huge ? 2.2f : big ? 1.8f : 1.4f;
         }
     }
 }

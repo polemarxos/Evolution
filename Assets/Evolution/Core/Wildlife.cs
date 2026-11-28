@@ -58,9 +58,22 @@ namespace Evolution.Core
             else if (a.heat > 0.5f && (world.minute + a.id) % 60 == 0)
             {
                 ResourceNode best = null;
-                foreach (var n in world.NodesNear(a.pos, 400)) if (n.kind == NodeKind.Tree || n.kind == NodeKind.Pond) { best = n; if (n.kind == NodeKind.Pond) break; }
+                foreach (var n in world.NodesNear(a.pos, 400)) if (n.kind == NodeKind.Tree || n.kind == NodeKind.Pond) { best = n; break; }
                 if (best != null && world.IsWalkable(best.pos)) a.target = best.pos + rng.InCircle(5f);
             }
+        }
+
+        readonly List<ResourceNode> carcassCache = new List<ResourceNode>();
+        long carcassMinute = -1;
+        /// <summary>The carcasses lying about, gathered once every half hour instead of searched for by every fox.</summary>
+        List<ResourceNode> Carcasses()
+        {
+            if (carcassMinute < 0 || world.minute - carcassMinute >= 30)
+            {
+                carcassMinute = world.minute; carcassCache.Clear();
+                foreach (var n in world.nodes) if (n.alive && n.kind == NodeKind.Carcass) carcassCache.Add(n);
+            }
+            return carcassCache;
         }
 
         readonly Dictionary<int, (int key, Vec2 spot)> pastures = new Dictionary<int, (int, Vec2)>();
@@ -100,7 +113,8 @@ namespace Evolution.Core
             Vec2 t = centre + rng.InCircle(radius);
             foreach (var tr in tribes)
             {
-                float d = Vec2.Dist(t, tr.home), keep = 110f + Members(tr.id).Count * 3f;
+                if (tr.extinct) continue;
+                float d = Vec2.Dist(t, tr.home), keep = 130f;
                 if (d < keep) t = tr.home + (d > 0.1f ? (t - tr.home) * (1f / d) : new Vec2(1, 0)) * keep;
             }
             foreach (var f in world.fires) if (f.alive && Vec2.SqrDist(f.pos, t) < 50f * 50f) t = f.pos + (t - f.pos).Normalized * 50f;
@@ -171,7 +185,7 @@ namespace Evolution.Core
             {
                 // Sniff toward a carcass if there is one nearby, otherwise wander.
                 ResourceNode carcass = null;
-                foreach (var n in world.NodesNear(f.pos, 300)) if (n.kind == NodeKind.Carcass && n.Has) { carcass = n; break; }
+                foreach (var n in Carcasses()) if (n.Has && Vec2.SqrDist(n.pos, f.pos) < 300f * 300f) { carcass = n; break; }
                 Vec2 t = carcass != null ? carcass.pos + rng.InCircle(3) : f.pos + rng.InCircle(150);
                 if (world.IsWalkable(t)) f.target = t;
             }

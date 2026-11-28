@@ -8,6 +8,7 @@ int years = args.Length > 1 ? int.Parse(args[1]) : 100;
 bool verbose = args.Length > 2 && args[2] == "v";
 int first = args.Length > 3 ? int.Parse(args[3]) : 1;
 var sw = System.Diagnostics.Stopwatch.StartNew();
+Simulation.Profiling = Environment.GetEnvironmentVariable("EVO_PROF") == "1";
 for (int s = first; s < first + seeds; s++)
 {
     var sim = new Simulation(s);
@@ -25,3 +26,4 @@ for (int s = first; s < first + seeds; s++)
     Console.WriteLine($"seed {s}: year {sim.world.Year}, pop {sim.Population} (peak {sim.peakPopulation}), births {sim.births}, deaths {sim.deaths}, tribes {sim.tribes.Count}\n   ideas[{sim.everDiscovered.Count}]: {ideas}\n   deaths: {causes}");
 }
 Console.WriteLine($"time {sw.Elapsed.TotalSeconds:0.0}s");
+if (Simulation.Profiling) for (int i = 0; i < Simulation.Prof.Length; i++) Console.WriteLine($"  {Simulation.ProfNames[i]}: {Simulation.Prof[i] / (double)System.Diagnostics.Stopwatch.Frequency:0.0}s");
