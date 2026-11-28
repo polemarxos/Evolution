@@ -406,9 +406,40 @@ namespace Evolution.Core
             }
         }
 
-        /// <summary>Pain from the body; joy and anger fade with time.</summary>
+        /// <summary>Pain from the body; joy and anger fade with time; heat in the sun; love near the people one loves.</summary>
         void Feelings(Person p)
         {
+            if (world.minute % 5 == (p.id % 5))
+            {
+                // Heat: hot air, the midday sun on bare skin, hard work. Shade, water and evening cool it.
+                float tAir = world.TemperatureAt(p.pos);
+                bool sun = !world.raining && world.HourOfDay > 10 && world.HourOfDay < 17;
+                bool shade = world.BiomeAt(p.pos) == Biome.Forest || (TribeOf(p).homeStructure != null && Vec2.Dist(p.pos, TribeOf(p).homeStructure.pos) < 10);
+                bool working = !IsAsleep(p) && p.action.kind != ActionKind.Idle && p.action.kind != ActionKind.Socialize && p.action.kind != ActionKind.WarmUp;
+                float felt = tAir + (sun && !shade ? 5f : 0f) + (working ? 3f : 0f) + (p.wearsClothes ? 2f : 0f);
+                float wantHeat = MathUtil.Clamp01((felt - 27f) / 10f);
+                if (world.IsWaterAt(p.pos)) wantHeat = 0f;
+                float hb = p.heat;
+                p.heat = MathUtil.Clamp01(p.heat + (wantHeat - p.heat) * 0.15f);
+                if (p.heat > 0.2f) p.thirst = Math.Min(1f, p.thirst + p.heat * 0.004f);
+                if (p.heat > 0.55f && hb <= 0.55f) p.Think(world.minute, "The sun burns. Sweat runs into my eyes. Shade... water.", "hot");
+                // Love: the partner, the children, the parents close by.
+                float best = 0f; string who = null;
+                foreach (var o in Members(p.tribe))
+                {
+                    if (o == p || !o.alive) continue;
+                    bool family = o.id == p.partnerId || o.motherId == p.id || o.fatherId == p.id || p.motherId == o.id || p.fatherId == o.id;
+                    float aff = p.Affinity(o.id) + (family ? 0.5f : 0f);
+                    if (aff < 0.3f) continue;
+                    float near = Vec2.Dist(o.pos, p.pos) < 15f ? 1f : 0.35f;
+                    float v = MathUtil.Clamp01(aff) * near;
+                    if (v > best) { best = v; who = o.name; }
+                }
+                float lb = p.love;
+                p.love = MathUtil.Clamp01(p.love + (best - p.love) * 0.2f);
+                p.lovedName = who;
+                if (p.love > 0.6f && lb <= 0.6f && who != null) p.Think(world.minute, $"{who} is near. My heart is warm.", "love");
+            }
             float need = Math.Max(p.hunger, p.thirst) > 0.9f ? (Math.Max(p.hunger, p.thirst) - 0.9f) * 5f : 0f;
             float target = Math.Max(Math.Max(p.burn, p.injury * 0.9f), Math.Max(p.sickness * 0.6f, Math.Max(need * 0.5f, p.bodyHeat > 0.45f ? p.bodyHeat * 0.6f : 0f)));
             if (p.pregnant && world.Day - p.conceivedDay > 260) target = Math.Max(target, 0.35f);

@@ -44,6 +44,14 @@ namespace Evolution.Game
             set => selectedPersonId = value?.id ?? -1;
         }
 
+        int selectedAnimalId = -1;
+        /// <summary>The animal clicked on (its feelings are shown in a small panel).</summary>
+        public Animal SelectedAnimal
+        {
+            get { if (selectedAnimalId < 0 || Sim == null) return null; foreach (var a in Sim.world.animals) if (a.id == selectedAnimalId && a.alive) return a; return null; }
+            set => selectedAnimalId = value?.id ?? -1;
+        }
+
         public event Action OnWorldCreated;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -196,6 +204,7 @@ namespace Evolution.Game
         void Update()
         {
             if (Sim == null) return;
+            if (Updater.Blocking) { Interp = 1f; return; }     // the update popup pauses everything
             HandleHotkeys();
             if (!started) { Interp = 1f; return; }
 

@@ -63,6 +63,12 @@ namespace Evolution.Game
             g.UI.SetHidden(true);
             Place(cam, world, home + new Vec2(-22, -18), 6f, home, 1.5f);
             yield return Shot("01_cave");
+            {
+                Vec2 inside = world.caveEntrance - world.caveDir * 2.5f;
+                Place(cam, world, inside, 1.6f, world.caveEntrance + world.caveDir * 6f, 1.2f);
+                for (int i = 0; i < 2; i++) yield return null;
+                yield return Shot("01b_cave_inside");
+            }
 
             // 2: a person up close
             // the person farthest from the cave, so the shot is outdoors

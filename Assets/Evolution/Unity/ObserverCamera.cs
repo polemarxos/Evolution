@@ -175,6 +175,7 @@ namespace Evolution.Game
 
         void LateUpdate()
         {
+            if (Updater.Blocking) return;
             var game = EvolutionGame.Instance;
             if (game == null || game.Sim == null) return;
             var world = game.Sim.world;
@@ -251,7 +252,9 @@ namespace Evolution.Game
                 if (Physics.Raycast(ray, out var hit, 2000f))
                 {
                     var tag = hit.collider.GetComponentInParent<PersonTag>();
-                    if (tag != null) game.Selected = game.Sim.Get(tag.personId);
+                    if (tag != null) { game.Selected = game.Sim.Get(tag.personId); game.SelectedAnimal = null; }
+                    var atag = hit.collider.GetComponentInParent<AnimalTag>();
+                    if (atag != null) { game.Selected = null; foreach (var an in game.Sim.world.animals) if (an.id == atag.animalId) game.SelectedAnimal = an; }
                 }
             }
         }

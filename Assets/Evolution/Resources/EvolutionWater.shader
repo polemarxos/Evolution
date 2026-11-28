@@ -1,34 +1,46 @@
-// Water: moving waves, sky reflections (Fresnel), sun glints, colour that deepens with depth,
-// foam where it meets the shore, and ice (with snow on it) when ponds freeze.
+// Water as it looks in nature:
+// - the surface is shaped by two layers of real ocean waves (a normal map made from a wind-driven wave spectrum) and
+//   fine ripples, stronger when the wind blows;
+// - you see the sea floor through it, bent by the waves (refraction), with sunlight caustics dancing on it in the
+//   shallows, while depth swallows the light colour by colour (red first, so deep water turns blue-green);
+// - the sky and the sun are mirrored on it by the Fresnel law (little at your feet, a lot at the horizon);
+// - waves run in and break into foam along the shore; ponds can freeze and collect snow.
 Shader "Evolution/Water"
 {
     Properties
     {
-        _Color ("Shallow", Color) = (0.12,0.42,0.42,1)
-        _Deep ("Deep", Color) = (0.015,0.09,0.16,1)
+        _Color ("Scatter (colour of the water body)", Color) = (0.05,0.32,0.34,1)
+        _Deep ("Deep", Color) = (0.01,0.06,0.10,1)
+        _Absorb ("Absorption per metre (rgb)", Vector) = (0.45,0.09,0.06,0)
         _Ice ("Ice", Range(0,1)) = 0
         _WaveScale ("Wave size", Float) = 1
+        _Swell ("Swell normals", 2D) = "bump" {}
+        _Ripple ("Ripple normals", 2D) = "bump" {}
+        _Surf ("Waves breaking on the shore", Range(0,1)) = 1
     }
     SubShader
     {
         Tags { "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" }
+        GrabPass { "_WaterBG" }
         Pass
         {
             Tags { "LightMode"="ForwardBase" }
-            Blend SrcAlpha OneMinusSrcAlpha
             ZWrite Off
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fog
-            #pragma target 3.0
+            #pragma target 3.5
             #include "UnityCG.cginc"
             #include "Lighting.cginc"
 
             fixed4 _Color, _Deep;
-            float _Ice, _WaveScale;
-            float _EvoSnow;
+            float4 _Absorb;
+            float _Ice, _WaveScale, _Surf;
+            float _EvoSnow, _EvoWind;
+            float4 _EvoWindDir;
             float4 _EvoSkyZenith, _EvoSkyHorizon;
+            sampler2D _Swell, _Ripple, _WaterBG;
             UNITY_DECLARE_DEPTH_TEXTURE(_CameraDepthTexture);
 
             struct v2f
@@ -36,8 +48,9 @@ Shader "Evolution/Water"
                 float4 pos : SV_POSITION;
                 float3 wp : TEXCOORD0;
                 float4 sp : TEXCOORD1;
-                float eye : TEXCOORD2;
-                UNITY_FOG_COORDS(3)
+                float4 gp : TEXCOORD2;
+                float eye : TEXCOORD3;
+                UNITY_FOG_COORDS(4)
             };
 
             v2f vert (appdata_base v)
@@ -46,6 +59,7 @@ Shader "Evolution/Water"
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.wp = mul(unity_ObjectToWorld, v.vertex).xyz;
                 o.sp = ComputeScreenPos(o.pos);
+                o.gp = ComputeGrabScreenPos(o.pos);
                 COMPUTE_EYEDEPTH(o.eye);
                 UNITY_TRANSFER_FOG(o, o.pos);
                 return o;
@@ -59,24 +73,26 @@ Shader "Evolution/Water"
                 return lerp(lerp(hash(i), hash(i + float2(1,0)), f.x), lerp(hash(i + float2(0,1)), hash(i + float2(1,1)), f.x), f.y);
             }
 
-            // Slope of the water surface from a sum of travelling waves plus small ripples.
-            static const float2 D[5] = { float2(0.8, 0.6), float2(-0.5, 0.86), float2(0.98, -0.2), float2(-0.7, -0.7), float2(0.2, 0.98) };
-            static const float K[5] = { 0.09, 0.17, 0.33, 0.61, 1.13 };
-            static const float A[5] = { 0.35, 0.18, 0.08, 0.035, 0.016 };
-
-            float2 WaveSlope(float2 p, float t)
+            // Light focused by the waves onto the bottom: bright, sharp, moving net of lines.
+            float Caustic(float2 p, float t)
             {
-                float2 g = 0;
-                [unroll] for (int i = 0; i < 5; i++)
+                float c = 0;
+                [unroll] for (int k = 0; k < 2; k++)
                 {
-                    float k = K[i] / _WaveScale;
-                    float ph = dot(D[i], p) * k + t * sqrt(9.8 * k);
-                    g += D[i] * (A[i] * _WaveScale) * k * cos(ph);
+                    float2 q = p * (k == 0 ? 0.55 : 0.9) + float2(t * 0.11, -t * 0.07) * (k == 0 ? 1 : -1.3);
+                    float2 i = floor(q), f = frac(q);
+                    float d1 = 9, d2 = 9;
+                    [unroll] for (int y = -1; y <= 1; y++)
+                    [unroll] for (int x = -1; x <= 1; x++)
+                    {
+                        float2 cell = float2(x, y);
+                        float2 r = cell + 0.5 + 0.45 * sin(t * 0.6 + 6.2831 * float2(hash(i + cell), hash(i + cell + 17.3))) - f;
+                        float d = dot(r, r);
+                        if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+                    }
+                    c += pow(saturate(1 - (sqrt(d2) - sqrt(d1)) * 3.2), 6);
                 }
-                float2 q = p * 1.7 + float2(t * 0.6, t * 0.4);
-                float n0 = vnoise(q), nx = vnoise(q + float2(0.15, 0)), nz = vnoise(q + float2(0, 0.15));
-                g += float2(nx - n0, nz - n0) * 0.9;
-                return g;
+                return c * 0.5;
             }
 
             float3 SkyColour(float3 r)
@@ -85,57 +101,96 @@ Shader "Evolution/Water"
                 return lerp(_EvoSkyHorizon.rgb, _EvoSkyZenith.rgb, pow(h, 0.45));
             }
 
+            float3 UnpackN(float4 t) { float3 n = UnpackNormal(t); return float3(n.x, n.z, n.y); }   // texture xy -> world xz
+
             fixed4 frag (v2f i) : SV_Target
             {
                 float t = _Time.y;
-                float3 V = normalize(_WorldSpaceCameraPos - i.wp);
-                float dist = length(_WorldSpaceCameraPos - i.wp);
-                float2 g = WaveSlope(i.wp.xz, t) * lerp(1.0, 0.25, saturate(dist / 900));   // calmer far away (no shimmer)
-                float3 n = normalize(float3(-g.x, 1, -g.y));
+                float3 toCam = _WorldSpaceCameraPos - i.wp;
+                float dist = length(toCam);
+                float3 V = toCam / dist;
+                float wind = 0.55 + _EvoWind * 1.2;
+                float2 wd = normalize(_EvoWindDir.xz + float2(0.0001, 0));
 
+                // ---- surface normal: two swell layers moving with the wind, ripples on top
+                float s = 1.0 / (36.0 * _WaveScale);
+                float3 n1 = UnpackN(tex2D(_Swell, i.wp.xz * s + wd * t * 0.018));
+                float3 n2 = UnpackN(tex2D(_Swell, i.wp.xz * s * 1.9 + float2(-wd.y, wd.x) * t * 0.027 + 0.37));
+                float3 n3 = UnpackN(tex2D(_Ripple, i.wp.xz * 0.22 + wd * t * 0.05));
+                float3 n4 = UnpackN(tex2D(_Ripple, i.wp.xz * 0.53 - wd * t * 0.08 + 0.61));
+                float near = saturate(1 - dist / 140);
+                float2 slope = (n1.xz + n2.xz * 0.6) * wind + (n3.xz + n4.xz * 0.7) * near * (0.4 + _EvoWind * 0.6);
+                slope *= lerp(1.0, 0.35, saturate(dist / 1200));          // far water looks calmer
+                slope *= 1 - _Ice;
+                float3 n = normalize(float3(-slope.x, 1, -slope.y) * float3(0.55, 1, 0.55));
+
+                // ---- what is under the water
                 float sceneZ = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE_PROJ(_CameraDepthTexture, UNITY_PROJ_COORD(i.sp)));
-                float depth = max(0, sceneZ - i.eye);
-                float deep = 1 - exp(-depth * 0.22);
+                float thick0 = max(0, sceneZ - i.eye);
+                float2 refr = n.xz * 0.06 * saturate(thick0 * 0.5);
+                float4 gp = i.gp; gp.xy += refr * gp.w;
+                float4 sp = i.sp; sp.xy += refr * sp.w;
+                float sceneZr = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE_PROJ(_CameraDepthTexture, UNITY_PROJ_COORD(sp)));
+                if (sceneZr < i.eye) { gp = i.gp; sceneZr = sceneZ; }     // the offset landed on something in front: no bending there
+                float thick = max(0, sceneZr - i.eye) * (dist / max(i.eye, 0.01));   // path length through the water
+                float depthV = max(0, sceneZr - i.eye) * saturate(i.eye / max(dist, 0.01)) ;  // roughly the vertical depth
+                float3 bg = tex2Dproj(_WaterBG, UNITY_PROJ_COORD(gp)).rgb;
 
                 float3 L = normalize(_WorldSpaceLightPos0.xyz);
-                float3 ambient = ShadeSH9(float4(0, 1, 0, 1));
                 float3 lightCol = _LightColor0.rgb;
-                float3 body = lerp(_Color.rgb, _Deep.rgb, deep) * (ambient + lightCol * saturate(L.y) * 0.6);
-                // Light scattering through the crest of waves.
-                body += _Color.rgb * lightCol * saturate(dot(-V, L) * 0.5 + 0.5) * pow(saturate(g.x * 0.5 + 0.5), 4) * 0.25;
+                float3 ambient = ShadeSH9(float4(0, 1, 0, 1));
 
+                // sunlight caustics on the floor of shallow water
+                float3 bottom = i.wp - V * thick;
+                float caus = Caustic(bottom.xz, t) * saturate(1 - depthV / 4.5) * saturate(depthV * 3) * saturate(L.y * 3) * (1 - _Ice);
+                bg *= 1 + caus * 1.6 * lightCol;
+
+                // light lost and coloured on the way through the water (Beer-Lambert), and light scattered back by the water itself
+                float3 trans = exp(-_Absorb.rgb * thick);
+                float3 scatter = lerp(_Color.rgb, _Deep.rgb, saturate(1 - exp(-thick * 0.08))) * (ambient * 0.9 + lightCol * saturate(L.y) * 0.45);
+                float3 body = bg * trans + scatter * (1 - trans);
+                // sun glowing through the back of steep waves
+                body += _Color.rgb * lightCol * pow(saturate(dot(-V, L) * 0.5 + 0.5), 3) * saturate(slope.x * 0.8 + 0.2) * 0.15 * saturate(thick * 0.3);
+
+                // ---- reflection: sky and sun, by Fresnel (water F0 = 0.02)
                 float ndv = saturate(dot(n, V));
                 float fres = 0.02 + 0.98 * pow(1 - ndv, 5);
+                fres = lerp(fres, 1, saturate((dist - 1500) / 4000) * 0.5);
                 float3 refl = SkyColour(reflect(-V, n));
                 float3 col = lerp(body, refl, fres);
-
                 float3 H = normalize(L + V);
-                float spec = pow(saturate(dot(n, H)), 600) * 6 + pow(saturate(dot(n, H)), 60) * 0.15;
-                col += lightCol * spec * saturate(L.y * 4);
+                float nh = saturate(dot(n, H));
+                float rough = 0.06 + _EvoWind * 0.04;
+                float a2 = rough * rough;
+                float dd = nh * nh * (a2 - 1) + 1;
+                float ggx = a2 / (3.14159 * dd * dd);
+                col += lightCol * ggx * 0.25 * fres * 4 * saturate(L.y * 5);
 
-                // Foam along the shore and around rocks.
-                float foamN = vnoise(i.wp.xz * 0.9 + float2(t * 0.3, -t * 0.2)) * vnoise(i.wp.xz * 2.3 - t * 0.4);
-                float shore = saturate(1 - depth / 1.4);
-                float foam = saturate(shore * (0.55 + foamN * 1.4) - 0.25) * (1 - _Ice);
-                foam += saturate(shore * 2.5 - 2.1) * 0.6 * (1 - _Ice);
-                col = lerp(col, float3(0.92, 0.95, 0.95) * (ambient + lightCol * 0.8), saturate(foam));
+                // ---- shore: lines of breaking waves running in, foam on the beach, wet sheen at the edge
+                float shoreD = saturate(1 - depthV / 2.2);
+                float phase = depthV * 2.6 + t * 1.25 + vnoise(i.wp.xz * 0.05) * 6;
+                float crest = pow(saturate(sin(phase) * 0.5 + 0.5), 9);
+                float foamTex = vnoise(i.wp.xz * 1.3 + float2(t * 0.2, -t * 0.15)) * vnoise(i.wp.xz * 3.1 - t * 0.3);
+                float foam = crest * shoreD * saturate(foamTex * 2.2 + 0.25) * _Surf;
+                foam += saturate(1 - depthV / 0.35) * saturate(foamTex * 2.5 - 0.3) * 0.8 * _Surf;
+                foam += saturate(slope.x * 0.9 - 0.85) * _EvoWind * 0.8 * (1 - near * 0.5);   // whitecaps in strong wind
+                foam = saturate(foam) * (1 - _Ice);
+                col = lerp(col, float3(0.9, 0.93, 0.94) * (ambient + lightCol * saturate(L.y) * 0.9), foam);
+                // soft edge where the water meets the ground
+                col = lerp(bg, col, saturate(depthV * 4));
 
-                float alpha = saturate(0.25 + deep * 0.85 + fres * 0.6 + foam);
-                alpha *= saturate(depth * 3);       // soft edge where water meets ground
-
-                // Ice: pale, cracked, slightly glossy; snow settles on it.
+                // ---- ice on ponds in winter: pale, cracked, glossy, with snow settling on it
                 if (_Ice > 0.01)
                 {
                     float cracks = smoothstep(0.02, 0.0, abs(vnoise(i.wp.xz * 0.35) - 0.5)) * 0.25;
                     float3 ice = float3(0.72, 0.82, 0.88) * (ambient + lightCol * saturate(L.y) * 0.9) - cracks;
                     ice += lightCol * pow(saturate(dot(float3(0,1,0), H)), 200) * 1.5;
                     ice = lerp(ice, float3(0.95, 0.96, 1.0) * (ambient + lightCol * saturate(L.y)), saturate(_EvoSnow * 1.2));
-                    float edge = saturate(_Ice * 1.3 - (1 - saturate(depth * 0.5)) * 0.3);
+                    float edge = saturate(_Ice * 1.3 - (1 - saturate(depthV * 0.5)) * 0.3);
                     col = lerp(col, ice, edge);
-                    alpha = lerp(alpha, 0.97 * saturate(depth * 3), edge);
                 }
 
-                fixed4 o = fixed4(col, alpha);
+                fixed4 o = fixed4(col, 1);
                 UNITY_APPLY_FOG(i.fogCoord, o);
                 return o;
             }

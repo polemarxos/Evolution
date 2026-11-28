@@ -15,6 +15,8 @@ namespace Evolution.Game
         readonly Dictionary<VisualAsset, List<Matrix4x4>>[,] chunks;
         readonly Vector3[,] centers;
         public int Count { get; private set; }
+        /// <summary>When set (non-zero), trees and boulders added here also become obstacles under this owner id.</summary>
+        public int obstacleOwner;
 
         public InstanceField(float worldSize)
         {
@@ -33,6 +35,7 @@ namespace Evolution.Game
         {
             for (int x = 0; x < n; x++) for (int y = 0; y < n; y++) foreach (var l in chunks[x, y].Values) l.Clear();
             Count = 0;
+            if (obstacleOwner != 0) ObstacleMap.ClearOwner(obstacleOwner);
         }
 
         /// <summary>Terrain height lookup, set by WorldView, so models can be seated on slopes.</summary>
@@ -107,6 +110,12 @@ namespace Evolution.Game
             else m = Settle(a, pos, rot, scale, a.liesOnGround);
             pos = m.GetColumn(3);
             list.Add(m);
+            if (obstacleOwner != 0)
+            {
+                // trunks and boulders are solid; plants and pebbles are not
+                if (a.tree) ObstacleMap.Add(pos.x, pos.z, Mathf.Clamp(0.22f * scale, 0.15f, 0.6f), obstacleOwner);
+                else if (a.liesOnGround) { float r = a.Footprint * scale * 0.75f; if (r > 0.45f) ObstacleMap.Add(pos.x, pos.z, Mathf.Min(r, 6f), obstacleOwner); }
+            }
             float h = centers[cx, cy].y;
             if (pos.y > h) centers[cx, cy].y = pos.y;
             Count++;
@@ -192,6 +201,79 @@ namespace Evolution.Game
                         Graphics.RenderMeshInstanced(rp, mesh, s, list, Mathf.Min(1023, list.Count - i), i);
                 }
             }
+        }
+    }
+}
+
+namespace Evolution.Game
+{
+    /// <summary>
+    /// Solid things people and animals must walk around: tree trunks, boulders, the cave walls, huts. Kept as circles
+    /// (x, z, radius) in a coarse grid; each owner (a vegetation field, a building) can be cleared and refilled.
+    /// </summary>
+    public static class ObstacleMap
+    {
+        const float Cell = 8f;
+        static readonly Dictionary<long, List<(Vector3 c, int owner)>> grid = new Dictionary<long, List<(Vector3, int)>>();
+        static readonly Dictionary<int, List<long>> byOwner = new Dictionary<int, List<long>>();
+        static long Key(int x, int z) => ((long)x << 32) ^ (uint)z;
+
+        public static void Clear() { grid.Clear(); byOwner.Clear(); }
+
+        public static void ClearOwner(int owner)
+        {
+            if (!byOwner.TryGetValue(owner, out var keys)) return;
+            foreach (var k in keys) if (grid.TryGetValue(k, out var l)) l.RemoveAll(e => e.owner == owner);
+            keys.Clear();
+        }
+
+        public static void Add(float x, float z, float r, int owner)
+        {
+            if (r < 0.12f) return;
+            int x0 = Mathf.FloorToInt((x - r) / Cell), x1 = Mathf.FloorToInt((x + r) / Cell), z0 = Mathf.FloorToInt((z - r) / Cell), z1 = Mathf.FloorToInt((z + r) / Cell);
+            if (!byOwner.TryGetValue(owner, out var keys)) { keys = new List<long>(); byOwner[owner] = keys; }
+            for (int i = x0; i <= x1; i++)
+                for (int j = z0; j <= z1; j++)
+                {
+                    long k = Key(i, j);
+                    if (!grid.TryGetValue(k, out var l)) { l = new List<(Vector3, int)>(); grid[k] = l; }
+                    l.Add((new Vector3(x, z, r), owner));
+                    keys.Add(k);
+                }
+        }
+
+        /// <summary>
+        /// Moves a point out of every obstacle it is inside (by its own body radius). Repeated a few times, so a body
+        /// slides along a row of rocks instead of passing through them.
+        /// </summary>
+        public static Vector3 Resolve(Vector3 p, float bodyRadius)
+        {
+            for (int iter = 0; iter < 3; iter++)
+            {
+                bool moved = false;
+                int cx = Mathf.FloorToInt(p.x / Cell), cz = Mathf.FloorToInt(p.z / Cell);
+                if (!grid.TryGetValue(Key(cx, cz), out var l)) return p;
+                foreach (var e in l)
+                {
+                    float dx = p.x - e.c.x, dz = p.z - e.c.y, R = e.c.z + bodyRadius;
+                    float d2 = dx * dx + dz * dz;
+                    if (d2 >= R * R) continue;
+                    float d = Mathf.Sqrt(d2);
+                    if (d < 1e-3f) { dx = 1f; dz = 0f; d = 1f; }
+                    p.x = e.c.x + dx / d * R; p.z = e.c.y + dz / d * R;
+                    moved = true;
+                }
+                if (!moved) break;
+            }
+            return p;
+        }
+
+        public static bool Blocked(Vector3 p, float bodyRadius)
+        {
+            int cx = Mathf.FloorToInt(p.x / Cell), cz = Mathf.FloorToInt(p.z / Cell);
+            if (!grid.TryGetValue(Key(cx, cz), out var l)) return false;
+            foreach (var e in l) { float dx = p.x - e.c.x, dz = p.z - e.c.y, R = e.c.z + bodyRadius; if (dx * dx + dz * dz < R * R) return true; }
+            return false;
         }
     }
 }

@@ -7,6 +7,7 @@ namespace Evolution.Game
 {
     /// <summary>Marks a clickable person.</summary>
     public class PersonTag : MonoBehaviour { public int personId; }
+    public class AnimalTag : MonoBehaviour { public int animalId; }
 
     /// <summary>
     /// People, animals and fish. People and animals are rigged models with motion-captured animations
@@ -261,6 +262,21 @@ namespace Evolution.Game
             return next;
         }
 
+        /// <summary>Going into or out of the rock shelter means going through its mouth, not through the rock.</summary>
+        Vector3 CaveRoute(Rig rig, Vector3 target)
+        {
+            if (!rig.hasVis) return target;
+            Vec2 v = new Vec2(rig.vis.x, rig.vis.z), t = new Vec2(target.x, target.z);
+            Vec2 centre = world.caveEntrance + world.caveDir * CaveShelter.CentreZ;
+            if (Vec2.Dist(v, centre) > 14f) return target;
+            bool vin = world.InCave(v), tin = world.InCave(t);
+            if (vin == tin) return target;
+            Vec2 mouth = world.caveEntrance - world.caveDir * 1.2f;
+            if (Vec2.Dist(v, mouth) < 1.5f) return target;
+            // outside: walk round to the mouth first (keeping off the shell); inside: walk out to the mouth
+            return WorldView.ToWorld(world, mouth);
+        }
+
         // ------------------------------------------------------------ fading a body in and out
 
         static readonly Dictionary<Material, Material> fadeMats = new Dictionary<Material, Material>();
@@ -326,7 +342,77 @@ namespace Evolution.Game
             if (full) rig.fades = null;
         }
 
-        /// <summary>The ground speed (m/s) at which each locomotion clip's feet do not slide.</summary>
+        /// <summary>
+        /// Ground speed (m/s, for a body at scale 1) at which a clip's feet stay planted, measured from the clip itself:
+        /// while a foot carries the weight (lowest), it slides backwards under the body exactly as fast as the body must
+        /// move forwards. Keyed by prefab and clip.
+        /// </summary>
+        static readonly Dictionary<(GameObject, string), float> strideSpeed = new Dictionary<(GameObject, string), float>();
+
+        public static string StrideReport = "";
+
+        static float MeasureStride(GameObject prefab, string clipBase, IList<AnimationClip> extra = null)
+        {
+            if (prefab == null) return 0f;
+            if (strideSpeed.TryGetValue((prefab, clipBase), out var known)) return known;
+            float result = 0f;
+            var go = Instantiate(prefab);
+            go.SetActive(true);
+            try
+            {
+                var an = go.GetComponentInChildren<Animation>();
+                AnimationClip clip = null;
+                if (an != null) foreach (AnimationState st in an) { string n = st.name; int bar = n.LastIndexOf('|'); if ((bar >= 0 ? n.Substring(bar + 1) : n) == clipBase) clip = st.clip; }
+                if (clip == null && extra != null) foreach (var c in extra) { string n = c.name; int bar = n.LastIndexOf('|'); if ((bar >= 0 ? n.Substring(bar + 1) : n) == clipBase) clip = c; }
+                if (clip != null && an != null)
+                {
+                    // feet: named foot bones for people, otherwise the lowest bones at rest (hooves and paws)
+                    var bones = new List<Transform>();
+                    foreach (var t in go.GetComponentsInChildren<Transform>()) { string ln = t.name.ToLowerInvariant(); if (ln == "foot_l" || ln == "foot_r") bones.Add(t); }
+                    if (bones.Count == 0)
+                    {
+                        var all = new List<Transform>(go.GetComponentsInChildren<Transform>());
+                        all.RemoveAll(t => t.childCount > 0 || t.GetComponent<Renderer>() != null);
+                        clip.SampleAnimation(an.gameObject, 0f);
+                        all.Sort((x, y) => x.position.y.CompareTo(y.position.y));
+                        for (int i = 0; i < Mathf.Min(4, all.Count); i++) bones.Add(all[i]);
+                    }
+                    if (bones.Count > 0)
+                    {
+                        const int N = 48;
+                        float len = Mathf.Max(0.1f, clip.length);
+                        var pos = new Vector3[bones.Count, N + 1];
+                        var root = go.transform;
+                        for (int k = 0; k <= N; k++)
+                        {
+                            clip.SampleAnimation(an.gameObject, len * k / N);
+                            for (int b = 0; b < bones.Count; b++) pos[b, k] = root.InverseTransformPoint(bones[b].position);
+                        }
+                        float sum = 0f; int cnt = 0;
+                        for (int b = 0; b < bones.Count; b++)
+                        {
+                            float minY = float.MaxValue, maxY = float.MinValue;
+                            for (int k = 0; k <= N; k++) { minY = Mathf.Min(minY, pos[b, k].y); maxY = Mathf.Max(maxY, pos[b, k].y); }
+                            float stance = minY + (maxY - minY) * 0.15f;
+                            for (int k = 0; k < N; k++)
+                                if (pos[b, k].y <= stance && pos[b, k + 1].y <= stance)
+                                {
+                                    Vector3 d = pos[b, k + 1] - pos[b, k]; d.y = 0;
+                                    sum += d.magnitude / (len / N); cnt++;
+                                }
+                        }
+                        if (cnt > 0) result = sum / cnt;
+                    }
+                }
+            }
+            catch (System.Exception e) { Debug.LogWarning("stride " + clipBase + ": " + e.Message); }
+            DestroyImmediate(go);
+            strideSpeed[(prefab, clipBase)] = result;
+            StrideReport += $"{(prefab != null ? prefab.name : "-")}/{clipBase}={result:0.00} ";
+            return result;
+        }
+
+        /// <summary>The ground speed (m/s) at which each locomotion clip's feet do not slide (fallback guesses).</summary>
         static float NaturalSpeed(string clip)
         {
             switch (clip)
@@ -734,7 +820,8 @@ namespace Evolution.Game
             Vector3 fw = rig.facing * Vector3.forward;
             float hill = world.WalkFactor(p.pos, new Vec2(fw.x, fw.z).Normalized);
             walkV *= hill; fastV *= Mathf.Lerp(1f, hill, 0.6f);
-            Vector3 pos = Follow(rig, WorldView.ToWorld(world, sp), dt, walkV, fastV, 9f);
+            Vector3 pos = Follow(rig, CaveRoute(rig, WorldView.ToWorld(world, sp)), dt, walkV, fastV, 9f);
+            pos = ObstacleMap.Resolve(pos, 0.28f * rig.scale); rig.vis = pos;
             pos.y = world.HeightAt(new Vec2(pos.x, pos.z));
             Vector3 delta = pos - rig.lastPos; delta.y = 0;
             float realSpeed = rig.visSpeed;          // metres per real second, as drawn
@@ -754,7 +841,7 @@ namespace Evolution.Game
             rig.sleepOff = Vector3.MoveTowards(rig.sleepOff, wantOff, dt * 2.5f);
             if (!asleep && rig.sepOff.sqrMagnitude > 0.0001f) { pos += rig.sepOff; pos.y = world.HeightAt(new Vec2(pos.x, pos.z)); }
             if (rig.sleepOff.sqrMagnitude > 0.0001f) { pos += rig.sleepOff; pos.y = world.HeightAt(new Vec2(pos.x, pos.z)); }
-            bool moving = realSpeed > 0.08f && !asleep && p.AgeYears >= 1.5f;
+            bool moving = realSpeed > 0.18f && !asleep && p.AgeYears >= 1.5f;
             if (delta.sqrMagnitude > 0.000025f && !asleep) rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(delta), Mathf.Clamp01(dt * 8f));
             rig.lastPos = pos;
             // Face the work when arrived.
@@ -807,7 +894,12 @@ namespace Evolution.Game
             else if (!sitting && wasSitting && !moving && clip != "LayToIdle" && rig.Has("Sitting_Exit"))
             { b.transitionTo = clip; b.transitionUntil = Time.time + rig.Length("Sitting_Exit") * 0.95f; clip = "Sitting_Exit"; }
             float natural = NaturalSpeed(clip);
-            if (natural > 0f) animSpeed = Mathf.Clamp(realSpeed / natural, 0.35f, 3.5f);
+            if (natural > 0f)
+            {
+                float measured = MeasureStride(b.female ? femalePrefab : malePrefab, clip, extraHumanClips);
+                if (measured > 0.2f && measured < 9f) natural = measured;
+                animSpeed = Mathf.Clamp(realSpeed / (natural * rig.scale), 0.2f, 3.5f);
+            }
             if (clip == "OverhandThrow" && rig.current != "OverhandThrow") b.throwAt = Time.time + 0.45f;   // release point of the clip
             if (clip == "LayToIdle") rig.Play(clip, 0f, 0.4f, 0f);
             else rig.Play(clip, animSpeed);
@@ -971,7 +1063,13 @@ namespace Evolution.Game
 
         // ------------------------------------------------------------ animals
 
-        class Beast { public Rig rig; public Species species; public bool owned; public float idleSeed; }
+        class Beast { public Rig rig; public Species species; public bool owned; public float idleSeed; public GameObject prefab; }
+
+        static float StrideOr(GameObject prefab, string clip, float fallback)
+        {
+            float m = MeasureStride(prefab, clip);
+            return m > 0.15f && m < 30f ? m : fallback;
+        }
         readonly Dictionary<int, Beast> beasts = new Dictionary<int, Beast>();
         GameObject deerPrefab, stagPrefab, wolfPrefab, foxPrefab, koiPrefab, cardinalPrefab, parrotPrefab, alpacaPrefab, horsePrefab, bullPrefab, cowPrefab, dogPrefab;
         readonly Dictionary<GameObject, float> prefabScale = new Dictionary<GameObject, float>();
@@ -1026,8 +1124,10 @@ namespace Evolution.Game
                     bool stag = a.id % 3 == 0;
                     prefab = stag ? stagPrefab : deerPrefab; h = stag ? 1.95f : 1.55f; break;
             }
-            var bst = new Beast { species = a.species, owned = a.ownerTribe >= 0, idleSeed = (a.id * 0.37f) % 7f };
+            var bst = new Beast { species = a.species, owned = a.ownerTribe >= 0, idleSeed = (a.id * 0.37f) % 7f, prefab = prefab };
             bst.rig = MakeRig(prefab, transform, a.species.ToString());
+            bst.rig.root.AddComponent<AnimalTag>().animalId = a.id;
+            { var col = bst.rig.root.AddComponent<BoxCollider>(); float hh = h; col.center = new Vector3(0, hh * 0.55f, 0); col.size = new Vector3(hh * 0.45f, hh * 0.8f, hh * 1.1f); }
             bst.rig.scale = ScaleFor(prefab, h) * (0.9f + (a.id % 10) * 0.02f);
             if (bst.rig.model != null)
             {
@@ -1060,7 +1160,8 @@ namespace Evolution.Game
             bool runs = world.minute < a.fleeUntil || a.species == Species.Wolf;
             float aw = a.species == Species.Dog || a.species == Species.Wolf ? 1.6f : a.species == Species.Horse ? 1.7f : 1.3f;
             float af = runs ? (a.species == Species.Horse ? 14f : a.species == Species.Deer ? 12f : 9f) : 3.5f;
-            Vector3 pos = Follow(rig, WorldView.ToWorld(world, sp), dt, aw, af, 25f);
+            Vector3 pos = Follow(rig, CaveRoute(rig, WorldView.ToWorld(world, sp)), dt, aw, af, 25f);
+            pos = ObstacleMap.Resolve(pos, a.species == Species.Fox || a.species == Species.Dog ? 0.25f : 0.5f); rig.vis = pos;
             pos.y = world.HeightAt(new Vec2(pos.x, pos.z));
             Vector3 delta = pos - rig.lastPos; delta.y = 0;
             float simSpeed = EvolutionGame.Instance.CurrentSpeed();
@@ -1068,11 +1169,11 @@ namespace Evolution.Game
             if (delta.sqrMagnitude > 0.0004f) rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(delta), Mathf.Clamp01(dt * 6f));
             rig.lastPos = pos;
             bool fleeing = world.minute < a.fleeUntil;
-            bool moving = rig.visSpeed > 0.08f;
+            bool moving = rig.visSpeed > 0.18f;
             float vs = rig.visSpeed;
             if (!a.alive) rig.Play("Death", 1f);
-            else if (moving && (fleeing || metersPerGameMinute > (a.species == Species.Dog ? 120f : 50f))) rig.Play("Gallop", Mathf.Clamp(vs / 7f, 0.5f, 3f));
-            else if (moving) rig.Play("Walk", Mathf.Clamp(vs / 1.4f, 0.4f, 3f));
+            else if (moving && (fleeing || metersPerGameMinute > (a.species == Species.Dog ? 120f : 50f) || vs > 3.2f)) rig.Play("Gallop", Mathf.Clamp(vs / (StrideOr(bst.prefab, "Gallop", 7f) * rig.scale), 0.3f, 3f));
+            else if (moving) rig.Play("Walk", Mathf.Clamp(vs / (StrideOr(bst.prefab, "Walk", 1.4f) * rig.scale), 0.25f, 3f));
             else rig.Play(((Time.time * 0.05f + bst.idleSeed) % 3f) < 1.8f ? "Eating" : "Idle", 1f);
             // Follow the slope a little.
             Vector3 fwd = rig.facing * Vector3.forward;
@@ -1198,6 +1299,7 @@ namespace Evolution.Game
         {
             var sb = new System.Text.StringBuilder();
             sb.AppendLine($"humanBaseHeight {humanBaseHeight:0.00}, bodies {bodies.Count}, beasts {beasts.Count}, extra clips {extraHumanClips.Count}");
+            sb.AppendLine("strides: " + StrideReport);
             foreach (var kv in bodies)
             {
                 var b = kv.Value;

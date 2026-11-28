@@ -388,3 +388,106 @@ namespace Evolution.Game
         static Vector3 Random(MeshBuilder b) => new Vector3(b.R(-1, 1), b.R(-0.6f, 0.8f), b.R(-1, 1)).normalized;
     }
 }
+
+namespace Evolution.Game
+{
+    /// <summary>
+    /// The first home: a rock shelter worn into the hillside. A thick, lumpy shell of rock arches over a flat floor
+    /// about 8 m wide, 8 m deep and 3.6 m high, open towards the valley. Local +z points into the hill; the mouth is at z = 0.
+    /// </summary>
+    public static class CaveShelter
+    {
+        public const float CentreZ = 3.5f, RadiusX = 4.2f, RadiusZ = 4.5f, Height = 3.6f, Thickness = 2.4f;
+        public const float MouthHalfAngle = 0.62f * Mathf.PI;   // the shell covers ±112° around the back; the front is open
+
+        static float Noise(Vector3 p, int seed)
+        {
+            float s = seed * 13.17f;
+            float a = Mathf.PerlinNoise(p.x * 0.45f + s, p.z * 0.45f + p.y * 0.3f);
+            float b = Mathf.PerlinNoise(p.y * 0.9f + s * 0.5f, p.x * 0.9f - p.z * 0.4f);
+            float c = Mathf.PerlinNoise(p.z * 2.1f + p.y * 1.3f, p.x * 2.1f + s);
+            return (a - 0.5f) * 1.0f + (b - 0.5f) * 0.5f + (c - 0.5f) * 0.22f;
+        }
+
+        static Vector3 Dir(float phi, float psi) => new Vector3(Mathf.Sin(phi) * Mathf.Cos(psi), Mathf.Sin(psi), Mathf.Cos(phi) * Mathf.Cos(psi));
+
+        public static Vector3 Inner(float phi, float psi, int seed)
+        {
+            var d = Dir(phi, psi);
+            var p = new Vector3(0, 0, CentreZ) + new Vector3(RadiusX * d.x, Height * d.y, RadiusZ * d.z);
+            return p + d * (Noise(p, seed) * 0.55f);
+        }
+
+        public static Vector3 Outer(float phi, float psi, int seed)
+        {
+            var d = Dir(phi, psi);
+            var p = new Vector3(0, 0, CentreZ) + new Vector3((RadiusX + Thickness) * d.x, (Height + Thickness * 0.8f) * d.y, (RadiusZ + Thickness) * d.z);
+            return p + d * (Noise(p * 0.8f, seed + 7) * 0.9f);
+        }
+
+        public static Mesh Build(int seed)
+        {
+            const int NA = 36, NB = 14;
+            var v = new List<Vector3>(); var tris = new List<int>();
+            float psi0 = -0.3f, psi1 = Mathf.PI * 0.5f;
+            int Grid(bool inner)
+            {
+                int start = v.Count;
+                for (int j = 0; j <= NB; j++)
+                    for (int i = 0; i <= NA; i++)
+                    {
+                        float phi = Mathf.Lerp(-MouthHalfAngle, MouthHalfAngle, i / (float)NA);
+                        float psi = Mathf.Lerp(psi0, psi1, j / (float)NB);
+                        v.Add(inner ? Inner(phi, psi, seed) : Outer(phi, psi, seed));
+                    }
+                for (int j = 0; j < NB; j++)
+                    for (int i = 0; i < NA; i++)
+                    {
+                        int a = start + j * (NA + 1) + i, b = a + 1, c = a + NA + 1, d = c + 1;
+                        if (inner) { tris.Add(a); tris.Add(b); tris.Add(c); tris.Add(b); tris.Add(d); tris.Add(c); }
+                        else { tris.Add(a); tris.Add(c); tris.Add(b); tris.Add(b); tris.Add(c); tris.Add(d); }
+                    }
+                return start;
+            }
+            int si = Grid(true), so = Grid(false);
+            // Rock faces at the two sides of the mouth, joining the inside and the outside of the shell.
+            for (int side = 0; side < 2; side++)
+            {
+                int i = side == 0 ? 0 : NA;
+                for (int j = 0; j < NB; j++)
+                {
+                    int a = si + j * (NA + 1) + i, b = si + (j + 1) * (NA + 1) + i, c = so + j * (NA + 1) + i, d = so + (j + 1) * (NA + 1) + i;
+                    // both windings: always visible
+                    tris.Add(a); tris.Add(b); tris.Add(c); tris.Add(b); tris.Add(d); tris.Add(c);
+                    tris.Add(a); tris.Add(c); tris.Add(b); tris.Add(b); tris.Add(c); tris.Add(d);
+                }
+            }
+            var m = new Mesh { name = "CaveShelter", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            m.SetVertices(v); m.SetTriangles(tris, 0);
+            m.RecalculateNormals();
+            // Make sure the inside faces the room and the outside faces the hill (flip if the winding came out backwards).
+            var n = m.normals;
+            var centre = new Vector3(0, 1.2f, CentreZ);
+            int mid = si + (NB / 2) * (NA + 1) + NA / 2;
+            if (Vector3.Dot(n[mid], centre - v[mid]) < 0)
+            {
+                for (int k = 0; k < tris.Count; k += 3) { int t = tris[k + 1]; tris[k + 1] = tris[k + 2]; tris[k + 2] = t; }
+                m.SetTriangles(tris, 0); m.RecalculateNormals();
+            }
+            m.RecalculateBounds();
+            return m;
+        }
+
+        /// <summary>Circles (local x, z, radius) along the walls at floor height, for collisions.</summary>
+        public static IEnumerable<Vector3> WallCircles(int seed)
+        {
+            for (int i = 0; i <= 24; i++)
+            {
+                float phi = Mathf.Lerp(-MouthHalfAngle, MouthHalfAngle, i / 24f);
+                Vector3 a = Inner(phi, 0.15f, seed), b = Outer(phi, 0.15f, seed);
+                Vector3 c = (a + b) * 0.5f;
+                yield return new Vector3(c.x, c.z, Vector3.Distance(new Vector3(a.x, 0, a.z), new Vector3(b.x, 0, b.z)) * 0.5f);
+            }
+        }
+    }
+}

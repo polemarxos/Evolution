@@ -16,6 +16,7 @@ namespace Evolution.Core
                 var a = world.animals[i];
                 if (!a.alive) continue;
                 a.ageDays += 1f / World.MinutesPerDay;
+                if ((world.minute + a.id) % 10 == 0) AnimalFeelings(a);
                 switch (a.species)
                 {
                     case Species.Deer: TickDeer(a); break;
@@ -24,6 +25,41 @@ namespace Evolution.Core
                     case Species.Dog: TickDog(a); break;
                     default: TickGrazer(a); break;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Animals feel too: cold (thin-coated deer suffer more than shaggy aurochs), heat at midday in summer, fear after
+        /// a chase, the comfort of the herd (or of their people, for tame ones). Cold herds draw close together and go
+        /// down into the trees; hot animals look for shade and water; a contented animal grazes and rests.
+        /// </summary>
+        void AnimalFeelings(Animal a)
+        {
+            float t = world.TemperatureAt(a.pos) - (world.raining ? 2f : 0f) - (world.storm ? 3f : 0f);
+            float coat = a.species switch { Species.Aurochs => -12f, Species.Wolf => -10f, Species.Alpaca => -14f, Species.Horse => -6f, Species.Fox => -8f, Species.Dog => -4f, _ => -2f };
+            bool shelter = world.BiomeAt(a.pos) == Biome.Forest;
+            a.cold = MathUtil.Clamp01((coat + 8f - t - (shelter ? 3f : 0f)) / 12f);
+            bool sun = !world.raining && world.HourOfDay > 11 && world.HourOfDay < 16;
+            a.heat = MathUtil.Clamp01((t + (sun && !shelter ? 6f : 0f) - (a.species == Species.Alpaca || a.species == Species.Aurochs ? 22f : 25f)) / 10f);
+            a.fear = world.minute < a.fleeUntil ? 1f : Math.Max(0f, a.fear - 0.2f);
+            Vec2 centre = a.ownerTribe >= 0 && a.ownerTribe < tribes.Count ? tribes[a.ownerTribe].home : HerdCenter(a.herd, a.pos);
+            float apart = Vec2.Dist(centre, a.pos);
+            a.bond = MathUtil.Clamp01(1f - apart / 120f) * (a.species == Species.Fox ? 0.3f : 1f);
+            a.calm = MathUtil.Clamp01(1f - Math.Max(Math.Max(a.cold, a.heat), Math.Max(a.fear, a.hunger)) * 0.9f + a.bond * 0.2f - 0.1f);
+            a.mood = a.fear > 0.5f ? "afraid" : a.cold > 0.5f ? "cold" : a.heat > 0.5f ? "hot" : a.hunger > 0.6f ? "hungry" : a.calm > 0.6f ? "content" : "restless";
+            if (world.minute < a.fleeUntil || a.species == Species.Dog) return;
+            if (a.cold > 0.5f && (world.minute + a.id) % 60 == 0)
+            {
+                // huddle: the whole herd draws in close, under the trees if there are any near
+                Vec2 into = centre + rng.InCircle(8f);
+                foreach (var n in world.NodesNear(a.pos, 250)) if (n.kind == NodeKind.Tree) { into = Vec2.MoveTowards(into, n.pos, 40f); break; }
+                if (world.IsWalkable(into)) a.target = into;
+            }
+            else if (a.heat > 0.5f && (world.minute + a.id) % 60 == 0)
+            {
+                ResourceNode best = null;
+                foreach (var n in world.NodesNear(a.pos, 400)) if (n.kind == NodeKind.Tree || n.kind == NodeKind.Pond) { best = n; if (n.kind == NodeKind.Pond) break; }
+                if (best != null && world.IsWalkable(best.pos)) a.target = best.pos + rng.InCircle(5f);
             }
         }
 

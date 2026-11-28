@@ -98,7 +98,7 @@ namespace Evolution.EditorTools
                     ti.wrapMode = TextureWrapMode.Clamp;
                 }
             }
-            if (p.Contains("/ground/") || p.Contains("/building/")) { ti.wrapMode = TextureWrapMode.Repeat; ti.anisoLevel = 8; }
+            if (p.Contains("/ground/") || p.Contains("/building/") || p.Contains("/water/")) { ti.wrapMode = TextureWrapMode.Repeat; ti.anisoLevel = 8; }
         }
 
         void OnPreprocessAudio()

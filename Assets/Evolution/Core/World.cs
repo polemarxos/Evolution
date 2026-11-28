@@ -85,6 +85,9 @@ namespace Evolution.Core
         public int ownerId = -1;      // a dog's person
         public int fleeUntil;     // minute
         public float ageDays;
+        /// <summary>What the animal feels (0-1): cold, heat, fear, contentment and its bond with its herd or owner.</summary>
+        [NonSerialized] public float cold, heat, fear, calm = 0.6f, bond = 0.5f;
+        [NonSerialized] public string mood;
     }
 
     public enum Season { Spring, Summer, Autumn, Winter }
@@ -165,6 +168,22 @@ namespace Evolution.Core
         public readonly List<(Vec2 center, float radius)> islets = new List<(Vec2, float)>();
         public float rainHours;
         public Vec2 caveEntrance;
+        /// <summary>Direction from the cave mouth into the hill (the shelter's back wall is that way).</summary>
+        public Vec2 caveDir = new Vec2(0, 1);
+        /// <summary>A spot inside the rock shelter: across (-1..1 of its width) and depth (0 mouth .. 1 back wall).</summary>
+        public Vec2 CaveSpot(float across, float depth)
+        {
+            Vec2 side = new Vec2(caveDir.y, -caveDir.x);
+            return caveEntrance + caveDir * (0.8f + depth * 5.6f) + side * (across * 3.0f * (1f - depth * 0.35f));
+        }
+        /// <summary>True if a point is inside the shelter.</summary>
+        public bool InCave(Vec2 p)
+        {
+            Vec2 d = p - (caveEntrance + caveDir * 3.5f);
+            Vec2 side = new Vec2(caveDir.y, -caveDir.x);
+            float u = Vec2.Dot(d, side) / 4.2f, v = Vec2.Dot(d, caveDir) / 4.5f;
+            return u * u + v * v < 1f && Vec2.Dot(p - caveEntrance, caveDir) > -0.5f;
+        }
         public Structure cave;
 
         int nextId = 1;
@@ -361,6 +380,11 @@ namespace Evolution.Core
                 if (score > bestScore) { bestScore = score; best = p; }
             }
             caveEntrance = best;
+            {
+                float gx = HeightAt(best + new Vec2(8, 0)) - HeightAt(best - new Vec2(8, 0)), gy = HeightAt(best + new Vec2(0, 8)) - HeightAt(best - new Vec2(0, 8));
+                var up = new Vec2(gx, gy);
+                caveDir = up.Length > 0.01f ? up.Normalized : new Vec2(0, 1);
+            }
             // A rock shelter has a level floor: shape a terrace into the hillside (the back of the shelter is cut into the slope).
             float floor = HeightAt(best);
             int cx = (int)(best.x / Cell), cy = (int)(best.y / Cell);

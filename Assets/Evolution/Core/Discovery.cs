@@ -339,7 +339,7 @@ namespace Evolution.Core
 
         void LightHomeFire(Person p, Tribe t, string how)
         {
-            Vec2 spot = t.homeStructure != null ? t.homeStructure.pos + new Vec2(0, -3) : t.home;
+            Vec2 spot = t.homeStructure != null ? (t.homeStructure.kind == StructureKind.Cave ? world.CaveSpot(0f, 0.12f) : t.homeStructure.pos + new Vec2(0, -3)) : t.home;   // in a rock shelter the hearth is just inside the mouth
             t.fire = world.StartFire(FireKind.Camp, spot, 90, t.id);
             int sticks = p.Count(Item.Stick);
             if (sticks > 0) { p.Remove(Item.Stick, sticks); t.woodpile += sticks; }

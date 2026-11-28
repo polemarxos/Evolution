@@ -145,7 +145,7 @@ namespace Evolution.Core
         void DailyFeelings(Person p)
         {
             float comfort = 1f - Math.Max(p.hunger, Math.Max(p.thirst, p.bodyHeat));
-            p.mood = MathUtil.Clamp01(p.mood * 0.9f + comfort * 0.1f - p.grief * 0.05f - p.loneliness * 0.03f - p.pain * 0.06f - p.anger * 0.03f + p.joy * 0.05f + (p.partnerId >= 0 ? 0.01f : 0f));
+            p.mood = MathUtil.Clamp01(p.mood * 0.9f + comfort * 0.1f - p.grief * 0.05f - p.loneliness * 0.03f - p.pain * 0.06f - p.anger * 0.03f - p.heat * 0.03f + p.joy * 0.05f + p.love * 0.03f + (p.partnerId >= 0 ? 0.01f : 0f));
             p.grief = Math.Max(0, p.grief - 0.01f);
         }
 

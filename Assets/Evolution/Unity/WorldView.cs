@@ -43,10 +43,15 @@ namespace Evolution.Game
             LitMaterial.SetFloat("_UseVertexColor", 0f);
             WaterMaterial = new Material(Shader.Find("Evolution/Water") ?? Shader.Find("Standard")) { name = "EvoWater" };
             WaterMaterial.SetFloat("_WaveScale", 1.6f);
+            WaterMaterial.SetTexture("_Swell", ArtLibrary.Tex("Art/Water/water_swell_nor"));
+            WaterMaterial.SetTexture("_Ripple", ArtLibrary.Tex("Art/Water/water_ripple_nor"));
             PondMaterial = new Material(WaterMaterial) { name = "EvoPond" };
-            PondMaterial.SetFloat("_WaveScale", 0.35f);
-            PondMaterial.SetColor("_Color", new Color(0.18f, 0.36f, 0.28f, 1f));
-            PondMaterial.SetColor("_Deep", new Color(0.03f, 0.08f, 0.07f, 1f));
+            PondMaterial.SetFloat("_WaveScale", 0.25f);
+            PondMaterial.SetFloat("_Surf", 0f);
+            // fresh water: peaty, green-brown, darker sooner than the clear sea
+            PondMaterial.SetColor("_Color", new Color(0.08f, 0.2f, 0.13f, 1f));
+            PondMaterial.SetColor("_Deep", new Color(0.02f, 0.05f, 0.04f, 1f));
+            PondMaterial.SetVector("_Absorb", new Vector4(0.9f, 0.45f, 0.6f, 0f));
             SkyMaterial = new Material(Shader.Find("Evolution/Sky") ?? Shader.Find("Unlit/Color")) { name = "EvoSky" };
             var dot = MeshFactory.SoftDot();
             var particle = Shader.Find("Evolution/Particle") ?? Shader.Find("Sprites/Default");
@@ -83,9 +88,10 @@ namespace Evolution.Game
             BuildWater();
             BuildSkyAndLight();
             BuildRain();
-            decor = new InstanceField(World.Size);
-            simNodes = new InstanceField(World.Size);
-            ground = new InstanceField(World.Size);
+            ObstacleMap.Clear();
+            decor = new InstanceField(World.Size) { obstacleOwner = 1 };
+            simNodes = new InstanceField(World.Size) { obstacleOwner = 2 };
+            ground = new InstanceField(World.Size) { obstacleOwner = 3 };
             meadow = new GrassField(world);
             BuildDecor();
             RebuildSimNodes();
@@ -316,7 +322,7 @@ namespace Evolution.Game
             Shader.SetGlobalFloat("_EvoDry", sDry);
             Shader.SetGlobalFloat("_EvoSnow", sSnow);
             PondMaterial.SetFloat("_Ice", sIce);
-            WaterMaterial.SetFloat("_WaveScale", world.storm ? 2.6f : 1.6f);
+            WaterMaterial.SetFloat("_WaveScale", world.storm ? 2.2f : 1.6f);
             UpdateWeatherGlobals(k);
         }
 
@@ -523,6 +529,8 @@ namespace Evolution.Game
             return p;
         }
 
+        bool AtCave(Vec2 p, float r) => Vec2.SqrDist(p, world.caveEntrance + world.caveDir * CaveShelter.CentreZ) < r * r;
+
         float Slope(Vec2 p)
         {
             float a = world.HeightAt(p + new Vec2(3, 0)) - world.HeightAt(p - new Vec2(3, 0));
@@ -544,6 +552,7 @@ namespace Evolution.Game
                 {
                     float r = H01(x, y, 1);
                     Vec2 p = new Vec2((x + H01(x, y, 2)) * step, (y + H01(x, y, 3)) * step);
+                    if (AtCave(p, 14f)) continue;
                     var b = world.BiomeAt(p);
                     if (b == Biome.DeepSea || b == Biome.Sea || b == Biome.Pond) continue;
                     if (Vec2.Dist(p, cave) < 30f) continue;
@@ -619,6 +628,7 @@ namespace Evolution.Game
                     if (roll > grassDensity) continue;
                     roll /= Mathf.Max(0.01f, grassDensity);
                     Vec2 p = new Vec2(px, py);
+                    if (AtCave(p, 10f)) continue;
                     var b = world.BiomeAt(p);
                     float yaw = H01(x, y, 14) * 360f, sc = 0.75f + H01(x, y, 15) * 0.6f;
                     switch (b)
@@ -690,6 +700,7 @@ namespace Evolution.Game
             {
                 if (!n.alive) continue;
                 Vec2 p = n.pos;
+                if (AtCave(p, 10f)) continue;     // nothing grows through the rock shelter
                 int v = Mathf.Abs(n.id * 7919) % 4;
                 float yaw = (n.id * 137.5f) % 360f;
                 float sc = 0.85f + ((n.id * 31) % 40) / 100f;
@@ -842,31 +853,34 @@ namespace Evolution.Game
 
         /// <summary>A rock shelter: two long boulders as walls, one across the back, a slab for the roof and darkness inside.
         /// Local +z points into the hill; the opening faces -z.</summary>
+        /// <summary>The rock shelter: one sculpted rock shell, open to the valley, its walls solid for people and animals.</summary>
         void BuildCave(GameObject root)
         {
-            var wall = ArtLibrary.Rock("namaqualand_boulder_02", new Color(0.92f, 0.9f, 0.88f), "_cave", 200f);   // 2.5 long, 1.2 deep, 0.9 high
-            var slab = ArtLibrary.Rock("boulder_01", new Color(0.9f, 0.88f, 0.86f), "_cave", 200f);               // 2.0 x 2.9 x 1.6
-            var moss = ArtLibrary.Rock("rock_moss_set_02", Color.white, "_cave", 200f);
-            // Each rock stands on the ground under it (the cave sits on a slope).
-            float Ground(Vector3 local)
+            int seed = world.seed;
+            var shell = new GameObject("Shelter");
+            shell.transform.SetParent(root.transform, false);
+            shell.transform.localPosition = new Vector3(0, -0.05f, 0);
+            shell.AddComponent<MeshFilter>().sharedMesh = CaveShelter.Build(seed);
+            var mr = shell.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = StructureVisuals.Mat("rock", 3.2f, new Color(0.82f, 0.78f, 0.72f), 0.06f, "Ground");
+            mr.shadowCastingMode = ShadowCastingMode.TwoSided;
+            // a few fallen blocks at the mouth, resting on the ground
+            var block = ArtLibrary.Rock("boulder_01", new Color(0.85f, 0.8f, 0.75f), "_cave", 200f);
+            foreach (var (x, z, s, yaw) in new[] { (-5.6f, -0.6f, 0.55f, 40f), (5.9f, 0.4f, 0.45f, 160f), (-4.4f, -2.2f, 0.3f, 75f) })
             {
-                Vector3 wpos = root.transform.TransformPoint(new Vector3(local.x, 0, local.z));
-                return world.HeightAt(new Vec2(wpos.x, wpos.z)) - root.transform.position.y;
-            }
-            void Rock(VisualAsset a, Vector3 pos, float yaw, Vector3 scale, float tilt = 0f)
-            {
-                var r = AssetObject(a, "Rock");
+                var r = AssetObject(block, "Block");
                 r.transform.SetParent(root.transform, false);
-                pos.y += pos.y > 2f ? Mathf.Max(Ground(new Vector3(-5, 0, pos.z)), Ground(new Vector3(5, 0, pos.z))) : Ground(pos);
-                r.transform.localPosition = pos; r.transform.localRotation = Quaternion.Euler(tilt, yaw, 0); r.transform.localScale = scale;
-                SettleObject(r, a);
+                Vector3 wp = root.transform.TransformPoint(new Vector3(x, 0, z));
+                r.transform.position = new Vector3(wp.x, world.HeightAt(new Vec2(wp.x, wp.z)), wp.z);
+                r.transform.localRotation = Quaternion.Euler(0, yaw, 0); r.transform.localScale = Vector3.one * s;
+                SettleObject(r, block);
+                ObstacleMap.Add(r.transform.position.x, r.transform.position.z, 2.2f * s, 50);
             }
-            Rock(wall, new Vector3(-5.2f, -0.6f, 5.5f), 90f, new Vector3(5f, 6.5f, 4f));     // left wall, 12.5 m deep, 5.8 m high
-            Rock(wall, new Vector3(5.2f, -0.6f, 5.5f), -90f, new Vector3(5f, 6.8f, 4f));     // right wall
-            Rock(wall, new Vector3(0f, -0.8f, 11.5f), 0f, new Vector3(6f, 7.5f, 5f));        // back
-            Rock(slab, new Vector3(0f, 4.4f, 5.8f), 8f, new Vector3(6f, 2f, 4.5f), 3f);      // roof
-            Rock(moss, new Vector3(-7.5f, -0.4f, -1.5f), 40f, Vector3.one * 0.6f);
-            Rock(moss, new Vector3(7.8f, -0.4f, -2f), 160f, Vector3.one * 0.55f);
+            foreach (var c in CaveShelter.WallCircles(seed))
+            {
+                Vector3 w = root.transform.TransformPoint(new Vector3(c.x, 0, c.y));
+                ObstacleMap.Add(w.x, w.z, c.z, 50);
+            }
         }
 
         void SyncFires()
@@ -925,10 +939,15 @@ namespace Evolution.Game
             if (home != null && home.name == "Cave")
             {
                 go.transform.SetParent(home.transform, false);
-                Vector3 wp = home.transform.TransformPoint(new Vector3(0, 0, 8.3f));
+                // on the back wall of the shelter, facing into the room
+                float x = -1.7f + (i % 4) * 1.1f, yy = 1.2f + (i / 4 % 3) * 0.9f;
+                float psi = Mathf.Asin(Mathf.Clamp01(yy / CaveShelter.Height));
+                float zz = CaveShelter.CentreZ + CaveShelter.RadiusZ * Mathf.Cos(psi) * Mathf.Sqrt(Mathf.Max(0f, 1f - (x / CaveShelter.RadiusX) * (x / CaveShelter.RadiusX))) - 0.45f;
+                Vector3 wp = home.transform.TransformPoint(new Vector3(x, 0, zz));
                 float g = world.HeightAt(new Vec2(wp.x, wp.z)) - home.transform.position.y;
-                go.transform.localPosition = new Vector3(-3.2f + (i % 6) * 1.3f, g + 1.3f + (i / 6) * 1.05f, 8.3f);   // on the face of the back rock, inside the shelter
-                go.transform.localRotation = Quaternion.Euler(0, 0, (i * 13) % 11 - 5);   // a quad shows its face towards -z: out of the cave
+                go.transform.localPosition = new Vector3(x, g + yy, zz);
+                float face = Mathf.Atan2(x, zz - CaveShelter.CentreZ) * Mathf.Rad2Deg;
+                go.transform.localRotation = Quaternion.Euler(0, face, (i * 13) % 11 - 5);   // a quad shows its face towards -z: into the room
             }
             else
             {

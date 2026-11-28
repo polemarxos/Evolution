@@ -214,6 +214,9 @@ namespace Evolution.Core
         /// <summary>More feelings, 0-1: burns from fire, anger (raids, theft, failure), joy (births, discoveries, feasts),
         /// and pain, which is worked out every minute from wounds, burns, sickness, hunger and cold.</summary>
         public float burn, anger, joy, pain;
+        /// <summary>Overheating (hot sun, hard work in summer) and love: the warmth of being near the people one loves, 0-1.</summary>
+        [NonSerialized] public float heat, love;
+        [NonSerialized] public string lovedName;
         /// <summary>The latest visible reaction ("pain", "joy", "anger", "fear", "grief"); the serial changes each time.</summary>
         [NonSerialized] public string reaction;
         [NonSerialized] public int reactSerial;

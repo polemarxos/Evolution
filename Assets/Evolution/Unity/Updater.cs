@@ -116,11 +116,15 @@ namespace Evolution.Game
             Asset zip = null;
             if (rel.assets != null) foreach (var a in rel.assets) if (a.name.EndsWith(".zip")) zip = a;
             if (zip == null) { state = State.Failed; status = "The new release has no download yet."; yield break; }
-            // Ask the player first (popup at start).
+            // A new version: the popup takes over the screen, downloads it and restarts the game by itself.
             pendingZip = zip;
             state = State.Available; status = $"Version {rel.tag_name} is available (you have {Application.version}).";
-            popup = !later;
+            popup = true;
+            StartDownload(true);
         }
+
+        /// <summary>True while the update popup covers the game: nothing else can be clicked, the world is paused.</summary>
+        public static bool Blocking => Instance != null && Instance.popup && (Instance.state == State.Available || Instance.state == State.Downloading || Instance.state == State.Ready);
 
         public void StartDownload(bool restart) { if (pendingZip != null && state == State.Available) { restartWhenReady = restart; popup = restart; StartCoroutine(Download(pendingZip, latestVersion)); } }
 
@@ -164,7 +168,7 @@ namespace Evolution.Game
                 status = $"Version {rel.tag_name} is ready. It installs when you exit, or restart now.";
             }
             catch (Exception e) { state = State.Failed; status = "Could not unpack the update: " + e.Message; }
-            if (state == State.Ready && restartWhenReady) EvolutionGame.Instance?.ExitGame(true);
+            if (state == State.Ready && restartWhenReady) restartAt = Time.unscaledTime + 2f;
         }
 
         /// <summary>Copies the new version over this one after the game has closed, then starts it again.</summary>
@@ -190,44 +194,45 @@ namespace Evolution.Game
             catch (Exception e) { status = "Could not install the update: " + e.Message; state = State.Failed; return false; }
         }
 
+        float restartAt = -1f;
+
+        void Update()
+        {
+            if (state == State.Failed && popup) { popup = false; }       // a failed update never locks the game
+            if (restartAt > 0f && Time.unscaledTime >= restartAt) { restartAt = -1f; EvolutionGame.Instance?.ExitGame(true); }
+        }
+
         void OnGUI()
         {
+            GUI.depth = -1000;     // drawn last, receives clicks first
             var g = EvolutionGame.Instance;
             float sc = Mathf.Max(0.75f, Screen.height / 1080f) * DisplaySettings.UiSize;
             var m = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(sc, sc, 1));
             float W = Screen.width / sc, H = Screen.height / sc;
-            if (popup && (state == State.Available || state == State.Downloading || state == State.Ready))
+            if (Blocking)
             {
-                // Modal popup in the middle of the screen.
-                GUI.color = new Color(0, 0, 0, 0.55f); GUI.DrawTexture(new Rect(0, 0, W, H), Texture2D.whiteTexture); GUI.color = Color.white;
-                var r = new Rect(W / 2 - 260, H / 2 - 95, 520, 190);
-                GUI.Box(r, GUIContent.none); GUI.Box(r, GUIContent.none);
-                var big = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-                var txt = new GUIStyle(GUI.skin.label) { fontSize = 15, alignment = TextAnchor.MiddleCenter, wordWrap = true };
-                GUI.Label(new Rect(r.x, r.y + 14, r.width, 30), "A new version is available", big);
-                if (state == State.Available)
-                {
-                    GUI.Label(new Rect(r.x + 20, r.y + 52, r.width - 40, 50), $"Evolution {latestVersion} is ready to download (you have {Application.version}).\nYour game is saved and continues after the update.", txt);
-                    if (GUI.Button(new Rect(r.x + 70, r.y + 120, 180, 40), "Update now")) StartDownload(true);
-                    if (GUI.Button(new Rect(r.x + 270, r.y + 120, 180, 40), "Later")) { popup = false; later = true; }
-                }
-                else
-                {
-                    GUI.Label(new Rect(r.x + 20, r.y + 56, r.width - 40, 30), status, txt);
-                    var bar = new Rect(r.x + 40, r.y + 110, r.width - 80, 22);
-                    GUI.Box(bar, GUIContent.none);
-                    GUI.color = new Color(1f, 0.75f, 0.3f);
-                    GUI.DrawTexture(new Rect(bar.x + 2, bar.y + 2, (bar.width - 4) * (state == State.Ready ? 1f : progress), bar.height - 4), Texture2D.whiteTexture);
-                    GUI.color = Color.white;
-                }
-            }
-            else if (state == State.Ready && !(g != null && g.UI != null && g.UI.HideUI))
-            {
-                var r = new Rect(W / 2 - 260, H - 52, 520, 40);
-                GUI.Box(r, GUIContent.none);
-                GUI.Label(new Rect(r.x + 10, r.y + 10, 380, 24), $"Update {latestVersion} ready.");
-                if (GUI.Button(new Rect(r.xMax - 120, r.y + 7, 110, 26), "Restart now")) g?.ExitGame(true);
+                GUI.color = new Color(0, 0, 0, 0.72f); GUI.DrawTexture(new Rect(0, 0, W, H), Texture2D.whiteTexture); GUI.color = Color.white;
+                var r = new Rect(W / 2 - 280, H / 2 - 100, 560, 200);
+                GUI.Box(r, GUIContent.none); GUI.Box(r, GUIContent.none); GUI.Box(r, GUIContent.none);
+                var big = new GUIStyle(GUI.skin.label) { fontSize = 24, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+                var txt = new GUIStyle(GUI.skin.label) { fontSize = 16, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+                GUI.Label(new Rect(r.x, r.y + 16, r.width, 32), Loc.T("Updating Evolution"), big);
+                string line = state == State.Ready ? Loc.T("Download complete. The game is saved and restarts now...")
+                            : Loc.T("A new version is being downloaded.") + $" ({latestVersion})";
+                GUI.Label(new Rect(r.x + 20, r.y + 58, r.width - 40, 46), Loc.T(line), txt);
+                var bar = new Rect(r.x + 40, r.y + 120, r.width - 80, 26);
+                GUI.Box(bar, GUIContent.none);
+                float pr = state == State.Ready ? 1f : progress;
+                GUI.color = new Color(1f, 0.75f, 0.3f);
+                GUI.DrawTexture(new Rect(bar.x + 2, bar.y + 2, (bar.width - 4) * pr, bar.height - 4), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+                GUI.Label(new Rect(r.x, r.y + 152, r.width, 30), Loc.T($"{pr * 100:0}%"), txt);
+                if (state == State.Ready && restartAt < 0f) restartAt = Time.unscaledTime + 2f;
+                // swallow every click, key and scroll so nothing behind the popup reacts
+                var e = Event.current;
+                if (e.type == EventType.MouseDown || e.type == EventType.MouseUp || e.type == EventType.MouseDrag || e.type == EventType.KeyDown || e.type == EventType.KeyUp || e.type == EventType.ScrollWheel)
+                    e.Use();
             }
             GUI.matrix = m;
         }

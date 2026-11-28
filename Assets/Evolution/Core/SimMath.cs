@@ -18,6 +18,7 @@ namespace Evolution.Core
         public Vec2 Normalized { get { float l = Length; return l > 1e-5f ? new Vec2(x / l, y / l) : new Vec2(0, 0); } }
 
         public static float Dist(Vec2 a, Vec2 b) => (a - b).Length;
+        public static float Dot(Vec2 a, Vec2 b) => a.x * b.x + a.y * b.y;
         public static float SqrDist(Vec2 a, Vec2 b) => (a - b).SqrLength;
 
         /// <summary>Moves from a toward b by at most maxStep meters.</summary>

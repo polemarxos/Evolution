@@ -99,6 +99,14 @@ namespace Evolution.Core
             if (p.grief > 0.5f && rng.Chance(0.3f))
                 Add(0.5f + p.grief * 0.6f, ActionKind.Idle, p.pos + rng.InCircle(6), "My heart is heavy. I sit and remember.", 30);
 
+            // ---- too hot: into the shade of trees or the shelter, or cool off in the water
+            if (p.heat > 0.4f)
+            {
+                var shadeTree = FindNode(p, n => n.kind == NodeKind.Tree, 250);
+                Vec2 cool = shadeTree != null ? shadeTree.pos + rng.InCircle(3) : SleepSpot(p);
+                Add(0.5f + p.heat * 1.2f, ActionKind.WarmUp, cool, "Too hot. Into the shade until the sun goes lower.", 40);
+            }
+
             // ---- body
             if (p.thirst > 0.3f)
             {
@@ -759,6 +767,8 @@ namespace Evolution.Core
                 if (st.tribe == t.id && st.Complete && (st.kind == StructureKind.Longhouse || st.kind == StructureKind.StoneHouse) && (p.id % 3 != 0 || t.homeStructure == null))
                     return st.pos + new Vec2((p.id % 4) - 1.5f, (p.id % 3) - 1f);
             var hut = world.structures.FirstOrDefault(s => s.kind == StructureKind.Hut && s.tribe == t.id && s.Complete);
+            if (t.homeStructure != null && t.homeStructure.kind == StructureKind.Cave)
+                return world.CaveSpot(((p.id * 37) % 11) / 5f - 1f, 0.45f + ((p.id * 13) % 5) * 0.11f);    // each in their own place inside the shelter
             if (t.homeStructure != null) return t.homeStructure.pos + new Vec2((p.id % 5) * 1.2f - 2.4f, (p.id / 5 % 4) * 1.2f - 2f);
             if (hut != null) return hut.pos + rng.InCircle(2);
             return t.home + rng.InCircle(5);

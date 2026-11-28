@@ -1,0 +1,1337 @@
+knapping flint	πελέκημα πυρόλιθου
+making a spear	φτιάχνει δόρυ
+making a stone axe	φτιάχνει πέτρινο τσεκούρι
+sewing hide clothes	ράβει ρούχα από δέρμα
+cooking meat	ψήνει κρέας
+cooking fish	ψήνει ψάρι
+cooking shellfish	ψήνει όστρακα
+making a clay pot	φτιάχνει πήλινο δοχείο
+baking bread	ψήνει ψωμί
+making charcoal	φτιάχνει κάρβουνο
+smelting copper	λιώνει χαλκό
+hammering a copper knife	σφυρηλατεί χάλκινο μαχαίρι
+building a hut	χτίζει καλύβα
+building a kiln	χτίζει καμίνι
+I need {0} for {1}.	Χρειάζομαι {0} για {1}.
+Sharp stones. Everyone needs a cutting edge.	Κοφτερές πέτρες. Όλοι χρειάζονται μια κόψη.
+A long stick with a sharp tooth.	Ένα μακρύ ραβδί με κοφτερό δόντι.
+An axe to cut big wood.	Ένα τσεκούρι για να κόβει μεγάλα ξύλα.
+Skins to wrap us against the cold.	Δέρματα να μας τυλίγουν από το κρύο.
+Meat over the fire. It smells good.	Κρέας πάνω στη φωτιά. Μυρίζει ωραία.
+Fish on hot stones.	Ψάρι σε καυτές πέτρες.
+Shells open in the heat.	Τα όστρακα ανοίγουν στη ζέστη.
+A pot to keep grain and carry water.	Ένα δοχείο για σιτάρι και για να κουβαλάμε νερό.
+Grain on the hot stone becomes bread.	Το σιτάρι στην καυτή πέτρα γίνεται ψωμί.
+Black wood that burns hotter.	Μαύρο ξύλο που καίει πιο ζεστά.
+Feed the green rock to the kiln.	Δώσε την πράσινη πέτρα στο καμίνι.
+Beat the shining stone into a blade.	Χτύπα τη λαμπερή πέτρα να γίνει λεπίδα.
+Too many of us. We need another dry place.	Είμαστε πολλοί. Χρειαζόμαστε κι άλλο στεγνό μέρος.
+A clay oven for a hotter fire.	Ένας πήλινος φούρνος για πιο ζεστή φωτιά.
+Too many of us for one place. A new hut.	Είμαστε πολλοί για ένα μέρος. Μια νέα καλύβα.
+Deer! Quietly, with the spear.	Ελάφι! Σιγά σιγά, με το δόρυ.
+The deer are fast... but my spear is long.	Τα ελάφια είναι γρήγορα... αλλά το δόρυ μου είναι μακρύ.
+Fish in the shallows.	Ψάρια στα ρηχά.
+Silver fish move in the water. Could the spear catch one?	Ασημένια ψάρια κινούνται στο νερό. Θα έπιανε ένα το δόρυ;
+Push the seeds into the earth near home.	Χώσε τους σπόρους στη γη κοντά στο σπίτι.
+Wrapped in skins. The wind cannot reach me.	Τυλιγμένος σε δέρματα. Ο αέρας δεν με φτάνει.
+clothes	ρούχα
+{0} for the {1}.	{0} για το {1}.
+working	δουλεύει
+Spoiled it. {0}	Χάλασε. {0}
+fail	αποτυχία
+failed at {0}	απέτυχε σε: {0}
+Warm skins around me.	Ζεστά δέρματα γύρω μου.
+made {0}	έφτιαξε {0}
+ (using 	 (με 
+The stone broke the wrong way.	Η πέτρα έσπασε λάθος.
+The pot cracked in the fire.	Το δοχείο ράγισε στη φωτιά.
+Burned black.	Κάηκε μαύρο.
+Only dark slag.	Μόνο σκοτεινή σκουριά.
+My hands were clumsy.	Τα χέρια μου ήταν αδέξια.
+{0} built the first {1}	{0} έχτισε την πρώτη {1}
+{0} built a {1}	{0} έχτισε {1}
+finished building a {0}	τελείωσε την κατασκευή: {0}
+The fire is gone. Only smoke and black wood.	Η φωτιά χάθηκε. Μόνο καπνός και μαύρο ξύλο.
+firegone	firegone
+Run home with the flame!	Τρέξε σπίτι με τη φλόγα!
+I hold the fire on a stick. Run home with it!	Κρατάω τη φωτιά σε ένα ραβδί. Τρέχω σπίτι μαζί της!
+torch	δαυλός
+took a burning branch from a wild fire	πήρε ένα αναμμένο κλαδί από μια άγρια φωτιά
+{0}: saw fire fall from the sky into a tree	{0}: είδε φωτιά να πέφτει από τον ουρανό σε ένα δέντρο
+The fire does not bite if I hold the cold end of the stick! I can carry it.	Η φωτιά δεν δαγκώνει αν κρατάω την κρύα άκρη του ραβδιού! Μπορώ να την κουβαλήσω.
+{0} pulled a burning branch from the wildfire and carried the fire away.	{0} τράβηξε ένα αναμμένο κλαδί από την πυρκαγιά και πήρε τη φωτιά μαζί.
+Bring the fire to the cave!	Φέρε τη φωτιά στη σπηλιά!
+It bit me! Hot, red, angry. But it is warm...	Με δάγκωσε! Καυτή, κόκκινη, θυμωμένη. Αλλά είναι ζεστή...
+burn	έγκαυμα
+{0}: touched the fire and got burned	{0}: άγγιξε τη φωτιά και κάηκε
+got burned by fire	κάηκε από τη φωτιά
+It dances. It eats the wood. It is warm on my face.	Χορεύει. Τρώει το ξύλο. Ζεσταίνει το πρόσωπό μου.
+I am afraid of it. And I want it.	Τη φοβάμαι. Και τη θέλω.
+watchfire	watchfire
+carried the flame home	έφερε τη φλόγα στο σπίτι
+Dry grass to catch the spark.	Ξερό χορτάρι να πιάσει η σπίθα.
+struck sparks into dry grass	χτύπησε σπίθες σε ξερό χορτάρι
+spun a stick until the grass caught	γύρισε ένα ραβδί ώσπου έπιασε το χορτάρι
+struck sparks without luck	χτύπησε σπίθες χωρίς τύχη
+drilled wood without luck	τρύπησε ξύλο χωρίς τύχη
+{0} and lit our fire	{0} και άναψε τη φωτιά μας
+{0} {1}. For the first time, people have a fire of their own.	{0} {1}. Για πρώτη φορά, οι άνθρωποι έχουν δική τους φωτιά.
+{0} {1}. {2} have fire again.	{0} {1}. {2} έχουν ξανά φωτιά.
+fire	φωτιά
+Our own fire! It must never die. Feed it wood.	Η δική μας φωτιά! Δεν πρέπει να σβήσει ποτέ. Τάισέ την ξύλα.
+{0} brought fire! Warm light in our home.	{0} έφερε φωτιά! Ζεστό φως στο σπίτι μας.
+homefire	homefire
+I bang the stones together. Crack!	Χτυπάω τις πέτρες μεταξύ τους. Κρακ!
+Just dust and small pieces.	Μόνο σκόνη και μικρά κομμάτια.
+My finger hurts. The stone is stubborn.	Πονάει το δάχτυλό μου. Η πέτρα είναι πεισματάρα.
+The stone broke and the edge is sharp, sharper than teeth! It cuts.	Η πέτρα έσπασε και η κόψη είναι κοφτερή, πιο κοφτερή κι από δόντια! Κόβει.
+{0} struck flint with another stone and found a sharp edge.	{0} χτύπησε πυρόλιθο με άλλη πέτρα και βρήκε μια κοφτερή κόψη.
+The yellow stone makes tiny stars when I hit it...	Η κίτρινη πέτρα βγάζει μικρά αστέρια όταν τη χτυπάω...
+Little stars, then nothing.	Μικρά αστέρια, και μετά τίποτα.
+The stars die in the grass.	Τα αστέρια πεθαίνουν στο χορτάρι.
+The stars fell into the dry grass and it smoked... FIRE! From my hands!	Τα αστέρια έπεσαν στο ξερό χορτάρι και κάπνισε... ΦΩΤΙΑ! Από τα χέρια μου!
+{0} struck pyrite with flint over dry grass and made fire from stone.	{0} χτύπησε πυρίτη με πυρόλιθο πάνω από ξερό χορτάρι και έβγαλε φωτιά από την πέτρα.
+Fire	Φωτιά
+Rubbing sticks makes them warm. Warmer... like fire is hiding inside the wood?	Τα ραβδιά που τρίβονται ζεσταίνονται. Πιο ζεστά... σαν να κρύβεται φωτιά μέσα στο ξύλο;
+My hands are raw. Only warm wood.	Τα χέρια μου έγδαραν. Μόνο ζεστό ξύλο.
+A little smoke... then nothing.	Λίγος καπνός... και μετά τίποτα.
+Smoke! Blow on it... it lives! I called fire out of the wood!	Καπνός! Φύσα... ζωντανεύει! Έβγαλα φωτιά από το ξύλο!
+{0} spun a stick against wood until the grass caught: fire made by hand.	{0} γύρισε ένα ραβδί πάνω σε ξύλο ώσπου έπιασε το χορτάρι: φωτιά φτιαγμένη με τα χέρια.
+If the sharp stone sat on a long stick...	Αν η κοφτερή πέτρα καθόταν σε ένα μακρύ ραβδί...
+It falls off. The binding is loose.	Πέφτει. Το δέσιμο είναι χαλαρό.
+The stick split.	Το ραβδί έσκισε.
+Tied tight! A sharp tooth on a long arm. I can strike from far away.	Δεμένο σφιχτά! Ένα κοφτερό δόντι σε μακρύ χέρι. Μπορώ να χτυπώ από μακριά.
+{0} tied a stone flake to a stick: the first spear.	{0} έδεσε μια πέτρινη λεπίδα σε ένα ραβδί: το πρώτο δόρυ.
+A heavy stone on a handle would hit harder...	Μια βαριά πέτρα σε λαβή θα χτυπούσε πιο δυνατά...
+The stone flew off the handle.	Η πέτρα πετάχτηκε από τη λαβή.
+Too heavy, too clumsy.	Πολύ βαρύ, πολύ αδέξιο.
+With the handle the stone bites deep into the tree! Big wood for the fire.	Με τη λαβή η πέτρα δαγκώνει βαθιά το δέντρο! Μεγάλα ξύλα για τη φωτιά.
+{0} hafted a stone head onto a handle: the first axe.	{0} στερέωσε μια πέτρινη κεφαλή σε λαβή: το πρώτο τσεκούρι.
+The meat fell near the fire. It smells... different. Good?	Το κρέας έπεσε κοντά στη φωτιά. Μυρίζει... αλλιώς. Ωραία;
+Burned to black.	Κάηκε μαύρο.
+Still raw inside.	Ακόμα ωμό μέσα.
+Meat from the fire is soft and sweet. My belly does not hurt after!	Το κρέας από τη φωτιά είναι μαλακό και γλυκό. Η κοιλιά μου δεν πονάει μετά!
+{0} held meat over the fire and discovered cooking.	{0} κράτησε κρέας πάνω από τη φωτιά και ανακάλυψε το μαγείρεμα.
+The deer is warm in its skin. Could I be?	Το ελάφι είναι ζεστό μέσα στο δέρμα του. Θα μπορούσα κι εγώ;
+The skin slips off my shoulders.	Το δέρμα γλιστράει από τους ώμους μου.
+Too stiff, it will not wrap.	Πολύ σκληρό, δεν τυλίγεται.
+Cut and tied around me... the wind cannot reach me. Warm as a deer!	Κομμένο και δεμένο γύρω μου... ο αέρας δεν με φτάνει. Ζεστός σαν ελάφι!
+{0} cut and tied a hide around their body: the first clothes.	{0} έκοψε και έδεσε ένα δέρμα γύρω από το σώμα: τα πρώτα ρούχα.
+Branches leaning on each other... like a tiny cave?	Κλαδιά που ακουμπούν το ένα στο άλλο... σαν μια μικρή σπηλιά;
+It fell down.	Έπεσε.
+The wind knocked it over.	Ο αέρας το έριξε.
+The branches stand! Rain cannot get inside. A cave we can build anywhere!	Τα κλαδιά στέκονται! Η βροχή δεν μπαίνει μέσα. Μια σπηλιά που χτίζουμε όπου θέλουμε!
+{0} leaned branches together and tied them: the idea of a hut.	{0} έγειρε κλαδιά μαζί και τα έδεσε: η ιδέα της καλύβας.
+The bark is bitter. I chew it anyway...	Ο φλοιός είναι πικρός. Τον μασάω πάντως...
+Bitter. Nothing changes.	Πικρός. Τίποτα δεν αλλάζει.
+After the bitter bark, the pain grows small. The willow helps!	Μετά τον πικρό φλοιό, ο πόνος μικραίνει. Η ιτιά βοηθάει!
+{0} chewed willow bark while sick and felt the pain ease: the first medicine.	{0} μάσησε φλοιό ιτιάς όσο ήταν άρρωστος και ο πόνος μαλάκωσε: το πρώτο φάρμακο.
+Soft mud near the fire...	Μαλακή λάσπη κοντά στη φωτιά...
+It only dried and crumbled.	Μόνο ξεράθηκε και θρυμματίστηκε.
+The clay from the fire is hard as stone! Soft became hard!	Ο πηλός από τη φωτιά είναι σκληρός σαν πέτρα! Το μαλακό έγινε σκληρό!
+{0} noticed clay left in the fire turned hard as stone.	{0} πρόσεξε ότι ο πηλός που έμεινε στη φωτιά έγινε σκληρός σαν πέτρα.
+If I shape the clay like cupped hands before the fire takes it...	Αν δώσω στον πηλό σχήμα σαν χούφτα πριν τον πάρει η φωτιά...
+It cracked in the heat.	Ράγισε στη ζέστη.
+The walls fell in.	Τα τοιχώματα έπεσαν μέσα.
+A hard bowl! It holds water and does not leak!	Ένα σκληρό μπολ! Κρατάει νερό και δεν τρέχει!
+{0} shaped clay into a bowl and fired it: the first pot.	{0} έπλασε πηλό σε μπολ και το έψησε: το πρώτο δοχείο.
+The fire is hotter where the stones close around it...	Η φωτιά είναι πιο ζεστή εκεί που την κλείνουν οι πέτρες...
+The walls collapsed.	Τα τοιχώματα κατέρρευσαν.
+The fire choked and died.	Η φωτιά πνίγηκε και έσβησε.
+Closed in clay, the fire roars white-hot! Much hotter than an open fire.	Κλεισμένη σε πηλό, η φωτιά βρυχάται λευκή και καυτή! Πολύ πιο ζεστή από ανοιχτή φωτιά.
+{0} closed a fire inside clay walls and made it burn far hotter.	{0} έκλεισε φωτιά μέσα σε πήλινα τοιχώματα και την έκανε να καίει πολύ πιο ζεστά.
+Wood in the kiln with little air...	Ξύλο στο καμίνι με λίγο αέρα...
+All burned to ash.	Όλα κάηκαν και έγιναν στάχτη.
+Black light wood that burns without smoke and very hot!	Μαύρο ελαφρύ ξύλο που καίει χωρίς καπνό και πολύ ζεστά!
+{0} smothered wood in the kiln and found charcoal.	{0} έπνιξε ξύλα στο καμίνι και βρήκε το κάρβουνο.
+The green-streaked rock... what does the hottest fire do to it?	Η πέτρα με τις πράσινες γραμμές... τι της κάνει η πιο καυτή φωτιά;
+Only black slag.	Μόνο μαύρη σκουριά.
+The rock cracked, nothing more.	Η πέτρα ράγισε, τίποτα παραπάνω.
+The rock bled shining drops! They cool into a new kind of stone that bends!	Η πέτρα έβγαλε λαμπερές σταγόνες! Κρυώνουν σε ένα νέο είδος πέτρας που λυγίζει!
+{0} heated green-streaked rock in the kiln and saw copper flow. Metal has come into the world.	{0} ζέστανε την πέτρα με τις πράσινες γραμμές στο καμίνι και είδε τον χαλκό να ρέει. Το μέταλλο ήρθε στον κόσμο.
+The shining stone bends when I hit it. It does not break like flint...	Η λαμπερή πέτρα λυγίζει όταν τη χτυπάω. Δεν σπάει σαν τον πυρόλιθο...
+Bent and lumpy.	Στραβή και ανώμαλη.
+Beaten thin, the edge is sharp and does not shatter. A metal blade!	Χτυπημένη λεπτή, η κόψη είναι κοφτερή και δεν θρυμματίζεται. Μια μεταλλική λεπίδα!
+{0} hammered copper into a knife.	{0} σφυρηλάτησε τον χαλκό σε μαχαίρι.
+A food plant grows where we threw the seeds... is that a reason?	Ένα φαγώσιμο φυτό φυτρώνει εκεί που πετάξαμε τους σπόρους... είναι αυτός ο λόγος;
+Plants come from nowhere. Strange.	Τα φυτά έρχονται από το πουθενά. Παράξενο.
+Seeds in the earth become plants! We can make food grow next to home!	Οι σπόροι στη γη γίνονται φυτά! Μπορούμε να μεγαλώνουμε φαγητό δίπλα στο σπίτι!
+{0} understood that seeds pushed into the earth grow into food.	{0} κατάλαβε ότι οι σπόροι που χώνονται στη γη γίνονται φαγητό.
+Crushed grain and water on the hot stone...	Κοπανισμένο σιτάρι και νερό στην καυτή πέτρα...
+A burned paste.	Μια καμένη πάστα.
+A flat cake of grain! It keeps for days and fills the belly.	Μια επίπεδη πίτα από σιτάρι! Κρατάει μέρες και γεμίζει την κοιλιά.
+{0} baked crushed grain on a hot stone: the first bread.	{0} έψησε κοπανισμένο σιτάρι σε καυτή πέτρα: το πρώτο ψωμί.
+I want to hold the {0}. What can it do?	Θέλω να κρατήσω {0}. Τι μπορεί να κάνει;
+curious	curious
+I throw stones at a tree. One, two, three.	Πετάω πέτρες σε ένα δέντρο. Μία, δύο, τρεις.
+I draw lines in the dirt with a stick.	Ζωγραφίζω γραμμές στο χώμα με ένα ραβδί.
+Clouds look like animals.	Τα σύννεφα μοιάζουν με ζώα.
+Why does the sun go away every day?	Γιατί ο ήλιος φεύγει κάθε μέρα;
+play	παιχνίδι
+try	προσπάθεια
+found by accident while experimenting	βρέθηκε τυχαία ενώ πειραματιζόταν
+{0}: tried — {1}	{0}: δοκίμασε — {1}
+{0} tried something nobody had tried before ({1}). {2}	{0} δοκίμασε κάτι που κανείς δεν είχε δοκιμάσει ποτέ ({1}). {2}
+anger	θυμός
+tried something new but it did not work ({0})	δοκίμασε κάτι καινούριο αλλά δεν πέτυχε ({0})
+flint struck with a hammer stone	πυρόλιθος χτυπημένος με πέτρα-σφυρί
+sharp flint flake + straight stick + plant fiber	κοφτερή λεπίδα πυρόλιθου + ίσιο ραβδί + φυτική ίνα
+flint head + stick handle + plant fiber	κεφαλή πυρόλιθου + λαβή από ραβδί + φυτική ίνα
+deer hide cut with a flake, tied with fiber	δέρμα ελαφιού κομμένο με λεπίδα, δεμένο με ίνα
+wet clay shaped by hand, fired	υγρός πηλός πλασμένος με τα χέρια, ψημένος
+copper hammered on stone	χαλκός σφυρηλατημένος σε πέτρα
+green-streaked rock + charcoal in a kiln	πέτρα με πράσινες γραμμές + κάρβουνο σε καμίνι
+New {0} growing by our home... where we dropped the seeds?	Νέα {0} φυτρώνουν δίπλα στο σπίτι μας... εκεί που πέσανε οι σπόροι;
+volunteer	volunteer
+discovered	ανακαλύφθηκε
+eureka	eureka
+{0} ({1} discovered)	{0} (ανακαλύφθηκε: {1})
+{0} ({1} rediscovered)	{0} (ξαναβρέθηκε: {1})
+{0}: watched {1} do it	{0}: είδε {1} να το κάνει
+watching {0}	βλέποντας {0}
+I watched {0}. I think I can do it too.	Είδα {0}. Νομίζω ότι μπορώ να το κάνω κι εγώ.
+watched	watched
+talking with {0}	μιλάει με {0}
+{0} sowed the first field.	{0} έσπειρε το πρώτο χωράφι.
+{0} sowed a field.	{0} έσπειρε ένα χωράφι.
+planted a field	έσπειρε ένα χωράφι
+The great bull turned on me! Its horns...	Ο μεγάλος ταύρος γύρισε πάνω μου! Τα κέρατά του...
+gored	gored
+{0} was gored by an aurochs.	{0} τραυματίστηκε από κέρατο ταύρου.
+The spear flew and the deer fell! Meat for everyone!	Το δόρυ πέταξε και το ελάφι έπεσε! Κρέας για όλους!
+{0} brought down a deer with a spear: the first hunt.	{0} έριξε ένα ελάφι με δόρυ: το πρώτο κυνήγι.
+deer	ελάφι
+The deer is down. Call the others to carry the meat.	Το ελάφι έπεσε. Φώναξε τους άλλους να κουβαλήσουν το κρέας.
+kill	kill
+killed a deer	σκότωσε ένα ελάφι
+They smelled me and ran. Too fast!	Με μύρισαν και έφυγαν. Πολύ γρήγορα!
+deerfled	deerfled
+My spear broke on a rock.	Το δόρυ μου έσπασε σε έναν βράχο.
+spearbroke	spearbroke
+Stand still... strike! A fish on my spear!	Ακίνητος... χτύπα! Ένα ψάρι στο δόρυ μου!
+{0} speared a fish in the shallows.	{0} κάρφωσε ένα ψάρι στα ρηχά.
+{0} couple{1}	{0} ζευγάρι{1}
+The Cave People	Οι Άνθρωποι της Σπηλιάς
+Cold stone. Light outside. I am hungry.	Κρύα πέτρα. Φως έξω. Πεινάω.
+One couple wakes	Ένα ζευγάρι ξυπνά
+{0} in a cave with nothing. No fire, no tools, no words: {1}	{0} σε μια σπηλιά χωρίς τίποτα. Χωρίς φωτιά, χωρίς εργαλεία, χωρίς λέξεις: {1}
+, names)}.	, names)}.
+pond	λιμνούλα
+wolf	λύκος
+wolfbite	wolfbite
+salt	αλάτι
+bark	φλοιός
+cookidea	cookidea
+teachfail	teachfail
+torchdied	torchdied
+burnt	burnt
+pain	πόνος
+What happens if...	Τι θα γίνει αν...
+I can	Μπορώ
+We can	Μπορούμε
+sharp	κοφτερό
+make	φτιάχνω
+Fire fell from the sky into the tree! It eats the wood. It is hot.	Φωτιά έπεσε από τον ουρανό στο δέντρο! Τρώει το ξύλο. Είναι καυτή.
+A light from the sky... smoke over the trees.	Ένα φως από τον ουρανό... καπνός πάνω από τα δέντρα.
+lightning	αστραπή
+saw lightning set a tree on fire	είδε κεραυνό να βάζει φωτιά σε ένα δέντρο
+{0}: saw lightning set a tree on fire	{0}: είδε κεραυνό να βάζει φωτιά σε ένα δέντρο
+Lightning sets a tree ablaze.	Ένας κεραυνός βάζει φωτιά σε ένα δέντρο.
+The fire of {0} has gone out.	Η φωτιά της φυλής {0} έσβησε.
+The fire is dead. Only grey dust.	Η φωτιά πέθανε. Μόνο γκρίζα σκόνη.
+firedied	firedied
+Hot! It bit me! Mama!	Καίει! Με δάγκωσε! Μαμά!
+Aah! The fire bites my skin! Back, back!	Άχ! Η φωτιά δαγκώνει το δέρμα μου! Πίσω, πίσω!
+The sun burns. Sweat runs into my eyes. Shade... water.	Ο ήλιος καίει. Ο ιδρώτας τρέχει στα μάτια μου. Σκιά... νερό.
+hot	ζέστη
+{0} is near. My heart is warm.	{0} είναι κοντά. Η καρδιά μου ζεσταίνεται.
+love	αγάπη
+My skin burns where the fire touched it.	Το δέρμα μου καίει εκεί που το άγγιξε η φωτιά.
+It hurts. Every step hurts.	Πονάει. Κάθε βήμα πονάει.
+My body aches all over.	Το σώμα μου πονάει παντού.
+I hurt. I need rest.	Πονάω. Χρειάζομαι ξεκούραση.
+joy	χαρά
+thirst	δίψα
+cold	κρύο
+starvation	ασιτία
+sickness	αρρώστια
+wounds	τραύματα
+weakness	αδυναμία
+The burning stick died in my hand.	Το αναμμένο ραβδί έσβησε στο χέρι μου.
+{0} days old	{0} ημερών
+aged {0}	σε ηλικία {0}
+{0} died of {1}, {2}.	{0} πέθανε από {1}, {2}.
+{0} does not wake. {1} is cold and still. Why?	{0} δεν ξυπνά. {1} είναι κρύος και ακίνητος. Γιατί;
+{0} is gone.	{0} χάθηκε.
+death	θάνατος
+{0} died	{0} πέθανε
+grief	θλίψη
+The knowledge of {0} died with {1}.	Η γνώση για {0} πέθανε μαζί με {1}.
+{0} are no more.	{0} δεν υπάρχουν πια.
+No humans remain. The island is quiet.	Δεν έμεινε κανένας άνθρωπος. Το νησί είναι ήσυχο.
+{0} and {1} became a couple.	{0} και {1} έγιναν ζευγάρι.
+I want to stay near {0}. Always.	Θέλω να μένω κοντά σε {0}. Για πάντα.
+{0} sleeps beside me now.	{0} κοιμάται πια δίπλα μου.
+Year {0} begins. {1} people live.	Ξεκινά το έτος {0}. Ζουν {1} άνθρωποι.
+old age	γηρατειά
+a childhood fever	παιδικό πυρετό
+a fever	πυρετό
+an accident	ατύχημα
+{0} is now grown.	{0} μεγάλωσε.
+{0} leaves home to live with {1}.	{0} φεύγει από το σπίτι για να ζήσει με {1}.
+{0} and {1}	{0} και {1}
+{0} is born to {1}.	{0} γεννιέται από {1}.
+ The name means "{0}".	 Το όνομα σημαίνει "{0}".
+ (close kin parents)	 (στενοί συγγενείς γονείς)
+Pain... then a small crying one. {0}. Mine.	Πόνος... και μετά ένα μικρό που κλαίει. {0}. Δικό μου.
+gave birth to {0}	γέννησε {0}
+A new small one: {0}. I must find more food now.	Ένα νέο μικρό: {0}. Πρέπει να βρω περισσότερο φαγητό τώρα.
+became father of {0}	έγινε πατέρας του/της {0}
+a hard birth	δύσκολη γέννα
+childbirth	τοκετό
+taught by {0}	το έμαθε από {0}
+{0}: {1} showed me	{0}: μου το έδειξε {1}
+, saying "{0}"	, λέγοντας "{0}"
+ with hands and grunts	 με χέρια και γρυλίσματα
+"{0}"... {1} says it and shows me. Now I understand.	"{0}"... {1} το λέει και μου το δείχνει. Τώρα καταλαβαίνω.
+taughtword	taughtword
+showed {0} how to do {1}	έδειξε σε {0} πώς γίνεται: {1}
+{0} shows me {1}. My hands don't understand yet.	{0} μου δείχνει {1}. Τα χέρια μου δεν καταλαβαίνουν ακόμα.
+bad, makes sick	κακό, αρρωσταίνει
+ + bad : 	 + bad : 
+{0}{1} holds the belly and points at the {2}. I will not eat them.	{0}{1} πιάνει την κοιλιά και δείχνει {2}. Δεν θα τα φάω.
+warn	warn
+{0}: I understood it myself!	{0}: το κατάλαβα μόνος μου!
+watching	παρακολουθώντας
+{0}: learned by {1}	{0}: το έμαθε από {1}
+learned {0} ({1})	έμαθε {0} ({1})
+{0} learned {1}, {2}.	{0} έμαθε {1}, {2}.
+{0}'s People	Οι Άνθρωποι του/της {0}
+new home	νέο σπίτι
+Too many mouths here. We walk to a new place, near water.	Πάρα πολλά στόματα εδώ. Πάμε σε ένα νέο μέρος, κοντά σε νερό.
+The people have grown too many. {0} leads {1} people away to found {2}.	Οι άνθρωποι έγιναν πάρα πολλοί. {0} οδηγεί {1} ανθρώπους μακριά για να ιδρύσουν: {2}.
+Intelligence	Ευφυΐα
+Curiosity	Περιέργεια
+Strength	Δύναμη
+Caution	Προσοχή
+Sociability	Κοινωνικότητα
+Fertility	Γονιμότητα
+Longevity	Μακροζωία
+Resilience	Αντοχή
+tried —	δοκίμασε —
+she	αυτή
+he	αυτός
+her	της
+his	του
+Small (Qwen3 1.7B, runs on processor)	Μικρό (Qwen3 1.7B, τρέχει στον επεξεργαστή)
+Medium (Qwen3 4B)	Μεσαίο (Qwen3 4B)
+Large (Qwen3 8B)	Μεγάλο (Qwen3 8B)
+I see it now!	Το βλέπω τώρα!
+It comes to me in the quiet:	Μου έρχεται μέσα στην ησυχία:
+Yes... yes!	Ναι... ναι!
+Why did nobody see this?	Γιατί κανείς δεν το είδε αυτό;
+My hands and my head agree:	Τα χέρια και το μυαλό μου συμφωνούν:
+{0}: wondered about it — {1}... not yet.	{0}: το σκέφτηκε — {1}... όχι ακόμα.
+{0}: turned it over in my head for a long time	{0}: το γύριζα στο μυαλό μου για πολύ καιρό
+{0} understood: 	{0} κατάλαβε: 
+{0} brought a wolf pup home and raised it by the fire. The first dog.	{0} έφερε ένα λυκόπουλο στο σπίτι και το μεγάλωσε δίπλα στη φωτιά. Ο πρώτος σκύλος.
+{0}'s people now keep a herd of wild sheep near home.	Οι άνθρωποι του/της {0} έχουν τώρα ένα κοπάδι άγρια πρόβατα κοντά στο σπίτι.
+{0} pressed marks into wet clay that stand for words. From now on, knowledge can outlive the people who hold it.	{0} πίεσε σημάδια σε υγρό πηλό που σημαίνουν λέξεις. Από τώρα, η γνώση μπορεί να ζήσει περισσότερο από τους ανθρώπους που την κρατούν.
+{0} enter a new age: the {1}.	{0} μπαίνουν σε μια νέα εποχή: {1}.
+{0} finished a {1}.	{0} τελείωσαν: {1}.
+cave	σπηλιά
+hut	καλύβα
+kiln	καμίνι
+longhouse	μακρόσπιτο
+stone house	πέτρινο σπίτι
+granary	σιταποθήκη
+forge	σιδηρουργείο
+mill	μύλος
+steam workshop	ατμοκίνητο εργαστήριο
+grave	τάφος
+cave painting	βραχογραφία
+Old Stone Age	Παλαιολιθική Εποχή
+New Stone Age	Νεολιθική Εποχή
+Copper & Bronze Age	Εποχή του Χαλκού
+Iron Age	Εποχή του Σιδήρου
+Age of Mills & Print	Εποχή των Μύλων και της Τυπογραφίας
+Industrial Age	Βιομηχανική Εποχή
+Keeping fire	Διατήρηση φωτιάς
+Carry a burning branch from a wildfire and keep it alive with wood.	Κουβάλησε ένα αναμμένο κλαδί από πυρκαγιά και κράτα το ζωντανό με ξύλα.
+Warmth, light, safety from wolves	Ζεστασιά, φως, προστασία από τους λύκους
+≈1,000,000 years ago	≈1.000.000 χρόνια πριν
+Fire by friction	Φωτιά με τριβή
+Spin a stick against wood over dry grass until it smokes and catches.	Γύρνα ένα ραβδί πάνω σε ξύλο πάνω από ξερό χορτάρι ώσπου να καπνίσει και να πιάσει.
+Fire whenever needed	Φωτιά όποτε χρειάζεται
+≈400,000 years ago	≈400.000 χρόνια πριν
+Fire by sparks	Φωτιά με σπίθες
+Strike pyrite with flint over dry grass.	Χτύπα πυρίτη με πυρόλιθο πάνω από ξερό χορτάρι.
+≈50,000 years ago	≈50.000 χρόνια πριν
+Stone knapping	Λάξευση πέτρας
+Strike flint with another stone to break off sharp edges.	Χτύπα πυρόλιθο με άλλη πέτρα για να σπάσουν κοφτερές κόψεις.
+Cutting edges	Κοφτερές κόψεις
+≈3,300,000 years ago	≈3.300.000 χρόνια πριν
+Spear making	Κατασκευή δόρατος
+Tie a sharp flake to a stick with fiber.	Δέσε μια κοφτερή λεπίδα σε ραβδί με ίνες.
+Hunting and fishing	Κυνήγι και ψάρεμα
+≈500,000 years ago	≈500.000 χρόνια πριν
+Stone axe	Πέτρινο τσεκούρι
+Tie a stone head to a handle to chop logs.	Δέσε μια πέτρινη κεφαλή σε λαβή για να κόβεις κορμούς.
+Logs: long-burning fires, huts	Κορμοί: φωτιές που κρατούν, καλύβες
+≈300,000 years ago	≈300.000 χρόνια πριν
+Hunting	Κυνήγι
+Spears thrown together can bring down a deer.	Δόρατα που ρίχνονται μαζί μπορούν να ρίξουν ένα ελάφι.
+Meat and hides	Κρέας και δέρματα
+Spear fishing	Ψάρεμα με δόρυ
+Stand still in shallow water and strike fish.	Στάσου ακίνητος σε ρηχά νερά και χτύπα τα ψάρια.
+Fish	Ψάρια
+≈100,000 years ago	≈100.000 χρόνια πριν
+Cooking	Μαγείρεμα
+Meat held over fire is safer and gives more strength.	Το κρέας πάνω από τη φωτιά είναι πιο ασφαλές και δίνει περισσότερη δύναμη.
+More energy, less sickness	Περισσότερη ενέργεια, λιγότερη αρρώστια
+≈800,000 years ago	≈800.000 χρόνια πριν
+Hide clothing	Ρούχα από δέρμα
+Cut hides with a sharp flake and tie them on with fiber.	Κόψε δέρματα με κοφτερή λεπίδα και δέσ' τα με ίνες.
+Warmth in winter	Ζεστασιά τον χειμώνα
+≈170,000 years ago	≈170.000 χρόνια πριν
+Building huts	Χτίσιμο καλυβών
+Lean many branches together and tie them: a dry, warm place.	Γείρε πολλά κλαδιά μαζί και δέσ' τα: ένα στεγνό, ζεστό μέρος.
+Homes anywhere	Σπίτια παντού
+Willow medicine	Φάρμακο από ιτιά
+Chewing willow bark eases sickness and pain.	Το μάσημα φλοιού ιτιάς απαλύνει την αρρώστια και τον πόνο.
+Faster recovery	Γρηγορότερη ανάρρωση
+≈60,000 years ago	≈60.000 χρόνια πριν
+Bone needles	Οστέινες βελόνες
+A sharpened bone splinter with a hole pulls fiber through hide.	Ένα ακονισμένο κόκαλο με τρύπα περνά ίνες μέσα από το δέρμα.
+Fitted clothes: much warmer	Εφαρμοστά ρούχα: πολύ πιο ζεστά
+≈45,000 years ago	≈45.000 χρόνια πριν
+Baskets	Καλάθια
+Reeds and fibers woven over and under hold berries.	Καλάμια και ίνες πλεγμένα πάνω-κάτω κρατούν μούρα.
+Carry far more food	Κουβαλάς πολύ περισσότερο φαγητό
+≈30,000 years ago	≈30.000 χρόνια πριν
+Nets	Δίχτυα
+Knotted fiber in a mesh catches many fish at once.	Δεμένες ίνες σε πλέγμα πιάνουν πολλά ψάρια μαζί.
+Fishing twice as good	Διπλάσιο ψάρεμα
+≈29,000 years ago	≈29.000 χρόνια πριν
+Bow and arrow	Τόξο και βέλος
+A bent stick and a string throw a tiny spear far and fast.	Ένα λυγισμένο ραβδί και μια χορδή ρίχνουν ένα μικρό δόρυ μακριά και γρήγορα.
+Hunting from far away	Κυνήγι από μακριά
+Drying meat	Ξήρανση κρέατος
+Meat cut thin and hung near the fire smoke keeps for months.	Κρέας κομμένο λεπτό και κρεμασμένο κοντά στον καπνό κρατάει μήνες.
+Food lasts through winter	Το φαγητό κρατάει όλο τον χειμώνα
+Burying the dead	Ταφή των νεκρών
+The dead are laid in the earth with gifts, so they rest.	Οι νεκροί τοποθετούνται στη γη με δώρα, για να αναπαυτούν.
+Graves; grief eases	Τάφοι· η θλίψη απαλύνει
+Cave painting	Βραχογραφία
+Red earth and charcoal mixed with fat leave pictures on stone.	Κόκκινο χώμα και κάρβουνο ανακατεμένα με λίπος αφήνουν εικόνες στην πέτρα.
+Memories on cave walls	Αναμνήσεις στους τοίχους της σπηλιάς
+Music	Μουσική
+Hollow bones and drums make sounds that move the heart.	Κούφια κόκαλα και τύμπανα βγάζουν ήχους που συγκινούν την καρδιά.
+Happier evenings	Πιο χαρούμενα βράδια
+≈40,000 years ago	≈40.000 χρόνια πριν
+Myths	Μύθοι
+Stories explain the sky's fire, the sun and death.	Ιστορίες εξηγούν τη φωτιά του ουρανού, τον ήλιο και τον θάνατο.
+Shared beliefs, stronger band	Κοινές πίστεις, πιο δεμένη ομάδα
+Taming dogs	Εξημέρωση σκύλων
+Wolf pups raised by the fire become companions that hunt and guard.	Λυκόπουλα που μεγαλώνουν δίπλα στη φωτιά γίνονται σύντροφοι που κυνηγούν και φυλάνε.
+Dogs: better hunts, wolves stay away	Σκύλοι: καλύτερο κυνήγι, οι λύκοι μένουν μακριά
+≈15,000 years ago	≈15.000 χρόνια πριν
+Fired clay	Ψημένος πηλός
+Clay left in a fire turns hard as stone.	Ο πηλός που μένει στη φωτιά γίνεται σκληρός σαν πέτρα.
+Hard clay	Σκληρός πηλός
+≈26,000 years ago	≈26.000 χρόνια πριν
+Pottery	Κεραμική
+Shape clay into a bowl, then fire it: it holds water.	Πλάσε τον πηλό σε μπολ και ψήσ' το: κρατάει νερό.
+Storage, cooking pots	Αποθήκευση, χύτρες μαγειρέματος
+≈20,000 years ago	≈20.000 χρόνια πριν
+Planting	Φύτεμα
+Seeds pushed into earth near home grow into food.	Σπόροι χωμένοι στη γη κοντά στο σπίτι γίνονται φαγητό.
+Fields of grain	Χωράφια με σιτάρι
+≈11,500 years ago	≈11.500 χρόνια πριν
+Bread	Ψωμί
+Crushed grain on a hot stone becomes bread.	Κοπανισμένο σιτάρι σε καυτή πέτρα γίνεται ψωμί.
+Food that keeps	Φαγητό που κρατάει
+≈14,000 years ago	≈14.000 χρόνια πριν
+Weaving cloth	Ύφανση υφάσματος
+Twisted fibers crossed on a frame become soft cloth.	Στριμμένες ίνες σταυρωμένες σε αργαλειό γίνονται μαλακό ύφασμα.
+Light clothes from plants	Ελαφριά ρούχα από φυτά
+≈9,000 years ago	≈9.000 χρόνια πριν
+Herding	Βοσκή
+Wild sheep kept and bred near home give milk, wool and meat.	Άγρια πρόβατα που κρατιούνται και αναπαράγονται κοντά στο σπίτι δίνουν γάλα, μαλλί και κρέας.
+Living food store	Ζωντανή αποθήκη τροφής
+≈11,000 years ago	≈11.000 χρόνια πριν
+Granary	Σιταποθήκη
+A raised, sealed store keeps grain dry and safe from mice.	Μια υπερυψωμένη, σφραγισμένη αποθήκη κρατά το σιτάρι στεγνό και ασφαλές από τα ποντίκια.
+Grain lasts for years	Το σιτάρι κρατάει χρόνια
+Longhouses	Μακρόσπιτα
+Big timber houses where many families live under one roof.	Μεγάλα ξύλινα σπίτια όπου πολλές οικογένειες ζουν κάτω από μία στέγη.
+Homes for 10	Σπίτια για 10
+≈7,500 years ago	≈7.500 χρόνια πριν
+Dugout boats	Μονόξυλα
+A hollowed log floats and carries people over water.	Ένας σκαμμένος κορμός επιπλέει και μεταφέρει ανθρώπους πάνω στο νερό.
+Reach other islands	Φτάνεις σε άλλα νησιά
+≈10,000 years ago	≈10.000 χρόνια πριν
+Salt	Αλάτι
+Boiling sea water leaves white crystals that keep meat from rotting.	Το βραστό θαλασσινό νερό αφήνει λευκούς κρυστάλλους που κρατούν το κρέας από το σάπισμα.
+Food lasts much longer	Το φαγητό κρατάει πολύ περισσότερο
+≈8,000 years ago	≈8.000 χρόνια πριν
+Fermentation	Ζύμωση
+Grain and fruit left in water turn sour and joyful.	Σιτάρι και φρούτα που μένουν σε νερό γίνονται ξινά και χαρούμενα.
+Festivals and feasts	Γιορτές και γλέντια
+Counting	Μέτρημα
+Marks on a stick stand for things: one, two, many more.	Σημάδια σε ένα ραβδί σημαίνουν πράγματα: ένα, δύο, πολλά περισσότερα.
+Better planning	Καλύτερος σχεδιασμός
+Calendar	Ημερολόγιο
+The moon and the sun come back in counted days: when to plant.	Το φεγγάρι και ο ήλιος επιστρέφουν σε μετρημένες μέρες: πότε να φυτέψεις.
+Bigger harvests	Μεγαλύτερες σοδειές
+Kiln	Καμίνι
+A fire closed in by clay walls burns far hotter.	Μια φωτιά κλεισμένη σε πήλινα τοιχώματα καίει πολύ πιο ζεστά.
+Hot fires for metal	Καυτές φωτιές για μέταλλο
+Charcoal	Κάρβουνο
+Wood smothered in a kiln becomes black fuel that burns hot.	Ξύλο πνιγμένο σε καμίνι γίνεται μαύρο καύσιμο που καίει ζεστά.
+Fuel for metal	Καύσιμο για μέταλλο
+Copper smelting	Τήξη χαλκού
+Green-streaked rock in a hot kiln bleeds shining copper.	Η πέτρα με τις πράσινες γραμμές σε καυτό καμίνι βγάζει λαμπερό χαλκό.
+Metal	Μέταλλο
+≈7,000 years ago	≈7.000 χρόνια πριν
+Copper tools	Χάλκινα εργαλεία
+Hammer copper into a knife sharper than flint.	Σφυρηλάτησε χαλκό σε μαχαίρι πιο κοφτερό από πυρόλιθο.
+Better tools	Καλύτερα εργαλεία
+Bronze	Μπρούντζος
+Copper melted with grey tin stone becomes hard bronze.	Χαλκός λιωμένος με γκρίζα πέτρα κασσίτερου γίνεται σκληρός μπρούντζος.
+Strong tools and blades	Γερά εργαλεία και λεπίδες
+≈5,300 years ago	≈5.300 χρόνια πριν
+The wheel	Ο τροχός
+A round slice of log turns on a stick: carts carry heavy loads.	Μια στρογγυλή φέτα κορμού γυρίζει σε ένα ραβδί: τα κάρα κουβαλούν βαριά φορτία.
+Carry much more	Κουβαλάς πολύ περισσότερα
+≈5,500 years ago	≈5.500 χρόνια πριν
+Riding horses	Ιππασία
+A tamed horse carries a person faster than any runner.	Ένα εξημερωμένο άλογο κουβαλά έναν άνθρωπο πιο γρήγορα από κάθε δρομέα.
+Travel and hunt far	Ταξίδια και κυνήγι μακριά
+Stone houses	Πέτρινα σπίτια
+Cut stones stacked with mud make walls that last forever.	Κομμένες πέτρες στοιβαγμένες με λάσπη φτιάχνουν τοίχους που κρατούν για πάντα.
+Warm stone homes	Ζεστά πέτρινα σπίτια
+Sails	Πανιά
+Woven cloth on a pole lets the wind push the boat.	Υφαντό πανί σε κοντάρι αφήνει τον άνεμο να σπρώχνει τη βάρκα.
+Fast voyages	Γρήγορα ταξίδια
+Writing	Γραφή
+Marks on clay that stand for words. Knowledge outlives people.	Σημάδια στον πηλό που σημαίνουν λέξεις. Η γνώση ζει περισσότερο από τους ανθρώπους.
+Knowledge is never lost	Η γνώση δεν χάνεται ποτέ
+≈5,200 years ago	≈5.200 χρόνια πριν
+Irrigation	Άρδευση
+Ditches lead pond water to the fields in dry summers.	Αυλάκια φέρνουν νερό από τη λιμνούλα στα χωράφια τα ξερά καλοκαίρια.
+Harvests even in drought	Σοδειές ακόμα και σε ξηρασία
+Plough	Άροτρο
+An ox drags a sharp wood blade through the earth.	Ένα βόδι σέρνει μια κοφτερή ξύλινη λεπίδα μέσα στη γη.
+Much bigger fields	Πολύ μεγαλύτερα χωράφια
+≈6,000 years ago	≈6.000 χρόνια πριν
+Iron	Σίδηρος
+Rust-red stone in a very hot furnace gives iron, hammered while glowing.	Η σκουριόχρωμη πέτρα σε πολύ καυτό καμίνι δίνει σίδηρο, που σφυρηλατείται πυρακτωμένος.
+Hard, common metal	Σκληρό, κοινό μέταλλο
+≈3,200 years ago	≈3.200 χρόνια πριν
+Mathematics	Μαθηματικά
+Numbers follow rules: shapes, areas, how much grain for how many.	Οι αριθμοί ακολουθούν κανόνες: σχήματα, εμβαδά, πόσο σιτάρι για πόσους.
+Faster invention	Γρηγορότερες εφευρέσεις
+≈4,000 years ago	≈4.000 χρόνια πριν
+Astronomy	Αστρονομία
+The stars wheel in patterns that tell seasons and directions.	Τα αστέρια γυρίζουν σε σχήματα που δείχνουν εποχές και κατευθύνσεις.
+Navigation, calendars	Ναυσιπλοΐα, ημερολόγια
+Glass	Γυαλί
+Sand melted very hot becomes clear like water and hard like stone.	Η άμμος λιωμένη σε πολύ υψηλή θερμοκρασία γίνεται διάφανη σαν νερό και σκληρή σαν πέτρα.
+Vessels and lenses	Δοχεία και φακοί
+≈4,500 years ago	≈4.500 χρόνια πριν
+Maps	Χάρτες
+Drawn lines show where land, water and other people are.	Ζωγραφισμένες γραμμές δείχνουν πού είναι η στεριά, το νερό και άλλοι άνθρωποι.
+Exploration	Εξερεύνηση
+≈2,600 years ago	≈2.600 χρόνια πριν
+Herbal medicine	Βοτανοθεραπεία
+Written knowledge of many plants that heal.	Γραμμένη γνώση για πολλά φυτά που θεραπεύουν.
+Fewer deaths from sickness	Λιγότεροι θάνατοι από αρρώστια
+Laws	Νόμοι
+Agreed rules settle quarrels without blood.	Συμφωνημένοι κανόνες λύνουν τις διαφορές χωρίς αίμα.
+Fewer fights	Λιγότεροι καβγάδες
+≈3,800 years ago	≈3.800 χρόνια πριν
+Water mills	Νερόμυλοι
+Running water turns a wheel that grinds grain without hands.	Το τρεχούμενο νερό γυρίζει έναν τροχό που αλέθει σιτάρι χωρίς χέρια.
+Food for many more	Φαγητό για πολύ περισσότερους
+≈2,300 years ago	≈2.300 χρόνια πριν
+Paper	Χαρτί
+Plant fibers pressed thin make a light page to write on.	Φυτικές ίνες πιεσμένες λεπτές φτιάχνουν μια ελαφριά σελίδα για γράψιμο.
+Cheap writing	Φτηνή γραφή
+≈2,100 years ago	≈2.100 χρόνια πριν
+Printing	Τυπογραφία
+Carved letters inked and pressed copy a page a thousand times.	Σκαλισμένα γράμματα, μελωμένα και πιεσμένα, αντιγράφουν μια σελίδα χίλιες φορές.
+Everyone can learn	Όλοι μπορούν να μάθουν
+≈580 years ago	≈580 χρόνια πριν
+Compass	Πυξίδα
+A magnetised iron needle always points the same way.	Μια μαγνητισμένη σιδερένια βελόνα δείχνει πάντα προς την ίδια μεριά.
+Safe voyages	Ασφαλή ταξίδια
+≈1,000 years ago	≈1.000 χρόνια πριν
+Lenses	Φακοί
+Curved glass makes small things big and far things near.	Το κυρτό γυαλί κάνει τα μικρά μεγάλα και τα μακρινά κοντινά.
+Seeing the very small and far	Βλέπεις το πολύ μικρό και το πολύ μακρινό
+≈700 years ago	≈700 χρόνια πριν
+The scientific method	Η επιστημονική μέθοδος
+Guess, test, write down, test again: knowledge grows by itself.	Υπόθεσε, δοκίμασε, κατάγραψε, ξαναδοκίμασε: η γνώση μεγαλώνει από μόνη της.
+Inventions come much faster	Οι εφευρέσεις έρχονται πολύ γρηγορότερα
+≈400 years ago	≈400 χρόνια πριν
+Steam power	Ατμός
+Boiling water in iron pushes a piston harder than a hundred people.	Το νερό που βράζει μέσα σε σίδερο σπρώχνει ένα έμβολο πιο δυνατά από εκατό ανθρώπους.
+Machines	Μηχανές
+≈300 years ago	≈300 χρόνια πριν
+Electricity	Ηλεκτρισμός
+A spark that flows in copper wire: light and power anywhere.	Μια σπίθα που ρέει σε χάλκινο σύρμα: φως και δύναμη παντού.
+The modern world begins	Αρχίζει ο σύγχρονος κόσμος
+≈150 years ago	≈150 χρόνια πριν
+Vaccines	Εμβόλια
+A little of a weak sickness protects against the strong one.	Λίγη από μια αδύναμη αρρώστια προστατεύει από τη δυνατή.
+Childhood deaths fall	Λιγότεροι παιδικοί θάνατοι
+≈230 years ago	≈230 χρόνια πριν
+ for 	 για 
+from {0} of {1}	από {0} της φυλής {1}
+{0}: {1} of {2} showed us	{0}: {1} από {2} μας το έδειξε
+People from {0} came. We gave and they gave. They are not so strange.	Ήρθαν άνθρωποι από {0}. Δώσαμε κι έδωσαν. Δεν είναι τόσο παράξενοι.
+trade	εμπόριο
+{0} and {1} met and traded	{0} και {1} συναντήθηκαν και αντάλλαξαν
+; the knowledge of {0} passed between them	; η γνώση για {0} πέρασε ανάμεσά τους
+a raid by {0}	επιδρομή από {0}
+a failed raid on {0}	αποτυχημένη επιδρομή σε {0}
+Men from {0} came with spears! 	Άντρες από {0} ήρθαν με δόρατα! 
+They took our food.	Πήραν το φαγητό μας.
+We drove them away.	Τους διώξαμε.
+raid	raid
+{0} raided {1}	{0} έκαναν επιδρομή σε {1}
+ and carried off food	 και πήραν φαγητό
+ but were driven off	 αλλά τους έδιωξαν
+; {0} died	; {0} πέθανε
+afraid	φοβισμένο
+content	ήρεμο
+restless	ανήσυχο
+{0} fought off a wolf and killed it with a spear.	{0} απέκρουσε έναν λύκο και τον σκότωσε με δόρυ.
+The grey hunter jumped at me... my spear was faster.	Ο γκρίζος κυνηγός πήδηξε πάνω μου... το δόρυ μου ήταν πιο γρήγορο.
+killwolf	killwolf
+killed a wolf that attacked	σκότωσε έναν λύκο που επιτέθηκε
+fear	φόβος
+Teeth! Blood! Run!	Δόντια! Αίμα! Τρέξε!
+was attacked by a wolf	δέχτηκε επίθεση από λύκο
+{0} was attacked by a wolf in the dark.	{0} δέχτηκε επίθεση από λύκο μέσα στο σκοτάδι.
+a wolf attack	επίθεση λύκου
+A bitter cold year begins. The winter will be long and hard.	Ξεκινά μια χρονιά πικρού κρύου. Ο χειμώνας θα είναι μακρύς και σκληρός.
+Little rain this year. The berries will be few and the ponds low.	Λίγη βροχή φέτος. Τα μούρα θα είναι λίγα και οι λιμνούλες χαμηλές.
+Days of rain flooded the low ground. Fields were washed away.	Μέρες βροχής πλημμύρισαν τα χαμηλά. Τα χωράφια παρασύρθηκαν.
+Days of rain flooded the low ground and flattened the wild grain.	Μέρες βροχής πλημμύρισαν τα χαμηλά και ξάπλωσαν το άγριο σιτάρι.
+A coughing fever has begun with {0}. It passes from person to person.	Ένας πυρετός με βήχα ξεκίνησε από {0}. Περνά από άνθρωπο σε άνθρωπο.
+The fever has passed.	Ο πυρετός πέρασε.
+Hot and cold at once. My chest burns when I cough.	Ζέστη και κρύο μαζί. Το στήθος μου καίει όταν βήχω.
+fever	πυρετός
+The mountain roared and spat fire and smoke. Ash darkens the sky; the summer will be cold.	Το βουνό βρυχήθηκε και έφτυσε φωτιά και καπνό. Η στάχτη σκοτεινιάζει τον ουρανό· το καλοκαίρι θα είναι κρύο.
+The mountain is angry! The sky is black at midday.	Το βουνό είναι θυμωμένο! Ο ουρανός είναι μαύρος το μεσημέρι.
+volcano	ηφαίστειο
+Year {0}. 	Έτος {0}. 
+No one remains. 	Δεν έμεινε κανείς. 
+{0} people live on the island	{0} άνθρωποι ζουν στο νησί
+, in {0} bands. 	, σε {0} ομάδες. 
+They live in the {0} and know {1} words.	Ζουν στο/στη {0} και ξέρουν {1} λέξεις.
+alive, {0} years	ζωντανός, {0} ετών
+died aged {0} of {1}	πέθανε σε ηλικία {0} από {1}
+{0} discoveries	{0} ανακαλύψεις
+{0} words	{0} λέξεις
+Gestures and grunts	Χειρονομίες και γρυλίσματα
+First words	Πρώτες λέξεις
+Simple phrases	Απλές φράσεις
+Sentences	Προτάσεις
+Stories and songs	Ιστορίες και τραγούδια
+I make a sound for {0}: "{1}!" The others look... then they say it too.	Βγάζω έναν ήχο για {0}: "{1}!" Οι άλλοι κοιτάνε... και μετά το λένε κι αυτοί.
+word	λέξη
+invented the word "{0}" for {1}	επινόησε τη λέξη "{0}" για {1}
+{0} invented a word: "{1}" means {2}.	{0} επινόησε μια λέξη: "{1}" σημαίνει {2}.
+The people now use their first words instead of only pointing and grunting.	Οι άνθρωποι τώρα χρησιμοποιούν τις πρώτες τους λέξεις αντί μόνο να δείχνουν και να γρυλίζουν.
+The people now put words together: "Fire good", "Red berry bad".	Οι άνθρωποι τώρα βάζουν λέξεις μαζί: "Φωτιά καλό", "Κόκκινο μούρο κακό".
+The people now speak in sentences. Teaching becomes much easier.	Οι άνθρωποι τώρα μιλούν με προτάσεις. Η διδασκαλία γίνεται πολύ πιο εύκολη.
+The people now tell stories by the fire. Memories outlive those who made them.	Οι άνθρωποι τώρα λένε ιστορίες δίπλα στη φωτιά. Οι αναμνήσεις ζουν περισσότερο από αυτούς που τις έζησαν.
+fresh water	γλυκό νερό
+Water! Clear water that does not taste of the sea.	Νερό! Καθαρό νερό που δεν έχει γεύση θάλασσας.
+picked up {0}	μάζεψε {0}
+saw a fire burning in the wild	είδε μια φωτιά να καίει στην άγρια φύση
+"{0}! {1}!" Grey hunters with yellow eyes. They watch me.	"{0}! {1}!" Γκρίζοι κυνηγοί με κίτρινα μάτια. Με παρακολουθούν.
+Grey hunters with yellow eyes. They watch me.	Γκρίζοι κυνηγοί με κίτρινα μάτια. Με παρακολουθούν.
+Danger! Back to the others.	Κίνδυνος! Πίσω στους άλλους.
+The burn throbs. Lie still, let it heal.	Το έγκαυμα πάλλεται. Μείνε ακίνητος, άφησέ το να γιάνει.
+It hurts too much. I rest.	Πονάει πάρα πολύ. Ξεκουράζομαι.
+My heart is heavy. I sit and remember.	Η καρδιά μου είναι βαριά. Κάθομαι και θυμάμαι.
+Too hot. Into the shade until the sun goes lower.	Πολύ ζέστη. Στη σκιά μέχρι να χαμηλώσει ο ήλιος.
+My mouth is dry as sand.	Το στόμα μου είναι ξερό σαν άμμος.
+Thirsty.	Διψάω.
+Thirsty. Water runs down... go down.	Διψάω. Το νερό κατεβαίνει... πήγαινε κάτω.
+Hungry. I have food.	Πεινάω. Έχω φαγητό.
+Hungry. There is food at home.	Πεινάω. Υπάρχει φαγητό στο σπίτι.
+Belly empty. I must look further for food.	Η κοιλιά άδεια. Πρέπει να ψάξω πιο μακριά για φαγητό.
+Dark. Sleep near the others.	Σκοτάδι. Κοιμήσου κοντά στους άλλους.
+My eyes are heavy.	Τα μάτια μου βαραίνουν.
+Cold. The fire bites the cold away.	Κρύο. Η φωτιά διώχνει το κρύο.
+Cold... so cold. Into the cave, close to the others.	Κρύο... τόσο κρύο. Μέσα στη σπηλιά, κοντά στους άλλους.
+Sick. Chew the bitter bark.	Άρρωστος. Μάσα τον πικρό φλοιό.
+Belly hurts. Lie down.	Πονάει η κοιλιά. Ξάπλωσε.
+The sun goes down. Home.	Ο ήλιος δύει. Σπίτι.
+Night! Dangerous in the dark. Home!	Νύχτα! Επικίνδυνα στο σκοτάδι. Σπίτι!
+Fire in the trees! Bring a burning stick home.	Φωτιά στα δέντρα! Φέρε ένα αναμμένο ραβδί στο σπίτι.
+The burning tree... I want to look closer.	Το δέντρο που καίγεται... θέλω να δω πιο κοντά.
+Carry the fire home, quickly, before it dies.	Πήγαινε τη φωτιά στο σπίτι, γρήγορα, πριν σβήσει.
+We need fire. I can wake it myself.	Χρειαζόμαστε φωτιά. Μπορώ να την ξυπνήσω μόνος μου.
+The fire is hungry. Wood for it.	Η φωτιά πεινάει. Ξύλα γι' αυτήν.
+Dry sticks for the fire.	Ξερά ραβδιά για τη φωτιά.
+Little food at home. The small ones will cry.	Λίγο φαγητό στο σπίτι. Τα μικρά θα κλάψουν.
+Sticks for the fire.	Ραβδιά για τη φωτιά.
+Smoke-blue land across the water. I will take the boat.	Γαλαζωπή στεριά πέρα από το νερό. Θα πάρω τη βάρκα.
+Mama! Wait for me!	Μαμά! Περίμενέ με!
+I go where mother goes.	Πάω όπου πάει η μαμά.
+What is beyond those trees?	Τι υπάρχει πέρα από αυτά τα δέντρα;
+We dance! The drums are in my chest.	Χορεύουμε! Τα τύμπανα είναι μέσα στο στήθος μου.
+water	νερό
+tree	δέντρο
+stone	πέτρα
+moon	φεγγάρι
+star	αστέρι
+snow	χιόνι
+night	νύχτα
+day	μέρα
+wind	άνεμος
+sea	θάλασσα
+mountain	βουνό
+island	νησί
+mother	μητέρα
+father	πατέρας
+child	παιδί
+friend	φίλος
+old one	γέροντας
+dead	νεκρός
+born	γεννημένος
+happy	χαρούμενος
+sad	λυπημένος
+hurt	πληγωμένος
+angry	θυμωμένος
+hunt	κυνήγι
+run	τρέχω
+give	δίνω
+take	παίρνω
+sing	τραγουδώ
+dance	χορεύω
+dream	όνειρο
+spirit	πνεύμα
+far	μακριά
+near	κοντά
+big	μεγάλος
+small	μικρός
+yes	ναι
+no	όχι
+where	πού
+when	πότε
+why	γιατί
+home	σπίτι
+path	μονοπάτι
+smoke	καπνός
+blood	αίμα
+bird	πουλί
+fish	ψάρι
+baby	μωρό
+sick	άρρωστος
+strong	δυνατός
+one	ένα
+two	δύο
+three	τρία
+many	πολλά
+hand of	μια χούφτα
+season	εποχή
+year	χρόνος
+{0} paddled across the sea and set foot on an island	{0} κωπηλάτησε πέρα από τη θάλασσα και πάτησε σε ένα νησί
+ where {0} lies on the ground	 όπου {0} βρίσκεται στο έδαφος
+Land across the water! Nobody has walked here. 	Στεριά πέρα από το νερό! Κανείς δεν έχει περπατήσει εδώ. 
+And {0}...	Και {0}...
+Back across the water to the others.	Πίσω πέρα από το νερό στους άλλους.
+explored new land	εξερεύνησε νέα γη
+fed the fire	τάισε τη φωτιά
+slept at home	κοιμήθηκε στο σπίτι
+slept outside	κοιμήθηκε έξω
+Salt! It burns my throat. This water makes thirst worse.	Αλάτι! Καίει τον λαιμό μου. Αυτό το νερό κάνει τη δίψα χειρότερη.
+drank sea water and got sick	ήπιε θαλασσινό νερό και αρρώστησε
+Bitter bark. The pain grows small.	Πικρός φλοιός. Ο πόνος μικραίνει.
+sun	ήλιος
+rain	βροχή
+sleep	ύπνος
+eat	τρώω
+good	καλό
+come	έλα
+look	κοίτα
+I tell {0}: "{1}"	Λέω σε {0}: "{1}"
+talk	συζήτηση
+tried things that did nothing	δοκίμασε πράγματα που δεν έκαναν τίποτα
+The {0} twist my belly! Never again.	{0} μου στρίβουν την κοιλιά! Ποτέ ξανά.
+poison	δηλητήριο
+was poisoned by {0}	δηλητηριάστηκε από {0}
+{0} is very sick after eating {1}.	{0} είναι πολύ άρρωστος μετά από {1}.
+My belly aches after the {0}.	Η κοιλιά μου πονάει μετά από {0}.
+ache	πόνος κοιλιάς
+Raw meat makes bellies ache. The fire makes it good.	Το ωμό κρέας πονάει τις κοιλιές. Η φωτιά το κάνει καλό.
+The {0} are good. My belly is happy.	{0} είναι καλά. Η κοιλιά μου είναι χαρούμενη.
+goodfood	goodfood
+tried {0} for the first time	δοκίμασε {0} για πρώτη φορά
+ate {0}	έφαγε {0}
+Those {0}... can we eat them? I am hungry enough to try.	Αυτά τα {0}... τρώγονται; Πεινάω αρκετά για να δοκιμάσω.
+A dead deer. Meat, if the wolves let us.	Ένα νεκρό ελάφι. Κρέας, αν μας αφήσουν οι λύκοι.
+I remember {0} over there.	Θυμάμαι {0} εκεί πέρα.
+We chase each other! I am fast!	Κυνηγιόμαστε! Είμαι γρήγορος!
+Hide! Nobody finds me.	Κρύψου! Κανείς δεν με βρίσκει.
+I build a little hut of sticks.	Χτίζω μια μικρή καλύβα από ραβδάκια.
+We dance like the grown ones.	Χορεύουμε σαν τους μεγάλους.
+I sit close to {0}. Warm.	Κάθομαι κοντά σε {0}. Ζεστά.
+{0} laughs and runs around. Good.	{0} γελάει και τρέχει γύρω γύρω. Ωραία.
+I need the others' voices.	Χρειάζομαι τις φωνές των άλλων.
+We sit together as the sky turns red.	Καθόμαστε μαζί καθώς ο ουρανός κοκκινίζει.
+nothing	τίποτα
+sea water	θαλασσινό νερό
+flint	πυρόλιθος
+granite stone	γρανίτης
+limestone	ασβεστόλιθος
+obsidian	οψιδιανός
+pyrite	πυρίτης
+green-streaked rock	πέτρα με πράσινες γραμμές
+sand	άμμος
+clay	πηλός
+dry stick	ξερό ραβδί
+log	κορμός
+dry grass	ξερό χορτάρι
+plant fiber	φυτική ίνα
+reeds	καλάμια
+blue berries	μπλε μούρα
+red berries	κόκκινα μούρα
+wild apples	άγρια μήλα
+hazelnuts	φουντούκια
+roots	ρίζες
+brown mushrooms	καφέ μανιτάρια
+spotted mushrooms	στικτά μανιτάρια
+wild grain	άγριο σιτάρι
+willow bark	φλοιός ιτιάς
+raw meat	ωμό κρέας
+raw fish	ωμό ψάρι
+shellfish	όστρακα
+animal hide	δέρμα ζώου
+bone	κόκαλο
+sharp stone flake	κοφτερή λεπίδα πέτρας
+stone axe	πέτρινο τσεκούρι
+spear	δόρυ
+burning branch	αναμμένο κλαδί
+cooked meat	ψημένο κρέας
+cooked fish	ψημένο ψάρι
+hardened clay	ψημένος πηλός
+clay pot	πήλινο δοχείο
+hide clothes	ρούχα από δέρμα
+charcoal	κάρβουνο
+copper	χαλκός
+copper knife	χάλκινο μαχαίρι
+flat bread	πίτα ψωμιού
+grey tin stone	γκρίζα πέτρα κασσίτερου
+rust-red stone	σκουριόχρωμη πέτρα
+bronze	μπρούντζος
+iron	σίδηρος
+dried meat	αποξηραμένο κρέας
+woven cloth	υφαντό ύφασμα
+sour ale	ξινή μπύρα
+milk	γάλα
+wool	μαλλί
+bow and arrows	τόξο και βέλη
+fishing net	δίχτυ ψαρέματος
+basket	καλάθι
+gatherer	συλλέκτης
+hunter	κυνηγός
+toolmaker	εργαλειοποιός
+healer	θεραπευτής
+builder	χτίστης
+elder	γέροντας
+leader	αρχηγός
+{0} is now the leader of {1} instead of {2}.	{0} είναι τώρα αρχηγός της φυλής {1} αντί για {2}.
+The people of {0} now follow {1}.	Οι άνθρωποι της φυλής {0} ακολουθούν τώρα {1}.
+The others look to me when we must decide. I must choose well for all of us.	Οι άλλοι κοιτάνε εμένα όταν πρέπει να αποφασίσουμε. Πρέπει να διαλέξω καλά για όλους μας.
+Sky Father	ο Πατέρας Ουρανός
+Fire Mother	η Μητέρα Φωτιά
+the Old Wolf	ο Γέρος Λύκος
+the Deer Spirit	το Πνεύμα του Ελαφιού
+the Sun Woman	η Γυναίκα Ήλιος
+the Moon Man	ο Άντρας Φεγγάρι
+the Earth Mother	η Μητέρα Γη
+the Rain Grandmother	η Γιαγιά Βροχή
+first people	πρώτοι άνθρωποι
+seasons	εποχές
+animals	ζώα
+Why fire falls from the sky	Γιατί πέφτει φωτιά από τον ουρανό
+{0} throws {1}	{0} ρίχνει {1}
+Where the dead go	Πού πηγαίνουν οι νεκροί
+When someone sleeps and does not wake, {0} carries them to the stars. At night they look down and keep the fire warm.	Όταν κάποιος κοιμάται και δεν ξυπνά, {0} τον πηγαίνει στα αστέρια. Τη νύχτα κοιτάνε κάτω και κρατούν τη φωτιά ζεστή.
+Why the sun goes away	Γιατί φεύγει ο ήλιος
+The sun is {0}'s eye. Each night it closes to rest, and the people must keep the fire so it wants to open again.	Ο ήλιος είναι το μάτι του/της {0}. Κάθε νύχτα κλείνει για να ξεκουραστεί, και οι άνθρωποι πρέπει να κρατούν τη φωτιά για να θέλει να ξανανοίξει.
+The gift of fire	Το δώρο της φωτιάς
+{0} gave {1}	{0} έδωσε {1}
+The first four	Οι πρώτοι τέσσερις
+In the beginning there were only two men and two women in a cave of stone. {0} taught them which berries kill and which give life.	Στην αρχή υπήρχαν μόνο δύο άντρες και δύο γυναίκες σε μια πέτρινη σπηλιά. {0} τους έμαθε ποια μούρα σκοτώνουν και ποια δίνουν ζωή.
+Why winter comes	Γιατί έρχεται ο χειμώνας
+Each autumn {0} grows old and the trees cry their leaves. In spring the spirit is born again, and so is the green.	Κάθε φθινόπωρο {0} γερνά και τα δέντρα κλαίνε τα φύλλα τους. Την άνοιξη το πνεύμα ξαναγεννιέται, και μαζί του το πράσινο.
+The animals' agreement	Η συμφωνία των ζώων
+{0} let the people hunt the {1}	{0} άφησε τους ανθρώπους να κυνηγούν {1}
+myth	μύθος
+{0} told a story: "{1}" — {2}	{0} είπε μια ιστορία: "{1}" — {2}
+We put {0} in the earth with a spear and red earth. {1} will not be cold.	Βάλαμε {0} στη γη με ένα δόρυ και κόκκινο χώμα. {1} δεν θα κρυώνει.
+burial	ταφή
+{0} was buried near {1}'s home with gifts.	{0} θάφτηκε κοντά στο σπίτι του/της {1} με δώρα.
+hands	χέρια
+horse	άλογο
+people dancing	άνθρωποι που χορεύουν
+stars	αστέρια
+I paint the {0} on the stone with red earth and charcoal. It will stay when I am gone.	Ζωγραφίζω {0} στην πέτρα με κόκκινο χώμα και κάρβουνο. Θα μείνει όταν θα έχω φύγει.
+paint	paint
+{0} painted a {1} on the cave wall: the first art.	{0} ζωγράφισε {1} στον τοίχο της σπηλιάς: η πρώτη τέχνη.
+{0} danced around the fire	{0} χόρεψαν γύρω από τη φωτιά
+ to drums and bone flutes	 με τύμπανα και φλογέρες από κόκαλο
+, drinking sour ale	, πίνοντας ξινή μπύρα
+I dreamed	Ονειρεύτηκα
+In my sleep I saw	Στον ύπνο μου είδα
+A dream came:	Ήρθε ένα όνειρο:
+{0} {1} by the fire, smiling. When I woke the place was empty.	{0} {1} δίπλα στη φωτιά, να χαμογελά. Όταν ξύπνησα το μέρος ήταν άδειο.
+{0} someone I lost, calling my name.	{0} κάποιον που έχασα, να φωνάζει το όνομά μου.
+{0} something strange... {1}. Was it real?	{0} κάτι παράξενο... {1}. Ήταν αληθινό;
+{0}: dreamed of it	{0}: το ονειρεύτηκε
+I dreamed I was a bird over the water.	Ονειρεύτηκα ότι ήμουν πουλί πάνω από το νερό.
+A wolf with my mother's eyes walked beside me in my dream.	Ένας λύκος με τα μάτια της μητέρας μου περπατούσε δίπλα μου στο όνειρο.
+I dreamed the sun did not come back. I woke cold and afraid.	Ονειρεύτηκα ότι ο ήλιος δεν γύρισε. Ξύπνησα κρυωμένος και φοβισμένος.
+I dreamed of a land across the sea with smoke rising.	Ονειρεύτηκα μια στεριά πέρα από τη θάλασσα με καπνό να ανεβαίνει.
+had a dream	είδε ένα όνειρο
+Native	Εγγενής
+{0}, {1} years old.	{0}, {1} ετών.
+A tame {0} of {1}.	Ένα εξημερωμένο {0} της φυλής {1}.
+Wolves range across the island, hunting deer, and sometimes watching the people.	Λύκοι γυρίζουν όλο το νησί, κυνηγούν ελάφια και πού και πού παρακολουθούν τους ανθρώπους.
+Red deer graze in the clearings, always ready to run.	Κόκκινα ελάφια βόσκουν στα ξέφωτα, πάντα έτοιμα να τρέξουν.
+Wild aurochs: huge, strong, and dangerous to hunt.	Άγριοι ταύροι: τεράστιοι, δυνατοί και επικίνδυνοι στο κυνήγι.
+Wild horses move together across the grassland.	Άγρια άλογα κινούνται μαζί στο λιβάδι.
+A fox searches for mice and scraps.	Μια αλεπού ψάχνει για ποντίκια και αποφάγια.
+Life goes on in the wild.	Η ζωή συνεχίζεται στην άγρια φύση.
+Year {0}. {1}: {2} people in the {3}.	Έτος {0}. {1}: {2} άνθρωποι στο/στη {3}.
+Updates work in the Windows version.	Οι ενημερώσεις λειτουργούν στην έκδοση για Windows.
+Checking for updates...	Έλεγχος για ενημερώσεις...
+Cannot see the releases (the game's repository is private). Add an access token in Settings to get updates.	Δεν φαίνονται οι εκδόσεις (το αποθετήριο του παιχνιδιού είναι ιδιωτικό). Πρόσθεσε κλειδί πρόσβασης στις Ρυθμίσεις για ενημερώσεις.
+Could not check for updates: 	Αποτυχία ελέγχου για ενημερώσεις: 
+Up to date (version {0}).	Ενημερωμένο (έκδοση {0}).
+The new release has no download yet.	Η νέα έκδοση δεν έχει ακόμα αρχείο λήψης.
+Version {0} is available (you have {1}).	Η έκδοση {0} είναι διαθέσιμη (έχεις την {1}).
+Downloading version {0}...	Λήψη έκδοσης {0}...
+Downloading version {0}... {1}%	Λήψη έκδοσης {0}... {1}%
+Update download failed: 	Η λήψη της ενημέρωσης απέτυχε: 
+Unpacking the update...	Αποσυμπίεση της ενημέρωσης...
+Version {0} is ready. It installs when you exit, or restart now.	Η έκδοση {0} είναι έτοιμη. Εγκαθίσταται όταν βγεις, ή κάνε επανεκκίνηση τώρα.
+Could not unpack the update: 	Αποτυχία αποσυμπίεσης της ενημέρωσης: 
+Could not install the update: 	Αποτυχία εγκατάστασης της ενημέρωσης: 
+Updating Evolution	Ενημέρωση του Evolution
+Download complete. The game is saved and restarts now...	Η λήψη ολοκληρώθηκε. Το παιχνίδι αποθηκεύτηκε και ξεκινά ξανά τώρα...
+A new version is being downloaded.	Γίνεται λήψη μιας νέας έκδοσης.
+Pause	Παύση
+Real time	Πραγματικός χρόνος
+1 min/s	1 λεπτό/δ
+10 min/s	10 λεπτά/δ
+1 hour/s	1 ώρα/δ
+1 day/s	1 μέρα/δ
+10 days/s	10 μέρες/δ
+Max	Μέγιστο
+Saves	Αποθηκεύσεις
+Save	Αποθήκευση
+Saved "{0}" (Year {1}).	Αποθηκεύτηκε "{0}" (Έτος {1}).
+Loaded {0} (Year {1}).	Φορτώθηκε {0} (Έτος {1}).
+Autosave	Αυτόματη αποθήκευση
+Quicksave	Γρήγορη αποθήκευση
+EVOLUTION	ΕΞΕΛΙΞΗ
+Two couples wake in a cave. They know nothing: not fire, not tools, not words, not which berries kill.\nWatch them think, discover, talk, spread across the islands and climb, step by step, towards the age of machines.	Δύο ζευγάρια ξυπνούν σε μια σπηλιά. Δεν ξέρουν τίποτα: ούτε φωτιά, ούτε εργαλεία, ούτε λέξεις, ούτε ποια μούρα σκοτώνουν.\nΔες τους να σκέφτονται, να ανακαλύπτουν, να μιλούν, να απλώνονται στα νησιά και να ανεβαίνουν, βήμα βήμα, προς την εποχή των μηχανών.
+The world	Ο κόσμος
+Founders	Ιδρυτές
+1 couple	1 ζευγάρι
+2 couples	2 ζευγάρια
+3 couples	3 ζευγάρια
+4 couples	4 ζευγάρια
+5 couples	5 ζευγάρια
+Climate	Κλίμα
+Mild	Ήπιο
+Temperate	Εύκρατο
+Harsh (ice age)	Σκληρό (εποχή των παγετώνων)
+Predators	Θηρευτές
+None	Κανένας
+Some wolves	Λίγοι λύκοι
+Many	Πολλοί
+Discovery pace	Ρυθμός ανακαλύψεων
+Slow (most realistic)	Αργός (πιο ρεαλιστικός)
+Normal	Κανονικός
+Fast	Γρήγορος
+World seed	Σπόρος κόσμου
+Random	Τυχαίος
+Create this world ●	Δημιούργησε αυτόν τον κόσμο ●
+Create world	Δημιουργία κόσμου
+Island {0} × {1} km with {2} small islands offshore · {3} fresh-water ponds · {4} animals · {5}	Νησί {0} × {1} χλμ με {2} μικρά νησιά γύρω · {3} λιμνούλες γλυκού νερού · {4} ζώα · {5}
+BEGIN	ΞΕΚΙΝΑ
+Watch as a documentary	Δες το σαν ντοκιμαντέρ
+Load a saved world	Φόρτωσε έναν αποθηκευμένο κόσμο
+Space = pause · 1-8 = speed · WASD/QE fly · right mouse look · click a person · F follow · N documentary · H help	Space = παύση · 1-8 = ταχύτητα · WASD/QE πτήση · δεξί κλικ κοίταγμα · κλικ σε άνθρωπο · F ακολούθηση · N ντοκιμαντέρ · H βοήθεια
+AI inner thoughts (optional)	Εσωτερικές σκέψεις με AI (προαιρετικό)
+Your graphics card: {0} · {1} GB. Chosen model: {2}.	Η κάρτα γραφικών σου: {0} · {1} GB. Επιλεγμένο μοντέλο: {2}.
+Turn AI off	Απενεργοποίηση AI
+Turn AI thoughts on	Ενεργοποίηση σκέψεων AI
+Download & turn on ({0} GB)	Λήψη και ενεργοποίηση ({0} GB)
+Saved in: 	Αποθηκεύεται στο: 
+Without the AI, people still think in their own simple words. The AI runs only on your PC.	Χωρίς το AI, οι άνθρωποι σκέφτονται ακόμα με τα δικά τους απλά λόγια. Το AI τρέχει μόνο στον υπολογιστή σου.
+ash in the sky	στάχτη στον ουρανό
+Year {0} · {1} · Day {2} · {3} · {4} · {5}°C	Έτος {0} · {1} · Μέρα {2} · {3} · {4} · {5}°C
+<color=#ffd27a>{0}</color> · People {1}{2}	<color=#ffd27a>{0}</color> · Άνθρωποι {1}{2}
+People	Άνθρωποι
+Family	Οικογένεια
+Graph	Γράφημα
+Knowledge	Γνώση
+Minds	Μυαλά
+Tools	Εργαλεία
+Words	Λέξεις
+Tribes	Φυλές
+Beliefs	Πίστεις
+History	Ιστορία
+Real history	Πραγματική ιστορία
+Documentary (N)	Ντοκιμαντέρ (N)
+Photo	Φωτογραφία
+Settings	Ρυθμίσεις
+AI	AI
+Exit	Έξοδος
+Documentary mode: the camera picks its own shots. Move (WASD) or press N to take control. F12 hides everything.	Λειτουργία ντοκιμαντέρ: η κάμερα διαλέγει μόνη της πλάνα. Κινήσου (WASD) ή πάτα N για να πάρεις τον έλεγχο. Το F12 κρύβει τα πάντα.
+Chronicle	Χρονικό
+All	Όλα
+Ideas	Ιδέες
+Life	Ζωή
+Hide	Κρύψε
+Nothing yet.	Τίποτα ακόμα.
+Aurochs	Άγριος ταύρος
+tame, of {0}	εξημερωμένο, της φυλής {0}
+{0} years old · {1} · feels {2}	{0} ετών · {1} · νιώθει {2}
+Content	Ικανοποίηση
+Health	Υγεία
+Cold	Κρύο
+Hot	Ζέστη
+Fear	Φόβος
+Hunger	Πείνα
+Attached	Δεμένο
+With herd	Με το κοπάδι
+Stop follow	Σταμάτα ακολούθηση
+Follow (F)	Ακολούθηση (F)
+{0} days	{0} μέρες
+{0} years	{0} χρόνια
+Died of {0}, {1}	Πέθανε από {0}, {1}
+Leader	Αρχηγός
+Role: <b>{0}</b> · {1}	Ρόλος: <b>{0}</b> · {1}
+ · <color=#9cf>at sea in a canoe</color>	 · <color=#9cf>στη θάλασσα με μονόξυλο</color>
+In their tongue, "{0}" means "{1}".	Στη γλώσσα τους, "{0}" σημαίνει "{1}".
+Mother: {0} · Father: {1} · Mate: {2}	Μητέρα: {0} · Πατέρας: {1} · Σύντροφος: {2}
+Children: 	Παιδιά: 
+Intelligence {0} (born {1}, upbringing +{2}) · discoveries {3} · words invented {4}	Ευφυΐα {0} (εκ γενετής {1}, ανατροφή +{2}) · ανακαλύψεις {3} · λέξεις που επινόησε {4}
+Parents were close kin (inbreeding {0})	Οι γονείς ήταν στενοί συγγενείς (ενδογαμία {0})
+Now: {0}	Τώρα: {0}
+Pregnant (day {0} of 270)	Έγκυος (μέρα {0} από 270)
+Mood	Διάθεση
+Grief	Θλίψη
+Inspired: a dream or story about {0} keeps coming back.	Εμπνευσμένος: ένα όνειρο ή μια ιστορία για {0} επιστρέφει συνέχεια.
+Thirst	Δίψα
+Tired	Κούραση
+Pain	Πόνος
+Anger	Θυμός
+Joy	Χαρά
+Love	Αγάπη
+Lonely	Μοναξιά
+Sick	Άρρωστος
+Wounded	Τραυματισμένος
+Thoughts	Σκέψεις
+just now	μόλις τώρα
+{0}h ago	πριν {0} ώρες
+{0}d ago	πριν {0} μέρες
+"{0}"  <size=10><color=#888>{1}</color></size>	"{0}"  <size=10><color=#888>{1}</color></size>
+Knows	Ξέρει
+Good to eat: 	Καλό για φαγητό: 
+Never eat: 	Ποτέ να μην τρως: 
+How the ideas formed in this mind	Πώς σχηματίστηκαν οι ιδέες σε αυτό το μυαλό
+{0}: made by {1} (Y{2} D{3}) from {4}; {5}	{0}: φτιάχτηκε από {1} (Έ{2} Μ{3}) από {4}· {5}
+Inherited traits	Κληρονομημένα χαρακτηριστικά
+Carrying: 	Κουβαλάει: 
+ · wears woven cloth	 · φοράει υφαντό ύφασμα
+ · wears hide clothes	 · φοράει ρούχα από δέρμα
+ · naked	 · γυμνός
+Closest to: 	Πιο κοντά σε: 
+light skin	ανοιχτόχρωμο δέρμα
+olive skin	ελαιόχρωμο δέρμα
+dark skin	σκουρόχρωμο δέρμα
+white hair	άσπρα μαλλιά
+greying hair	γκριζαρισμένα μαλλιά
+black hair	μαύρα μαλλιά
+auburn hair	καστανοκόκκινα μαλλιά
+brown hair	καστανά μαλλιά
+fair hair	ξανθά μαλλιά
+medium height	μέτριο ύψος
+ (on the way)	 (στον δρόμο)
+going to sleep	πηγαίνει για ύπνο
+gathering {0}	μαζεύει {0}
+collecting {0}	συλλέγει {0}
+trying something new	δοκιμάζει κάτι καινούριο
+making something	φτιάχνει κάτι
+hunting deer	κυνηγά ελάφια
+going to the wild fire	πηγαίνει στην άγρια φωτιά
+carrying fire home	φέρνει φωτιά στο σπίτι
+making fire	ανάβει φωτιά
+feeding the fire	ταΐζει τη φωτιά
+warming up	ζεσταίνεται
+walking home	γυρίζει στο σπίτι
+sitting with the others	κάθεται με τους άλλους
+treating sickness	θεραπεύει αρρώστια
+sowing seeds	σπέρνει σπόρους
+paddling across the sea	κωπηλατεί στη θάλασσα
+setting out by boat	ξεκινά με βάρκα
+dancing by the fire	χορεύει δίπλα στη φωτιά
+carried by mother	το κουβαλάει η μητέρα
+People ({0} alive)	Άνθρωποι ({0} ζωντανοί)
+knows {0} · {1}	ξέρει {0} · {1}
+ · pregnant	 · έγκυος
+{0} people have died. See the family tree for everyone.	{0} άνθρωποι έχουν πεθάνει. Δες το γενεαλογικό δέντρο για όλους.
+Family tree (click a name to select)	Γενεαλογικό δέντρο (κλικ σε όνομα για επιλογή)
+Population and ideas over time	Πληθυσμός και ιδέες στον χρόνο
+Not enough history yet.	Δεν υπάρχει ακόμα αρκετή ιστορία.
+Year {0}	Έτος {0}
+<color=#80e080>■ People</color> (peak {0})    <color=#ffcc55>■ Ideas known by anyone</color>	<color=#80e080>■ Άνθρωποι</color> (μέγιστο {0})    <color=#ffcc55>■ Ιδέες που ξέρει κάποιος</color>
+Who knows what	Ποιος ξέρει τι
+AI inner thoughts	Εσωτερικές σκέψεις AI
+Thoughts written by the AI so far: {0} (marked ✦). At high speeds only the selected person and a few others get AI thoughts.	Σκέψεις που έχει γράψει το AI ως τώρα: {0} (με ✦). Σε υψηλές ταχύτητες μόνο ο επιλεγμένος και λίγοι άλλοι παίρνουν σκέψεις AI.
+Graphics	Γραφικά
+ Shadows	 Σκιές
+View distance {0} m	Απόσταση ορατότητας {0} m
+Grass and plants {0}%	Γρασίδι και φυτά {0}%
+Simulation cost: {0} ms per game minute	Κόστος προσομοίωσης: {0} ms ανά λεπτό παιχνιδιού
+What they think (newest first)	Τι σκέφτονται (τα νεότερα πρώτα)
+Everyone	Όλοι
+Ideas only	Μόνο ιδέες
+Selected	Επιλεγμένος
+AI-written	Γραμμένα από AI
+<color=#888>Y{0} D{1}</color>  	<color=#888>Έ{0} Μ{1}</color>  
+No thoughts yet.	Καμία σκέψη ακόμα.
+Tools they made: who, when, from what and how	Εργαλεία που έφτιαξαν: ποιος, πότε, από τι και πώς
+No tools yet. Nobody has figured out how to make one.	Κανένα εργαλείο ακόμα. Κανείς δεν έχει βρει πώς να φτιάξει ένα.
+Their language	Η γλώσσα τους
+{0}: {1} · {2} words · teaching ×{3}	{0}: {1} · {2} λέξεις · διδασκαλία ×{3}
+<b>"{0}"</b> = {1}   <color=#888>first said by {2}	<b>"{0}"</b> = {1}   <color=#888>πρωτοειπώθηκε από {2}
+No words yet: they point, grunt, and imitate.	Καμία λέξη ακόμα: δείχνουν, γρυλίζουν και μιμούνται.
+My world	Ο κόσμος μου
+Save and load	Αποθήκευση και φόρτωση
+Name:	Όνομα:
+F5 = quick save, F9 = quick load. The game also autosaves and saves when you quit. "What if…" replays a save with a different future.	F5 = γρήγορη αποθήκευση, F9 = γρήγορη φόρτωση. Το παιχνίδι αποθηκεύει και αυτόματα και όταν βγαίνεις. Το "Τι θα γινόταν αν…" ξαναπαίζει μια αποθήκευση με διαφορετικό μέλλον.
+<b>{0}</b>  <color=#999>Year {1} · {2} people · {3} ideas · seed {4} · {5}</color>	<b>{0}</b>  <color=#999>Έτος {1} · {2} άνθρωποι · {3} ιδέες · σπόρος {4} · {5}</color>
+Load	Φόρτωση
+What if…	Τι θα γινόταν αν…
+Load this world but let the dice fall differently from here: same past, a different future.	Φόρτωσε αυτόν τον κόσμο αλλά άφησε τα ζάρια να πέσουν αλλιώς από εδώ: ίδιο παρελθόν, άλλο μέλλον.
+Delete	Διαγραφή
+How to watch	Πώς να παρακολουθείς
+You are only an observer. Nothing you do changes their world.\n\n	Είσαι μόνο παρατηρητής. Τίποτα από όσα κάνεις δεν αλλάζει τον κόσμο τους.\n\n
+<b>Camera</b>: WASD or arrows to fly, Q/E down/up, hold right mouse to look, mouse wheel = fly speed, Shift = faster. C = fly home.\n	<b>Κάμερα</b>: WASD ή βελάκια για πτήση, Q/E κάτω/πάνω, κράτα το δεξί κλικ για να κοιτάς, ροδέλα = ταχύτητα πτήσης, Shift = πιο γρήγορα. C = πτήση στο σπίτι.\n
+<b>People</b>: left click a person to see their mind. F = follow them. Tab = next person. L = names on/off.\n	<b>Άνθρωποι</b>: αριστερό κλικ σε άνθρωπο για να δεις το μυαλό του. F = ακολούθηση. Tab = επόμενος. L = ονόματα ναι/όχι.\n
+<b>Time</b>: Space = pause, 1-8 = speed (real time up to max).\n	<b>Χρόνος</b>: Space = παύση, 1-8 = ταχύτητα (από πραγματικό χρόνο έως μέγιστο).\n
+<b>Windows</b>: P people, T family tree, G graph, K knowledge, M minds (all thoughts), O tools, V words, B tribes, U beliefs, Y history, R real history, J chronicle, F2 save/load, Esc close.\n	<b>Παράθυρα</b>: P άνθρωποι, T γενεαλογικό δέντρο, G γράφημα, K γνώση, M μυαλά (όλες οι σκέψεις), O εργαλεία, V λέξεις, B φυλές, U πίστεις, Y ιστορία, R πραγματική ιστορία, J χρονικό, F2 αποθήκευση/φόρτωση, Esc κλείσιμο.\n
+<b>Documentary</b>: N lets the camera pick its own shots with narration. Move to take control again.\n	<b>Ντοκιμαντέρ</b>: το N αφήνει την κάμερα να διαλέγει πλάνα με αφήγηση. Κινήσου για να πάρεις ξανά τον έλεγχο.\n
+<b>Photos</b>: F12 hides the interface, F11 saves a picture. Time-lapse is in the Photo window.\n	<b>Φωτογραφίες</b>: F12 κρύβει το περιβάλλον, F11 αποθηκεύει εικόνα. Το time-lapse είναι στο παράθυρο Φωτογραφία.\n
+<b>Saving</b>: F5 quick save, F9 quick load, autosave. "What if…" in the save window replays a world with a different future.\n\n	<b>Αποθήκευση</b>: F5 γρήγορη αποθήκευση, F9 γρήγορη φόρτωση, αυτόματη αποθήκευση. Το "Τι θα γινόταν αν…" στο παράθυρο αποθήκευσης ξαναπαίζει έναν κόσμο με διαφορετικό μέλλον.\n\n
+<b>How it works</b>: nobody is given recipes. Every material has real properties (hard, sharp, burns, poisonous...). 	<b>Πώς λειτουργεί</b>: κανείς δεν παίρνει συνταγές. Κάθε υλικό έχει πραγματικές ιδιότητες (σκληρό, κοφτερό, καίγεται, δηλητηριώδες...). 
+Curious, clever people try things and sometimes understand. Others learn by watching and by being taught at the evening fire. 	Περίεργοι, έξυπνοι άνθρωποι δοκιμάζουν πράγματα και μερικές φορές καταλαβαίνουν. Άλλοι μαθαίνουν βλέποντας και με διδασκαλία στη βραδινή φωτιά. 
+If everyone who knows something dies before teaching it, the knowledge is lost. Children inherit a mix of their parents' traits.	Αν όλοι όσοι ξέρουν κάτι πεθάνουν πριν το διδάξουν, η γνώση χάνεται. Τα παιδιά κληρονομούν ένα μείγμα από τα χαρακτηριστικά των γονιών τους.
+The story so far (newest year first)	Η ιστορία ως τώρα (το νεότερο έτος πρώτο)
+Write the history book	Γράψε το βιβλίο της ιστορίας
+The History of {0}	Η Ιστορία του κόσμου {0}
+Written to 	Γράφτηκε στο 
+Could not write the book: 	Αποτυχία εγγραφής του βιβλίου: 
+A full illustrated book in your browser: every year, discovery, war, myth, word and life.	Ένα πλήρες εικονογραφημένο βιβλίο στον browser σου: κάθε έτος, ανακάλυψη, πόλεμος, μύθος, λέξη και ζωή.
+The first year is not over yet.	Το πρώτο έτος δεν έχει τελειώσει ακόμα.
+<color=#f66>at war</color>	<color=#f66>σε πόλεμο</color>
+Tribes, their lands and how they feel about each other	Φυλές, τα εδάφη τους και τι νιώθουν η μία για την άλλη
+Go there	Πήγαινε εκεί
+a cave	μια σπηλιά
+an open camp	έναν ανοιχτό καταυλισμό
+{0} people · {1} · lives in {2} · led by {3}	{0} άνθρωποι · {1} · ζουν σε {2} · αρχηγός {3}
+Buildings: {0}	Κτίρια: {0}
+Has sailed to {0} of the small islands.	Έχει ταξιδέψει σε {0} από τα μικρά νησιά.
+   towards {0}: {1}	   προς {0}: {1}
+There is only one tribe. When a band grows too big, a group will leave to found its own.	Υπάρχει μόνο μία φυλή. Όταν μια ομάδα μεγαλώσει πολύ, μια ομάδα θα φύγει για να ιδρύσει δική της.
+Beliefs, stories, graves and art	Πίστεις, ιστορίες, τάφοι και τέχνη
+Stories of {0}	Ιστορίες της φυλής {0}
+<b>{0}</b>  <color=#888>first told by {1}	<b>{0}</b>  <color=#888>πρωτοειπώθηκε από {1}
+Paintings	Ζωγραφιές
+A {0}, painted in year {1}	{0}, ζωγραφισμένο το έτος {1}
+Look	Κοίτα
+Graves ({0})	Τάφοι ({0})
+{0}, buried in year {1}	{0}, θάφτηκε το έτος {1}
+Visit	Επίσκεψη
+No beliefs yet. Stories need words, and graves need someone to feel that the dead still matter.	Δεν υπάρχουν ακόμα πίστεις. Οι ιστορίες χρειάζονται λέξεις, και οι τάφοι χρειάζονται κάποιον να νιώθει ότι οι νεκροί ακόμα μετράνε.
+Their history and ours: when each idea appeared	Η δική τους ιστορία και η δική μας: πότε εμφανίστηκε κάθε ιδέα
+Real humans needed about 300,000 years to go from the first fires to steam engines. Here is how your people are doing, era by era.	Οι πραγματικοί άνθρωποι χρειάστηκαν περίπου 300.000 χρόνια από τις πρώτες φωτιές ως τις ατμομηχανές. Δες πώς τα πάνε οι δικοί σου, εποχή με εποχή.
+{0}  <color=#999>({1}/{2})</color>	{0}  <color=#999>({1}/{2})</color>
+their year {0}	το δικό τους έτος {0}
+not yet	όχι ακόμα
+real world: {0}	πραγματικός κόσμος: {0}
+Screen	Οθόνη
+Resolution	Ανάλυση
+ Full screen	 Πλήρης οθόνη
+now {0}×{1}	τώρα {0}×{1}
+Interface size	Μέγεθος περιβάλλοντος
+ Film look (fog, light shafts, bloom, colour)	 Κινηματογραφική εικόνα (ομίχλη, ακτίνες φωτός, λάμψη, χρώμα)
+View distance	Απόσταση ορατότητας
+Grass and plants	Γρασίδι και φυτά
+Bloom	Λάμψη
+Light shafts	Ακτίνες φωτός
+Film grain	Κόκκος φιλμ
+Vignette	Βινιέτα
+Quality preset	Προεπιλογή ποιότητας
+Sound	Ήχος
+Master	Κεντρική ένταση
+Nature	Φύση
+Voices	Φωνές
+Game	Παιχνίδι
+Autosave every	Αυτόματη αποθήκευση κάθε
+{0} min	{0} λεπτά
+Saves also when you exit, when you switch away from the game, and with F5 (quick save).	Αποθηκεύει επίσης όταν βγαίνεις, όταν φεύγεις από το παιχνίδι και με F5 (γρήγορη αποθήκευση).
+Simulation cost: {0} ms per game minute · {1} people · {2} animals	Κόστος προσομοίωσης: {0} ms ανά λεπτό παιχνιδιού · {1} άνθρωποι · {2} ζώα
+Updates (this is version {0})	Ενημερώσεις (αυτή είναι η έκδοση {0})
+ Update automatically (downloads in the background, installs when you exit)	 Αυτόματη ενημέρωση
+Access token	Κλειδί πρόσβασης
+Check now	Έλεγχος τώρα
+Leave empty to use the access built into the game.	Άφησέ το κενό για να χρησιμοποιηθεί η πρόσβαση που είναι ενσωματωμένη στο παιχνίδι.
+The game will be saved, and the new version installed. Exit now?	Το παιχνίδι θα αποθηκευτεί και θα εγκατασταθεί η νέα έκδοση. Έξοδος τώρα;
+The game will be saved, so you can continue later. Exit now?	Το παιχνίδι θα αποθηκευτεί για να συνεχίσεις αργότερα. Έξοδος τώρα;
+Save and exit	Αποθήκευση και έξοδος
+Update and restart	Ενημέρωση και επανεκκίνηση
+Cancel	Άκυρο
+Photos	Φωτογραφίες
+Saved 	Αποθηκεύτηκε 
+Could not save photo: 	Αποτυχία αποθήκευσης φωτογραφίας: 
+Photo mode and time-lapse	Λειτουργία φωτογραφίας και time-lapse
+F12 hides everything on screen so you can frame a picture with the camera. F11 takes a photo at any time (the interface is left out).	Το F12 κρύβει τα πάντα στην οθόνη για να στήσεις μια φωτογραφία με την κάμερα. Το F11 τραβάει φωτογραφία οποιαδήποτε στιγμή (χωρίς το περιβάλλον).
+Hide interface (F12)	Απόκρυψη περιβάλλοντος (F12)
+Take photo (F11)	Λήψη φωτογραφίας (F11)
+Open photos folder	Άνοιγμα φακέλου φωτογραφιών
+Time-lapse	Time-lapse
+Saves a picture every few real seconds. Leave the camera still (or use documentary mode) and pick a fast speed to watch seasons, villages and forests change.	Αποθηκεύει μια εικόνα κάθε λίγα πραγματικά δευτερόλεπτα. Άφησε την κάμερα ακίνητη (ή χρησιμοποίησε το ντοκιμαντέρ) και διάλεξε γρήγορη ταχύτητα για να δεις εποχές, χωριά και δάση να αλλάζουν.
+One picture every	Μία εικόνα κάθε
+Start recording	Έναρξη καταγραφής
+Stop ({0} pictures)	Διακοπή ({0} εικόνες)
+Time-lapse saved in {0} ({1} pictures).	Το time-lapse αποθηκεύτηκε στο {0} ({1} εικόνες).
+AI thoughts are off.	Οι σκέψεις AI είναι απενεργοποιημένες.
+AI model is installed.	Το μοντέλο AI είναι εγκατεστημένο.
+AI model not downloaded ({0}).	Το μοντέλο AI δεν έχει κατέβει ({0}).
+AI thoughts currently need Windows.	Οι σκέψεις AI προς το παρόν χρειάζονται Windows.
+Downloading the AI engine	Λήψη της μηχανής AI
+Unpacking the AI engine...	Αποσυμπίεση της μηχανής AI...
+Could not unpack the AI engine: 	Αποτυχία αποσυμπίεσης της μηχανής AI: 
+The AI engine download did not contain llama-server.exe.	Η λήψη της μηχανής AI δεν περιείχε το llama-server.exe.
+Downloading {0}	Λήψη {0}
+{0}... {1}% ({2} MB)	{0}... {1}% ({2} MB)
+Download failed: {0}	Η λήψη απέτυχε: {0}
+Starting the AI...	Εκκίνηση του AI...
+Could not start the AI: 	Αποτυχία εκκίνησης του AI: 
+AI thoughts on ({0}).	Σκέψεις AI ενεργές ({0}).
+The AI stopped while loading. Your graphics card may not have enough memory.	Το AI σταμάτησε κατά τη φόρτωση. Η κάρτα γραφικών σου μπορεί να μην έχει αρκετή μνήμη.
+Loading the AI model... {0}s	Φόρτωση του μοντέλου AI... {0}s
+The AI took too long to start.	Το AI άργησε πολύ να ξεκινήσει.
+The AI stopped.	Το AI σταμάτησε.
+Deer	Ελάφι
+Wolf	Λύκος
+Fox	Αλεπού
+Alpaca	Αλπακά
+Horse	Άλογο
+Dog	Σκύλος
+Spring	Άνοιξη
+Summer	Καλοκαίρι
+Autumn	Φθινόπωρο
+Winter	Χειμώνας
+Baby	Μωρό
+Child	Παιδί
+Youth	Έφηβος
+Adult	Ενήλικας
+Elder	Ηλικιωμένος
+DeepSea	Βαθιά θάλασσα
+Sea	Θάλασσα
+Beach	Παραλία
+Grassland	Λιβάδι
+Forest	Δάσος
+Hills	Λόφοι
+Mountain	Βουνό
+Pond	Λιμνούλα
+Gatherer	Συλλέκτης
+Hunter	Κυνηγός
+Crafter	Τεχνίτης
+Healer	Θεραπευτής
+Farmer	Αγρότης
+Builder	Χτίστης
+Fisher	Ψαράς
+Herder	Βοσκός
+Smith	Σιδεράς
+Trader	Έμπορος
+Teacher	Δάσκαλος
+Toolmaker	Εργαλειοποιός
+blizzard	χιονοθύελλα
+storm	καταιγίδα
+clear	καθαρός
+building	χτίζει
+burning	καίγεται
+calm	ήρεμο
+cooking	μαγειρεύει
+drinking	πίνει νερό
+eating	τρώει
+exploring	εξερευνά
+fishing	ψαρεύει
+foraging	μαζεύει τροφή
+harsh	σκληρό
+healthy	υγιής
+low	πεσμένη
+nobody	κανείς
+none	κανένας
+normal	κανονικό
+off	κλειστό
+ok	εντάξει
+resting	ξεκουράζεται
+short	κοντός
+tall	ψηλός
+sleeping	κοιμάται
+slow	αργό
+fast	γρήγορο
+some	λίγοι
+temperate	εύκρατο
+mild	ήπιο
+together	μαζί
+weak	αδύναμος
+wild	άγριο
+wound	πληγή
+{0}: "{1}"	{0}: "{1}"
+{0}: {1}	{0}: {1}
+{0} understood: {1}	{0} κατάλαβε: {1}
+Two couples wake	Δύο ζευγάρια ξυπνούν
+Three couples wake	Τρία ζευγάρια ξυπνούν
+Four couples wake	Τέσσερα ζευγάρια ξυπνούν
+Five couples wake	Πέντε ζευγάρια ξυπνούν
+{0} in a cave with nothing. No fire, no tools, no words: {1}.	{0} σε μια σπηλιά χωρίς τίποτα. Χωρίς φωτιά, χωρίς εργαλεία, χωρίς λέξεις: {1}.
+{0} danced around the fire to drums and bone flutes, drinking sour ale.	{0} χόρεψαν γύρω από τη φωτιά με τύμπανα και φλογέρες από κόκαλο, πίνοντας ξινή μπύρα.
+{0} danced around the fire to drums and bone flutes.	{0} χόρεψαν γύρω από τη φωτιά με τύμπανα και φλογέρες από κόκαλο.
+{0} danced around the fire, drinking sour ale.	{0} χόρεψαν γύρω από τη φωτιά, πίνοντας ξινή μπύρα.
+{0} danced around the fire.	{0} χόρεψαν γύρω από τη φωτιά.
+{0} (on the way)	{0} (στον δρόμο)
+Children: {0}	Παιδιά: {0}
+Good to eat: {0}	Καλό για φαγητό: {0}
+Never eat: {0}	Ποτέ να μην τρως: {0}
+Carrying: {0}	Κουβαλάει: {0}
+Closest to: {0}	Πιο κοντά σε: {0}
+{0} ×{1}	{0} ×{1}
+{0}, {1}	{0}, {1}
+{0} †	{0} †
+fleeing!	φεύγει τρέχοντας!
+naked	γυμνός
+Woman	Γυναίκα
+Man	Άντρας
+generation {0}	γενιά {0}
+{0}, {1} years	{0}, {1} ετών
+{0}, {1} days	{0}, {1} ημερών

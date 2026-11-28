@@ -269,7 +269,7 @@ namespace Evolution.Game
         IEnumerator Ask(int personId, string prompt)
         {
             busy = true;
-            var body = new ChatRequest { messages = new[] { new Msg { role = "system", content = MindWriter.SystemPrompt }, new Msg { role = "user", content = prompt } } };
+            var body = new ChatRequest { messages = new[] { new Msg { role = "system", content = MindWriter.SystemPrompt + (Loc.Greek ? " Write the thought in simple modern Greek (Ελληνικά)." : "") }, new Msg { role = "user", content = prompt } } };
             byte[] json = Encoding.UTF8.GetBytes(JsonUtility.ToJson(body));
             using (var req = new UnityWebRequest($"http://127.0.0.1:{Port}/v1/chat/completions", "POST"))
             {

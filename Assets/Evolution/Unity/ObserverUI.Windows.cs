@@ -29,7 +29,7 @@ namespace Evolution.Game
             var area = CenterWindow(W, H, 760, H * 0.8f, "The story so far (newest year first)");
             GUILayout.BeginArea(area);
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Write the history book", button, GUILayout.Width(190)))
+            if (GUILayout.Button(Loc.T("Write the history book"), button, GUILayout.Width(190)))
             {
                 try
                 {
@@ -41,16 +41,16 @@ namespace Evolution.Game
                 }
                 catch (System.Exception e) { historyMessage = "Could not write the book: " + e.Message; }
             }
-            GUILayout.Label("A full illustrated book in your browser: every year, discovery, war, myth, word and life.", small);
+            GUILayout.Label(Loc.T("A full illustrated book in your browser: every year, discovery, war, myth, word and life."), small);
             GUILayout.EndHorizontal();
-            if (historyMessage != null) GUILayout.Label(historyMessage, small);
+            if (historyMessage != null) GUILayout.Label(Loc.T(historyMessage), small);
             GUILayout.Space(6);
             windowScroll = GUILayout.BeginScrollView(windowScroll);
             var ys = Sim.yearSummaries;
-            if (ys.Count == 0) GUILayout.Label("The first year is not over yet.", small);
+            if (ys.Count == 0) GUILayout.Label(Loc.T("The first year is not over yet."), small);
             for (int i = ys.Count - 1; i >= 0 && i >= ys.Count - 300; i--)
             {
-                GUILayout.Label(ys[i], label);
+                GUILayout.Label(Loc.T(ys[i]), label);
                 GUILayout.Space(4);
             }
             GUILayout.EndScrollView();
@@ -71,25 +71,25 @@ namespace Evolution.Game
                 var members = Sim.people.Where(p => p.alive && p.tribe == t.id).ToList();
                 var leader = Sim.Get(t.leaderId);
                 GUILayout.BeginHorizontal();
-                GUILayout.Label($"{t.name}{(t.extinct ? " (gone)" : "")}", header, GUILayout.Width(320));
-                if (!t.extinct && GUILayout.Button("Go there", button, GUILayout.Width(80))) { Game.Cam.FocusOn(t.home, Sim.world, false); window = Window.None; }
+                GUILayout.Label(Loc.T($"{t.name}{(t.extinct ? " (gone)" : "")}"), header, GUILayout.Width(320));
+                if (!t.extinct && GUILayout.Button(Loc.T("Go there"), button, GUILayout.Width(80))) { Game.Cam.FocusOn(t.home, Sim.world, false); window = Window.None; }
                 GUILayout.EndHorizontal();
                 if (t.extinct) { GUILayout.Space(6); continue; }
                 string home = t.homeStructure != null ? (t.homeStructure.kind == StructureKind.Cave ? "a cave" : "a " + Simulation.StructureName(t.homeStructure.kind)) : "an open camp";
                 int ideas = System.Enum.GetValues(typeof(Idea)).Cast<Idea>().Count(i => i != Idea.Count && members.Any(p => p.Knows(i)));
-                GUILayout.Label($"{members.Count} people · {Ideas.EraNames[(int)t.era]} · lives in {home} · led by {(leader != null && leader.alive ? leader.name : "nobody")} · {ideas} ideas · {t.lexicon.words.Count} words ({Lexicon.StageNames[(int)t.lexicon.stage]})", label);
+                GUILayout.Label(Loc.T($"{members.Count} people · {Ideas.EraNames[(int)t.era]} · lives in {home} · led by {(leader != null && leader.alive ? leader.name : "nobody")} · {ideas} ideas · {t.lexicon.words.Count} words ({Lexicon.StageNames[(int)t.lexicon.stage]})"), label);
                 int herd = Sim.world.animals.Count(a => a.alive && a.ownerTribe == t.id);
                 var buildings = Sim.world.structures.Where(s => s.tribe == t.id && s.kind != StructureKind.Painting && s.kind != StructureKind.Grave).GroupBy(s => s.kind).Select(g => $"{g.Count()} {Simulation.StructureName(g.Key)}{(g.Count() > 1 ? "s" : "")}");
-                GUILayout.Label($"Buildings: {string.Join(", ", buildings.DefaultIfEmpty("none"))} · tame animals: {herd} · fire: {(t.HasFire ? "burning" : "none")} · written knowledge: {t.written.Count} ideas", small);
-                if (t.visitedIslets.Count > 0) GUILayout.Label($"Has sailed to {t.visitedIslets.Count} of the small islands.", small);
+                GUILayout.Label(Loc.T($"Buildings: {string.Join(", ", buildings.DefaultIfEmpty("none"))} · tame animals: {herd} · fire: {(t.HasFire ? "burning" : "none")} · written knowledge: {t.written.Count} ideas"), small);
+                if (t.visitedIslets.Count > 0) GUILayout.Label(Loc.T($"Has sailed to {t.visitedIslets.Count} of the small islands."), small);
                 foreach (var o in Sim.tribes)
                 {
                     if (o == t || o.extinct) continue;
-                    GUILayout.Label($"   towards {o.name}: {AttitudeWord(Sim.Attitude(t.id, o.id))}", new GUIStyle(small) { richText = true });
+                    GUILayout.Label(Loc.T($"   towards {o.name}: {AttitudeWord(Sim.Attitude(t.id, o.id))}"), new GUIStyle(small) { richText = true });
                 }
                 GUILayout.Space(10);
             }
-            if (Sim.tribes.Count(t => !t.extinct) == 1) GUILayout.Label("There is only one tribe. When a band grows too big, a group will leave to found its own.", small);
+            if (Sim.tribes.Count(t => !t.extinct) == 1) GUILayout.Label(Loc.T("There is only one tribe. When a band grows too big, a group will leave to found its own."), small);
             GUILayout.EndScrollView();
             GUILayout.EndArea();
         }
@@ -106,11 +106,11 @@ namespace Evolution.Game
             {
                 if (t.myths.Count == 0) continue;
                 any = true;
-                GUILayout.Label($"Stories of {t.name}", header);
+                GUILayout.Label(Loc.T($"Stories of {t.name}"), header);
                 foreach (var m in t.myths)
                 {
                     var teller = Sim.Get(m.tellerId);
-                    GUILayout.Label($"<b>{m.title}</b>  <color=#888>first told by {(teller != null ? teller.name : "?")}, year {m.year}</color>\n{m.text}", new GUIStyle(label) { richText = true });
+                    GUILayout.Label(Loc.T($"<b>{m.title}</b>  <color=#888>first told by {(teller != null ? teller.name : "?")}, year {m.year}</color>\n{m.text}"), new GUIStyle(label) { richText = true });
                     GUILayout.Space(4);
                 }
             }
@@ -118,12 +118,12 @@ namespace Evolution.Game
             if (paintings.Count > 0)
             {
                 any = true;
-                GUILayout.Label("Paintings", header);
+                GUILayout.Label(Loc.T("Paintings"), header);
                 foreach (var s in paintings)
                 {
                     GUILayout.BeginHorizontal();
-                    GUILayout.Label($"A {s.label}, painted in year {s.year}", label, GUILayout.Width(400));
-                    if (GUILayout.Button("Look", button, GUILayout.Width(60))) { Game.Cam.FocusOn(s.pos, Sim.world, false); window = Window.None; }
+                    GUILayout.Label(Loc.T($"A {s.label}, painted in year {s.year}"), label, GUILayout.Width(400));
+                    if (GUILayout.Button(Loc.T("Look"), button, GUILayout.Width(60))) { Game.Cam.FocusOn(s.pos, Sim.world, false); window = Window.None; }
                     GUILayout.EndHorizontal();
                 }
             }
@@ -131,16 +131,16 @@ namespace Evolution.Game
             if (graves.Count > 0)
             {
                 any = true;
-                GUILayout.Label($"Graves ({graves.Count})", header);
+                GUILayout.Label(Loc.T($"Graves ({graves.Count})"), header);
                 foreach (var s in graves.Skip(Mathf.Max(0, graves.Count - 60)))
                 {
                     GUILayout.BeginHorizontal();
-                    GUILayout.Label($"{s.label}, buried in year {s.year}", label, GUILayout.Width(400));
-                    if (GUILayout.Button("Visit", button, GUILayout.Width(60))) { Game.Cam.FocusOn(s.pos, Sim.world, false); window = Window.None; }
+                    GUILayout.Label(Loc.T($"{s.label}, buried in year {s.year}"), label, GUILayout.Width(400));
+                    if (GUILayout.Button(Loc.T("Visit"), button, GUILayout.Width(60))) { Game.Cam.FocusOn(s.pos, Sim.world, false); window = Window.None; }
                     GUILayout.EndHorizontal();
                 }
             }
-            if (!any) GUILayout.Label("No beliefs yet. Stories need words, and graves need someone to feel that the dead still matter.", small);
+            if (!any) GUILayout.Label(Loc.T("No beliefs yet. Stories need words, and graves need someone to feel that the dead still matter."), small);
             GUILayout.EndScrollView();
             GUILayout.EndArea();
         }
@@ -173,24 +173,24 @@ namespace Evolution.Game
         {
             var area = CenterWindow(W, H, 900, H * 0.82f, "Their history and ours: when each idea appeared");
             GUILayout.BeginArea(area);
-            GUILayout.Label("Real humans needed about 300,000 years to go from the first fires to steam engines. Here is how your people are doing, era by era.", small);
+            GUILayout.Label(Loc.T("Real humans needed about 300,000 years to go from the first fires to steam engines. Here is how your people are doing, era by era."), small);
             windowScroll = GUILayout.BeginScrollView(windowScroll);
             for (int era = 0; era < Ideas.EraNames.Length; era++)
             {
                 var ideas = Enumerable.Range(0, (int)Idea.Count).Select(k => Ideas.Get((Idea)k)).Where(d => (int)d.era == era).ToList();
                 if (ideas.Count == 0) continue;
                 int known = ideas.Count(d => Sim.everDiscovered.Contains(d.id));
-                GUILayout.Label($"{Ideas.EraNames[era]}  <color=#999>({known}/{ideas.Count})</color>", new GUIStyle(header) { richText = true });
+                GUILayout.Label(Loc.T($"{Ideas.EraNames[era]}  <color=#999>({known}/{ideas.Count})</color>"), new GUIStyle(header) { richText = true });
                 foreach (var d in ideas.OrderBy(d => YearOf(d.id) < 0 ? 99999 : YearOf(d.id)))
                 {
                     int y = YearOf(d.id);
                     bool has = Sim.everDiscovered.Contains(d.id);
                     GUILayout.BeginHorizontal();
-                    GUILayout.Label(has ? "✓" : "·", bold, GUILayout.Width(16));
-                    GUILayout.Label(d.name, has ? bold : small, GUILayout.Width(220));
-                    GUILayout.Label(has ? (y > 0 ? $"their year {y}" : "discovered") : "not yet", has ? new GUIStyle(label) { normal = { textColor = new Color(1f, 0.85f, 0.4f) } } : small, GUILayout.Width(120));
-                    GUILayout.Label($"real world: {d.realWorld}", small, GUILayout.Width(200));
-                    GUILayout.Label(d.effect, small);
+                    GUILayout.Label(Loc.T(has ? "✓" : "·"), bold, GUILayout.Width(16));
+                    GUILayout.Label(Loc.T(d.name), has ? bold : small, GUILayout.Width(220));
+                    GUILayout.Label(Loc.T(has ? (y > 0 ? $"their year {y}" : "discovered") : "not yet"), has ? new GUIStyle(label) { normal = { textColor = new Color(1f, 0.85f, 0.4f) } } : small, GUILayout.Width(120));
+                    GUILayout.Label(Loc.T($"real world: {d.realWorld}"), small, GUILayout.Width(200));
+                    GUILayout.Label(Loc.T(d.effect), small);
                     GUILayout.EndHorizontal();
                 }
                 GUILayout.Space(8);
@@ -209,26 +209,33 @@ namespace Evolution.Game
             var wv = Game.WorldView;
             var fx = PostEffects.Instance;
             var au = AudioManager.Instance;
-            GUILayout.Label("Screen", header);
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Resolution", small, GUILayout.Width(150));
+            GUILayout.Label("Γλώσσα / Language", small, GUILayout.Width(150));
+            int li = System.Array.IndexOf(Loc.Languages, Loc.Lang);
+            int nli = GUILayout.SelectionGrid(li, Loc.LanguageNames, 2, button, GUILayout.Width(300));
+            if (nli != li && nli >= 0) Loc.Lang = Loc.Languages[nli];
+            GUILayout.EndHorizontal();
+            GUILayout.Space(6);
+            GUILayout.Label(Loc.T("Screen"), header);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(Loc.T("Resolution"), small, GUILayout.Width(150));
             int rc = DisplaySettings.Choice;
-            int nrc = GUILayout.SelectionGrid(rc, DisplaySettings.Names, 3, button, GUILayout.Width(470));
+            int nrc = GUILayout.SelectionGrid(rc, Loc.T(DisplaySettings.Names), 3, button, GUILayout.Width(470));
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             GUILayout.Space(154);
-            bool fs = GUILayout.Toggle(DisplaySettings.Fullscreen, " Full screen", GUILayout.Width(130));
-            GUILayout.Label($"now {Screen.width}×{Screen.height}", small);
+            bool fs = GUILayout.Toggle(DisplaySettings.Fullscreen, Loc.T(" Full screen"), GUILayout.Width(130));
+            GUILayout.Label(Loc.T($"now {Screen.width}×{Screen.height}"), small);
             GUILayout.EndHorizontal();
             if (nrc != rc || fs != DisplaySettings.Fullscreen) { DisplaySettings.Choice = nrc; DisplaySettings.Fullscreen = fs; DisplaySettings.Apply(); }
             float ui = DisplaySettings.UiSize;
             Slider("Interface size", ref ui, 0.6f, 1.8f, $"{ui * 100:0}%");
             if (Mathf.Abs(ui - DisplaySettings.UiSize) > 0.001f) DisplaySettings.UiSize = ui;
             GUILayout.Space(8);
-            GUILayout.Label("Graphics", header);
+            GUILayout.Label(Loc.T("Graphics"), header);
             GUILayout.BeginHorizontal();
-            wv.shadowsOn = GUILayout.Toggle(wv.shadowsOn, " Shadows", GUILayout.Width(110));
-            if (fx != null) fx.on = GUILayout.Toggle(fx.on, " Film look (fog, light shafts, bloom, colour)", GUILayout.Width(330));
+            wv.shadowsOn = GUILayout.Toggle(wv.shadowsOn, Loc.T(" Shadows"), GUILayout.Width(110));
+            if (fx != null) fx.on = GUILayout.Toggle(fx.on, Loc.T(" Film look (fog, light shafts, bloom, colour)"), GUILayout.Width(330));
             GUILayout.EndHorizontal();
             Slider("View distance", ref wv.viewDistance, 400, 3500, $"{wv.viewDistance:0} m");
             Slider("Grass and plants", ref wv.grassDensity, 0, 1, $"{wv.grassDensity * 100:0}%");
@@ -240,16 +247,16 @@ namespace Evolution.Game
                 Slider("Vignette", ref fx.vignette, 0, 1.2f, $"{fx.vignette:0.00}");
             }
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Quality preset", small, GUILayout.Width(150));
+            GUILayout.Label(Loc.T("Quality preset"), small, GUILayout.Width(150));
             var names = QualitySettings.names;
             int q = QualitySettings.GetQualityLevel();
-            int nq = GUILayout.SelectionGrid(q, names, Mathf.Min(names.Length, 6), button);
+            int nq = GUILayout.SelectionGrid(q, Loc.T(names), Mathf.Min(names.Length, 6), button);
             if (nq != q) QualitySettings.SetQualityLevel(nq, true);
             GUILayout.EndHorizontal();
             GUILayout.Space(8);
             if (au != null)
             {
-                GUILayout.Label("Sound", header);
+                GUILayout.Label(Loc.T("Sound"), header);
                 Slider("Master", ref au.master, 0, 1, $"{au.master * 100:0}%");
                 Slider("Music", ref au.musicVolume, 0, 1, $"{au.musicVolume * 100:0}%");
                 Slider("Nature", ref au.ambienceVolume, 0, 1, $"{au.ambienceVolume * 100:0}%");
@@ -257,23 +264,23 @@ namespace Evolution.Game
                 if (GUI.changed) au.SaveSettings();
             }
             GUILayout.Space(8);
-            GUILayout.Label("Game", header);
+            GUILayout.Label(Loc.T("Game"), header);
             Slider("Autosave every", ref Game.AutosaveMinutes, 0, 60, Game.AutosaveMinutes < 0.5f ? "off" : $"{Game.AutosaveMinutes:0} min");
-            GUILayout.Label($"Saves also when you exit, when you switch away from the game, and with F5 (quick save).", small);
-            GUILayout.Label($"Simulation cost: {Game.LastStepCost:0.000} ms per game minute · {Sim.Population} people · {Sim.world.animals.Count} animals", small);
+            GUILayout.Label(Loc.T($"Saves also when you exit, when you switch away from the game, and with F5 (quick save)."), small);
+            GUILayout.Label(Loc.T($"Simulation cost: {Game.LastStepCost:0.000} ms per game minute · {Sim.Population} people · {Sim.world.animals.Count} animals"), small);
             GUILayout.Space(8);
-            GUILayout.Label($"Updates (this is version {Application.version})", header);
+            GUILayout.Label(Loc.T($"Updates (this is version {Application.version})"), header);
             var up = Updater.Instance;
-            bool auto = GUILayout.Toggle(Updater.AutoUpdate, " Update automatically (downloads in the background, installs when you exit)");
+            bool auto = GUILayout.Toggle(Updater.AutoUpdate, Loc.T(" Update automatically (downloads in the background, installs when you exit)"));
             if (auto != Updater.AutoUpdate) Updater.AutoUpdate = auto;
-            if (up != null) GUILayout.Label(up.status, small);
+            if (up != null) GUILayout.Label(Loc.T(up.status), small);
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Access token", small, GUILayout.Width(150));
+            GUILayout.Label(Loc.T("Access token"), small, GUILayout.Width(150));
             string tok = GUILayout.PasswordField(Updater.UserToken, '•', GUILayout.Width(300));
             if (tok != Updater.UserToken) Updater.Token = tok;
-            if (up != null && GUILayout.Button("Check now", button, GUILayout.Width(100))) up.CheckNow();
+            if (up != null && GUILayout.Button(Loc.T("Check now"), button, GUILayout.Width(100))) up.CheckNow();
             GUILayout.EndHorizontal();
-            GUILayout.Label("Leave empty to use the access built into the game.", small);
+            GUILayout.Label(Loc.T("Leave empty to use the access built into the game."), small);
             GUILayout.EndScrollView();
             GUILayout.EndArea();
         }
@@ -285,12 +292,12 @@ namespace Evolution.Game
             var area = CenterWindow(W, H, 420, 170, "Exit");
             GUILayout.BeginArea(area);
             bool update = Updater.Instance != null && Updater.Instance.state == Updater.State.Ready;
-            GUILayout.Label(update ? "The game will be saved, and the new version installed. Exit now?" : "The game will be saved, so you can continue later. Exit now?", small);
+            GUILayout.Label(Loc.T(update ? "The game will be saved, and the new version installed. Exit now?" : "The game will be saved, so you can continue later. Exit now?"), small);
             GUILayout.Space(12);
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Save and exit", button, GUILayout.Width(140), GUILayout.Height(30))) Game.ExitGame(false);
-            if (update && GUILayout.Button("Update and restart", button, GUILayout.Width(150), GUILayout.Height(30))) Game.ExitGame(true);
-            if (GUILayout.Button("Cancel", button, GUILayout.Width(90), GUILayout.Height(30))) window = Window.None;
+            if (GUILayout.Button(Loc.T("Save and exit"), button, GUILayout.Width(140), GUILayout.Height(30))) Game.ExitGame(false);
+            if (update && GUILayout.Button(Loc.T("Update and restart"), button, GUILayout.Width(150), GUILayout.Height(30))) Game.ExitGame(true);
+            if (GUILayout.Button(Loc.T("Cancel"), button, GUILayout.Width(90), GUILayout.Height(30))) window = Window.None;
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
         }
@@ -298,9 +305,9 @@ namespace Evolution.Game
         void Slider(string name, ref float v, float min, float max, string right)
         {
             GUILayout.BeginHorizontal();
-            GUILayout.Label(name, small, GUILayout.Width(150));
+            GUILayout.Label(Loc.T(name), small, GUILayout.Width(150));
             v = GUILayout.HorizontalSlider(v, min, max, GUILayout.Width(280));
-            GUILayout.Label(right, small, GUILayout.Width(80));
+            GUILayout.Label(Loc.T(right), small, GUILayout.Width(80));
             GUILayout.EndHorizontal();
         }
 
@@ -363,29 +370,29 @@ namespace Evolution.Game
         {
             var area = CenterWindow(W, H, 600, 380, "Photo mode and time-lapse");
             GUILayout.BeginArea(area);
-            GUILayout.Label("F12 hides everything on screen so you can frame a picture with the camera. F11 takes a photo at any time (the interface is left out).", label);
+            GUILayout.Label(Loc.T("F12 hides everything on screen so you can frame a picture with the camera. F11 takes a photo at any time (the interface is left out)."), label);
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Hide interface (F12)", button, GUILayout.Width(170))) { HideUI = true; window = Window.None; }
-            if (GUILayout.Button("Take photo (F11)", button, GUILayout.Width(150))) TakePhoto();
-            if (GUILayout.Button("Open photos folder", button, GUILayout.Width(160))) Application.OpenURL("file:///" + PhotoDir.Replace('\\', '/'));
+            if (GUILayout.Button(Loc.T("Hide interface (F12)"), button, GUILayout.Width(170))) { HideUI = true; window = Window.None; }
+            if (GUILayout.Button(Loc.T("Take photo (F11)"), button, GUILayout.Width(150))) TakePhoto();
+            if (GUILayout.Button(Loc.T("Open photos folder"), button, GUILayout.Width(160))) Application.OpenURL("file:///" + PhotoDir.Replace('\\', '/'));
             GUILayout.EndHorizontal();
             GUILayout.Space(10);
-            GUILayout.Label("Time-lapse", header);
-            GUILayout.Label("Saves a picture every few real seconds. Leave the camera still (or use documentary mode) and pick a fast speed to watch seasons, villages and forests change.", small);
+            GUILayout.Label(Loc.T("Time-lapse"), header);
+            GUILayout.Label(Loc.T("Saves a picture every few real seconds. Leave the camera still (or use documentary mode) and pick a fast speed to watch seasons, villages and forests change."), small);
             Slider("One picture every", ref timelapseInterval, 0.5f, 30f, $"{timelapseInterval:0.0} s");
             GUILayout.BeginHorizontal();
             if (!timelapse)
             {
-                if (GUILayout.Button("Start recording", button, GUILayout.Width(150)))
+                if (GUILayout.Button(Loc.T("Start recording"), button, GUILayout.Width(150)))
                 {
                     timelapseDir = Path.Combine(PhotoDir, $"Timelapse_{System.DateTime.Now:yyyyMMdd_HHmmss}");
                     Directory.CreateDirectory(timelapseDir);
                     timelapse = true; timelapseFrames = 0; timelapseTimer = 0;
                 }
             }
-            else if (GUILayout.Button($"Stop ({timelapseFrames} pictures)", buttonOn, GUILayout.Width(180))) { timelapse = false; photoMessage = $"Time-lapse saved in {timelapseDir} ({timelapseFrames} pictures)."; }
+            else if (GUILayout.Button(Loc.T($"Stop ({timelapseFrames} pictures)"), buttonOn, GUILayout.Width(180))) { timelapse = false; photoMessage = $"Time-lapse saved in {timelapseDir} ({timelapseFrames} pictures)."; }
             GUILayout.EndHorizontal();
-            if (photoMessage != null) GUILayout.Label(photoMessage, small);
+            if (photoMessage != null) GUILayout.Label(Loc.T(photoMessage), small);
             GUILayout.EndArea();
         }
     }
