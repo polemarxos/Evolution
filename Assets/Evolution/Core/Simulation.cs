@@ -305,8 +305,62 @@ namespace Evolution.Core
         /// a wildfire that reaches a hut burns it down. People mend what is damaged when the weather is calm.
         /// </summary>
         bool floodTold;
+
+        /// <summary>Rain loosens stones on steep ground: now and then a boulder breaks away and rolls down, hurting anyone in its way.</summary>
+        public Rockfall Rockfalls(bool force = false)
+        {
+            if (!force && !world.raining && world.wet < 0.7f) return null;
+            if (!force && !rng.Chance(world.storm ? 0.004f : 0.0008f)) return null;
+            if (tribes.Count == 0) return null;
+            var t = tribes[rng.Range(0, tribes.Count)];
+            if (Members(t.id).Count == 0) return null;
+            for (int attempt = 0; attempt < (force ? 400 : 40); attempt++)
+            {
+                Vec2 start = t.home + rng.InCircle(350f);
+                if (!world.IsWalkable(start) || world.InCave(start) || Vec2.Dist(start, t.home) < 30f) continue;
+                if (world.SlopeAt(start, out var down) < 0.65f) continue;     // only cliffs and very steep slopes shed rocks
+                var rf = new Rockfall { minute = world.minute, size = rng.Range(0.5f, 1.3f), serial = ++world.rockfallSerial };
+                Vec2 cur = start; rf.path.Add(cur);
+                float speed = 0f;
+                for (int i = 0; i < 90; i++)
+                {
+                    float sl = world.SlopeAt(cur, out var d);
+                    speed = Math.Max(0f, speed + sl * 1.6f - 0.35f);     // gains speed on steep ground, rolls to a stop on the flat
+                    if (sl < 0.08f || (speed <= 0f && i > 2) || !world.IsWalkable(cur + d * 2f)) break;
+                    cur = cur + d * 2f; rf.path.Add(cur);
+                }
+                if (rf.path.Count < 6) continue;
+                world.rockfalls.Add(rf);
+                if (world.rockfalls.Count > 12) world.rockfalls.RemoveAt(0);
+                Person hit = null;
+                foreach (var p in people)
+                {
+                    if (!p.alive) continue;
+                    foreach (var q in rf.path)
+                        if (Vec2.SqrDist(p.pos, q) < 2.2f * 2.2f)
+                        {
+                            p.injury = Math.Min(1f, p.injury + 0.25f + rf.size * 0.25f);
+                            p.fear = 1f; p.React("pain");
+                            p.Think(world.minute, "A stone came down the hill and struck me! The pain!", "rockhit");
+                            hit = p; break;
+                        }
+                }
+                foreach (var p in people)
+                    if (p.alive && p != hit && Vec2.Dist(p.pos, rf.path[rf.path.Count - 1]) < 40f)
+                    { p.fear = Math.Max(p.fear, 0.6f); p.Think(world.minute, "Thunder from the hill! Rocks came rolling down.", "rockfall"); }
+                foreach (var st in world.structures)
+                    if (st.Complete && (st.kind == StructureKind.Hut || st.kind == StructureKind.Granary))
+                        foreach (var q in rf.path) if (Vec2.SqrDist(st.pos, q) < 9f) { st.condition = Math.Max(0f, st.condition - 0.5f * rf.size); break; }
+ bool seen = hit != null; foreach (var p in people) if (p.alive && Vec2.Dist(p.pos, rf.path[rf.path.Count - 1]) < 60f) seen = true;
+                if (seen) chronicle.Add(world, EventKind.Danger, hit != null ? $"A falling rock struck {hit.name}." : $"Rocks crashed down the slope near {t.name}.", hit, rf.path[rf.path.Count - 1]);
+                return rf;
+            }
+            return null;
+        }
+
         void WeatherDamage()
         {
+            Rockfalls();
             if (!floodTold && world.flood > 0.5f && world.rivers.Count > 0)
             {
                 floodTold = true;

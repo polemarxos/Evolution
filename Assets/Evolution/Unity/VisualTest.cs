@@ -113,6 +113,21 @@ namespace Evolution.Game
                 for (int i = 0; i < 90; i++) yield return null;
             }
             else log.AppendLine("no rivers");
+            // a rockfall rolling down a steep slope near home
+            {
+                var rf = g.Sim.Rockfalls(true);
+                if (rf != null)
+                {
+                    Vec2 a = rf.path[0], e = rf.path[rf.path.Count - 1];
+                    Vec2 mid = rf.path[rf.path.Count / 2];
+                    Vec2 side = new Vec2(e.y - a.y, a.x - e.x).Normalized;
+                    Place(cam, world, mid + side * 25f + (e - a).Normalized * 10f, 4f, mid, 3f);
+                    for (int i = 0; i < 40; i++) yield return null;
+                    log.AppendLine($"rockfall {rf.path.Count} steps from {a} to {e}, drop {world.HeightAt(a) - world.HeightAt(e):0.0} m");
+                    yield return Shot("06d_rockfall");
+                }
+                else log.AppendLine("no steep slope for a rockfall");
+            }
             // 7: aerial
             Place(cam, world, home + new Vec2(-250, -250), 180f, home, 0f);
             yield return Shot("07_aerial");

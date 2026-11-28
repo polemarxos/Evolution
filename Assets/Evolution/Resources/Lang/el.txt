@@ -1350,3 +1350,7 @@ The river took our home. Only mud where it stood.	Το ποτάμι πήρε τ�
 The river is rising! Up, up to high ground!	Το ποτάμι φουσκώνει! Πάνω, πάνω στα ψηλά!
 The river is over its banks!	Το ποτάμι βγήκε από τις όχθες του!
 The water goes down. The river is back in its bed.	Τα νερά πέφτουν. Το ποτάμι γύρισε στην κοίτη του.
+A falling rock struck {0}.	Ένας βράχος που έπεφτε χτύπησε τον/την {0}.
+Rocks crashed down the slope near {0}.	Βράχοι κατρακύλησαν στην πλαγιά κοντά στη φυλή {0}.
+A stone came down the hill and struck me! The pain!	Μια πέτρα κατέβηκε από τον λόφο και με χτύπησε! Τι πόνος!
+Thunder from the hill! Rocks came rolling down.	Βροντή από τον λόφο! Βράχοι κατρακύλησαν κάτω.

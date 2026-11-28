@@ -815,6 +815,71 @@ namespace Evolution.Game
             falling.Add((go, axis, 0f, 0.02f, -1f));
         }
 
+        // ---- rockfalls: the stone rolls down at real speed, spinning, hopping over bumps, and stays where it stops
+        class RollingRock { public GameObject go; public Rockfall rf; public float dist, speed, radius, total; public Vector3 axisSpin; public bool done; }
+        readonly List<RollingRock> rolling = new List<RollingRock>();
+        int rockfallSeen;
+        VisualAsset rollRockAsset;
+
+        void UpdateRockfalls()
+        {
+            foreach (var rf in world.rockfalls)
+            {
+                if (rf.serial <= rockfallSeen) continue;
+                rockfallSeen = rf.serial;
+                if (rollRockAsset == null) rollRockAsset = ArtLibrary.Rock("boulder_01", new Color(0.8f, 0.77f, 0.72f), "_fall", 200f);
+                var go = AssetObject(rollRockAsset, "FallenRock");
+                go.transform.SetParent(transform, false);
+                float scale = rf.size * 0.25f;
+                go.transform.localScale = Vector3.one * scale;
+                var r = new RollingRock { go = go, rf = rf, radius = Mathf.Max(0.2f, rf.size * 0.5f) };
+                // spin about the stone's own middle, not the model's base
+                var rend = go.GetComponentInChildren<MeshRenderer>();
+                if (rend != null && go.transform.childCount > 0)
+                {
+                    go.transform.position = Vector3.zero; go.transform.rotation = Quaternion.identity;
+                    var bc = rend.bounds.center;
+                    go.transform.GetChild(0).position -= bc;
+                    r.radius = Mathf.Max(0.15f, rend.bounds.extents.y);
+                }
+                for (int i = 1; i < rf.path.Count; i++) r.total += Vec2.Dist(rf.path[i - 1], rf.path[i]);
+                // seen late (fast-forward or loading): it has already come to rest
+                if (world.minute - rf.minute > 20) r.dist = r.total;
+                rolling.Add(r);
+                if (rolling.Count > 30) { if (rolling[0].go != null) Destroy(rolling[0].go); rolling.RemoveAt(0); }
+            }
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            foreach (var r in rolling)
+            {
+                if (r.done || r.go == null) continue;
+                // where along the path
+                float left = r.dist; int seg = 1;
+                while (seg < r.rf.path.Count - 1 && left > Vec2.Dist(r.rf.path[seg - 1], r.rf.path[seg])) { left -= Vec2.Dist(r.rf.path[seg - 1], r.rf.path[seg]); seg++; }
+                Vec2 a = r.rf.path[seg - 1], b = r.rf.path[seg];
+                float segLen = Mathf.Max(0.01f, Vec2.Dist(a, b));
+                Vec2 p = a + (b - a) * Mathf.Clamp01(left / segLen);
+                float slope = (world.HeightAt(a) - world.HeightAt(b)) / segLen;
+                // rolling ball on an incline: a = 5/7 g sinθ, less rolling resistance
+                float sinT = slope / Mathf.Sqrt(1f + slope * slope);
+                r.speed = Mathf.Clamp(r.speed + (5f / 7f * 9.81f * sinT - 0.9f) * dt, 0f, 14f);
+                if (r.dist < 1f) r.speed = Mathf.Max(r.speed, 1.5f);
+                r.dist += r.speed * dt;
+                Vec2 dir = (b - a) * (1f / segLen);
+                float hop = Mathf.Abs(Mathf.Sin(r.dist * 0.9f + r.rf.serial)) * Mathf.Clamp01(r.speed / 8f) * 0.6f;
+                r.go.transform.position = new Vector3(p.x, world.HeightAt(p) + r.radius * 0.85f + hop, p.y);
+                var axis = Vector3.Cross(Vector3.up, new Vector3(dir.x, 0, dir.y));
+                if (axis.sqrMagnitude > 1e-4f) r.go.transform.rotation = Quaternion.AngleAxis(r.speed * dt / r.radius * Mathf.Rad2Deg, axis) * r.go.transform.rotation;
+                if (r.dist >= r.total || (r.speed <= 0.01f && r.dist > 2f))
+                {
+                    r.done = true;
+                    var end = r.rf.path[r.rf.path.Count - 1];
+                    if (r.dist >= r.total) r.go.transform.position = new Vector3(end.x, world.HeightAt(end), end.y);
+                    SettleObject(r.go, rollRockAsset);
+                    ObstacleMap.Add(r.go.transform.position.x, r.go.transform.position.z, r.radius + 0.2f, 60);
+                }
+            }
+        }
+
         void UpdateFalling()
         {
             for (int i = falling.Count - 1; i >= 0; i--)
@@ -1223,6 +1288,7 @@ namespace Evolution.Game
             SyncFires();
             DrawVegetation();
             UpdateFalling();
+            UpdateRockfalls();
         }
 
         public void ShowLightning() { flash = 1f; }

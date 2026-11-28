@@ -38,6 +38,9 @@ namespace Evolution.Core
     [Serializable]
     public class Scar { public Vec2 pos; public float radius; public int day; }
 
+    /// <summary>A boulder that broke loose from a steep slope and rolled down it (path in 2 m steps).</summary>
+    public class Rockfall { public readonly List<Vec2> path = new List<Vec2>(); public long minute; public float size; public int serial; }
+
     [Serializable]
     public class Fire
     {
@@ -116,6 +119,20 @@ namespace Evolution.Core
         public readonly List<(Vec2 center, float radius)> ponds = new List<(Vec2, float)>();
         /// <summary>Rivers from the mountains to the sea: centre line, width (m) and water surface height at each point.</summary>
         public readonly List<River> rivers = new List<River>();
+        /// <summary>Recent rockfalls, for the view to roll the stones (not saved; the boulders stay as ground rock).</summary>
+        [NonSerialized] public readonly List<Rockfall> rockfalls = new List<Rockfall>();
+        [NonSerialized] public int rockfallSerial;
+
+        /// <summary>Steepness here as rise over run, from the terrain 3 m around.</summary>
+        public float SlopeAt(Vec2 p, out Vec2 downhill)
+        {
+            const float e = 3f;
+            float dx = (HeightAt(p + new Vec2(e, 0)) - HeightAt(p - new Vec2(e, 0))) / (2 * e);
+            float dy = (HeightAt(p + new Vec2(0, e)) - HeightAt(p - new Vec2(0, e))) / (2 * e);
+            var g = new Vec2(-dx, -dy); float m = g.Length;
+            downhill = m > 1e-4f ? g * (1f / m) : new Vec2(0, 0);
+            return m;
+        }
 
         const float FloodCell = 16f;
         const int FloodCells = (int)(Size / FloodCell);
