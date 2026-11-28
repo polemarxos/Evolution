@@ -197,7 +197,7 @@ namespace Evolution.Game
         {
             var b = new MeshBuilder(seed);
             var stalk = new Color(0.78f, 0.67f, 0.32f);
-            int n = (int)(14 * size * size);
+            int n = (int)(28 * size * size);
             for (int i = 0; i < n; i++)
             {
                 Vector3 r = new Vector3(b.R(-size, size), 0, b.R(-size, size));

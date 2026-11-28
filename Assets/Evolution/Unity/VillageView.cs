@@ -30,7 +30,7 @@ namespace Evolution.Game
         }
         static Material Wood => StructureVisuals.Mat("rough_wood", 1.5f, new Color(0.72f, 0.6f, 0.47f));
         static Material Withy => StructureVisuals.Mat("rough_wood", 0.8f, new Color(0.62f, 0.5f, 0.34f));
-        static Material Soil => StructureVisuals.Mat("dirt", 3f, new Color(0.72f, 0.6f, 0.5f), 0.05f, "Ground");
+        static Material Soil => StructureVisuals.Mat("dirt", 3f, new Color(1.2f, 1.12f, 1.2f), 0.05f, "Ground");      // the photo is reddish: pull it to a dark loam brown
         static Material Hide => StructureVisuals.Mat("clay_plaster", 1.2f, new Color(0.75f, 0.58f, 0.4f));
         static Material Flesh => StructureVisuals.Mat("clay_plaster", 0.6f, new Color(0.55f, 0.22f, 0.16f));
         static Material FishMat => StructureVisuals.Mat("rusty_metal_02", 0.5f, new Color(0.75f, 0.75f, 0.72f), 0.3f);
