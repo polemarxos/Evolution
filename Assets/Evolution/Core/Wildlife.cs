@@ -89,13 +89,13 @@ namespace Evolution.Core
             Vec2 best = centre; float bestScore = float.MinValue;
             for (int i = 0; i < 48; i++)
             {
-                Vec2 q = centre + r.InCircle(1800f);
+                Vec2 q = centre + r.InCircle(900f);
                 if (!world.IsWalkable(q)) continue;
                 var b = world.BiomeAt(q); float h = world.HeightAt(q);
                 float score = warm
                     ? (b == Biome.Grassland || b == Biome.Hills ? 2f : 0f) + h * 0.02f
                     : (b == Biome.Forest ? 2f : 0f) - h * 0.02f;
-                foreach (var t in tribes) { float d = Vec2.Dist(t.home, q); if (d < 400f) score -= (400f - d) / 100f; }
+                foreach (var t in tribes) { if (t.extinct) continue; float d = Vec2.Dist(t.home, q); if (d < 250f) score -= (250f - d) / 100f; }
                 score -= Vec2.Dist(q, centre) / 1500f;      // no further than it must
                 if (score > bestScore) { bestScore = score; best = q; }
             }
@@ -109,12 +109,12 @@ namespace Evolution.Core
         {
             Vec2 centre = HerdCenter(a.herd, a.pos);
             Vec2 pasture = SeasonPasture(a.herd, centre);
-            centre = Vec2.MoveTowards(centre, pasture, 70f);
+            centre = Vec2.MoveTowards(centre, pasture, 45f);
             Vec2 t = centre + rng.InCircle(radius);
             foreach (var tr in tribes)
             {
                 if (tr.extinct) continue;
-                float d = Vec2.Dist(t, tr.home), keep = 130f;
+                float d = Vec2.Dist(t, tr.home), keep = 70f;
                 if (d < keep) t = tr.home + (d > 0.1f ? (t - tr.home) * (1f / d) : new Vec2(1, 0)) * keep;
             }
             foreach (var f in world.fires) if (f.alive && Vec2.SqrDist(f.pos, t) < 50f * 50f) t = f.pos + (t - f.pos).Normalized * 50f;
@@ -237,7 +237,7 @@ namespace Evolution.Core
             // Stalking: slow and low while the prey is still unaware, the rush only over the last forty metres.
             float toPrey = Vec2.Dist(w.pos, w.target);
             w.stalking = hunting && toPrey > 40f && toPrey < 260f;
-            Vec2 next = Vec2.MoveTowards(w.pos, w.target, hunting ? (w.stalking ? 14f : 60f) : speed);
+            Vec2 next = Vec2.MoveTowards(w.pos, w.target, hunting ? 60f : speed);      // (the creeping is shown on screen; in game minutes the approach takes as long as before)
             if (world.IsWalkable(next)) w.pos = next; else w.target = w.pos + rng.InCircle(60);
 
             if (!hunting || world.minute % 5 != 0) return;

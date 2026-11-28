@@ -102,8 +102,11 @@ Shader "Evolution/Terrain"
             float soak = _EvoWet * (1 - snowW);
             col *= 1 - soak * 0.32;
             float puddle = saturate((vnoise(wp.xz * 0.11) * 0.6 + vnoise(wp.xz * 0.43) * 0.4 - 1.05 + soak * 0.55) * 8.0) * saturate((wn.y - 0.985) * 80.0) * (1 - w.b);
-            puddle = max(puddle, path * saturate(soak * 2 - 0.8) * saturate((vnoise(wp.xz * 0.35) - 0.45) * 6));   // muddy pools on paths
+            // muddy pools on paths, only where the path is nearly level (water runs off a slope)
+            float mud = path * saturate(soak * 2 - 0.8) * saturate((vnoise(wp.xz * 0.35) - 0.45) * 6) * saturate((wn.y - 0.975) * 60.0);
             col = lerp(col, col * 0.35 + float3(0.02, 0.025, 0.03), puddle);
+            col = lerp(col, col * 0.55 + float3(0.05, 0.035, 0.02), mud);      // brown, not black
+            puddle = max(puddle, mud * 0.75);
             n = lerp(n, float3(0, 0, 1), puddle);
             wet = max(wet, soak * 0.6);
 

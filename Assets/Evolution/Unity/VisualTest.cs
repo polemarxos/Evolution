@@ -237,7 +237,8 @@ namespace Evolution.Game
                     g.WorldView.RefreshVillage();
                     g.Creatures.BeforeStep();
                     for (int i = 0; i < 3; i++) yield return null;
-                    Place(cam, world, t0.home + new Vec2(-55f, -35f), 22f, t0.home + new Vec2(-10f, 10f), 0f);
+                    world.raining = false; world.storm = false; world.wet = 0f;
+                    Place(cam, world, t0.home + new Vec2(-30f, -22f), 9f, t0.home + new Vec2(-18f, 10f), 0f);
                     for (int i = 0; i < 2; i++) yield return null;
                     yield return Shot("14_village");
                 }
@@ -247,6 +248,9 @@ namespace Evolution.Game
                 Vec2 sh = FindBiome(world, Biome.Beach, home);
                 Place(cam, world, sh, 3f, sh + new Vec2(60f, 40f), 25f);
                 for (int i = 0; i < 3; i++) yield return null;
+                // look at the nearest flock
+                if (Birds.Flying > 0) cam.transform.rotation = Quaternion.LookRotation(Birds.NearestFlock - cam.transform.position);
+                for (int i = 0; i < 2; i++) yield return null;
                 log.AppendLine($"birds flying {Birds.Flying}, nearest {Birds.NearestFlock}");
                 yield return Shot("15_birds");
             }
