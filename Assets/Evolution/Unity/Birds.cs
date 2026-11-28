@@ -79,8 +79,11 @@ namespace Evolution.Game
                 var v = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>();
                 void Tri(Vector3 a, Vector3 b, Vector3 d, Color ca, Color cb, Color cd)
                 {
+                    // both sides, each with its own vertices: shared ones would get normals that cancel out (NaN)
                     int i = v.Count; v.Add(a); v.Add(b); v.Add(d); c.Add(ca); c.Add(cb); c.Add(cd);
-                    t.Add(i); t.Add(i + 1); t.Add(i + 2); t.Add(i); t.Add(i + 2); t.Add(i + 1);    // both sides
+                    t.Add(i); t.Add(i + 1); t.Add(i + 2);
+                    int j = v.Count; v.Add(a); v.Add(b); v.Add(d); c.Add(ca); c.Add(cb); c.Add(cd);
+                    t.Add(j); t.Add(j + 2); t.Add(j + 1);
                 }
                 float L = bodyLen * 2.6f, w = bodyLen * 0.42f;
                 Vector3 nose = new Vector3(0, 0, L * 0.55f), tail = new Vector3(0, 0, -L * 0.5f);
@@ -104,7 +107,16 @@ namespace Evolution.Game
                 }
                 var m = new Mesh { name = "Bird" + f };
                 m.SetVertices(v); m.SetColors(c); m.SetTriangles(t, 0);
-                m.RecalculateNormals(); m.RecalculateBounds();
+                // flat normals per triangle, set by hand (never NaN, even for slivers)
+                var nn = new Vector3[v.Count];
+                for (int k = 0; k < t.Count; k += 3)
+                {
+                    Vector3 fn = Vector3.Cross(v[t[k + 1]] - v[t[k]], v[t[k + 2]] - v[t[k]]);
+                    fn = fn.sqrMagnitude > 1e-12f ? fn.normalized : Vector3.up;
+                    nn[t[k]] = fn; nn[t[k + 1]] = fn; nn[t[k + 2]] = fn;
+                }
+                m.normals = nn;
+                m.RecalculateBounds();
                 frames[f] = m;
             }
             return frames;
