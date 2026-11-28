@@ -111,7 +111,10 @@ Shader "Evolution/Sky"
                         float lit = saturate(dot(float3(q, z), lightDir) * 4 + 0.05);
                         float maria = 0.75 + 0.25 * vnoise(q * 3.1 + 2.0) * vnoise(q * 7.3);
                         float3 moon = float3(0.95, 0.93, 0.88) * lit * maria * 1.6 * smoothstep(1, 0.92, r2);
-                        sky = lerp(sky, moon + sky * 0.2, smoothstep(1, 0.95, r2) * (1 - _Ash));
+                        float disc = smoothstep(1, 0.95, r2) * (1 - _Ash);
+                        // the dark side hides the stars at night but is lost in the blue by day
+                        sky *= 1 - disc * (1 - saturate(lit * 1.5)) * _Stars * 0.85;
+                        sky = lerp(sky, max(sky, moon), disc * saturate(lit * 2));
                     }
                 }
                 sky += float3(0.6, 0.65, 0.8) * pow(saturate(mc), 900) * 0.25 * (1 - abs(_MoonPhase * 2 - 1)) * _Stars;   // soft halo
