@@ -561,7 +561,11 @@ namespace Evolution.Game
                 }
                 b.head = FindDeep(b.rig.model, "Head");
                 if (b.head != null) b.headRest = b.head.localScale;
-                if (b.head != null) { BuildHairExtras(p, b); BuildBrowShapes(b); }
+                if (b.head != null)
+                {
+                    try { BuildHairExtras(p, b); } catch (System.Exception e) { Debug.LogWarning("hair extras: " + e.Message); }
+                    try { BuildBrowShapes(b); } catch (System.Exception e) { Debug.LogWarning("brow shapes: " + e.Message); }
+                }
                 // not every man grows a full beard
                 if (!female && b.beard != null && Mathf.Abs(p.id * 31 + 7) % 5 == 0) b.noBeard = true;
             }
@@ -671,9 +675,10 @@ namespace Evolution.Game
         {
             if (b.eyebrows is not SkinnedMeshRenderer brows || brows.sharedMesh == null || brows.bones == null || brows.bones.Length == 0) return;
             var src = brows.sharedMesh;
-            if (src.blendShapeCount > 0) return;
+            if (src.blendShapeCount > 0 || !src.isReadable) return;
             var m = Instantiate(src); m.name = src.name + "_face";
             var verts = m.vertices;
+            if (verts.Length == 0 || verts.Length != m.vertexCount) return;
             var bw = m.boneWeights; var bind = m.bindposes;
             // world up and right at bind time, carried into mesh space through the bone that holds the brows
             int bone = bw.Length > 0 ? bw[0].boneIndex0 : 0;

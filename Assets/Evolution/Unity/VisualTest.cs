@@ -239,7 +239,7 @@ namespace Evolution.Game
                     for (int i = 0; i < 3; i++) yield return null;
                     world.raining = false; world.storm = false; world.wet = 0f;
                     Vec2 fieldAt = t0.home + new Vec2(-30f, 18f);
-                    Place(cam, world, fieldAt + new Vec2(-14f, -16f), 6f, fieldAt, 0f);
+                    Place(cam, world, fieldAt + new Vec2(-12f, -14f), 13f, fieldAt, 0f);
                     for (int i = 0; i < 2; i++) yield return null;
                     yield return Shot("14_village");
                     // 16: the steam age: the locomotive on its line
@@ -262,7 +262,7 @@ namespace Evolution.Game
                         world.structures.Add(new Structure { id = world.NewId(), kind = StructureKind.Hut, pos = rp2, tribe = dead.id, progress = 1f, condition = 0.5f });
                         world.structures.Add(new Structure { id = world.NewId(), kind = StructureKind.StoneHouse, pos = rp2 + new Vec2(9f, 4f), tribe = dead.id, progress = 1f, condition = 0.5f });
                         for (int i = 0; i < 3; i++) yield return null;
-                        Place(cam, world, rp2 + new Vec2(-12f, -10f), 4f, rp2 + new Vec2(4f, 2f), 0.5f);
+                        Place(cam, world, rp2 + new Vec2(-9f, -8f), 8f, rp2 + new Vec2(4f, 2f), 0.5f);
                         for (int i = 0; i < 2; i++) yield return null;
                         yield return Shot("17_ruins");
                     }

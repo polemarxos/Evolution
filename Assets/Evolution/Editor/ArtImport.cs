@@ -7,6 +7,8 @@ namespace Evolution.EditorTools
     public class ArtImport : AssetPostprocessor
     {
         const string Root = "Assets/Evolution/Resources/Art/";
+        // bumping this makes Unity re-import the art with the current settings (e.g. readable human meshes)
+        public override uint GetVersion() => 2;
 
         void OnPreprocessModel()
         {
@@ -29,7 +31,7 @@ namespace Evolution.EditorTools
             mi.importCameras = false;
             mi.importLights = false;
             mi.meshCompression = ModelImporterMeshCompression.Off;
-            mi.isReadable = false;
+            mi.isReadable = assetPath.Contains("/Humans/");     // people's eyebrows get expression shapes at run time
             mi.importBlendShapes = false;
             mi.importNormals = ModelImporterNormals.Import;
             mi.importTangents = ModelImporterTangents.CalculateMikk;
