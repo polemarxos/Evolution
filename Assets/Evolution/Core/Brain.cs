@@ -156,13 +156,13 @@ namespace Evolution.Core
             }
 
             // ---- a healer tends the sick: bark for the fever, sitting with them, cleaning wounds
-            if (p.IsAdult && p.Knows(Idea.Medicine) && p.sickness < 0.2f && (p.Count(Item.WillowBark) > 0 || tribe.Stock(Item.WillowBark) > 0))
+            if (p.IsAdult && p.Knows(Idea.Medicine) && p.sickness < 0.2f && p.thirst < 0.45f && p.hunger < 0.55f && (p.Count(Item.WillowBark) > 0 || tribe.Stock(Item.WillowBark) > 0))
             {
                 Person worst = null; float need = 0.3f;
                 foreach (var o in Members(p.tribe))
                     if (o != p && o.alive && Math.Max(o.sickness, o.injury * 0.8f) > need && Vec2.SqrDist(o.pos, p.pos) < 300f * 300f) { need = Math.Max(o.sickness, o.injury * 0.8f); worst = o; }
                 if (worst != null)
-                    Add(0.7f + need + p.Skill(Idea.Medicine) * 0.5f, ActionKind.Heal, worst.pos + rng.InCircle(1.2f), $"{worst.name} is burning with fever. I bring the bitter bark.", 25, other: worst);
+                    Add(0.45f + need * 0.7f + p.Skill(Idea.Medicine) * 0.3f, ActionKind.Heal, worst.pos + rng.InCircle(1.2f), $"{worst.name} is burning with fever. I bring the bitter bark.", 25, other: worst);
             }
 
             if (night && distHome > 60 && !dark)
@@ -238,12 +238,12 @@ namespace Evolution.Core
                             break;
                         }
                 }
-                // Children stay close to their mother and play together near camp.
+                // Children stay close to their mother and play together near camp (but a thirsty or hungry child drinks and eats first).
                 if (kid && p.AgeYears >= 2f)
                 {
                     var mom = Get(p.motherId);
                     if (mom != null && mom.alive && Vec2.Dist(mom.pos, p.pos) > 20f && !IsAsleep(mom))
-                        Add(0.9f + (p.AgeYears < 6 ? 0.6f : 0f), ActionKind.Wander, mom.pos + rng.InCircle(4), p.AgeYears < 6 ? "Mama! Wait for me!" : "I go where mother goes.", 5);
+                        Add((0.9f + (p.AgeYears < 6 ? 0.6f : 0f)) * (1f - Math.Max(p.thirst, p.hunger) * 0.8f), ActionKind.Wander, mom.pos + rng.InCircle(4), p.AgeYears < 6 ? "Mama! Wait for me!" : "I go where mother goes.", 5);
                     else if (distHome < 60 && !world.IsDark)
                         Add(idle * 0.7f, ActionKind.Idle, p.pos + rng.InCircle(5), rng.Pick(playThoughts), 20);
                 }
