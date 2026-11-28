@@ -1063,7 +1063,7 @@ namespace Evolution.Game
 
         // ------------------------------------------------------------ animals
 
-        class Beast { public Rig rig; public Species species; public bool owned; public float idleSeed; public GameObject prefab; }
+        class Beast { public Rig rig; public Species species; public bool owned; public float idleSeed; public GameObject prefab; public float diedAt = -1f; }
 
         static float StrideOr(GameObject prefab, string clip, float fallback)
         {
@@ -1288,7 +1288,21 @@ namespace Evolution.Game
             remove.Clear();
             aliveAnimals.Clear();
             foreach (var a in world.animals) if (a.alive) aliveAnimals.Add(a.id);
-            foreach (var kv in beasts) if (!aliveAnimals.Contains(kv.Key)) { Destroy(kv.Value.rig.root); remove.Add(kv.Key); }
+            foreach (var kv in beasts)
+                if (!aliveAnimals.Contains(kv.Key))
+                {
+                    // A killed animal falls and lies where it died for a while (until it is cut up and carried home).
+                    var bb = kv.Value;
+                    if (bb.diedAt < 0f && bb.rig.root.activeSelf && (bb.rig.root.transform.position - camPos).sqrMagnitude < 300f * 300f)
+                    {
+                        bb.diedAt = Time.time;
+                        bb.rig.Play("Death", 1f, 0.15f);
+                        ApplyAlpha(bb.rig);
+                        continue;
+                    }
+                    if (bb.diedAt >= 0f && Time.time - bb.diedAt < 40f) continue;
+                    Destroy(bb.rig.root); remove.Add(kv.Key);
+                }
             foreach (var id in remove) beasts.Remove(id);
 
             UpdateFish(camPos);
