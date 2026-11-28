@@ -776,7 +776,7 @@ namespace Evolution.Core
 
             foreach (var s in structures)
                 if (s.kind == StructureKind.Hut) s.condition = Math.Max(0, s.condition - 0.002f);
-            structures.RemoveAll(s => s.kind == StructureKind.Hut && s.condition <= 0);
+            structures.RemoveAll(s => (s.kind == StructureKind.Hut || s.kind == StructureKind.Longhouse || s.kind == StructureKind.Granary) && s.condition <= 0);
 
             // Wildlife recovers: each species breeds in spring up to what the island can feed,
             // and if hunters wipe one out, a new herd eventually wanders in or swims across.

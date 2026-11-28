@@ -216,6 +216,7 @@ namespace Evolution.Core
             world.minute++;
             world.TickWeather(rng);
             if (world.minute % 60 == 0) Lightning();
+            if (world.minute % 60 == 30) WeatherDamage();
             TickFires();
             TickAnimals();
 
@@ -297,6 +298,31 @@ namespace Evolution.Core
             foreach (var n in world.nodes)
                 if (n.alive && Vec2.SqrDist(n.pos, np) < 18f * 18f && (n.kind == NodeKind.BerryBush || n.kind == NodeKind.HazelBush || n.kind == NodeKind.GrassPatch || n.kind == NodeKind.MushroomPatch || n.kind == NodeKind.Field || n.kind == NodeKind.GrainPatch))
                     n.amount = 0;
+        }
+
+        /// <summary>
+        /// Storms tear at light buildings (a branch hut can be flattened in one night; timber and stone stand longer);
+        /// a wildfire that reaches a hut burns it down. People mend what is damaged when the weather is calm.
+        /// </summary>
+        void WeatherDamage()
+        {
+            foreach (var s in world.structures)
+            {
+                if (s.kind != StructureKind.Hut && s.kind != StructureKind.Longhouse && s.kind != StructureKind.Granary) continue;
+                if (!s.Complete) continue;
+                float before = s.condition;
+                if (world.storm) s.condition = Math.Max(0f, s.condition - rng.Range(0f, s.kind == StructureKind.Hut ? 0.05f : 0.012f) * (0.5f + world.wind));
+                foreach (var f in world.fires)
+                    if (f.alive && f.kind == FireKind.Wild && Vec2.SqrDist(f.pos, s.pos) < 14f * 14f) { s.condition = 0f; break; }
+                // mending in calm weather
+                if (!world.storm && s.condition < 0.95f && s.condition > 0f && s.tribe >= 0 && s.tribe < tribes.Count && Vec2.Dist(tribes[s.tribe].home, s.pos) < 200) s.condition = Math.Min(1f, s.condition + 0.004f);
+                if (before > 0f && s.condition <= 0f && s.tribe >= 0 && s.tribe < tribes.Count)
+                {
+                    bool fire = !world.storm;
+                    chronicle.Add(world, EventKind.Danger, fire ? $"Wildfire burned down a {StructureName(s.kind)} of {tribes[s.tribe].name}." : $"The storm flattened a {StructureName(s.kind)} of {tribes[s.tribe].name}.", null, s.pos);
+                    foreach (var p in Members(s.tribe)) { p.Think(world.minute, fire ? "The fire ate our home! Only black sticks left." : "The wind threw our hut down. We must build again.", "lost home"); p.mood = Math.Max(0f, p.mood - 0.15f); }
+                }
+            }
         }
 
         void TickFires()

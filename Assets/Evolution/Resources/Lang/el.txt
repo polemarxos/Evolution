@@ -1335,3 +1335,9 @@ Man	Άντρας
 generation {0}	γενιά {0}
 {0}, {1} years	{0}, {1} ετών
 {0}, {1} days	{0}, {1} ημερών
+Wildfire burned down a {0} of {1}.	Μια πυρκαγιά έκαψε μια {0} της φυλής {1}.
+The storm flattened a {0} of {1}.	Η καταιγίδα ισοπέδωσε μια {0} της φυλής {1}.
+The fire ate our home! Only black sticks left.	Η φωτιά έφαγε το σπίτι μας! Έμειναν μόνο μαύρα ξύλα.
+The wind threw our hut down. We must build again.	Ο άνεμος έριξε την καλύβα μας. Πρέπει να χτίσουμε ξανά.
+hungry	πεινασμένο
+Γλώσσα / Language	Γλώσσα / Language
