@@ -17,7 +17,9 @@ namespace Evolution.Game
         Simulation sim;
         World world;
         readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
-        AudioSource birds, night, wind, rain, sea, water, fire, music;
+        AudioSource birds, night, wind, rain, sea, water, fire, music, insects, river;
+        readonly List<AudioSource> stepPool = new List<AudioSource>();
+        int stepNext; float stepBudget, thunderTimer = 20f, workTimer, gullTimer = 5f;
         readonly List<AudioSource> pool = new List<AudioSource>();
         float oneShotTimer = 3f, musicGap = 8f, eventCheck;
         string nextMood;
@@ -39,6 +41,15 @@ namespace Evolution.Game
             birds = Loop("amb_birds"); night = Loop("amb_night"); wind = Loop("amb_wind"); rain = Loop("amb_rain");
             sea = Loop("amb_sea"); water = Loop("amb_water");
             fire = Loop("fire_loop"); fire.spatialBlend = 1f; fire.minDistance = 3f; fire.maxDistance = 45f; fire.rolloffMode = AudioRolloffMode.Linear;
+            insects = gameObject.AddComponent<AudioSource>(); insects.clip = SfxSynth.Insects(); insects.loop = true; insects.volume = 0f; insects.playOnAwake = false; insects.Play();
+            river = Loop("amb_water"); river.spatialBlend = 0.6f; river.minDistance = 6f; river.maxDistance = 120f; river.rolloffMode = AudioRolloffMode.Linear;
+            for (int i = 0; i < 8; i++)
+            {
+                var st = new GameObject("Step").AddComponent<AudioSource>();
+                st.transform.SetParent(transform);
+                st.spatialBlend = 1f; st.minDistance = 1.5f; st.maxDistance = 24f; st.rolloffMode = AudioRolloffMode.Linear; st.playOnAwake = false; st.dopplerLevel = 0;
+                stepPool.Add(st);
+            }
             music = gameObject.AddComponent<AudioSource>(); music.loop = false; music.playOnAwake = false; music.volume = 0f;
             for (int i = 0; i < 10; i++)
             {
@@ -123,6 +134,40 @@ namespace Evolution.Game
             }
         }
 
+        /// <summary>A footfall at a place: the sound of what is underfoot (grass, earth, sand, snow, rock, shallow water),
+        /// heavier for big bodies, only near the listener and never more than a dozen a second.</summary>
+        public void Footstep(Vector3 pos, float weight, bool running)
+        {
+            if (world == null) return;
+            var g = EvolutionGame.Instance;
+            if (g == null || g.speedIndex == 0) return;
+            var cam = Camera.main;
+            if (cam == null || (pos - cam.transform.position).sqrMagnitude > 24f * 24f || stepBudget <= 0f) return;
+            stepBudget -= 1f;
+            var at = new Vec2(pos.x, pos.z);
+            var b = world.BiomeAt(at);
+            SfxSynth.Surface surf = world.snow > 0.3f && b != Biome.Beach ? SfxSynth.Surface.Snow
+                : world.IsWaterAt(at) || world.FloodDepthAt(at) > 0.05f ? SfxSynth.Surface.Water
+                : b == Biome.Beach ? SfxSynth.Surface.Sand
+                : b == Biome.Hills ? SfxSynth.Surface.Stone
+                : world.wet > 0.5f || b == Biome.Forest ? SfxSynth.Surface.Earth : SfxSynth.Surface.Grass;
+            var src = stepPool[stepNext]; stepNext = (stepNext + 1) % stepPool.Count;
+            src.transform.position = pos;
+            src.clip = SfxSynth.Step(surf, Random.Range(0, 4));
+            src.pitch = Random.Range(0.92f, 1.08f) / Mathf.Clamp(weight, 0.6f, 1.6f);
+            src.volume = ambienceVolume * master * Mathf.Clamp(weight, 0.4f, 1.4f) * (running ? 0.55f : 0.32f);
+            src.Play();
+        }
+
+        /// <summary>A one-off synthesized sound at a place.</summary>
+        void PlaySynth(AudioClip c, Vector3 pos, float volume, float pitch = 1f, float maxDist = 60f)
+        {
+            var src = FreeVoice();
+            if (src == null || c == null) return;
+            src.transform.position = pos; src.clip = c; src.pitch = pitch; src.volume = volume * ambienceVolume * master; src.maxDistance = maxDist;
+            src.Play();
+        }
+
         /// <summary>A one-off sound at a place in the world (a scream, a howl, an animal).</summary>
         public void PlayAt(string clip, Vector3 pos, float volume = 1f, float pitch = 1f, float maxDist = 60f)
         {
@@ -141,6 +186,7 @@ namespace Evolution.Game
             if (cam == null) return;
             Vector3 at = WorldView.ToWorld(world, e.where, 1.5f);
             if ((at - cam.transform.position).sqrMagnitude > 50f * 50f) return;
+            if (e.text.StartsWith("Rocks crashed") || e.text.StartsWith("A falling rock")) PlaySynth(SfxSynth.Rumble(0), at, 1f, Random.Range(0.85f, 1.1f), 400f);
             if (e.kind == EventKind.Danger) PlayAt(Random.value < 0.5f ? "sfx_scream_01" : "sfx_hurt_0" + (1 + Random.Range(0, 3)), at, 1f, Random.Range(0.9f, 1.1f));
             else if (e.kind == EventKind.Birth) PlayAt("sfx_cute_0" + (Random.value < 0.5f ? 1 : 3), at, 0.8f, 1.3f);
             else if (e.kind == EventKind.Discovery) PlayAt("sfx_ooh", at, 0.9f);
@@ -190,6 +236,62 @@ namespace Evolution.Game
             Fade(rain, amb * (world.raining && !snow ? (world.storm ? 1f : 0.7f) : 0f));
             Fade(sea, amb * seaF * (0.5f + (world.storm ? 0.4f : 0f)));
             Fade(water, amb * pondF * 0.6f);
+
+            // summer insects in warm, green, dry daylight
+            float warm = Mathf.Clamp01((world.TemperatureAt(c2) - 14f) / 10f);
+            Fade(insects, amb * day * greenF * warm * (world.raining ? 0f : 1f) * (1f - altitude) * 0.35f);
+            // the nearest river: its rush grows with a flood
+            float rbest = float.MaxValue; Vector3 rpos = cp;
+            foreach (var rv in world.rivers)
+                for (int i = 0; i < rv.path.Count; i += 2)
+                {
+                    float d = Vec2.SqrDist(rv.path[i], c2);
+                    if (d < rbest) { rbest = d; rpos = new Vector3(rv.path[i].x, rv.level[i], rv.path[i].y); }
+                }
+            river.transform.position = rpos;
+            Fade(river, amb * (rbest < 160f * 160f ? 0.75f + world.flood * 0.6f : 0f));
+            stepBudget = Mathf.Min(12f, stepBudget + Time.unscaledDeltaTime * 12f);
+
+            // thunder rolls in storms, sometimes close, sometimes far
+            if (world.storm && paused > 0.9f)
+            {
+                thunderTimer -= Time.unscaledDeltaTime;
+                if (thunderTimer <= 0f)
+                {
+                    thunderTimer = Random.Range(12f, 45f);
+                    int v = Random.Range(0, 4);
+                    var ts = FreeVoice();
+                    if (ts != null)
+                    {
+                        ts.transform.position = cp; ts.clip = SfxSynth.Thunder(v); ts.pitch = Random.Range(0.85f, 1.05f);
+                        ts.volume = amb * (v % 2 == 0 ? 1f : 0.6f); ts.maxDistance = 1000f; ts.Play();
+                        if (v % 2 == 0) WorldView.Lightning();
+                    }
+                }
+            }
+            // work you can hear: stone being knapped, wood being chopped, building
+            workTimer -= Time.unscaledDeltaTime;
+            if (workTimer <= 0f && paused > 0.9f && g.speedIndex <= 3)
+            {
+                workTimer = Random.Range(0.35f, 0.9f);
+                foreach (var p in sim.people)
+                {
+                    if (!p.alive || !p.action.arrived) continue;
+                    Vector3 at = WorldView.ToWorld(world, p.pos, 1f);
+                    if ((at - cp).sqrMagnitude > 28f * 28f) continue;
+                    var k = p.action.kind;
+                    if (k == ActionKind.Craft || k == ActionKind.Experiment) { PlaySynth(SfxSynth.Knap(Random.Range(0, 3)), at, 0.55f, Random.Range(0.9f, 1.1f), 30f); break; }
+                    if (k == ActionKind.Build || (k == ActionKind.Gather && p.action.node != null && p.action.node.kind == NodeKind.Tree)) { PlaySynth(SfxSynth.Chop(Random.Range(0, 3)), at, 0.6f, Random.Range(0.9f, 1.1f), 40f); break; }
+                }
+            }
+            // gulls crying over the shore
+            gullTimer -= Time.unscaledDeltaTime;
+            if (gullTimer <= 0f && paused > 0.9f && day > 0.4f)
+            {
+                gullTimer = Random.Range(3f, 10f);
+                if (Birds.Flying > 0 && seaF > 0.15f && (Birds.NearestFlock - cp).sqrMagnitude < 250f * 250f)
+                    PlaySynth(SfxSynth.Gull(Random.Range(0, 3)), Birds.NearestFlock, 0.6f, Random.Range(0.9f, 1.15f), 260f);
+            }
 
             // Nearest fire crackles
             Fire nearest = null; float best = 60f * 60f;

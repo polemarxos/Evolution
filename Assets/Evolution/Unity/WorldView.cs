@@ -83,7 +83,7 @@ namespace Evolution.Game
 
         public void Build(Simulation s)
         {
-            sim = s; world = s.world;
+            sim = s; world = s.world; current = this;
             var w0 = world;
             InstanceField.GroundHeight = (x, z) => w0.HeightAt(new Vec2(x, z));
             EnsureMaterials();
@@ -1327,6 +1327,9 @@ namespace Evolution.Game
         }
 
         public void ShowLightning() { flash = 1f; }
+        static WorldView current;
+        /// <summary>A lightning flash (the thunder sound asks for it).</summary>
+        public static void Lightning() { if (current != null) current.flash = 1f; }
 
         /// <summary>What is being drawn this frame (for the automatic visual test).</summary>
         public string DebugInfo()

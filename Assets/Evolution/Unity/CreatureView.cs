@@ -30,6 +30,7 @@ namespace Evolution.Game
             public string current;
             public float cycleTimer;
             public Vector3 lastPos;
+            public float stepAcc;     // distance walked since the last footfall
             /// <summary>Where the body is drawn. It follows the simulated position smoothly and never jumps.</summary>
             public Vector3 vis;
             public bool hasVis;
@@ -872,6 +873,13 @@ namespace Evolution.Game
             bool moving = realSpeed > 0.18f && !asleep && p.AgeYears >= 1.5f;
             if (delta.sqrMagnitude > 0.000025f && !asleep) rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(delta), Mathf.Clamp01(dt * 8f));
             rig.lastPos = pos;
+            // footfalls: one per half stride, heard only close to the camera
+            if (moving && rig.alpha > 0.5f)
+            {
+                rig.stepAcc += delta.magnitude;
+                float half = (realSpeed > 2.2f ? 0.75f : 0.42f) * rig.scale;
+                if (rig.stepAcc > half) { rig.stepAcc = 0f; AudioManager.Instance?.Footstep(pos, rig.scale, realSpeed > 2.2f); }
+            }
             // Face the work when arrived.
             if (p.action.arrived && !moving)
             {
@@ -1219,6 +1227,12 @@ namespace Evolution.Game
             float metersPerGameMinute = dt > 0 && simSpeed > 0 ? delta.magnitude / (dt * simSpeed) : 0f;
             if (delta.sqrMagnitude > 0.0004f) rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(delta), Mathf.Clamp01(dt * 6f));
             rig.lastPos = pos;
+            if (rig.visSpeed > 0.18f && rig.alpha > 0.5f && a.species != Species.Fox)
+            {
+                rig.stepAcc += delta.magnitude;
+                float big = a.species == Species.Horse || a.species == Species.Aurochs ? 1f : 0.6f;
+                if (rig.stepAcc > 0.5f * big) { rig.stepAcc = 0f; AudioManager.Instance?.Footstep(pos, big * 1.4f, rig.visSpeed > 3f); }
+            }
             bool fleeing = world.minute < a.fleeUntil;
             bool moving = rig.visSpeed > 0.18f;
             float vs = rig.visSpeed;

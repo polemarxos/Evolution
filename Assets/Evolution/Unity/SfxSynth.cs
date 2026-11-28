@@ -1,0 +1,142 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Evolution.Game
+{
+    /// <summary>
+    /// Small sounds made from filtered noise, so the world has them without recordings: footfalls on grass, earth,
+    /// sand, snow, stone and in shallow water; stone knapping and wood chopping; thunder; rumbling rocks; a summer drone of
+    /// insects; gulls crying. Each kind has a few variants so repeats don't sound mechanical.
+    /// </summary>
+    public static class SfxSynth
+    {
+        const int Rate = 22050;
+        static readonly Dictionary<string, AudioClip> cache = new Dictionary<string, AudioClip>();
+
+        public enum Surface { Grass, Earth, Sand, Snow, Stone, Water }
+
+        class Filter    // two-pole band-pass
+        {
+            float b1, b2, a0, y1, y2;
+            public Filter(float f, float bw) { Set(f, bw); }
+            public void Set(float f, float bw) { float r = Mathf.Exp(-Mathf.PI * bw / Rate); b1 = 2 * r * Mathf.Cos(2 * Mathf.PI * f / Rate); b2 = -r * r; a0 = 1 - r; }
+            public float Run(float x) { float y = a0 * x + b1 * y1 + b2 * y2; y2 = y1; y1 = y; return y; }
+        }
+
+        static AudioClip Make(string key, float seconds, System.Func<int, System.Random, float> sample, int seed)
+        {
+            if (cache.TryGetValue(key, out var c)) return c;
+            int n = (int)(seconds * Rate);
+            var data = new float[n];
+            var rnd = new System.Random(seed);
+            float peak = 0.0001f;
+            for (int i = 0; i < n; i++) { data[i] = sample(i, rnd); peak = Mathf.Max(peak, Mathf.Abs(data[i])); }
+            float g = 0.9f / peak;
+            for (int i = 0; i < n; i++) data[i] *= g;
+            c = AudioClip.Create(key, n, 1, Rate, false);
+            c.SetData(data, 0);
+            cache[key] = c;
+            return c;
+        }
+
+        static float Noise(System.Random r) => (float)(r.NextDouble() * 2 - 1);
+
+        /// <summary>One footfall: heel then toe, coloured by what is underfoot.</summary>
+        public static AudioClip Step(Surface s, int variant)
+        {
+            float f = s switch { Surface.Grass => 2600f, Surface.Earth => 900f, Surface.Sand => 3200f, Surface.Snow => 1800f, Surface.Stone => 1500f, _ => 700f };
+            float bw = s switch { Surface.Grass => 3500f, Surface.Earth => 900f, Surface.Sand => 4000f, Surface.Snow => 2500f, Surface.Stone => 600f, _ => 1200f };
+            float len = s == Surface.Water ? 0.32f : s == Surface.Snow ? 0.22f : 0.16f;
+            var flt = new Filter(f * (0.9f + variant * 0.07f), bw);
+            var low = new Filter(140f, 120f);
+            return Make($"step_{s}_{variant}", len, (i, r) =>
+            {
+                float t = i / (float)Rate;
+                float heel = Mathf.Exp(-t * 60f), toe = t > 0.045f ? Mathf.Exp(-(t - 0.045f) * 45f) * 0.7f : 0f;
+                float env = heel + toe;
+                float x = flt.Run(Noise(r)) * env;
+                if (s == Surface.Snow) x *= 0.6f + 0.4f * Mathf.Abs(Mathf.Sin(t * 900f + (float)r.NextDouble()));   // crunch
+                if (s == Surface.Water) x = flt.Run(Noise(r)) * Mathf.Exp(-t * 9f) * (0.5f + 0.5f * Mathf.Sin(t * 60f));
+                return x + low.Run(Noise(r)) * heel * (s == Surface.Earth || s == Surface.Grass ? 2.5f : 1f);
+            }, 100 + variant + (int)s * 10);
+        }
+
+        /// <summary>Stone on stone: a hard click with a short ring.</summary>
+        public static AudioClip Knap(int variant)
+        {
+            var a = new Filter(3200f + variant * 400f, 300f); var b = new Filter(5200f + variant * 300f, 500f);
+            return Make("knap" + variant, 0.18f, (i, r) => { float t = i / (float)Rate; float e = Mathf.Exp(-t * 70f); float n = Noise(r) * Mathf.Exp(-t * 400f); return a.Run(n) * e * 3f + b.Run(n) * e * 2f + n * 0.3f; }, 200 + variant);
+        }
+
+        /// <summary>An axe or adze biting into wood: a dull knock with a hollow tone.</summary>
+        public static AudioClip Chop(int variant)
+        {
+            var a = new Filter(380f + variant * 40f, 120f); var b = new Filter(1100f, 700f);
+            return Make("chop" + variant, 0.3f, (i, r) => { float t = i / (float)Rate; float n = Noise(r); return a.Run(n) * Mathf.Exp(-t * 25f) * 4f + b.Run(n) * Mathf.Exp(-t * 80f); }, 300 + variant);
+        }
+
+        /// <summary>Thunder: a crack (near strikes) and a long rolling rumble.</summary>
+        public static AudioClip Thunder(int variant)
+        {
+            var low = new Filter(60f + variant * 10f, 80f); var mid = new Filter(240f, 300f); var hi = new Filter(1800f, 2500f);
+            float len = 5f + variant;
+            return Make("thunder" + variant, len, (i, r) =>
+            {
+                float t = i / (float)Rate;
+                float roll = Mathf.Clamp01(t * 4f) * Mathf.Exp(-t / (len * 0.35f)) * (0.6f + 0.4f * Mathf.PerlinNoise(t * 3f, variant * 7f));
+                float crack = variant % 2 == 0 ? Mathf.Exp(-t * 6f) : 0f;
+                float n = Noise(r);
+                return low.Run(n) * roll * 6f + mid.Run(n) * roll * 1.5f + hi.Run(n) * crack;
+            }, 400 + variant);
+        }
+
+        /// <summary>Boulders tumbling: thuds and grinding over a low roar.</summary>
+        public static AudioClip Rumble(int variant)
+        {
+            var low = new Filter(80f, 100f); var knock = new Filter(400f, 300f);
+            float next = 0.1f;
+            return Make("rumble" + variant, 3.5f, (i, r) =>
+            {
+                float t = i / (float)Rate;
+                float env = Mathf.Clamp01(t * 5f) * Mathf.Exp(-t * 0.8f);
+                if (t > next) next = t + 0.08f + (float)r.NextDouble() * 0.3f;
+                float hit = Mathf.Exp(-(next - t) * 0f) * Mathf.Exp(-((t + 1f) % 0.27f) * 30f);
+                float n = Noise(r);
+                return low.Run(n) * env * 5f + knock.Run(n) * hit * env * 3f;
+            }, 500 + variant);
+        }
+
+        /// <summary>A summer meadow: cicada-like trills over the hum of bees and flies (loops seamlessly).</summary>
+        public static AudioClip Insects()
+        {
+            var trill = new Filter(5200f, 1400f); var hum = new Filter(230f, 60f); var hum2 = new Filter(330f, 80f);
+            const float len = 6f;
+            return Make("insects", len, (i, r) =>
+            {
+                float t = i / (float)Rate;
+                float pulse = 0.5f + 0.5f * Mathf.Sin(2 * Mathf.PI * 32f * t);                 // the trill rate
+                float swell = 0.55f + 0.45f * Mathf.Sin(2 * Mathf.PI * t / len * 3f);           // whole number of swells per loop
+                float n = Noise(r);
+                return trill.Run(n) * pulse * pulse * swell * 1.2f + hum.Run(n) * 0.9f + hum2.Run(n) * 0.5f * (0.5f + 0.5f * Mathf.Sin(2 * Mathf.PI * t / len * 2f));
+            }, 600);
+        }
+
+        /// <summary>A gull's cry: a falling, slightly rough "kee-ow".</summary>
+        public static AudioClip Gull(int variant)
+        {
+            float f0 = 1500f + variant * 150f;
+            var f1 = new Filter(f0, 300f); var f2 = new Filter(f0 * 2f, 500f);
+            float phase = 0f;
+            return Make("gull" + variant, 0.55f, (i, r) =>
+            {
+                float t = i / (float)Rate;
+                float pitch = Mathf.Lerp(f0 * 0.55f, f0 * 0.38f, t / 0.55f) * (1f + 0.04f * Mathf.Sin(t * 80f));
+                phase += pitch / Rate;
+                float saw = (phase % 1f) * 2f - 1f;
+                float env = Mathf.Clamp01(t * 30f) * Mathf.Clamp01((0.55f - t) * 6f);
+                float src = saw + Noise(r) * 0.25f;
+                return (f1.Run(src) * 2f + f2.Run(src)) * env;
+            }, 700 + variant);
+        }
+    }
+}
