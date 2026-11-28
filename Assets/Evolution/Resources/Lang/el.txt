@@ -1364,3 +1364,7 @@ stocky	γεροδεμένος
 slender	λιγνός
 many scars	πολλές ουλές
 a scar	μια ουλή
+{0} came upon the ruins of a {1} of {2}.	Ο/Η {0} βρήκε τα ερείπια μιας {1} της φυλής {2}.
+From what {0} left behind, {1} understood {2}.	Από όσα άφησαν πίσω τους οι {0}, ο/η {1} κατάλαβε: {2}.
+Fallen walls and cold old ashes. People lived here once. Where did they go?	Γκρεμισμένοι τοίχοι και κρύες παλιές στάχτες. Κάποτε ζούσαν άνθρωποι εδώ. Πού πήγαν;
+They made it like this... so that is how it works!	Έτσι το έφτιαχναν... ώστε έτσι δουλεύει!

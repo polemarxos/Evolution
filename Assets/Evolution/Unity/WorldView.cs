@@ -1213,10 +1213,53 @@ namespace Evolution.Game
             return go;
         }
 
+        readonly HashSet<int> ruined = new HashSet<int>();
+
+        /// <summary>A building whose people are gone: roof fallen in, walls broken down to stumps, a scatter of rubble,
+        /// moss and weathering over all of it.</summary>
+        void MakeRuin(GameObject go, Structure s)
+        {
+            var rnd = new System.Random(s.id);
+            float top = 0f;
+            foreach (var r in go.GetComponentsInChildren<Renderer>()) top = Mathf.Max(top, r.bounds.max.y);
+            float baseY = go.transform.position.y;
+            foreach (Transform c in go.transform)
+            {
+                var r = c.GetComponent<Renderer>();
+                if (r == null) { if (c.GetComponent<ParticleSystem>() != null || c.GetComponent<Light>() != null) Destroy(c.gameObject); continue; }
+                var b = r.bounds;
+                if (b.min.y - baseY > (top - baseY) * 0.45f) { Destroy(c.gameObject); continue; }      // roof and upper parts gone
+                // what stands is broken off at uneven heights and leans a little
+                float keep = 0.3f + (float)rnd.NextDouble() * 0.4f;
+                c.localScale = new Vector3(c.localScale.x, c.localScale.y * keep, c.localScale.z);
+                c.localPosition = new Vector3(c.localPosition.x, c.localPosition.y * keep, c.localPosition.z);
+                c.localRotation = Quaternion.Euler(rnd.Next(-6, 6), 0, rnd.Next(-6, 6)) * c.localRotation;
+                var mpb = new MaterialPropertyBlock(); r.GetPropertyBlock(mpb);
+                mpb.SetColor("_Color", new Color(0.62f, 0.64f, 0.55f));     // weathered, mossy
+                r.SetPropertyBlock(mpb);
+            }
+            var rubble = ArtLibrary.Rock("rock_07", new Color(0.7f, 0.68f, 0.62f), "_ruin", 40f);
+            for (int i = 0; i < 7; i++)
+            {
+                var rk = AssetObject(rubble, "Rubble");
+                rk.transform.SetParent(go.transform, false);
+                float a = (float)rnd.NextDouble() * Mathf.PI * 2f, d = 1.5f + (float)rnd.NextDouble() * 3.5f;
+                Vector3 wp = go.transform.TransformPoint(new Vector3(Mathf.Cos(a) * d, 0, Mathf.Sin(a) * d));
+                rk.transform.position = new Vector3(wp.x, world.HeightAt(new Vec2(wp.x, wp.z)), wp.z);
+                rk.transform.localRotation = Quaternion.Euler(0, rnd.Next(0, 360), 0);
+                rk.transform.localScale = Vector3.one * (0.4f + (float)rnd.NextDouble() * 0.6f);
+                SettleObject(rk, rubble);
+            }
+        }
+
         void SyncStructures()
         {
             foreach (var s in world.structures)
             {
+                // a band died out: its buildings turn into ruins
+                if (structureObjects.TryGetValue(s.id, out var old) && old != null && !ruined.Contains(s.id) && s.kind != StructureKind.Cave && s.kind != StructureKind.Grave && s.kind != StructureKind.Painting
+                    && s.tribe >= 0 && s.tribe < sim.tribes.Count && sim.tribes[s.tribe].extinct)
+                { Destroy(old); structureObjects.Remove(s.id); }
                 if (!structureObjects.TryGetValue(s.id, out var go))
                 {
                     if (s.kind == StructureKind.Painting) { structureObjects[s.id] = PlacePainting(s); continue; }
@@ -1247,6 +1290,7 @@ namespace Evolution.Game
                     {
                         var tribe = s.tribe >= 0 && s.tribe < sim.tribes.Count ? sim.tribes[s.tribe] : null;
                         StructureVisuals.Build(go, s, tribe != null ? (int)tribe.era : 0);
+                        if (tribe != null && tribe.extinct) { MakeRuin(go, s); ruined.Add(s.id); }
                     }
                     structureObjects[s.id] = go;
                 }

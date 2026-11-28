@@ -27,6 +27,16 @@ namespace Evolution.Core
             return sb.ToString().Trim();
         }
 
+        /// <summary>The facts of a year for the AI narrator: the plain summary plus its notable moments.</summary>
+        public string NarrationFacts(int year)
+        {
+            var sb = new StringBuilder();
+            sb.Append(SummariseYear(year)).Append("\nMoments of the year:\n");
+            foreach (var e in chronicle.entries.Where(x => x.year == year && x.kind != EventKind.Learned && x.kind != EventKind.Info).Take(14))
+                sb.Append("- ").Append(e.text).Append('\n');
+            return sb.ToString();
+        }
+
         static string H(string s) => WebUtility.HtmlEncode(s ?? "");
 
         /// <summary>The whole history as a self-contained HTML book.</summary>

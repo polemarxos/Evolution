@@ -254,11 +254,60 @@ namespace Evolution.Game
             queue.Enqueue((p.id, MindWriter.BuildPrompt(sim, p)));
         }
 
+        int narrated = -1;
+        public int yearsNarrated;
+
         void Update()
         {
-            if (state != State.Ready || busy || queue.Count == 0) return;
+            if (state != State.Ready || busy) return;
+            var sim0 = EvolutionGame.Instance != null ? EvolutionGame.Instance.Sim : null;
+            // A new year has ended: the narrator writes it up first, ahead of the thoughts.
+            if (sim0 != null)
+            {
+                if (narrated < 0 || narrated > sim0.yearSummaries.Count) narrated = sim0.yearSummaries.Count;      // start with the next one
+                if (sim0.yearSummaries.Count > narrated)
+                {
+                    int idx = sim0.yearSummaries.Count - 1; narrated = sim0.yearSummaries.Count;
+                    StartCoroutine(Narrate(idx, sim0.world.Year - 1, sim0.NarrationFacts(sim0.world.Year - 1)));
+                    return;
+                }
+            }
+            if (queue.Count == 0) return;
             var job = queue.Dequeue();
             StartCoroutine(Ask(job.personId, job.prompt));
+        }
+
+        const string NarratorPrompt = "You are the narrator of a nature documentary about the first humans on an island. " +
+            "Write one short paragraph (3 to 5 sentences, under 90 words) about the year described, in a calm, warm, vivid documentary voice, " +
+            "like a film narrator. Only use the facts given; do not invent events, names or numbers. No title, no lists.";
+
+        IEnumerator Narrate(int index, int year, string facts)
+        {
+            busy = true;
+            var body = new ChatRequest { max_tokens = 220, temperature = 0.7f, messages = new[] { new Msg { role = "system", content = NarratorPrompt + (Loc.Greek ? " Write it in natural modern Greek (Ελληνικά)." : "") }, new Msg { role = "user", content = facts } } };
+            byte[] json = Encoding.UTF8.GetBytes(JsonUtility.ToJson(body));
+            using (var req = new UnityWebRequest($"http://127.0.0.1:{Port}/v1/chat/completions", "POST"))
+            {
+                req.uploadHandler = new UploadHandlerRaw(json);
+                req.downloadHandler = new DownloadHandlerBuffer();
+                req.SetRequestHeader("Content-Type", "application/json");
+                req.timeout = 120;
+                yield return req.SendWebRequest();
+                busy = false;
+                if (req.result != UnityWebRequest.Result.Success) yield break;
+                ChatResponse resp = null;
+                try { resp = JsonUtility.FromJson<ChatResponse>(req.downloadHandler.text); } catch { }
+                string text = resp?.choices != null && resp.choices.Length > 0 ? resp.choices[0].message?.content : null;
+                if (string.IsNullOrWhiteSpace(text)) yield break;
+                text = System.Text.RegularExpressions.Regex.Replace(text, "<think>[\\s\\S]*?</think>", "").Trim();
+                if (text.Length < 20) yield break;
+                var sim = EvolutionGame.Instance.Sim;
+                if (sim != null && index < sim.yearSummaries.Count)
+                {
+                    sim.yearSummaries[index] = (Loc.Greek ? $"Έτος {year}. " : $"Year {year}. ") + text;
+                    yearsNarrated++;
+                }
+            }
         }
 
         [Serializable] class Msg { public string role; public string content; }

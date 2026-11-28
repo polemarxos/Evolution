@@ -53,7 +53,7 @@ namespace Evolution.Core
                 w.Write(world.fires.Count);
                 foreach (var f in world.fires) { w.Write(f.id); w.Write((byte)f.kind); WriteVec(w, f.pos); w.Write(f.fuelMinutes); w.Write(f.tribe); w.Write(f.alive); }
                 w.Write(world.structures.Count);
-                foreach (var s in world.structures) { w.Write(s.id); w.Write((byte)s.kind); WriteVec(w, s.pos); w.Write(s.tribe); w.Write(s.capacity); w.Write(s.condition); w.Write(s.progress); w.Write(s.label ?? ""); w.Write(s.subject); w.Write(s.year); }
+                foreach (var s in world.structures) { w.Write(s.id); w.Write((byte)s.kind); WriteVec(w, s.pos); w.Write(s.tribe); w.Write(s.capacity); w.Write(s.condition); w.Write(s.progress); w.Write(s.label ?? ""); w.Write(s.subject); w.Write(s.year); w.Write(s.ruinFound); }
                 w.Write(world.animals.Count);
                 foreach (var a in world.animals) { w.Write(a.id); w.Write((byte)a.species); WriteVec(w, a.pos); WriteVec(w, a.target); w.Write(a.health); w.Write(a.herd); w.Write(a.alive); w.Write(a.hunger); w.Write(a.fleeUntil); w.Write(a.ageDays); w.Write(a.ownerTribe); w.Write(a.ownerId); }
 
@@ -196,6 +196,7 @@ namespace Evolution.Core
                 {
                     var st = new Structure { id = r.ReadInt32(), kind = (StructureKind)r.ReadByte(), pos = ReadVec(r), tribe = r.ReadInt32(), capacity = r.ReadInt32(), condition = r.ReadSingle(), progress = r.ReadSingle() };
                     if (version >= 2) { st.label = r.ReadString(); st.subject = r.ReadInt32(); st.year = r.ReadInt32(); }
+                    if (version >= 5) st.ruinFound = r.ReadBoolean();
                     world.structures.Add(st);
                 }
                 world.cave = world.structures.FirstOrDefault(s => s.kind == StructureKind.Cave);

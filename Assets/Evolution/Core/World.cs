@@ -68,6 +68,8 @@ namespace Evolution.Core
         public string label;          // who lies in a grave, what a painting shows
         public int subject;
         public int year;
+        /// <summary>Its people are gone and someone from another band has found what is left.</summary>
+        public bool ruinFound;
         public bool IsHome => kind == StructureKind.Cave || kind == StructureKind.Hut || kind == StructureKind.Longhouse || kind == StructureKind.StoneHouse;
         public bool Complete => progress >= 1f;
     }

@@ -358,9 +358,45 @@ namespace Evolution.Core
             return null;
         }
 
+        /// <summary>Camps whose people are gone slowly fall into ruin (thatch and poles within a year or two, stone over
+        /// many). When someone from another band comes upon them they wonder who lived there, and now and then they work
+        /// out something the vanished people knew from what they left behind.</summary>
+        void Ruins()
+        {
+            foreach (var s in world.structures)
+            {
+                if (s.tribe < 0 || s.tribe >= tribes.Count || !tribes[s.tribe].extinct || s.kind == StructureKind.Cave || s.kind == StructureKind.Grave || s.kind == StructureKind.Painting) continue;
+                bool stone = s.kind == StructureKind.StoneHouse || s.kind == StructureKind.Kiln || s.kind == StructureKind.Forge || s.kind == StructureKind.Mill || s.kind == StructureKind.Factory;
+                s.condition = Math.Max(stone ? 0.02f : 0f, s.condition - (stone ? 0.000025f : 0.0001f));     // timber rots away, stone stays
+                if (s.ruinFound) continue;
+                foreach (var p in people)
+                {
+                    if (!p.alive || p.tribe == s.tribe || p.AgeYears < 8 || Vec2.SqrDist(p.pos, s.pos) > 25f * 25f) continue;
+                    s.ruinFound = true;
+                    var dead = tribes[s.tribe];
+                    chronicle.Add(world, EventKind.Discovery, $"{p.name} came upon the ruins of a {StructureName(s.kind)} of {dead.name}.", p, s.pos);
+                    p.Think(world.minute, "Fallen walls and cold old ashes. People lived here once. Where did they go?", "ruins");
+                    // what they left behind can teach: a tool, a pot, a mark
+                    var known = new List<Idea>();
+                    foreach (var o in people)
+                        if (!o.alive && o.tribe == s.tribe)
+                            foreach (var idea in o.skills.Keys) if (!p.Knows(idea) && !known.Contains(idea) && Ideas.Defs[(int)idea].era <= (int)TribeOf(p).era + 1) known.Add(idea);
+                    if (known.Count > 0 && rng.Chance(0.35f))
+                    {
+                        var idea = known[rng.Range(0, known.Count)];
+                        p.skills[idea] = 0.15f;
+                        chronicle.Add(world, EventKind.Learned, $"From what {dead.name} left behind, {p.name} understood {Ideas.Name(idea).ToLower()}.", p, s.pos);
+                        p.Think(world.minute, "They made it like this... so that is how it works!", "ruinidea");
+                    }
+                    break;
+                }
+            }
+        }
+
         void WeatherDamage()
         {
             Rockfalls();
+            Ruins();
             if (!floodTold && world.flood > 0.5f && world.rivers.Count > 0)
             {
                 floodTold = true;
@@ -382,8 +418,8 @@ namespace Evolution.Core
                 bool flooded = false;
                 if (world.flood > 0.2f) { float fd = world.FloodDepthAt(s.pos); if (fd > 0.2f) { flooded = true; s.condition = Math.Max(0f, s.condition - fd * (s.kind == StructureKind.Hut ? 0.12f : 0.05f)); } }
                 // mending in calm weather
-                if (!world.storm && !flooded && s.condition < 0.95f && s.condition > 0f && s.tribe >= 0 && s.tribe < tribes.Count && Vec2.Dist(tribes[s.tribe].home, s.pos) < 200) s.condition = Math.Min(1f, s.condition + 0.004f);
-                if (before > 0f && s.condition <= 0f && s.tribe >= 0 && s.tribe < tribes.Count)
+                if (!world.storm && !flooded && s.condition < 0.95f && s.condition > 0f && s.tribe >= 0 && s.tribe < tribes.Count && !tribes[s.tribe].extinct && Vec2.Dist(tribes[s.tribe].home, s.pos) < 200) s.condition = Math.Min(1f, s.condition + 0.004f);
+                if (before > 0f && s.condition <= 0f && s.tribe >= 0 && s.tribe < tribes.Count && !tribes[s.tribe].extinct)
                 {
                     bool fire = !world.storm && !flooded;
                     string tn = tribes[s.tribe].name, sn = StructureName(s.kind);
