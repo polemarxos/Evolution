@@ -316,9 +316,9 @@ namespace Evolution.Core
             if (Members(t.id).Count == 0) return null;
             for (int attempt = 0; attempt < (force ? 400 : 40); attempt++)
             {
-                Vec2 start = t.home + rng.InCircle(350f);
+                Vec2 start = t.home + rng.InCircle(force ? 1200f : 350f);
                 if (!world.IsWalkable(start) || world.InCave(start) || Vec2.Dist(start, t.home) < 30f) continue;
-                if (world.SlopeAt(start, out var down) < 0.65f) continue;     // only cliffs and very steep slopes shed rocks
+                if (world.SlopeAt(start, out var down) < (force ? 0.4f : 0.65f)) continue;     // only cliffs and very steep slopes shed rocks
                 var rf = new Rockfall { minute = world.minute, size = rng.Range(0.5f, 1.3f), serial = ++world.rockfallSerial };
                 Vec2 cur = start; rf.path.Add(cur);
                 float speed = 0f;

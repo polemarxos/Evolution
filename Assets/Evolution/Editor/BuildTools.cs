@@ -92,6 +92,7 @@ namespace Evolution.EditorTools
             Mat("Keep_StandardCutoutPlain", "Standard", false, "_ALPHATEST_ON");
             Mat("Keep_StandardFade", "Standard", false, "_NORMALMAP", "_ALPHABLEND_ON");     // people fading in and out
             Mat("Keep_StandardFadePlain", "Standard", false, "_ALPHABLEND_ON");
+            Mat("Keep_StandardEmission", "Standard", false, "_NORMALMAP", "_EMISSION");      // cave rock with sky fill
             AssetDatabase.SaveAssets();
 
             // Keep every instancing variant and the linear fog variant.

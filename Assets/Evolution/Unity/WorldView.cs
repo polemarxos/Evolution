@@ -11,7 +11,7 @@ namespace Evolution.Game
         Simulation sim;
         World world;
 
-        public static Material RiverMaterial, FloodMaterial;
+        public static Material RiverMaterial, FloodMaterial, CaveRockMat;
         readonly List<GameObject> floodSheets = new List<GameObject>();
         float sFlood;
         public static Material LitMaterial, LitVertexMaterial, WaterMaterial, PondMaterial, SkyMaterial, FireParticleMaterial, SmokeParticleMaterial, SnowParticleMaterial, TerrainMaterial;
@@ -540,6 +540,7 @@ namespace Evolution.Game
             float asl = ambSky.grayscale;
             Shader.SetGlobalColor("_EvoAmbSky", Color.Lerp(new Color(asl, asl, asl), ambSky, 0.45f));
             Shader.SetGlobalColor("_EvoAmbGround", RenderSettings.ambientGroundColor * 0.6f + RenderSettings.ambientEquatorColor * 0.5f);
+            if (CaveRockMat != null) CaveRockMat.SetColor("_EmissionColor", Color.Lerp(new Color(asl, asl, asl), ambSky, 0.45f) * 0.42f);
             RenderSettings.fogStartDistance = world.raining ? 60f : viewDistance * 0.3f;
             RenderSettings.fogEndDistance = world.raining ? viewDistance * 0.45f : viewDistance;
 
@@ -1096,6 +1097,11 @@ namespace Evolution.Game
             if (rn != null) { rockMat.SetTexture("_BumpMap", rn); rockMat.EnableKeyword("_NORMALMAP"); }
             rockMat.SetColor("_Color", new Color(0.85f, 0.8f, 0.74f));
             rockMat.SetFloat("_Glossiness", 0.08f); rockMat.SetFloat("_Metallic", 0f);
+            // sky fill in the shade: the texture glows faintly with the ambient light (set every frame in the sky update)
+            rockMat.EnableKeyword("_EMISSION");
+            rockMat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            if (rd != null) rockMat.SetTexture("_EmissionMap", rd);
+            CaveRockMat = rockMat;
             mr.sharedMaterial = rockMat;
             mr.shadowCastingMode = ShadowCastingMode.On;
             // a few fallen blocks at the mouth, resting on the ground
@@ -1209,11 +1215,11 @@ namespace Evolution.Game
                     float yaw = (s.id * 61) % 360;
                     if (s.kind == StructureKind.Cave)
                     {
-                        // Open towards the valley, the rock set into the slope behind.
-                        Vec2 dx = new Vec2(8, 0), dy = new Vec2(0, 8);
-                        float gx = world.HeightAt(s.pos + dx) - world.HeightAt(s.pos - dx), gy = world.HeightAt(s.pos + dy) - world.HeightAt(s.pos - dy);
-                        Vector3 uphill = new Vector3(gx, 0, gy).normalized;
+                        // Open towards the valley, the rock set into the slope behind: the same direction the simulation uses
+                        // for the shelter's inside (sleeping places, hearth, walls).
+                        Vector3 uphill = new Vector3(world.caveDir.x, 0, world.caveDir.y).normalized;
                         if (uphill.sqrMagnitude < 0.01f) uphill = Vector3.forward;
+                        pos = ToWorld(world, world.caveEntrance, -0.3f);
                         yaw = Quaternion.LookRotation(uphill).eulerAngles.y;
                     }
                     else if (s.kind != StructureKind.Grave)

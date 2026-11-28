@@ -363,7 +363,7 @@ namespace Evolution.Game
         void Bar(string name, float value01, Color c, string right = null)
         {
             GUILayout.BeginHorizontal();
-            GUILayout.Label(Loc.T(name), small, GUILayout.Width(80));
+            GUILayout.Label(Loc.T(name), small, GUILayout.Width(Loc.Greek ? 98 : 80));
             var r = GUILayoutUtility.GetRect(120, 12, GUILayout.ExpandWidth(true));
             r.y += 4; r.height = 9;
             GUI.DrawTexture(r, Tex2(new Color(0.18f, 0.18f, 0.18f)));

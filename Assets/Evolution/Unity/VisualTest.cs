@@ -105,7 +105,7 @@ namespace Evolution.Game
                 // the same river in flood
                 world.flood = 1f;
                 g.WorldView.SnapFlood();
-                Place(cam, world, rp + side * (rv.width[mid] * 0.5f + 40f), 6f, rn, 0f);
+                Place(cam, world, rp + side * (rv.width[mid] * 0.5f + 45f), 16f, rp, 0f);
                 for (int i = 0; i < 2; i++) yield return null;
                 log.AppendLine($"flood depth at bank {world.FloodDepthAt(rp + side * (rv.width[mid] * 0.5f + 10f)):0.00}");
                 yield return Shot("06c_flood");
