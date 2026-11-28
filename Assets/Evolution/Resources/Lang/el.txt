@@ -1372,3 +1372,29 @@ tall|f	ψηλή
 short|f	κοντή
 stocky|f	γεροδεμένη
 slender|f	λιγνή
+{0} and {1} have become close friends.	Ο/Η {0} και ο/η {1} έγιναν στενοί φίλοι.
+{0} is like a brother to me. We hunt and laugh together.	Ο/Η {0} είναι σαν αδερφός μου. Κυνηγάμε και γελάμε μαζί.
+{0} and {1} cannot stand each other.	Ο/Η {0} και ο/η {1} δεν μπορούν να δουν ο ένας τον άλλον.
+{0} and {1} came to blows over {2}.	Ο/Η {0} και ο/η {1} πιάστηκαν στα χέρια για {2}.
+a share of the meat	ένα μερίδιο από το κρέας
+the warmest place by the fire	την πιο ζεστή θέση δίπλα στη φωτιά
+who should go to fetch water	το ποιος θα πάει για νερό
+a broken spear	ένα σπασμένο δόρυ
+an insult	μια προσβολή
+a lost flint	έναν χαμένο πυρόλιθο
+My face aches. I will not forget this.	Πονάει το πρόσωπό μου. Δεν θα το ξεχάσω αυτό.
+{0} and I shouted at each other over {1}.	Ο/Η {0} κι εγώ φωνάξαμε ο ένας στον άλλον για {1}.
+Why does {0} laugh with {1} like that?	Γιατί ο/η {0} γελάει έτσι με τον/την {1};
+{0} is jealous of {1}.	Ο/Η {0} ζηλεύει τον/την {1}.
+{0} left {1} and now lives with {2}.	Ο/Η {0} άφησε τον/την {1} και τώρα ζει με τον/την {2}.
+{0} challenged {1} and now leads {2}.	Ο/Η {0} αμφισβήτησε τον/την {1} και τώρα ηγείται της φυλής {2}.
+They chose me. Now I must lead them well.	Με διάλεξαν. Τώρα πρέπει να τους οδηγήσω σωστά.
+{0} challenged {1} for the leadership of {2}, but the others stood by {3}.	Ο/Η {0} διεκδίκησε από τον/την {1} την ηγεσία της φυλής {2}, αλλά οι άλλοι στάθηκαν στο πλευρό του/της {3}.
+{0} of {1} married {2} of {3} and went to live with {3}.	Ο/Η {0} της φυλής {1} παντρεύτηκε τον/την {2} της φυλής {3} και πήγε να ζήσει με τη φυλή {3}.
+New faces, new words. But {0} is here.	Καινούρια πρόσωπα, καινούριες λέξεις. Αλλά ο/η {0} είναι εδώ.
+The wound is hot and red. Fever is in me.	Η πληγή είναι καυτή και κόκκινη. Έχω πυρετό.
+{0}'s wound has turned to fever.	Η πληγή του/της {0} έφερε πυρετό.
+The fever crossed to {0} from {1}.	Ο πυρετός πέρασε στη φυλή {0} από τη φυλή {1}.
+{0} is burning with fever. I bring the bitter bark.	Ο/Η {0} καίγεται στον πυρετό. Φέρνω τον πικρό φλοιό.
+{0} sat with me and gave me the bitter bark.	Ο/Η {0} κάθισε μαζί μου και μου έδωσε τον πικρό φλοιό.
+{0} has become a healer: people come to them with fevers and wounds.	Ο/Η {0} έγινε θεραπευτής: οι άλλοι έρχονται σε αυτόν/αυτήν με πυρετούς και πληγές.

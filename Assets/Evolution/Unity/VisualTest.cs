@@ -225,7 +225,7 @@ namespace Evolution.Game
                 foreach (var o in sim.people) if (o.alive && o.tribe == t0.id && o.IsAdult) { elder = o; break; }
                 if (elder != null)
                 {
-                    foreach (var idea in new[] { Idea.Pottery, Idea.Drying, Idea.Fishing, Idea.Clothing, Idea.Herding, Idea.Boats, Idea.Wheel, Idea.Masonry, Idea.Sail, Idea.Watermill, Idea.Plough, Idea.Planting })
+                    foreach (var idea in new[] { Idea.Pottery, Idea.Drying, Idea.Fishing, Idea.Clothing, Idea.Herding, Idea.Boats, Idea.Wheel, Idea.Masonry, Idea.Sail, Idea.Watermill, Idea.Plough, Idea.Planting, Idea.SteamPower, Idea.Electricity })
                         elder.skills[idea] = 0.5f;
                     for (int i = 0; i < 2; i++)
                     {
@@ -242,6 +242,30 @@ namespace Evolution.Game
                     Place(cam, world, fieldAt + new Vec2(-14f, -16f), 6f, fieldAt, 0f);
                     for (int i = 0; i < 2; i++) yield return null;
                     yield return Shot("14_village");
+                    // 16: the steam age: the locomotive on its line
+                    var loco = GameObject.Find("Locomotive");
+                    if (loco != null)
+                    {
+                        Vector3 lp = loco.transform.position;
+                        Vector3 from = lp + loco.transform.right * 11f + Vector3.up * 3f - loco.transform.forward * 4f;
+                        cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(lp + Vector3.up * 1.2f - from));
+                        for (int i = 0; i < 2; i++) yield return null;
+                        yield return Shot("16_steam");
+                    }
+                    else log.AppendLine("no locomotive (no shore within reach?)");
+                    // 17: ruins of a band that died out
+                    var dead = new Tribe { id = sim.tribes.Count, name = "The Old Ones", home = t0.home + new Vec2(70f, -50f), extinct = true };
+                    sim.tribes.Add(dead);
+                    Vec2 rp2 = dead.home;
+                    if (world.IsWalkable(rp2))
+                    {
+                        world.structures.Add(new Structure { id = world.NewId(), kind = StructureKind.Hut, pos = rp2, tribe = dead.id, progress = 1f, condition = 0.5f });
+                        world.structures.Add(new Structure { id = world.NewId(), kind = StructureKind.StoneHouse, pos = rp2 + new Vec2(9f, 4f), tribe = dead.id, progress = 1f, condition = 0.5f });
+                        for (int i = 0; i < 3; i++) yield return null;
+                        Place(cam, world, rp2 + new Vec2(-12f, -10f), 4f, rp2 + new Vec2(4f, 2f), 0.5f);
+                        for (int i = 0; i < 2; i++) yield return null;
+                        yield return Shot("17_ruins");
+                    }
                 }
             }
             // 15: birds over the shore

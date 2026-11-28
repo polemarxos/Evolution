@@ -400,6 +400,7 @@ namespace Evolution.Game
             sBloom = Mathf.Lerp(sBloom, bloom, k);
             Shader.SetGlobalFloat("_EvoBloom", sBloom);
             UpdateFallingLeaves(sAutumn * (1f - sBare * 0.6f) * (d >= 180 && d < 290 ? 1f : 0f));
+            UpdateFireflies();
             PondMaterial.SetFloat("_Ice", sIce);
             if (RiverMaterial != null) RiverMaterial.SetFloat("_Ice", sIce * 0.5f);
             sFlood = Mathf.Lerp(sFlood, world.flood, k);
@@ -448,6 +449,40 @@ namespace Evolution.Game
             vel.x = new ParticleSystem.MinMaxCurve(Mathf.Cos(world.windDir) * world.wind * 2f); vel.y = new ParticleSystem.MinMaxCurve(-0.7f); vel.z = new ParticleSystem.MinMaxCurve(Mathf.Sin(world.windDir) * world.wind * 2f);
             if (amount > 0.05f && !leafFall.isPlaying) leafFall.Play();
             else if (amount <= 0.05f && leafFall.isPlaying) leafFall.Stop();
+        }
+
+        ParticleSystem fireflies;
+        /// <summary>Warm summer nights: fireflies blinking low over the grass near water and woods.</summary>
+        void UpdateFireflies()
+        {
+            var cam = Camera.main;
+            if (cam == null) return;
+            if (fireflies == null)
+            {
+                fireflies = new GameObject("Fireflies").AddComponent<ParticleSystem>();
+                fireflies.transform.SetParent(transform);
+                var m = fireflies.main;
+                m.startLifetime = new ParticleSystem.MinMaxCurve(4f, 8f); m.startSpeed = 0.1f; m.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.08f);
+                m.startColor = new Color(0.75f, 1f, 0.35f, 1f); m.maxParticles = 300; m.simulationSpace = ParticleSystemSimulationSpace.World;
+                var sh = fireflies.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(40f, 1.5f, 40f);
+                var n = fireflies.noise; n.enabled = true; n.strength = 0.5f; n.frequency = 0.3f;
+                var c = fireflies.colorOverLifetime; c.enabled = true;
+                var g = new Gradient();
+                // each one flashes a few times as it drifts
+                g.SetKeys(new[] { new GradientColorKey(new Color(0.8f, 1f, 0.4f), 0), new GradientColorKey(new Color(0.8f, 1f, 0.4f), 1) },
+                          new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, 0.12f), new GradientAlphaKey(0, 0.25f), new GradientAlphaKey(0, 0.45f), new GradientAlphaKey(1, 0.55f), new GradientAlphaKey(0, 0.68f), new GradientAlphaKey(1, 0.85f), new GradientAlphaKey(0, 1f) });
+                c.color = g;
+                fireflies.GetComponent<ParticleSystemRenderer>().sharedMaterial = FireParticleMaterial;
+            }
+            Vec2 c2 = new Vec2(cam.transform.position.x, cam.transform.position.z);
+            float hr = world.HourOfDay;
+            bool night = hr > 21.5f || hr < 3.5f;
+            bool summer = world.Season == Season.Summer || (world.Season == Season.Spring && world.DayOfYear > 60);
+            var b = world.BiomeAt(c2);
+            float want = night && summer && !world.raining && world.TemperatureAt(c2) > 14f && (b == Biome.Grassland || b == Biome.Forest) ? 1f : 0f;
+            var em = fireflies.emission; em.rateOverTime = 22f * want;
+            fireflies.transform.position = new Vector3(c2.x, Mathf.Max(world.HeightAt(c2), World.SeaLevel) + 1.2f, c2.y);
+            if (want > 0 && !fireflies.isPlaying) fireflies.Play(); else if (want <= 0 && fireflies.isPlaying) fireflies.Stop();
         }
 
         static Material leafMat;
@@ -1109,6 +1144,25 @@ namespace Evolution.Game
             col.color = g;
             var sz = flames.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 1, 1, 0.2f));
             flames.GetComponent<ParticleSystemRenderer>().sharedMaterial = FireParticleMaterial;
+
+            // embers: sparks that leap up, drift and wink out
+            var sparks = new GameObject("Embers").AddComponent<ParticleSystem>();
+            sparks.transform.SetParent(go.transform, false);
+            sparks.transform.localPosition = Vector3.up * (f.kind == FireKind.Wild ? 2f : 0.3f);
+            sparks.transform.localRotation = Quaternion.Euler(-90, 0, 0);
+            var spm = sparks.main;
+            spm.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 2.8f); spm.startSpeed = new ParticleSystem.MinMaxCurve(1.2f * size, 3f * size);
+            spm.startSize = new ParticleSystem.MinMaxCurve(0.025f, 0.05f); spm.gravityModifier = -0.05f;
+            spm.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.55f, 0.15f, 1f), new Color(1f, 0.8f, 0.35f, 1f));
+            spm.simulationSpace = ParticleSystemSimulationSpace.World; spm.maxParticles = 120;
+            var spe = sparks.emission; spe.rateOverTime = 9 * size;
+            var sps = sparks.shape; sps.shapeType = ParticleSystemShapeType.Cone; sps.angle = 20; sps.radius = 0.2f * size;
+            var spn = sparks.noise; spn.enabled = true; spn.strength = 0.8f; spn.frequency = 1.2f;
+            var spc = sparks.colorOverLifetime; spc.enabled = true;
+            var sgr = new Gradient();
+            sgr.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.75f, 0.3f), 0), new GradientColorKey(new Color(1f, 0.3f, 0.05f), 1) }, new[] { new GradientAlphaKey(1f, 0), new GradientAlphaKey(0.8f, 0.6f), new GradientAlphaKey(0, 1) });
+            spc.color = sgr;
+            sparks.GetComponent<ParticleSystemRenderer>().sharedMaterial = FireParticleMaterial;
 
             var smoke = new GameObject("Smoke").AddComponent<ParticleSystem>();
             smoke.transform.SetParent(go.transform, false);

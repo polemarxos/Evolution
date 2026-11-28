@@ -551,6 +551,13 @@ namespace Evolution.Core
         /// <summary>Pain from the body; joy and anger fade with time; heat in the sun; love near the people one loves.</summary>
         void Feelings(Person p)
         {
+            // Going out into the dark from a camp with a fire: take a burning branch along (wolves keep away from it).
+            if (world.IsDark && p.AgeYears >= 10 && p.Count(Item.Torch) == 0 && p.Knows(Idea.FireKeeping))
+            {
+                var tt = TribeOf(p);
+                if (tt.HasFire && Vec2.SqrDist(p.pos, tt.fire.pos) < 12f * 12f && Vec2.SqrDist(p.action.target, p.pos) > 40f * 40f) p.Add(Item.Torch);
+            }
+            else if (!world.IsDark && p.Count(Item.Torch) > 0 && TribeOf(p).HasFire && world.minute % 30 == 0) p.Remove(Item.Torch);     // burnt out by morning
             // A deep wound heals into a scar.
             if (p.injury - p.lastInjury > 0.2f && p.scars < 9) p.scars++;
             p.lastInjury = p.injury;

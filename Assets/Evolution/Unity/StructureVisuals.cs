@@ -309,6 +309,14 @@ namespace Evolution.Game
             Part(t, PrimitiveType.Cylinder, Brick, new Vector3(W / 2 - 1.5f, 10f, -L / 2 + 2f), new Vector3(1.8f, 10f, 1.8f));
             Part(t, PrimitiveType.Cylinder, Brick, new Vector3(W / 2 - 1.5f, 20f, -L / 2 + 2f), new Vector3(2.2f, 0.3f, 2.2f));
             Smoke(t, new Vector3(W / 2 - 1.5f, 20.5f, -L / 2 + 2f), 1.4f, new Color(0.18f, 0.18f, 0.18f, 0.55f), 6f);
+            // the engine outside the wall: a big flywheel turning and a beam rocking, puffing steam
+            var fly = new GameObject("Flywheel"); fly.transform.SetParent(t, false); fly.transform.localPosition = new Vector3(-W / 2 - 1.2f, 2.6f, 2f);
+            Part(fly.transform, PrimitiveType.Cylinder, Iron, Vector3.zero, new Vector3(4.2f, 0.12f, 4.2f), new Vector3(0, 0, 90));
+            Part(fly.transform, PrimitiveType.Cylinder, Iron, Vector3.zero, new Vector3(0.4f, 0.5f, 0.4f), new Vector3(0, 0, 90));
+            for (int k = 0; k < 6; k++) { var sp = new GameObject("Spoke"); sp.transform.SetParent(fly.transform, false); sp.transform.localRotation = Quaternion.Euler(k * 60f, 0, 0); Part(sp.transform, PrimitiveType.Cube, Iron, new Vector3(0, 1f, 0), new Vector3(0.15f, 2f, 0.15f)); }
+            var spin = fly.AddComponent<Spinner>(); spin.axis = Vector3.right; spin.degreesPerSecond = 70f;
+            Part(t, PrimitiveType.Cube, Brick, new Vector3(-W / 2 - 1.2f, 1.2f, 2f), new Vector3(1.2f, 2.4f, 1.2f));
+            Smoke(t, new Vector3(-W / 2 - 0.8f, 1.5f, 4f), 0.5f, new Color(0.9f, 0.9f, 0.9f, 0.35f), 3f);
         }
 
         /// <summary>An earth mound with a standing stone at its head and a few offered stones.</summary>

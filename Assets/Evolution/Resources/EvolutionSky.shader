@@ -72,8 +72,16 @@ Shader "Evolution/Sky"
                     float tw = 0.7 + 0.3 * sin(_Time.y * 3 + hash(cell + 7) * 40);
                     sky += st * _Stars * (0.5 + 0.5 * hash(cell + 3)) * tw;
                     // Milky way band
-                    float band = exp(-pow(dot(d, normalize(float3(0.3, 0.5, 0.8))) * 4, 2));
-                    sky += band * _Stars * fbm(d.xz * 18) * 0.08 * float3(0.8, 0.85, 1);
+                    float3 bandN = normalize(float3(0.3, 0.5, 0.8));
+                    float bd = dot(d, bandN);
+                    float band = exp(-pow(bd * 4, 2));
+                    float core = exp(-pow(bd * 9, 2));
+                    float clouds = fbm(d.xz * 18) * 0.7 + fbm(d.xz * 47 + 3) * 0.3;
+                    float dust = smoothstep(0.45, 0.75, fbm(d.xz * 30 + 11)) * core;          // dark dust lanes along the middle
+                    sky += (band * 0.09 + core * 0.06) * _Stars * clouds * (1 - dust * 0.8) * float3(0.82, 0.86, 1);
+                    // many more faint stars inside the band
+                    float st2 = step(0.985, hash(floor(d * 520))) * band;
+                    sky += st2 * _Stars * 0.25;
                 }
 
                 // Clouds on a curved layer above the island.

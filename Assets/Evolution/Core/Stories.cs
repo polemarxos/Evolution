@@ -32,7 +32,7 @@ namespace Evolution.Core
                         if (b == null || !b.alive || b.tribe != t.id || b.id == a.partnerId) continue;
                         float both = (kv.Value + b.Affinity(a.id)) * 0.5f;
                         long key = Pair(a.id, b.id);
-                        if (both > 0.7f && Kinship(a, b) < 0.2f && toldPairs.Add(key * 2))
+                        if (both > 0.8f && world.Day > 150 && Kinship(a, b) < 0.2f && toldPairs.Add(key * 2))
                         {
                             chronicle.Add(world, EventKind.Bond, $"{a.name} and {b.name} have become close friends.", a);
                             a.Think(world.minute, $"{b.name} is like a brother to me. We hunt and laugh together.", "friend" + b.id);
@@ -42,16 +42,16 @@ namespace Evolution.Core
                     }
 
                 // a quarrel: proud, short-tempered people clash; now and then it comes to blows
-                if (rng.Chance(0.02f + adults.Count * 0.001f))
+                if (rng.Chance(0.004f + adults.Count * 0.0004f))
                 {
                     var a = rng.Pick(adults); var b = rng.Pick(adults);
-                    if (a != b && a.genes.sociability + b.genes.sociability < 1.1f + rng.Value() * 0.4f)
+                    if (a != b && a.genes.sociability + b.genes.sociability < 0.9f + rng.Value() * 0.4f)
                     {
                         string over = rng.Pick(quarrelOver);
                         a.AddAffinity(b.id, -0.25f); b.AddAffinity(a.id, -0.25f);
                         a.anger = Math.Min(1f, a.anger + 0.5f); b.anger = Math.Min(1f, b.anger + 0.5f);
                         a.React("anger"); b.React("anger");
-                        bool blows = rng.Chance(0.25f + (a.genes.strength + b.genes.strength) * 0.1f);
+                        bool blows = rng.Chance(0.12f + (a.genes.strength + b.genes.strength) * 0.06f);
                         if (blows)
                         {
                             var loser = a.genes.strength + rng.Value() * 0.4f < b.genes.strength + rng.Value() * 0.4f ? a : b;
@@ -66,14 +66,14 @@ namespace Evolution.Core
                 // jealousy: a partner seen laughing too often with someone else
                 foreach (var p in adults)
                 {
-                    if (p.partnerId < 0 || !rng.Chance(0.05f)) continue;
+                    if (p.partnerId < 0 || !rng.Chance(0.02f)) continue;
                     var q = Get(p.partnerId);
                     if (q == null || !q.alive) continue;
-                    Person rival = null; float best = 0.55f;
+                    Person rival = null; float best = 0.65f;
                     foreach (var kv in q.affinity)
                     {
                         var r = Get(kv.Key);
-                        if (r == null || !r.alive || r == p || r.tribe != q.tribe || r.sex == q.sex || r.AgeYears < 15 || kv.Value <= best || Kinship(q, r) > 0.1f) continue;
+                        if (r == null || !r.alive || r == p || r.tribe != q.tribe || r.sex == q.sex || r.AgeYears < 15 || kv.Value <= best || kv.Value <= q.Affinity(p.id) || Kinship(q, r) > 0.1f) continue;
                         best = kv.Value; rival = r;
                     }
                     if (rival == null || Vec2.SqrDist(q.pos, rival.pos) > 20f * 20f) continue;

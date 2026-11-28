@@ -56,12 +56,14 @@ namespace Evolution.Game
                 bool pots = TribeKnows(t.id, Idea.Pottery), boats = TribeKnows(t.id, Idea.Boats);
                 bool wheel = TribeKnows(t.id, Idea.Wheel), sail = TribeKnows(t.id, Idea.Sail), mill = TribeKnows(t.id, Idea.Watermill), well = TribeKnows(t.id, Idea.Masonry);
                 bool plough = TribeKnows(t.id, Idea.Plough), iron = TribeKnows(t.id, Idea.Ironworking);
+                bool steam = TribeKnows(t.id, Idea.SteamPower), electric = TribeKnows(t.id, Idea.Electricity);
                 int tame = 0; foreach (var a in world.animals) if (a.alive && a.ownerTribe == t.id && a.species != Species.Dog) tame++;
-                string key = $"{(int)t.home.x},{(int)t.home.y}|{n / 6}|{(herd && tame > 0 ? 1 : 0)}{(dry ? 1 : 0)}{(fish ? 1 : 0)}{(hide ? 1 : 0)}{(pots ? 1 : 0)}{(boats ? 1 : 0)}{(wheel ? 1 : 0)}{(sail ? 1 : 0)}{(mill ? 1 : 0)}{(well ? 1 : 0)}{(plough ? 1 : 0)}{(iron ? 1 : 0)}";
+                string key = $"{(int)t.home.x},{(int)t.home.y}|{n / 6}|{(herd && tame > 0 ? 1 : 0)}{(dry ? 1 : 0)}{(fish ? 1 : 0)}{(hide ? 1 : 0)}{(pots ? 1 : 0)}{(boats ? 1 : 0)}{(wheel ? 1 : 0)}{(sail ? 1 : 0)}{(mill ? 1 : 0)}{(well ? 1 : 0)}{(plough ? 1 : 0)}{(iron ? 1 : 0)}{(steam ? 1 : 0)}{(electric ? 1 : 0)}";
                 if (camps.TryGetValue(t.id, out var c) && c.key == key) continue;
                 if (c.go != null) Destroy(c.go);
                 var camp = BuildCamp(t, n, herd && tame > 0, dry, fish, hide, pots, boats && !sail);
                 LaterAges(camp.transform, t, n, wheel, sail, mill, well, plough, iron);
+                if (steam) SteamAge(camp.transform, t, n, electric);
                 Batch(camp);
                 camps[t.id] = (key, camp);
             }
@@ -85,7 +87,7 @@ namespace Evolution.Game
             var list = new List<GameObject>();
             foreach (var r in root.GetComponentsInChildren<MeshRenderer>())
             {
-                if (r.GetComponentInParent<Spinner>() != null || r.GetComponentInParent<Bob>() != null) continue;
+                if (r.GetComponentInParent<Spinner>() != null || r.GetComponentInParent<Bob>() != null || r.GetComponentInParent<Shuttle>() != null || r.GetComponentInParent<Circler>() != null) continue;
                 list.Add(r.gameObject);
             }
             if (list.Count > 1) StaticBatchingUtility.Combine(list.ToArray(), root);
@@ -310,6 +312,115 @@ namespace Evolution.Game
             }
         }
 
+        static ParticleSystem Puff(Transform parent, Vector3 localPos, float size, Color col, float rate)
+        {
+            var ps = new GameObject("Steam").AddComponent<ParticleSystem>();
+            ps.transform.SetParent(parent, false); ps.transform.localPosition = localPos; ps.transform.localRotation = Quaternion.Euler(-90, 0, 0);
+            var m = ps.main; m.startLifetime = 5f; m.startSpeed = new ParticleSystem.MinMaxCurve(1.5f, 3f); m.startSize = new ParticleSystem.MinMaxCurve(size * 0.6f, size);
+            m.startColor = col; m.simulationSpace = ParticleSystemSimulationSpace.World; m.maxParticles = 250;
+            var e = ps.emission; e.rateOverTime = rate;
+            var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 0.6f, 1, 3f));
+            var c = ps.colorOverLifetime; c.enabled = true;
+            var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(col.a, 0), new GradientAlphaKey(0, 1) });
+            c.color = g;
+            ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = WorldView.SmokeParticleMaterial;
+            return ps;
+        }
+
+        /// <summary>The end of the journey: a puffing locomotive running on a short line from the works to the shore, a paddle
+        /// steamer circling off the coast, and (with electricity) lamps that light the paths at night.</summary>
+        void SteamAge(Transform parent, Tribe t, int n, bool electric)
+        {
+            Vec2 home = t.home;
+            // where the shore is
+            Vec2 shore = home; float best = float.MaxValue; Vec2 dirSea = new Vec2(1, 0);
+            for (int i = 0; i < 64; i++)
+            {
+                float a = i / 64f * Mathf.PI * 2f;
+                for (float d = 30f; d < 1200f; d += 10f)
+                {
+                    Vec2 q = home + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * d;
+                    if (world.IsWaterAt(q)) { if (d < best) { best = d; shore = home + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * (d - 12f); dirSea = new Vec2(Mathf.Cos(a), Mathf.Sin(a)); } break; }
+                }
+            }
+            if (best < 1200f)
+            {
+                // the railway: sleepers and two iron rails laid over the ground from the camp to the landing
+                Vec2 start = home + dirSea * 35f, end = shore;
+                float len = Vec2.Dist(start, end);
+                if (len > 40f)
+                {
+                    var line = new GameObject("Railway"); line.transform.SetParent(parent, false);
+                    Vec2 dir = (end - start) * (1f / len), side = new Vec2(-dir.y, dir.x);
+                    var pts = new List<Vector3>();
+                    for (float d = 0; d <= len; d += 0.9f)
+                    {
+                        Vec2 q = start + dir * d;
+                        Vector3 g = Ground(q, 0.05f);
+                        pts.Add(g);
+                        var sl = LPart(line.transform, PrimitiveType.Cube, Wood, Vector3.zero, new Vector3(2.2f, 0.12f, 0.25f));
+                        sl.transform.SetPositionAndRotation(g, Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y)));
+                    }
+                    for (int s2 = -1; s2 <= 1; s2 += 2)
+                        for (int i = 1; i < pts.Count; i++)
+                        {
+                            Vector3 off = new Vector3(side.x, 0, side.y) * 0.72f * s2;
+                            Vector3 a0 = pts[i - 1] + off + Vector3.up * 0.1f, a1 = pts[i] + off + Vector3.up * 0.1f;
+                            var r = LPart(line.transform, PrimitiveType.Cube, IronMat, Vector3.zero, new Vector3(0.08f, 0.1f, Vector3.Distance(a0, a1) + 0.02f));
+                            r.transform.SetPositionAndRotation((a0 + a1) * 0.5f, Quaternion.LookRotation(a1 - a0));
+                        }
+                    // the engine: boiler, cab, chimney and wheels, shuttling up and down the line
+                    var loco = new GameObject("Locomotive"); loco.transform.SetParent(parent, false);
+                    var body = new GameObject("Body"); body.transform.SetParent(loco.transform, false);
+                    var black = StructureVisuals.Mat("rusty_metal_02", 1f, new Color(0.18f, 0.18f, 0.2f), 0.4f);
+                    LPart(body.transform, PrimitiveType.Cylinder, black, new Vector3(0, 1.25f, 0.5f), new Vector3(1.2f, 1.7f, 1.2f), new Vector3(90, 0, 0));
+                    LPart(body.transform, PrimitiveType.Cube, black, new Vector3(0, 1.4f, -1.7f), new Vector3(1.7f, 1.9f, 1.4f));
+                    LPart(body.transform, PrimitiveType.Cube, Planks, new Vector3(0, 2.45f, -1.7f), new Vector3(1.9f, 0.12f, 1.6f));
+                    LPart(body.transform, PrimitiveType.Cylinder, black, new Vector3(0, 2.35f, 1.6f), new Vector3(0.35f, 0.55f, 0.35f));
+                    LPart(body.transform, PrimitiveType.Cube, StructureVisuals.Mat("red_brick", 1f, new Color(0.55f, 0.12f, 0.1f)), new Vector3(0, 0.55f, 0), new Vector3(1.5f, 0.3f, 4.6f));
+                    for (int w = 0; w < 3; w++) for (int s2 = -1; s2 <= 1; s2 += 2) Wheel(body.transform, new Vector3(s2 * 0.78f, 0.55f, 1.4f - w * 1.3f), 0.5f, true);
+                    var smokeP = Puff(body.transform, new Vector3(0, 2.7f, 1.6f), 1.2f, new Color(0.25f, 0.25f, 0.25f, 0.5f), 10f);
+                    var sh = loco.AddComponent<Shuttle>(); sh.points = pts; sh.speed = 6f;
+                }
+                // the paddle steamer, circling off the coast
+                Vec2 c = shore + dirSea * 90f;
+                if (world.IsWaterAt(c))
+                {
+                    var boat = new GameObject("Steamer"); boat.transform.SetParent(parent, false);
+                    var hull = new GameObject("Hull"); hull.transform.SetParent(boat.transform, false);
+                    LPart(hull.transform, PrimitiveType.Sphere, StructureVisuals.Mat("rusty_metal_02", 1f, new Color(0.15f, 0.15f, 0.17f), 0.3f), new Vector3(0, 0.3f, 0), new Vector3(4.2f, 1.6f, 16f));
+                    LPart(hull.transform, PrimitiveType.Cube, Planks, new Vector3(0, 1f, 0), new Vector3(3.6f, 0.15f, 13f));
+                    LPart(hull.transform, PrimitiveType.Cube, Linen, new Vector3(0, 1.9f, -1.5f), new Vector3(2.6f, 1.6f, 5f));
+                    LPart(hull.transform, PrimitiveType.Cylinder, StructureVisuals.Mat("red_brick", 1f, new Color(0.6f, 0.1f, 0.08f)), new Vector3(0, 4f, 1f), new Vector3(0.7f, 1.6f, 0.7f));
+                    for (int s2 = -1; s2 <= 1; s2 += 2)
+                    {
+                        var wheel = new GameObject("Paddle"); wheel.transform.SetParent(hull.transform, false); wheel.transform.localPosition = new Vector3(s2 * 2.3f, 0.9f, 0.5f);
+                        for (int k = 0; k < 8; k++) { var arm = new GameObject("Blade"); arm.transform.SetParent(wheel.transform, false); arm.transform.localRotation = Quaternion.Euler(k * 45f, 0, 0); LPart(arm.transform, PrimitiveType.Cube, Wood, new Vector3(0, 1.1f, 0), new Vector3(0.5f, 0.08f, 0.7f)); }
+                        var sp = wheel.AddComponent<Spinner>(); sp.axis = Vector3.right; sp.degreesPerSecond = 90f;
+                    }
+                    Puff(hull.transform, new Vector3(0, 5.8f, 1f), 1.6f, new Color(0.22f, 0.22f, 0.22f, 0.5f), 8f);
+                    var loop = boat.AddComponent<Circler>(); loop.centre = new Vector3(c.x, World.SeaLevel + 0.1f, c.y); loop.radius = 60f; loop.speed = 4f;
+                }
+            }
+            if (electric)
+            {
+                // lamp posts around the camp paths, glowing after dark
+                int lamps = 6 + Mathf.Min(10, n / 6);
+                for (int i = 0; i < lamps; i++)
+                {
+                    float a = i / (float)lamps * Mathf.PI * 2f;
+                    Vec2 q = home + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * 26f;
+                    if (!world.IsWalkable(q)) continue;
+                    var post = Local(parent, "Lamp", q, 0f, 0f);
+                    LPart(post.transform, PrimitiveType.Cylinder, IronMat, new Vector3(0, 1.8f, 0), new Vector3(0.12f, 1.8f, 0.12f));
+                    var glass = LPart(post.transform, PrimitiveType.Sphere, Linen, new Vector3(0, 3.7f, 0), Vector3.one * 0.45f);
+                    var l = new GameObject("Light").AddComponent<Light>(); l.transform.SetParent(post.transform, false); l.transform.localPosition = new Vector3(0, 3.6f, 0);
+                    l.type = LightType.Point; l.color = new Color(1f, 0.85f, 0.6f); l.range = 14f; l.intensity = 0f; l.shadows = LightShadows.None;
+                    post.AddComponent<NightLamp>().lamp = l;
+                }
+            }
+        }
+
         GameObject BuildCamp(Tribe t, int n, bool pen, bool dry, bool fish, bool hide, bool pots, bool boats)
         {
             var go = new GameObject("Camp " + t.name);
@@ -429,6 +540,57 @@ namespace Evolution.Game
         {
             float t = Time.time + seed;
             transform.SetPositionAndRotation(basePos + Vector3.up * Mathf.Sin(t * 0.9f) * 0.12f, baseRot * Quaternion.Euler(Mathf.Sin(t * 0.7f) * 2.5f, 0, Mathf.Sin(t * 0.8f) * 4f));
+        }
+    }
+
+    /// <summary>Moves back and forth along a line of points at a steady speed, slowing at the ends (a train on its line).</summary>
+    public class Shuttle : MonoBehaviour
+    {
+        public List<Vector3> points; public float speed = 5f;
+        float dist, total; int dirSign = 1; float wait;
+        void Start() { for (int i = 1; i < points.Count; i++) total += Vector3.Distance(points[i - 1], points[i]); }
+        void Update()
+        {
+            if (points == null || points.Count < 2) return;
+            if (wait > 0f) { wait -= Time.deltaTime; return; }
+            float ends = Mathf.Min(dist, total - dist);
+            float v = speed * Mathf.Clamp(ends / 12f, 0.15f, 1f);
+            dist += dirSign * v * Time.deltaTime * Mathf.Clamp(Time.timeScale, 0f, 1f);
+            if (dist >= total) { dist = total; dirSign = -1; wait = 20f; }
+            if (dist <= 0f) { dist = 0f; dirSign = 1; wait = 20f; }
+            float left = dist; int i = 1;
+            while (i < points.Count - 1 && left > Vector3.Distance(points[i - 1], points[i])) { left -= Vector3.Distance(points[i - 1], points[i]); i++; }
+            Vector3 a = points[i - 1], b = points[i];
+            float seg = Mathf.Max(0.01f, Vector3.Distance(a, b));
+            transform.position = Vector3.Lerp(a, b, Mathf.Clamp01(left / seg)) + Vector3.up * 0.15f;
+            transform.rotation = Quaternion.LookRotation((b - a).normalized * dirSign);
+        }
+    }
+
+    /// <summary>Sails in a slow circle (the steamer off the coast).</summary>
+    public class Circler : MonoBehaviour
+    {
+        public Vector3 centre; public float radius = 50f, speed = 4f;
+        float ang;
+        void Update()
+        {
+            ang += speed / radius * Time.deltaTime * Mathf.Clamp(Time.timeScale, 0f, 1f);
+            Vector3 p = centre + new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang)) * radius;
+            transform.position = p + Vector3.up * Mathf.Sin(Time.time * 0.8f) * 0.15f;
+            transform.rotation = Quaternion.LookRotation(new Vector3(-Mathf.Sin(ang), 0, Mathf.Cos(ang)));
+        }
+    }
+
+    /// <summary>Electric lamps light up at dusk and go out at dawn.</summary>
+    public class NightLamp : MonoBehaviour
+    {
+        public Light lamp;
+        void Update()
+        {
+            var g = EvolutionGame.Instance;
+            if (lamp == null || g == null || g.Sim == null) return;
+            float h = g.Sim.world.HourOfDay;
+            lamp.intensity = h > 19.5f || h < 5.5f ? 1.6f : 0f;
         }
     }
 }
