@@ -1107,7 +1107,7 @@ namespace Evolution.Game
             var rd = ArtLibrary.Tex("Art/Ground/rock_diff"); var rn = ArtLibrary.Tex("Art/Ground/rock_nor");
             if (rd != null) rockMat.SetTexture("_MainTex", rd);
             if (rn != null) { rockMat.SetTexture("_BumpMap", rn); rockMat.EnableKeyword("_NORMALMAP"); }
-            rockMat.SetColor("_Color", new Color(0.85f, 0.8f, 0.74f));
+            rockMat.SetColor("_Color", new Color(1.25f, 1.2f, 1.12f));     // a pale weathered outcrop in the sun
             rockMat.SetFloat("_Glossiness", 0.08f); rockMat.SetFloat("_Metallic", 0f);
             // sky fill in the shade: the texture glows faintly with the ambient light (set every frame in the sky update)
             rockMat.EnableKeyword("_EMISSION");

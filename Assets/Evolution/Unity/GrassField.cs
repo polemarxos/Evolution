@@ -31,7 +31,7 @@ namespace Evolution.Game
         Vector3 builtAt = new Vector3(-9999, 0, -9999);
         public float density = 1f;
         public int Count { get; private set; }
-        int builtStructures = -1;
+        int builtStructures = -1, builtNodes = -1;
 
         public GrassField(World w)
         {
@@ -103,6 +103,9 @@ namespace Evolution.Game
                 float sx = st.pos.x - cam.x, sz = st.pos.y - cam.z;
                 if (sx * sx + sz * sz < (Radius + rr) * (Radius + rr)) clear.Add(new Vector3(st.pos.x, st.pos.y, rr * rr));
             }
+            // tilled fields: no wild grass growing through the crop
+            foreach (var n in world.NodesNear(new Vec2(cam.x, cam.z), Radius + 8f))
+                if (n.kind == NodeKind.Field) clear.Add(new Vector3(n.pos.x, n.pos.y, 6.2f * 6.2f));
             int r = (int)(Radius / Spacing);
             int ox = Mathf.FloorToInt(cam.x / Spacing), oy = Mathf.FloorToInt(cam.z / Spacing);
             for (int x = ox - r; x <= ox + r; x++)
@@ -138,7 +141,7 @@ namespace Evolution.Game
 
         public void Draw(Vector3 cam, bool shadows)
         {
-            if ((cam - builtAt).sqrMagnitude > 7f * 7f || world.structures.Count != builtStructures) { builtStructures = world.structures.Count; Rebuild(cam); }
+            if ((cam - builtAt).sqrMagnitude > 7f * 7f || world.structures.Count != builtStructures || world.nodes.Count != builtNodes) { builtStructures = world.structures.Count; builtNodes = world.nodes.Count; Rebuild(cam); }
             if (Count == 0) return;
             props ??= new MaterialPropertyBlock();
             props.SetFloat("_InstAmbient", 1f);
