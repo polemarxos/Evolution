@@ -13,6 +13,8 @@ Shader "Evolution/Sky"
         _CloudDark ("Cloud darkness", Range(0,1)) = 0
         _CloudLight ("Cloud light", Color) = (1,1,1,1)
         _Ash ("Ash", Range(0,1)) = 0
+        _MoonDir ("Moon direction", Vector) = (0,-1,0,0)
+        _MoonPhase ("Moon phase 0 new .. 0.5 full .. 1 new", Range(0,1)) = 0.5
     }
     SubShader
     {
@@ -26,7 +28,8 @@ Shader "Evolution/Sky"
             #pragma target 3.0
             #include "UnityCG.cginc"
             fixed4 _Zenith, _Horizon, _Ground, _SunColor, _CloudLight;
-            float4 _SunDir;
+            float4 _SunDir, _MoonDir;
+            float _MoonPhase;
             float _Stars, _Cloud, _CloudDark, _Ash;
             struct v2f { float4 pos : SV_POSITION; float3 dir : TEXCOORD0; };
             v2f vert (appdata_base v)
@@ -62,6 +65,8 @@ Shader "Evolution/Sky"
                 float disc = smoothstep(0.9994, 0.9997, s);
                 if (_Stars > 0 && h > 0)
                 {
+                    // the sky turns through the night
+                    float ang = _Time.y * 0.0;
                     float3 cell = floor(d * 260);
                     float st = step(0.9978, hash(cell));
                     float tw = 0.7 + 0.3 * sin(_Time.y * 3 + hash(cell + 7) * 40);
@@ -89,6 +94,27 @@ Shader "Evolution/Sky"
                     cloudA *= saturate(h * 8);           // fade towards the horizon
                     cloudA = saturate(cloudA + _Cloud * _CloudDark * 0.8 * saturate(h * 5));
                 }
+                // The moon: a disc lit from the sun's side, so it waxes and wanes over a month.
+                float3 M = normalize(_MoonDir.xyz);
+                float mc = dot(d, M);
+                if (mc > 0.9985 && M.y > -0.05)
+                {
+                    float3 right = normalize(cross(M, float3(0, 1, 0)) + float3(0.0001, 0, 0));
+                    float3 up = cross(right, M);
+                    float2 q = float2(dot(d, right), dot(d, up)) / 0.0548;         // -1..1 across the disc
+                    float r2 = dot(q, q);
+                    if (r2 < 1)
+                    {
+                        float z = sqrt(1 - r2);
+                        float ph = _MoonPhase * 6.2831853;
+                        float3 lightDir = float3(sin(ph), 0, -cos(ph));         // where the sun lights the moon from
+                        float lit = saturate(dot(float3(q, z), lightDir) * 4 + 0.05);
+                        float maria = 0.75 + 0.25 * vnoise(q * 3.1 + 2.0) * vnoise(q * 7.3);
+                        float3 moon = float3(0.95, 0.93, 0.88) * lit * maria * 1.6 * smoothstep(1, 0.92, r2);
+                        sky = lerp(sky, moon + sky * 0.2, smoothstep(1, 0.95, r2) * (1 - _Ash));
+                    }
+                }
+                sky += float3(0.6, 0.65, 0.8) * pow(saturate(mc), 900) * 0.25 * (1 - abs(_MoonPhase * 2 - 1)) * _Stars;   // soft halo
                 sky = lerp(sky, cloudCol, cloudA);
                 sky += _SunColor.rgb * disc * 20 * (1 - cloudA);
                 sky = lerp(sky, float3(0.32, 0.27, 0.22) * (_SunColor.rgb + 0.15), _Ash * 0.8);

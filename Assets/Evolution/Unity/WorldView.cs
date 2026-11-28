@@ -453,6 +453,7 @@ namespace Evolution.Game
             SkyMaterial.SetVector("_SunDir", -sun.transform.forward);
             SkyMaterial.SetColor("_SunColor", sunCol * (1 - cloud) * day);
             SkyMaterial.SetFloat("_Stars", (1 - day) * (1 - cloud));
+            UpdateMoon(day, cloud);
             SkyMaterial.SetFloat("_Cloud", 0.3f + cloud * 0.9f);
             SkyMaterial.SetFloat("_CloudDark", cloud);
             SkyMaterial.SetColor("_CloudLight", Color.Lerp(new Color(0.08f, 0.09f, 0.12f), Color.Lerp(Color.white, new Color(1f, 0.7f, 0.5f), dusk * 0.8f), day));
@@ -530,6 +531,40 @@ namespace Evolution.Game
         }
 
         bool AtCave(Vec2 p, float r) => Vec2.SqrDist(p, world.caveEntrance + world.caveDir * CaveShelter.CentreZ) < r * r;
+
+        Light moon;
+        /// <summary>
+        /// The moon goes round once in 29.5 days: new moon near the sun, full moon opposite it. At night it lights the land
+        /// with a faint, cold light that is strong at full moon and gone at new moon.
+        /// </summary>
+        void UpdateMoon(float day, float cloud)
+        {
+            if (moon == null)
+            {
+                var go = new GameObject("Moon");
+                go.transform.SetParent(transform);
+                moon = go.AddComponent<Light>();
+                moon.type = LightType.Directional;
+                moon.color = new Color(0.62f, 0.72f, 1f);
+                moon.shadows = LightShadows.Soft;
+                moon.shadowStrength = 0.6f;
+            }
+            float phase = (float)((world.minute / (double)World.MinutesPerDay) % 29.53 / 29.53);
+            // the moon crosses the sky on the sun's path, later each day by its phase (full moon rises at sunset)
+            float hourM = world.HourOfDay - phase * 24f;
+            float dayAngle = (hourM - 6f) / 24f * 360f;
+            float season = Mathf.Cos((world.DayOfYear - 135) / 360f * Mathf.PI * 2);
+            float elevation = Mathf.Sin(dayAngle * Mathf.Deg2Rad) * (55f - season * 12f);     // high in winter, low in summer
+            Vector3 moonDir = -(Quaternion.Euler(elevation, dayAngle + 90f, 0) * Vector3.forward);
+            SkyMaterial.SetVector("_MoonDir", moonDir);
+            SkyMaterial.SetFloat("_MoonPhase", phase);
+            float full = 1f - Mathf.Abs(phase * 2f - 1f);            // 0 new .. 1 full
+            float up = Mathf.Clamp01(moonDir.y * 4f);
+            moon.transform.rotation = Quaternion.LookRotation(-moonDir);
+            moon.intensity = (1f - day) * full * up * 0.22f * (1f - cloud * 0.85f);
+            moon.enabled = moon.intensity > 0.005f;
+            moon.shadows = shadowsOn ? LightShadows.Soft : LightShadows.None;
+        }
 
         float Slope(Vec2 p)
         {
