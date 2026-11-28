@@ -1085,8 +1085,26 @@ namespace Evolution.Game
                 if (s.kind != StructureKind.Painting) go.transform.localScale = s.kind == StructureKind.Cave || s.kind == StructureKind.Grave ? Vector3.one : new Vector3(1, Mathf.Max(0.15f, pr), 1);
             }
             var gone = new List<int>();
-            foreach (var kv in structureObjects) if (!world.structures.Exists(s => s.id == kv.Key)) { Destroy(kv.Value); gone.Add(kv.Key); }
+            foreach (var kv in structureObjects) if (!world.structures.Exists(s => s.id == kv.Key)) { if (kv.Value != null && kv.Value.name != "Cave") StartCoroutine(Collapse(kv.Value)); else Destroy(kv.Value); gone.Add(kv.Key); }
             foreach (var g in gone) structureObjects.Remove(g);
+        }
+
+        /// <summary>A building that is destroyed falls in on itself, tilting and sinking, then the wreck stays a while.</summary>
+        System.Collections.IEnumerator Collapse(GameObject go)
+        {
+            float t = 0f;
+            var axis = Quaternion.Euler(0, Random.Range(0f, 360f), 0) * Vector3.right;
+            Vector3 s0 = go.transform.localScale;
+            while (t < 1.6f && go != null)
+            {
+                float dt = Time.deltaTime; t += dt;
+                float k = t / 1.6f;
+                go.transform.rotation = Quaternion.AngleAxis(60f * k * k * dt / 1.6f * 2f, axis) * go.transform.rotation;
+                go.transform.localScale = new Vector3(s0.x * (1f + 0.15f * k), s0.y * Mathf.Lerp(1f, 0.25f, k * k), s0.z * (1f + 0.15f * k));
+                yield return null;
+            }
+            yield return new WaitForSeconds(60f);
+            if (go != null) Destroy(go);
         }
 
         ParticleSystem plume;
