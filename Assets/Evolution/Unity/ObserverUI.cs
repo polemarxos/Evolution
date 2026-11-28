@@ -66,6 +66,7 @@ namespace Evolution.Game
         void OnGUI()
         {
             if (Game == null || Sim == null) return;
+            GUI.depth = 0;      // always under the update popup (depth -1000)
             Styles();
             scale = Mathf.Max(0.75f, Screen.height / 1080f) * DisplaySettings.UiSize;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
