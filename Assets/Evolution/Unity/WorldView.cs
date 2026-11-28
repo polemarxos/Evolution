@@ -208,8 +208,9 @@ namespace Evolution.Game
             RiverMaterial.SetVector("_Absorb", new Vector4(0.7f, 0.25f, 0.3f, 0f));
             RiverMaterial.SetColor("_Color", new Color(0.07f, 0.22f, 0.18f, 1f));
             FloodMaterial = new Material(RiverMaterial) { name = "EvoFlood" };
-            FloodMaterial.SetColor("_Color", new Color(0.24f, 0.18f, 0.1f, 1f));      // brown with mud
-            FloodMaterial.SetVector("_Absorb", new Vector4(1.6f, 1.9f, 2.4f, 0f));
+            FloodMaterial.SetColor("_Color", new Color(0.42f, 0.33f, 0.2f, 1f));      // brown with mud
+            FloodMaterial.SetVector("_Absorb", new Vector4(0.9f, 1.0f, 1.2f, 0f));
+            FloodMaterial.SetColor("_Deep", new Color(0.3f, 0.23f, 0.14f, 1f));
             foreach (var rv in world.rivers)
             {
                 // A wide sheet that rises with the flood: under the land when the river is low, over the banks when it floods.

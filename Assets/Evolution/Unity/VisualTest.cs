@@ -172,7 +172,7 @@ namespace Evolution.Game
             if (tribe.HasFire)
             {
                 Vec2 fp = tribe.fire.pos;
-                Place(cam, world, fp + new Vec2(9f, -7f), 7f, fp, 0.3f);
+                Place(cam, world, fp - world.caveDir * 9f + new Vec2(world.caveDir.y, -world.caveDir.x) * 2f, 3.2f, fp, 0.3f);
                 for (int i = 0; i < 4; i++) yield return null;
                 yield return Shot("10_camp_night");
             }
