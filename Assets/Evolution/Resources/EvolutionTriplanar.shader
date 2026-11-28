@@ -25,6 +25,7 @@ Shader "Evolution/Triplanar"
         half _Glossiness, _Scale, _Cavity;
         fixed4 _Emission;
         float _EvoSnow;
+        fixed4 _EvoAmbSky, _EvoAmbGround;
         UNITY_INSTANCING_BUFFER_START(Props)
             UNITY_DEFINE_INSTANCED_PROP(fixed4, _Color)
         UNITY_INSTANCING_BUFFER_END(Props)
@@ -45,7 +46,8 @@ Shader "Evolution/Triplanar"
             o.Albedo = lerp(c, fixed3(0.92, 0.94, 0.98), snow);
             o.Specular = 0.1 + lerp(_Glossiness, 0.35, snow) * 0.5;
             o.Gloss = lerp(_Glossiness, 0.35, snow) * 0.5;
-            o.Emission = _Emission.rgb;
+            // sky and ground light in the shade (Unity's own ambient light can be missing without baked lighting)
+            o.Emission = _Emission.rgb + o.Albedo * lerp(_EvoAmbGround.rgb, _EvoAmbSky.rgb, saturate(n.y * 0.5 + 0.5)) * 0.55;
             o.Alpha = 1;
         }
         ENDCG

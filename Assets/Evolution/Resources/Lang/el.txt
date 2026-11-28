@@ -185,7 +185,6 @@ New {0} growing by our home... where we dropped the seeds?	Νέα {0} φυτρώ
 volunteer	volunteer
 discovered	ανακαλύφθηκε
 eureka	eureka
-{0} ({1} discovered)	{0} (ανακαλύφθηκε: {1})
 {0} ({1} rediscovered)	{0} (ξαναβρέθηκε: {1})
 {0}: watched {1} do it	{0}: είδε {1} να το κάνει
 watching {0}	βλέποντας {0}
@@ -213,7 +212,6 @@ Stand still... strike! A fish on my spear!	Ακίνητος... χτύπα! Έν�
 {0} couple{1}	{0} ζευγάρι{1}
 The Cave People	Οι Άνθρωποι της Σπηλιάς
 Cold stone. Light outside. I am hungry.	Κρύα πέτρα. Φως έξω. Πεινάω.
-One couple wakes	Ένα ζευγάρι ξυπνά
 {0} in a cave with nothing. No fire, no tools, no words: {1}	{0} σε μια σπηλιά χωρίς τίποτα. Χωρίς φωτιά, χωρίς εργαλεία, χωρίς λέξεις: {1}
 , names)}.	, names)}.
 pond	λιμνούλα
@@ -243,7 +241,6 @@ firedied	firedied
 Hot! It bit me! Mama!	Καίει! Με δάγκωσε! Μαμά!
 Aah! The fire bites my skin! Back, back!	Άχ! Η φωτιά δαγκώνει το δέρμα μου! Πίσω, πίσω!
 The sun burns. Sweat runs into my eyes. Shade... water.	Ο ήλιος καίει. Ο ιδρώτας τρέχει στα μάτια μου. Σκιά... νερό.
-hot	ζέστη
 {0} is near. My heart is warm.	{0} είναι κοντά. Η καρδιά μου ζεσταίνεται.
 love	αγάπη
 My skin burns where the fire touched it.	Το δέρμα μου καίει εκεί που το άγγιξε η φωτιά.
@@ -252,7 +249,6 @@ My body aches all over.	Το σώμα μου πονάει παντού.
 I hurt. I need rest.	Πονάω. Χρειάζομαι ξεκούραση.
 joy	χαρά
 thirst	δίψα
-cold	κρύο
 starvation	ασιτία
 sickness	αρρώστια
 wounds	τραύματα
@@ -692,8 +688,6 @@ tree	δέντρο
 stone	πέτρα
 moon	φεγγάρι
 star	αστέρι
-snow	χιόνι
-night	νύχτα
 day	μέρα
 wind	άνεμος
 sea	θάλασσα
@@ -706,17 +700,14 @@ friend	φίλος
 old one	γέροντας
 dead	νεκρός
 born	γεννημένος
-happy	χαρούμενος
 sad	λυπημένος
 hurt	πληγωμένος
 angry	θυμωμένος
-hunt	κυνήγι
 run	τρέχω
 give	δίνω
 take	παίρνω
 sing	τραγουδώ
 dance	χορεύω
-dream	όνειρο
 spirit	πνεύμα
 far	μακριά
 near	κοντά
@@ -734,7 +725,6 @@ blood	αίμα
 bird	πουλί
 fish	ψάρι
 baby	μωρό
-sick	άρρωστος
 strong	δυνατός
 one	ένα
 two	δύο
@@ -756,7 +746,6 @@ Salt! It burns my throat. This water makes thirst worse.	Αλάτι! Καίει 
 drank sea water and got sick	ήπιε θαλασσινό νερό και αρρώστησε
 Bitter bark. The pain grows small.	Πικρός φλοιός. Ο πόνος μικραίνει.
 sun	ήλιος
-rain	βροχή
 sleep	ύπνος
 eat	τρώω
 good	καλό
@@ -1276,6 +1265,9 @@ Teacher	Δάσκαλος
 Toolmaker	Εργαλειοποιός
 blizzard	χιονοθύελλα
 storm	καταιγίδα
+snow	χιόνι
+rain	βροχή
+night	νύχτα
 clear	καθαρός
 building	χτίζει
 burning	καίγεται
@@ -1286,8 +1278,10 @@ eating	τρώει
 exploring	εξερευνά
 fishing	ψαρεύει
 foraging	μαζεύει τροφή
+happy	χαρούμενος
 harsh	σκληρό
 healthy	υγιής
+hunt	κυνήγι
 low	πεσμένη
 nobody	κανείς
 none	κανένας
@@ -1307,9 +1301,14 @@ together	μαζί
 weak	αδύναμος
 wild	άγριο
 wound	πληγή
+dream	όνειρο
+sick	άρρωστος
+hot	ζέστη
+cold	κρύο
 {0}: "{1}"	{0}: "{1}"
 {0}: {1}	{0}: {1}
 {0} understood: {1}	{0} κατάλαβε: {1}
+One couple wakes	Ένα ζευγάρι ξυπνά
 Two couples wake	Δύο ζευγάρια ξυπνούν
 Three couples wake	Τρία ζευγάρια ξυπνούν
 Four couples wake	Τέσσερα ζευγάρια ξυπνούν
@@ -1319,6 +1318,7 @@ Five couples wake	Πέντε ζευγάρια ξυπνούν
 {0} danced around the fire to drums and bone flutes.	{0} χόρεψαν γύρω από τη φωτιά με τύμπανα και φλογέρες από κόκαλο.
 {0} danced around the fire, drinking sour ale.	{0} χόρεψαν γύρω από τη φωτιά, πίνοντας ξινή μπύρα.
 {0} danced around the fire.	{0} χόρεψαν γύρω από τη φωτιά.
+{0} ({1} discovered)	{0} (ανακαλύφθηκε: {1})
 {0} (on the way)	{0} (στον δρόμο)
 Children: {0}	Παιδιά: {0}
 Good to eat: {0}	Καλό για φαγητό: {0}
@@ -1341,3 +1341,7 @@ The fire ate our home! Only black sticks left.	Η φωτιά έφαγε το σ�
 The wind threw our hut down. We must build again.	Ο άνεμος έριξε την καλύβα μας. Πρέπει να χτίσουμε ξανά.
 hungry	πεινασμένο
 Γλώσσα / Language	Γλώσσα / Language
+<b>{0}</b>  <color=#888>first told by {1}, year {2}</color>	<b>{0}</b>  <color=#888>πρωτοειπώθηκε από {1}, έτος {2}</color>
+Words {0}	Λέξεις {0}
+Ideas {0}/{1}	Ιδέες {0}/{1}
+IQ {0}	IQ {0}

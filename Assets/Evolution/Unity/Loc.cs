@@ -69,6 +69,11 @@ namespace Evolution.Game
         }
 
         public static string T(string s) => Translate(s, 0);
+        /// <summary>Width for a button: at least the designed width, wider if the translated text needs it.</summary>
+        public static float W(string text, GUIStyle style, float min) => style == null ? min : Mathf.Max(min, style.CalcSize(new GUIContent(text)).x + 10f);
+        public static float W(GUIContent c, GUIStyle style, float min) => style == null || c == null ? min : Mathf.Max(min, style.CalcSize(c).x + 10f);
+        /// <summary>"Y3 D45" (year, day) in the current language.</summary>
+        public static string YD(long year, long day) => Greek ? $"Έ{year} Μ{day}" : $"Y{year} D{day}";
         public static GUIContent T(GUIContent c) => c == null || c == GUIContent.none || Greek == false ? c : new GUIContent(T(c.text), c.image, T(c.tooltip));
         public static Texture T(Texture t) => t;
         public static string[] T(string[] a)

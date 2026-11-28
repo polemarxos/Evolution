@@ -29,7 +29,7 @@ namespace Evolution.Game
             var area = CenterWindow(W, H, 760, H * 0.8f, "The story so far (newest year first)");
             GUILayout.BeginArea(area);
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button(Loc.T("Write the history book"), button, GUILayout.Width(190)))
+            if (GUILayout.Button(Loc.T("Write the history book"), button, GUILayout.Width(Loc.W(Loc.T("Write the history book"), button, 190))))
             {
                 try
                 {
@@ -72,7 +72,7 @@ namespace Evolution.Game
                 var leader = Sim.Get(t.leaderId);
                 GUILayout.BeginHorizontal();
                 GUILayout.Label(Loc.T($"{t.name}{(t.extinct ? " (gone)" : "")}"), header, GUILayout.Width(320));
-                if (!t.extinct && GUILayout.Button(Loc.T("Go there"), button, GUILayout.Width(80))) { Game.Cam.FocusOn(t.home, Sim.world, false); window = Window.None; }
+                if (!t.extinct && GUILayout.Button(Loc.T("Go there"), button, GUILayout.Width(Loc.W(Loc.T("Go there"), button, 80)))) { Game.Cam.FocusOn(t.home, Sim.world, false); window = Window.None; }
                 GUILayout.EndHorizontal();
                 if (t.extinct) { GUILayout.Space(6); continue; }
                 string home = t.homeStructure != null ? (t.homeStructure.kind == StructureKind.Cave ? "a cave" : "a " + Simulation.StructureName(t.homeStructure.kind)) : "an open camp";
@@ -110,7 +110,7 @@ namespace Evolution.Game
                 foreach (var m in t.myths)
                 {
                     var teller = Sim.Get(m.tellerId);
-                    GUILayout.Label(Loc.T($"<b>{m.title}</b>  <color=#888>first told by {(teller != null ? teller.name : "?")}, year {m.year}</color>\n{m.text}"), new GUIStyle(label) { richText = true });
+                    GUILayout.Label(Loc.T($"<b>{m.title}</b>  <color=#888>first told by {(teller != null ? teller.name : "?")}, year {m.year}</color>") + "\n" + Loc.T(m.text), new GUIStyle(label) { richText = true });
                     GUILayout.Space(4);
                 }
             }
@@ -123,7 +123,7 @@ namespace Evolution.Game
                 {
                     GUILayout.BeginHorizontal();
                     GUILayout.Label(Loc.T($"A {s.label}, painted in year {s.year}"), label, GUILayout.Width(400));
-                    if (GUILayout.Button(Loc.T("Look"), button, GUILayout.Width(60))) { Game.Cam.FocusOn(s.pos, Sim.world, false); window = Window.None; }
+                    if (GUILayout.Button(Loc.T("Look"), button, GUILayout.Width(Loc.W(Loc.T("Look"), button, 60)))) { Game.Cam.FocusOn(s.pos, Sim.world, false); window = Window.None; }
                     GUILayout.EndHorizontal();
                 }
             }
@@ -136,7 +136,7 @@ namespace Evolution.Game
                 {
                     GUILayout.BeginHorizontal();
                     GUILayout.Label(Loc.T($"{s.label}, buried in year {s.year}"), label, GUILayout.Width(400));
-                    if (GUILayout.Button(Loc.T("Visit"), button, GUILayout.Width(60))) { Game.Cam.FocusOn(s.pos, Sim.world, false); window = Window.None; }
+                    if (GUILayout.Button(Loc.T("Visit"), button, GUILayout.Width(Loc.W(Loc.T("Visit"), button, 60)))) { Game.Cam.FocusOn(s.pos, Sim.world, false); window = Window.None; }
                     GUILayout.EndHorizontal();
                 }
             }
@@ -278,7 +278,7 @@ namespace Evolution.Game
             GUILayout.Label(Loc.T("Access token"), small, GUILayout.Width(150));
             string tok = GUILayout.PasswordField(Updater.UserToken, '•', GUILayout.Width(300));
             if (tok != Updater.UserToken) Updater.Token = tok;
-            if (up != null && GUILayout.Button(Loc.T("Check now"), button, GUILayout.Width(100))) up.CheckNow();
+            if (up != null && GUILayout.Button(Loc.T("Check now"), button, GUILayout.Width(Loc.W(Loc.T("Check now"), button, 100)))) up.CheckNow();
             GUILayout.EndHorizontal();
             GUILayout.Label(Loc.T("Leave empty to use the access built into the game."), small);
             GUILayout.EndScrollView();
@@ -295,9 +295,9 @@ namespace Evolution.Game
             GUILayout.Label(Loc.T(update ? "The game will be saved, and the new version installed. Exit now?" : "The game will be saved, so you can continue later. Exit now?"), small);
             GUILayout.Space(12);
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button(Loc.T("Save and exit"), button, GUILayout.Width(140), GUILayout.Height(30))) Game.ExitGame(false);
-            if (update && GUILayout.Button(Loc.T("Update and restart"), button, GUILayout.Width(150), GUILayout.Height(30))) Game.ExitGame(true);
-            if (GUILayout.Button(Loc.T("Cancel"), button, GUILayout.Width(90), GUILayout.Height(30))) window = Window.None;
+            if (GUILayout.Button(Loc.T("Save and exit"), button, GUILayout.Width(Loc.W(Loc.T("Save and exit"), button, 140)), GUILayout.Height(30))) Game.ExitGame(false);
+            if (update && GUILayout.Button(Loc.T("Update and restart"), button, GUILayout.Width(Loc.W(Loc.T("Update and restart"), button, 150)), GUILayout.Height(30))) Game.ExitGame(true);
+            if (GUILayout.Button(Loc.T("Cancel"), button, GUILayout.Width(Loc.W(Loc.T("Cancel"), button, 90)), GUILayout.Height(30))) window = Window.None;
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
         }
@@ -372,9 +372,9 @@ namespace Evolution.Game
             GUILayout.BeginArea(area);
             GUILayout.Label(Loc.T("F12 hides everything on screen so you can frame a picture with the camera. F11 takes a photo at any time (the interface is left out)."), label);
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button(Loc.T("Hide interface (F12)"), button, GUILayout.Width(170))) { HideUI = true; window = Window.None; }
-            if (GUILayout.Button(Loc.T("Take photo (F11)"), button, GUILayout.Width(150))) TakePhoto();
-            if (GUILayout.Button(Loc.T("Open photos folder"), button, GUILayout.Width(160))) Application.OpenURL("file:///" + PhotoDir.Replace('\\', '/'));
+            if (GUILayout.Button(Loc.T("Hide interface (F12)"), button, GUILayout.Width(Loc.W(Loc.T("Hide interface (F12)"), button, 170)))) { HideUI = true; window = Window.None; }
+            if (GUILayout.Button(Loc.T("Take photo (F11)"), button, GUILayout.Width(Loc.W(Loc.T("Take photo (F11)"), button, 150)))) TakePhoto();
+            if (GUILayout.Button(Loc.T("Open photos folder"), button, GUILayout.Width(Loc.W(Loc.T("Open photos folder"), button, 160)))) Application.OpenURL("file:///" + PhotoDir.Replace('\\', '/'));
             GUILayout.EndHorizontal();
             GUILayout.Space(10);
             GUILayout.Label(Loc.T("Time-lapse"), header);
@@ -383,14 +383,14 @@ namespace Evolution.Game
             GUILayout.BeginHorizontal();
             if (!timelapse)
             {
-                if (GUILayout.Button(Loc.T("Start recording"), button, GUILayout.Width(150)))
+                if (GUILayout.Button(Loc.T("Start recording"), button, GUILayout.Width(Loc.W(Loc.T("Start recording"), button, 150))))
                 {
                     timelapseDir = Path.Combine(PhotoDir, $"Timelapse_{System.DateTime.Now:yyyyMMdd_HHmmss}");
                     Directory.CreateDirectory(timelapseDir);
                     timelapse = true; timelapseFrames = 0; timelapseTimer = 0;
                 }
             }
-            else if (GUILayout.Button(Loc.T($"Stop ({timelapseFrames} pictures)"), buttonOn, GUILayout.Width(180))) { timelapse = false; photoMessage = $"Time-lapse saved in {timelapseDir} ({timelapseFrames} pictures)."; }
+            else if (GUILayout.Button(Loc.T($"Stop ({timelapseFrames} pictures)"), buttonOn, GUILayout.Width(Loc.W(Loc.T($"Stop ({timelapseFrames} pictures)"), buttonOn, 180)))) { timelapse = false; photoMessage = $"Time-lapse saved in {timelapseDir} ({timelapseFrames} pictures)."; }
             GUILayout.EndHorizontal();
             if (photoMessage != null) GUILayout.Label(Loc.T(photoMessage), small);
             GUILayout.EndArea();
