@@ -129,6 +129,8 @@ namespace Evolution.Core
         public float injury;           // 0-1
         /// <summary>Healed wounds that left a scar (bad hunts, falls, fights), visible on the skin.</summary>
         public int scars;
+        /// <summary>Protection from the fevers after living through one (0-1); fades over the years. Babies get some from their mother's milk.</summary>
+        public float immunity;
         [NonSerialized] public float lastInjury;
         public float bodyHeat = 0f;    // accumulated chill 0-1
 

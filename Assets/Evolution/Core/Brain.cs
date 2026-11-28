@@ -155,6 +155,16 @@ namespace Evolution.Core
                     Add(p.sickness * 0.9f, ActionKind.Sleep, SleepSpot(p), "Belly hurts. Lie down.");
             }
 
+            // ---- a healer tends the sick: bark for the fever, sitting with them, cleaning wounds
+            if (p.IsAdult && p.Knows(Idea.Medicine) && p.sickness < 0.2f && (p.Count(Item.WillowBark) > 0 || tribe.Stock(Item.WillowBark) > 0))
+            {
+                Person worst = null; float need = 0.3f;
+                foreach (var o in Members(p.tribe))
+                    if (o != p && o.alive && Math.Max(o.sickness, o.injury * 0.8f) > need && Vec2.SqrDist(o.pos, p.pos) < 300f * 300f) { need = Math.Max(o.sickness, o.injury * 0.8f); worst = o; }
+                if (worst != null)
+                    Add(0.7f + need + p.Skill(Idea.Medicine) * 0.5f, ActionKind.Heal, worst.pos + rng.InCircle(1.2f), $"{worst.name} is burning with fever. I bring the bitter bark.", 25, other: worst);
+            }
+
             if (night && distHome > 60 && !dark)
                 Add(0.9f, ActionKind.GoHome, tribe.home, "The sun goes down. Home.");
             if (dark && distHome > 60)
@@ -480,6 +490,27 @@ namespace Evolution.Core
                     return PlantTick(p);
                 case ActionKind.Heal:
                     if (a.workMinutes > 1) return false;
+                    if (a.other != null && a.other != p && a.other.alive)
+                    {
+                        // tending someone else: the healer's hands and knowledge count, and they learn by doing
+                        var sick = a.other;
+                        if (p.Remove(Item.WillowBark) || tribe.Take(Item.WillowBark))
+                        {
+                            float skill = p.Skill(Idea.Medicine) + (p.Knows(Idea.Herbalism) ? 0.4f : 0f);
+                            sick.sickness = Math.Max(0, sick.sickness - 0.3f * (0.6f + skill));
+                            sick.injury = Math.Max(0, sick.injury - 0.12f * (0.5f + skill));
+                            sick.AddAffinity(p.id, 0.15f);
+                            sick.Think(world.minute, $"{p.name} sat with me and gave me the bitter bark.", "tended");
+                            p.skills[Idea.Medicine] = Math.Min(1f, p.Skill(Idea.Medicine) + 0.04f);
+                            if (sick.contagious && rng.Chance(0.08f * (1f - p.immunity))) { p.sickness = Math.Min(1f, p.sickness + 0.4f); p.contagious = true; }
+                            if (p.Skill(Idea.Medicine) >= 0.6f && !healerTold.Contains(p.id))
+                            {
+                                healerTold.Add(p.id);
+                                chronicle.Add(world, EventKind.Milestone, $"{p.name} has become a healer: people come to them with fevers and wounds.", p);
+                            }
+                        }
+                        return true;
+                    }
                     if (p.Remove(Item.WillowBark) || tribe.Take(Item.WillowBark))
                     {
                         p.sickness = Math.Max(0, p.sickness - 0.35f * (0.6f + p.Skill(Idea.Medicine)));
@@ -733,6 +764,8 @@ namespace Evolution.Core
             }
             return best;
         }
+
+        readonly HashSet<int> healerTold = new HashSet<int>();
 
         /// <summary>The nearest dry rise: the highest point a short run away in any direction.</summary>
         Vec2 HighGround(Person p)

@@ -61,7 +61,7 @@ namespace Evolution.Core
             int adults = members.Count(o => o.IsAdult);
             Vec2 home = t.home;
 
-            int Owned(Item i) => t.Stock(i) + members.Sum(o => o.Count(i));
+            int Owned(Item i) => t.Stock(i) + MembersCarry(t.id, members, i);
 
             void Craft(Item output, float score, string why)
             {
@@ -663,6 +663,20 @@ namespace Evolution.Core
             if (!p.Knows(idea) && rng.Chance(0.02f * p.LearnRate)) Learn(p, idea, 0.05f, $"talking with {other.name}");
         }
 
+        // What a band's members carry between them, counted once a minute per band and item (big bands asked this
+        // dozens of times per decision, each time adding up every member).
+        readonly Dictionary<long, int> carryCache = new Dictionary<long, int>();
+        long carryMinute = -1;
+        int MembersCarry(int tribe, List<Person> members, Item i)
+        {
+            if (carryMinute != world.minute) { carryMinute = world.minute; carryCache.Clear(); }
+            long key = ((long)tribe << 32) | (uint)(int)i;
+            if (carryCache.TryGetValue(key, out var c)) return c;
+            c = 0; foreach (var o in members) c += o.Count(i);
+            carryCache[key] = c;
+            return c;
+        }
+
         // ================================================================ cooking, planting
 
         bool CookTick(Person p) => CraftTick(p);
@@ -676,6 +690,10 @@ namespace Evolution.Core
             for (int i = 0; i < 3; i++) if (!p.Remove(Item.WildGrain)) t.Take(Item.WildGrain);
             var field = world.AddNode(NodeKind.Field, Item.WildGrain, p.pos, 30, 0);
             field.amount = 0; field.plantedByTribe = t.id;
+            // the ground is cleared first: bushes grubbed up, small trees cut, the wood taken home
+            foreach (var n in world.NodesNear(p.pos, 7.5f).ToList())
+                if (n.kind == NodeKind.Tree || n.kind == NodeKind.HazelBush || n.kind == NodeKind.BerryBush || n.kind == NodeKind.PoisonBerryBush || n.kind == NodeKind.GrassPatch || n.kind == NodeKind.FiberPlants)
+                { n.alive = false; if (n.kind == NodeKind.Tree) t.Put(Item.Stick, 4); }
             foreach (var o in people) if (o.alive && o.tribe == t.id) o.knownNodes.Add(field.id);
             p.skills[Idea.Planting] = Math.Min(1f, p.Skill(Idea.Planting) + 0.05f);
             bool first = world.nodes.Count(n => n.kind == NodeKind.Field) == 1;

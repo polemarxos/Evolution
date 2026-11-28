@@ -514,10 +514,12 @@ namespace Evolution.Game
             var g = p.genes;
             string skin = g.skinTone < 0.36f ? "light skin" : g.skinTone < 0.68f ? "olive skin" : "dark skin";
             string hair = p.AgeYears > 55 ? "white hair" : p.AgeYears > 42 ? "greying hair" : g.hairColor < 0.45f ? "black hair" : g.hairColor < 0.8f ? (g.hairColor > 0.65f ? "auburn hair" : "brown hair") : "fair hair";
-            string build = g.height > 0.65f ? "tall" : g.height < 0.35f ? "short" : "medium height";
+            bool fem = p.sex == Sex.Female && Loc.Greek;     // Greek adjectives agree with a woman: ψηλή, λιγνή
+            string F(string k) => fem ? k + "|f" : k;
+            string build = g.height > 0.65f ? F("tall") : g.height < 0.35f ? F("short") : "medium height";
             float e = g.eyeColor;
             string eyes = e < 0.35f ? "dark eyes" : e < 0.55f ? "brown eyes" : e < 0.68f ? "hazel eyes" : e < 0.8f ? "green eyes" : e < 0.9f ? "grey eyes" : "blue eyes";
-            string body = g.build > 0.66f ? "stocky" : g.build < 0.34f ? "slender" : null;
+            string body = g.build > 0.66f ? F("stocky") : g.build < 0.34f ? F("slender") : null;
             string marks = p.scars > 2 ? "many scars" : p.scars > 0 ? "a scar" : null;
             string s = $"{skin}, {hair}, {eyes}, {build}";
             if (body != null) s += ", " + body;

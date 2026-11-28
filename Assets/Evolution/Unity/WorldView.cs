@@ -385,6 +385,21 @@ namespace Evolution.Game
             Shader.SetGlobalFloat("_EvoBare", sBare);
             Shader.SetGlobalFloat("_EvoDry", sDry);
             Shader.SetGlobalFloat("_EvoSnow", sSnow);
+            // frost: a clear, still night below freezing leaves rime that the morning sun melts
+            float hr = world.HourOfDay, tAir = world.TemperatureAt(world.caveEntrance);
+            float frostWant = !world.raining && hr > 2.5f && hr < 10.5f ? Mathf.Clamp01((1.5f - tAir) / 4f) * Mathf.Clamp01((10.5f - hr) / 2.5f) * (1f - world.wind * 0.6f) : 0f;
+            sFrost = Mathf.Lerp(sFrost, frostWant * (1f - sSnow), k);
+            Shader.SetGlobalFloat("_EvoFrost", sFrost);
+            // leaves lie on the ground from the first fall until the snow and rot take them in late winter
+            float litter = d >= 200 ? Smooth(205, 255, d) : 1f - Smooth(0, 40, d) * 1f;
+            if (d < 200 && d >= 40) litter = 0f;
+            sLitter = Mathf.Lerp(sLitter, litter, k);
+            Shader.SetGlobalFloat("_EvoLitter", sLitter);
+            // wildflowers from mid-spring into early summer
+            float bloom = Smooth(25, 55, d) * (1f - Smooth(115, 150, d));
+            sBloom = Mathf.Lerp(sBloom, bloom, k);
+            Shader.SetGlobalFloat("_EvoBloom", sBloom);
+            UpdateFallingLeaves(sAutumn * (1f - sBare * 0.6f) * (d >= 180 && d < 290 ? 1f : 0f));
             PondMaterial.SetFloat("_Ice", sIce);
             if (RiverMaterial != null) RiverMaterial.SetFloat("_Ice", sIce * 0.5f);
             sFlood = Mathf.Lerp(sFlood, world.flood, k);
@@ -399,7 +414,66 @@ namespace Evolution.Game
             UpdateWeatherGlobals(k);
         }
 
-        float sWind, sWet;
+        float sWind, sWet, sFrost, sLitter, sBloom;
+        ParticleSystem leafFall;
+
+        /// <summary>Autumn leaves spinning down around the camera wherever there are trees, drifting with the wind.</summary>
+        void UpdateFallingLeaves(float amount)
+        {
+            var cam = Camera.main;
+            if (cam == null) return;
+            if (leafFall == null)
+            {
+                leafFall = new GameObject("Falling leaves").AddComponent<ParticleSystem>();
+                leafFall.transform.SetParent(transform);
+                var m = leafFall.main;
+                m.startLifetime = 9f; m.startSpeed = 0.3f; m.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.12f);
+                m.startRotation3D = true; m.startRotationX = new ParticleSystem.MinMaxCurve(0f, 6.28f); m.startRotationY = new ParticleSystem.MinMaxCurve(0f, 6.28f); m.startRotationZ = new ParticleSystem.MinMaxCurve(0f, 6.28f);
+                m.startColor = new ParticleSystem.MinMaxGradient(new Color(0.75f, 0.35f, 0.08f), new Color(0.85f, 0.62f, 0.15f));
+                m.gravityModifier = 0.05f; m.maxParticles = 600; m.simulationSpace = ParticleSystemSimulationSpace.World;
+                var sh = leafFall.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(60f, 6f, 60f);
+                var rot = leafFall.rotationOverLifetime; rot.enabled = true; rot.separateAxes = true;
+                rot.x = new ParticleSystem.MinMaxCurve(-4f, 4f); rot.y = new ParticleSystem.MinMaxCurve(-3f, 3f); rot.z = new ParticleSystem.MinMaxCurve(-4f, 4f);
+                var noise = leafFall.noise; noise.enabled = true; noise.strength = 0.6f; noise.frequency = 0.4f;
+                var r = leafFall.GetComponent<ParticleSystemRenderer>();
+                r.sharedMaterial = LeafParticleMaterial();
+                r.alignment = ParticleSystemRenderSpace.World;
+            }
+            // only where trees stand around the camera
+            Vec2 c2 = new Vec2(cam.transform.position.x, cam.transform.position.z);
+            float trees = world.BiomeAt(c2) == Biome.Forest ? 1f : 0.25f;
+            var em = leafFall.emission; em.rateOverTime = 45f * amount * trees * (1f + world.wind);
+            leafFall.transform.position = new Vector3(c2.x, Mathf.Max(world.HeightAt(c2), World.SeaLevel) + 9f, c2.y);
+            var vel = leafFall.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
+            vel.x = new ParticleSystem.MinMaxCurve(Mathf.Cos(world.windDir) * world.wind * 2f); vel.y = new ParticleSystem.MinMaxCurve(-0.7f); vel.z = new ParticleSystem.MinMaxCurve(Mathf.Sin(world.windDir) * world.wind * 2f);
+            if (amount > 0.05f && !leafFall.isPlaying) leafFall.Play();
+            else if (amount <= 0.05f && leafFall.isPlaying) leafFall.Stop();
+        }
+
+        static Material leafMat;
+        static Material LeafParticleMaterial()
+        {
+            if (leafMat != null) return leafMat;
+            // a small leaf shape: a pointed oval with a stem, drawn into a texture
+            const int S = 32;
+            var tex = new Texture2D(S, S, TextureFormat.RGBA32, true) { name = "LeafParticle", wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[S * S];
+            for (int y = 0; y < S; y++)
+                for (int x = 0; x < S; x++)
+                {
+                    float u = (x + 0.5f) / S * 2f - 1f, v = (y + 0.5f) / S * 2f - 1f;
+                    float half = 0.42f * (1f - v * v) * (v > 0 ? 1f - v * 0.4f : 1f);
+                    bool leaf = Mathf.Abs(u) < half && v > -0.85f && v < 0.95f;
+                    bool vein = Mathf.Abs(u) < 0.03f && v > -0.95f;
+                    byte a = (byte)(leaf ? 255 : vein ? 200 : 0);
+                    byte shade = (byte)(leaf ? 230 - Mathf.Abs(u) * 60 : 140);
+                    px[y * S + x] = new Color32(shade, shade, shade, a);
+                }
+            tex.SetPixels32(px); tex.Apply(true);
+            leafMat = new Material(SmokeParticleMaterial) { name = "Leaves" };
+            leafMat.mainTexture = tex;
+            return leafMat;
+        }
         Texture2D scarTex; Color32[] scarPix; float scarTimer; int scarHash = -1;
         Texture2D trampleTex;
         int trampleVersionShown = -1;
@@ -569,7 +643,7 @@ namespace Evolution.Game
                 float h = world.HourOfDay;
                 float morning = Mathf.Clamp01(1f - Mathf.Abs(h - 6.5f) / 2.5f);
                 bool misty = world.Season == Season.Autumn || world.Season == Season.Spring;
-                float mist = Mathf.Clamp01(morning * (misty ? 0.9f : 0.45f) + (world.raining ? 0.35f : 0f));
+                float mist = Mathf.Clamp01(morning * (misty ? 0.9f : 0.45f) * (1f - world.wind * 0.6f) * (world.TemperatureAt(world.caveEntrance) < 12f ? 1.15f : 0.8f) + (world.raining ? 0.35f : 0f));      // dawn mist lies in the valleys on still, cool mornings
                 fx.sunDir = -sun.transform.forward;
                 fx.sunColor = sunCol * day * (1f - cloud * 0.8f);
                 fx.fogColor = Color.Lerp(horizon, grey, 0.3f) * Mathf.Lerp(0.35f, 1f, day);
@@ -1374,6 +1448,14 @@ namespace Evolution.Game
         public void ShowLightning() { flash = 1f; }
         static WorldView current;
         /// <summary>Rebuild the village dressing now (for the screenshot test).</summary>
+        readonly HashSet<int> clearedFields = new HashSet<int>();
+        /// <summary>Wild trees, bushes and boulders drawn as scenery are taken away where a field is tilled.</summary>
+        public void ClearForField(ResourceNode field)
+        {
+            if (!clearedFields.Add(field.id)) return;
+            decor.RemoveWithin(field.pos.x, field.pos.y, 8.5f);
+            ground.RemoveWithin(field.pos.x, field.pos.y, 7f);
+        }
         public void RefreshVillage() { var v = GetComponent<VillageView>(); if (v != null) v.ForceUpdate(); }
         /// <summary>A lightning flash (the thunder sound asks for it).</summary>
         public static void Lightning() { if (current != null) current.flash = 1f; }

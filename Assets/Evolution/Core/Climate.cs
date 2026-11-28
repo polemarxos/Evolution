@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Evolution.Core
@@ -6,6 +7,8 @@ namespace Evolution.Core
     /// <summary>Cold years, droughts, floods, sickness and the mountain that wakes up.</summary>
     public partial class Simulation
     {
+        readonly HashSet<int> feverCrossed = new HashSet<int>();
+
         bool epidemic;
         int epidemicUntil;
 
@@ -48,18 +51,34 @@ namespace Evolution.Core
             }
             else if (world.Day > epidemicUntil)
             {
-                epidemic = false;
-                foreach (var p in people) p.contagious = false;
+                epidemic = false; feverCrossed.Clear();
+                foreach (var p in people) { if (p.alive && p.contagious) p.immunity = Math.Max(p.immunity, 0.8f); p.contagious = false; }
                 chronicle.Add(world, EventKind.Info, "The fever has passed.");
             }
             if (epidemic)
                 foreach (var p in people)
                 {
                     if (!p.alive || !p.contagious) continue;
-                    foreach (var o in Members(p.tribe))
-                        if (o != p && !o.contagious && Vec2.SqrDist(o.pos, p.pos) < 400 && rng.Chance(0.15f * DiseaseFactor(o.tribe) * (1.3f - o.genes.resilience * 0.6f)))
-                        { o.sickness = Math.Min(1f, o.sickness + 0.5f); o.contagious = true; o.Think(world.minute, "Hot and cold at once. My chest burns when I cough.", "fever"); }
-                    if (p.sickness < 0.05f) p.contagious = false;
+                    // it passes to anyone close by, of any band: met on the trail, at a trade, in a raid
+                    foreach (var o in people)
+                    {
+                        if (!o.alive || o == p || o.contagious || Vec2.SqrDist(o.pos, p.pos) >= 400) continue;
+                        float guard = 1f - o.immunity * 0.9f;
+                        if (o.tribe != p.tribe) guard *= 0.5f;        // strangers keep a little more apart
+                        if (!rng.Chance(0.15f * DiseaseFactor(o.tribe) * (1.3f - o.genes.resilience * 0.6f) * guard)) continue;
+                        o.sickness = Math.Min(1f, o.sickness + 0.5f); o.contagious = true;
+                        o.Think(world.minute, "Hot and cold at once. My chest burns when I cough.", "fever");
+                        if (o.tribe != p.tribe && !feverCrossed.Contains(o.tribe))
+                        {
+                            feverCrossed.Add(o.tribe);
+                            chronicle.Add(world, EventKind.Danger, $"The fever crossed to {TribeOf(o).name} from {TribeOf(p).name}.", o, o.pos);
+                        }
+                    }
+                    if (p.sickness < 0.05f)
+                    {
+                        p.contagious = false;
+                        p.immunity = 1f;      // lived through it: protected for years
+                    }
                 }
 
             // The volcano: the highest peak sometimes wakes

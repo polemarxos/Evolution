@@ -143,6 +143,9 @@ namespace Evolution.Game
             public readonly List<SkinnedMeshRenderer> skin = new List<SkinnedMeshRenderer>();
             public string skinVariant = "";
             public readonly List<SkinnedMeshRenderer> eyes = new List<SkinnedMeshRenderer>();
+            public readonly List<Renderer> hairExtras = new List<Renderer>();
+            public int hairPick; public bool noBeard, browShapes, eyesShut;
+            public Vector3 brow; public float nextBlink, blinkUntil;
             public readonly List<SkinnedMeshRenderer> hairStyles = new List<SkinnedMeshRenderer>();
             public Renderer eyebrows;
             public int lookKey = -1;
@@ -558,9 +561,169 @@ namespace Evolution.Game
                 }
                 b.head = FindDeep(b.rig.model, "Head");
                 if (b.head != null) b.headRest = b.head.localScale;
+                if (b.head != null) { BuildHairExtras(p, b); BuildBrowShapes(b); }
+                // not every man grows a full beard
+                if (!female && b.beard != null && Mathf.Abs(p.id * 31 + 7) % 5 == 0) b.noBeard = true;
             }
             return b;
         }
+
+        // ------------------------------------------------------------ hair and faces
+
+        static Mesh bunMesh, tailMesh, braidMesh;
+
+        /// <summary>A rounded lump of hair (bun or topknot) and a tapering hanging lock (ponytail, braid), built once.</summary>
+        static void EnsureHairMeshes()
+        {
+            if (bunMesh != null) return;
+            bunMesh = Lump(1f, 0.8f, 0.9f, 9, 7);
+            tailMesh = Lock(1f, 0.38f, 0.12f, 10, 7, false);
+            braidMesh = Lock(1f, 0.2f, 0.12f, 14, 6, true);
+        }
+
+        static Mesh Lump(float rx, float ry, float rz, int seg, int rings)
+        {
+            var v = new List<Vector3>(); var t = new List<int>();
+            for (int j = 0; j <= rings; j++)
+                for (int i = 0; i <= seg; i++)
+                {
+                    float th = j / (float)rings * Mathf.PI, ph = i / (float)seg * Mathf.PI * 2f;
+                    float bump = 1f + 0.08f * Mathf.Sin(ph * 5f + th * 3f);
+                    v.Add(new Vector3(Mathf.Sin(th) * Mathf.Cos(ph) * rx, Mathf.Cos(th) * ry, Mathf.Sin(th) * Mathf.Sin(ph) * rz) * bump * 0.5f);
+                }
+            for (int j = 0; j < rings; j++)
+                for (int i = 0; i < seg; i++) { int a = j * (seg + 1) + i, b = a + seg + 1; t.AddRange(new[] { a, a + 1, b, a + 1, b + 1, b }); }
+            var m = new Mesh { name = "HairLump" }; m.SetVertices(v); m.SetTriangles(t, 0); m.RecalculateNormals();
+            if (Vector3.Dot(m.normals[seg + 2], v[seg + 2]) < 0) { t.Reverse(); m.SetTriangles(t, 0); m.RecalculateNormals(); }
+            var uv = new List<Vector2>(); foreach (var p in v) uv.Add(new Vector2(Mathf.Atan2(p.z, p.x) * 0.5f, p.y * 2f)); m.SetUVs(0, uv);
+            m.RecalculateBounds();
+            return m;
+        }
+
+        /// <summary>A lock of hair hanging down -Y from the origin, wide at the top and narrow at the end; braided ones bulge in a twist.</summary>
+        static Mesh Lock(float length, float top, float end, int rings, int seg, bool braided)
+        {
+            var v = new List<Vector3>(); var t = new List<int>(); var uv = new List<Vector2>();
+            for (int j = 0; j <= rings; j++)
+            {
+                float k = j / (float)rings;
+                float r = Mathf.Lerp(top, end, k) * 0.5f * (braided ? 0.85f + 0.25f * Mathf.Abs(Mathf.Sin(k * rings * Mathf.PI * 0.5f)) : 1f);
+                float sway = Mathf.Sin(k * 2.2f) * 0.06f * k;
+                for (int i = 0; i <= seg; i++)
+                {
+                    float a = i / (float)seg * Mathf.PI * 2f + (braided ? k * 6f : 0f);
+                    v.Add(new Vector3(Mathf.Cos(a) * r, -k * length, Mathf.Sin(a) * r * 0.8f - sway));
+                    uv.Add(new Vector2(i / (float)seg, k * 4f));
+                }
+            }
+            for (int j = 0; j < rings; j++)
+                for (int i = 0; i < seg; i++) { int a = j * (seg + 1) + i, b = a + seg + 1; t.AddRange(new[] { a, b, a + 1, a + 1, b, b + 1 }); }
+            var m = new Mesh { name = braided ? "Braid" : "Ponytail" }; m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0); m.RecalculateNormals();
+            var c = new Vector3(0, -length * 0.3f, 0);
+            if (Vector3.Dot(m.normals[seg * 3], v[seg * 3] - new Vector3(0, v[seg * 3].y, 0)) < 0) { t.Reverse(); m.SetTriangles(t, 0); m.RecalculateNormals(); }
+            m.RecalculateBounds();
+            return m;
+        }
+
+        /// <summary>More hairstyles than the files have: a bun or topknot on the crown, a ponytail, or two braids, worn over the
+        /// short hair of the model and following the head. Chosen once per person.</summary>
+        void BuildHairExtras(Person p, Body b)
+        {
+            EnsureHairMeshes();
+            int pick = Mathf.Abs(p.id * 2654435 + 11) % 7;       // 0-2 nothing extra, 3 bun, 4 topknot, 5 ponytail, 6 braids
+            if (pick < 3) return;
+            Renderer eyes = null;
+            foreach (var smr in b.rig.model.GetComponentsInChildren<SkinnedMeshRenderer>(true)) if (smr.name.StartsWith("Eyes")) { eyes = smr; break; }
+            if (eyes == null) return;
+            Vector3 eye = eyes.bounds.center, headPos = b.head.position;
+            float u = Vector3.Distance(eye, headPos);                          // ~0.1 m on a grown body at scale 1
+            if (u < 0.001f) return;
+            Vector3 fwd = b.rig.model.forward, up = Vector3.up, right = b.rig.model.right;
+            Vector3 centre = eye - fwd * 0.85f * u + up * 0.25f * u;
+            var mat = HairMaterial();
+            GameObject Piece(Mesh m, Vector3 at, Vector3 size, Quaternion rot)
+            {
+                var go = new GameObject("HairExtra");
+                go.transform.SetPositionAndRotation(at, rot);
+                go.transform.localScale = size;
+                go.transform.SetParent(b.head, true);
+                go.AddComponent<MeshFilter>().sharedMesh = m;
+                var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = mat;
+                b.hairExtras.Add(r);
+                return go;
+            }
+            var face = Quaternion.LookRotation(fwd, up);
+            switch (pick)
+            {
+                case 3: Piece(bunMesh, centre - fwd * 0.75f * u + up * 0.35f * u, Vector3.one * 0.75f * u, face); break;          // bun at the back
+                case 4: Piece(bunMesh, centre + up * 0.95f * u - fwd * 0.2f * u, new Vector3(0.6f, 0.75f, 0.6f) * u, face); break;   // topknot
+                case 5: Piece(tailMesh, centre - fwd * 0.95f * u + up * 0.2f * u, Vector3.one * (p.sex == Sex.Female ? 3.2f : 2.2f) * u, face * Quaternion.Euler(-12f, 0, 0)); break;
+                case 6:
+                    for (int s = -1; s <= 1; s += 2)
+                        Piece(braidMesh, centre + right * s * 0.75f * u - fwd * 0.2f * u - up * 0.1f * u, Vector3.one * 3.0f * u, face * Quaternion.Euler(8f, 0, s * 6f));
+                    break;
+            }
+            b.hairPick = pick;
+        }
+
+        /// <summary>Gives each person's eyebrows three shapes (raised, sad, angry) so feelings show on the face.</summary>
+        void BuildBrowShapes(Body b)
+        {
+            if (b.eyebrows is not SkinnedMeshRenderer brows || brows.sharedMesh == null || brows.bones == null || brows.bones.Length == 0) return;
+            var src = brows.sharedMesh;
+            if (src.blendShapeCount > 0) return;
+            var m = Instantiate(src); m.name = src.name + "_face";
+            var verts = m.vertices;
+            var bw = m.boneWeights; var bind = m.bindposes;
+            // world up and right at bind time, carried into mesh space through the bone that holds the brows
+            int bone = bw.Length > 0 ? bw[0].boneIndex0 : 0;
+            if (bone >= brows.bones.Length || brows.bones[bone] == null) return;
+            var toMesh = bind[bone].inverse * brows.bones[bone].worldToLocalMatrix;
+            Vector3 mUp = toMesh.MultiplyVector(Vector3.up * 0.0045f);              // 4.5 mm
+            Vector3 mRight = toMesh.MultiplyVector(b.rig.model.right).normalized;
+            float cx = 0f; foreach (var v in verts) cx += Vector3.Dot(v, mRight); cx /= Mathf.Max(1, verts.Length);
+            float span = 0.0001f; foreach (var v in verts) span = Mathf.Max(span, Mathf.Abs(Vector3.Dot(v, mRight) - cx));
+            var raise = new Vector3[verts.Length]; var sad = new Vector3[verts.Length]; var angry = new Vector3[verts.Length];
+            for (int i = 0; i < verts.Length; i++)
+            {
+                float inner = 1f - Mathf.Clamp01(Mathf.Abs(Vector3.Dot(verts[i], mRight) - cx) / span);     // 1 at the nose, 0 at the temples
+                raise[i] = mUp * 1f;
+                sad[i] = mUp * (inner * 1.1f - (1f - inner) * 0.3f);
+                angry[i] = mUp * (-inner * 1.2f + (1f - inner) * 0.25f);
+            }
+            m.AddBlendShapeFrame("raise", 100f, raise, null, null);
+            m.AddBlendShapeFrame("sad", 100f, sad, null, null);
+            m.AddBlendShapeFrame("angry", 100f, angry, null, null);
+            brows.sharedMesh = m;
+            b.browShapes = true;
+        }
+
+        /// <summary>Feelings on the face: brows lift with joy and surprise, knit with anger and pain, tilt up inside with grief;
+        /// eyes blink every few seconds and stay shut in sleep.</summary>
+        void UpdateFace(Person p, Body b, float t)
+        {
+            if (b.browShapes && b.eyebrows is SkinnedMeshRenderer brows)
+            {
+                float joy = Mathf.Clamp01(p.joy * 1.4f + (p.fear > 0.5f ? 0.6f : 0f));
+                float sad = Mathf.Clamp01(p.grief * 1.3f + p.loneliness * 0.3f);
+                float ang = Mathf.Clamp01(p.anger * 1.3f + p.pain * 0.8f);
+                b.brow = Vector3.Lerp(b.brow, new Vector3(joy, sad, ang), Mathf.Clamp01(Time.deltaTime * 3f));
+                brows.SetBlendShapeWeight(0, b.brow.x * 100f);
+                brows.SetBlendShapeWeight(1, b.brow.y * 100f);
+                brows.SetBlendShapeWeight(2, b.brow.z * 100f);
+            }
+            // blinking: the eye takes the colour of the lid for a moment
+            if (b.eyes.Count == 0 || b.rig.fades != null) return;
+            bool asleep = b.rig.current == "LayToIdle";
+            if (t > b.nextBlink) { b.blinkUntil = t + 0.12f; b.nextBlink = t + 2.5f + Mathf.Abs(Mathf.Sin(t * 7.3f + p.id)) * 4f; }
+            bool shut = asleep || t < b.blinkUntil;
+            if (shut == b.eyesShut) return;
+            b.eyesShut = shut;
+            mpb.Clear();
+            if (shut) mpb.SetColor(ColorId, LidColour[b.tone] * 0.35f);       // the eye texture is mostly white: dark-tint it to skin
+            foreach (var e in b.eyes) if (e != null) e.SetPropertyBlock(mpb);
+        }
+        static readonly Color[] LidColour = { new Color(2.4f, 1.85f, 1.6f), new Color(2.0f, 1.45f, 1.1f), new Color(1.1f, 0.75f, 0.55f) };
 
         readonly List<Body> nearBodies = new List<Body>();
         /// <summary>Two people never stand inside each other: bodies closer than ~0.65 m are eased apart.</summary>
@@ -1051,10 +1214,11 @@ namespace Evolution.Game
             hc.a = 1f;
             mpb.Clear(); mpb.SetColor(ColorId, hc);
             if (b.hair != null) { b.hair.gameObject.SetActive(p.AgeYears >= 1.5f); b.hair.SetPropertyBlock(mpb); }
+            foreach (var hx in b.hairExtras) if (hx != null) { hx.gameObject.SetActive(p.AgeYears >= 6f); hx.SetPropertyBlock(mpb); }
             if (b.eyebrows != null) b.eyebrows.SetPropertyBlock(mpb);
             if (b.beard != null)
             {
-                b.beard.gameObject.SetActive(!b.female && p.AgeYears >= 17f);
+                b.beard.gameObject.SetActive(!b.female && !b.noBeard && p.AgeYears >= 17f);
                 b.beard.SetPropertyBlock(mpb);
             }
             if (b.clothes != null)
@@ -1398,6 +1562,7 @@ namespace Evolution.Game
         void LateUpdate()
         {
             float t = Time.time;
+            Vector3 camPos = Camera.main != null ? Camera.main.transform.position : Vector3.zero;
             // 1. after the clips: joint scales, baby proportions, breathing
             foreach (var kv in bodies)
             {
@@ -1405,6 +1570,8 @@ namespace Evolution.Game
                 if (!b.rig.root.activeSelf) continue;
                 b.rig.RestoreScales();
                 if (b.head != null && b.headRest != Vector3.zero) b.head.localScale = b.headRest * b.headScale;
+                var fp = sim.Get(kv.Key);
+                if (fp != null && (b.rig.root.transform.position - camPos).sqrMagnitude < 30f * 30f) UpdateFace(fp, b, t);
                 if (b.spine != null)
                 {
                     // Chest rises and falls: slow and deep in sleep, quicker when awake.

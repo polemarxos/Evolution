@@ -98,6 +98,25 @@ namespace Evolution.Game
             return m;
         }
 
+        /// <summary>Takes away every instance standing within a circle (trees and bushes cleared for a field).</summary>
+        public int RemoveWithin(float x, float z, float radius)
+        {
+            int removed = 0; float r2 = radius * radius;
+            int cx0 = Mathf.Clamp((int)((x - radius) / ChunkSize), 0, n - 1), cx1 = Mathf.Clamp((int)((x + radius) / ChunkSize), 0, n - 1);
+            int cy0 = Mathf.Clamp((int)((z - radius) / ChunkSize), 0, n - 1), cy1 = Mathf.Clamp((int)((z + radius) / ChunkSize), 0, n - 1);
+            for (int cx = cx0; cx <= cx1; cx++)
+                for (int cy = cy0; cy <= cy1; cy++)
+                    foreach (var list in chunks[cx, cy].Values)
+                    {
+                        int before = list.Count;
+                        list.RemoveAll(m => (m.m03 - x) * (m.m03 - x) + (m.m23 - z) * (m.m23 - z) < r2);
+                        removed += before - list.Count;
+                    }
+            Count -= removed;
+            if (obstacleOwner != 0 && removed > 0) ObstacleMap.RemoveWithin(x, z, radius, obstacleOwner);
+            return removed;
+        }
+
         public void Add(VisualAsset a, Vector3 pos, float yaw, float scale, float tilt = 0f)
         {
             if (a == null || a.lods[0] == null) return;
@@ -225,6 +244,16 @@ namespace Evolution.Game
             if (!byOwner.TryGetValue(owner, out var keys)) return;
             foreach (var k in keys) if (grid.TryGetValue(k, out var l)) l.RemoveAll(e => e.owner == owner);
             keys.Clear();
+        }
+
+        /// <summary>Removes one owner's obstacles whose centre lies within a circle (a cleared field).</summary>
+        public static void RemoveWithin(float x, float z, float radius, int owner)
+        {
+            int x0 = Mathf.FloorToInt((x - radius) / Cell), x1 = Mathf.FloorToInt((x + radius) / Cell), z0 = Mathf.FloorToInt((z - radius) / Cell), z1 = Mathf.FloorToInt((z + radius) / Cell);
+            float r2 = radius * radius;
+            for (int i = x0; i <= x1; i++)
+                for (int j = z0; j <= z1; j++)
+                    if (grid.TryGetValue(Key(i, j), out var l)) l.RemoveAll(e => e.owner == owner && (e.c.x - x) * (e.c.x - x) + (e.c.y - z) * (e.c.y - z) < r2);
         }
 
         public static void Add(float x, float z, float r, int owner)

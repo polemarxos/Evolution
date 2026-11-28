@@ -80,6 +80,7 @@ namespace Evolution.Core
             // Words drift between neighbours too
             foreach (var w in a.lexicon.words.Values.ToList()) if (!b.lexicon.words.ContainsKey(w.concept) && rng.Chance(0.05f)) b.lexicon.words[w.concept] = new Word { concept = w.concept, sound = w.sound, coinedBy = w.coinedBy, coinedDay = world.Day, uses = 1 };
             ChangeAttitude(a.id, b.id, 0.08f);
+            MaybeMarryAcross(a, b);
             pa.Think(world.minute, $"People from {b.name} came. We gave and they gave. They are not so strange.", "trade" + b.id);
             if (goods.Length > 0 || idea != null)
                 chronicle.Add(world, EventKind.Tribe, $"{a.name} and {b.name} met and traded" + (goods.Length > 0 ? $" ({goods})" : "") + (idea != null ? $"; the knowledge of {idea} passed between them" : "") + ".", pa);

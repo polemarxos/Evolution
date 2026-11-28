@@ -71,7 +71,7 @@ namespace Evolution.Game
             {
                 if (!node.alive || node.kind != NodeKind.Field) continue;
                 alive.Add(node.id);
-                if (!plots.ContainsKey(node.id)) { plots[node.id] = BuildPlot(node); Batch(plots[node.id]); }
+                if (!plots.ContainsKey(node.id)) { plots[node.id] = BuildPlot(node); Batch(plots[node.id]); GetComponent<WorldView>()?.ClearForField(node); }
             }
             var gone = new List<int>();
             foreach (var kv in plots) if (!alive.Contains(kv.Key)) { Destroy(kv.Value); gone.Add(kv.Key); }

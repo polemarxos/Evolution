@@ -26,7 +26,7 @@ Shader "Evolution/Terrain"
         float4 _TrampleScale;   // x: 1 / world size
         sampler2D _Grass, _GrassN, _Forest, _ForestN, _Sand, _SandN, _Dirt, _DirtN, _Rock, _RockN, _Snow;
         float _Tile, _SnowLine, _SeaLevel;
-        float _EvoSnow, _EvoDry, _EvoBare;
+        float _EvoSnow, _EvoDry, _EvoBare, _EvoFrost, _EvoLitter, _EvoBloom;
 
         struct Input { float3 worldPos; float4 color : COLOR; float3 wn; float2 scar; };
 
@@ -85,6 +85,20 @@ Shader "Evolution/Terrain"
             float lowSnow = saturate(_EvoSnow * 1.3 - (1 - macro) * 0.35) * saturate(wn.y * 2.5 - 1.4) * saturate((wp.y - _SeaLevel - 0.5) / 2);
             snowW = max(snowW, lowSnow);
             col = lerp(col, tex2D(_Snow, uv).rgb, snowW);
+            // Spring: a sprinkle of wildflowers in the meadows (white daisies, yellow buttercups, blue speedwell, red poppies)
+            if (_EvoBloom > 0.01)
+            {
+                float2 fc = floor(wp.xz * 3.1);
+                float fh = hash(fc), fh2 = hash(fc + 17.3);
+                float2 fo = frac(wp.xz * 3.1) - 0.5 - (float2(fh, fh2) - 0.5) * 0.6;
+                float dot1 = saturate(1 - length(fo) * 6.5) * step(1 - _EvoBloom * 0.22 * (0.4 + macro), fh) * w.r * (1 - rockW) * (1 - snowW);
+                float3 petal = fh2 < 0.35 ? float3(0.95, 0.95, 0.9) : fh2 < 0.65 ? float3(0.95, 0.82, 0.15) : fh2 < 0.85 ? float3(0.45, 0.55, 0.95) : float3(0.85, 0.12, 0.08);
+                col = lerp(col, petal, saturate(dot1 * 3) * (1 - far));
+            }
+            // Autumn: fallen leaves lie on the forest floor and drift into the grass under the trees
+            float litter = _EvoLitter * (w.g + w.r * 0.25) * (1 - rockW) * (1 - snowW) * (0.6 + macro * 0.6);
+            float3 leaves = lerp(float3(0.55, 0.28, 0.08), float3(0.72, 0.5, 0.15), vnoise(wp.xz * 1.7)) * (0.7 + vnoise(wp.xz * 6.3) * 0.5);
+            col = lerp(col, leaves, saturate(litter) * 0.75);
             // Paths worn by feet: bare packed earth where people walk often.
             float tr = tex2D(_Trample, wp.xz * _TrampleScale.x).r;
             float path = saturate((tr - 0.06 + (vnoise(wp.xz * 0.9) - 0.5) * 0.05) * 9.0) * (1 - rockW) * (1 - snowW);
@@ -95,6 +109,9 @@ Shader "Evolution/Terrain"
             float3 ash = lerp(float3(0.11, 0.095, 0.08), float3(0.2, 0.18, 0.15), vnoise(wp.xz * 0.7) * 0.6 + vnoise(wp.xz * 3.1) * 0.4);
             float3 regrow = lerp(ash, col, saturate(sAge * 1.6 - 0.15));
             col = lerp(col, lerp(ash, regrow, saturate(sAge * 3)), burnt);
+            // Hoar frost on still, cold mornings: white on the grass and the flat ground until the sun melts it
+            float frost = _EvoFrost * saturate(wn.y * 1.5 - 0.3) * (1 - w.b) * (1 - snowW) * (0.75 + vnoise(wp.xz * 2.3) * 0.25);
+            col = lerp(col, float3(0.84, 0.87, 0.91) * (0.85 + vnoise(wp.xz * 9.0) * 0.2), frost * 0.7);
             // Wet sand near the waterline
             float wet = saturate(1 - (wp.y - _SeaLevel) / 1.5) * w.b;
             col *= 1 - wet * 0.35;

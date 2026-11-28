@@ -554,6 +554,19 @@ namespace Evolution.Core
             // A deep wound heals into a scar.
             if (p.injury - p.lastInjury > 0.2f && p.scars < 9) p.scars++;
             p.lastInjury = p.injury;
+            // A deep wound left dirty can fester into a fever (less with medicine known, washed in boiled water later on).
+            if (p.injury > 0.4f && p.sickness < 0.3f && world.minute % 360 == p.id % 360)
+            {
+                float care = p.Knows(Idea.Medicine) ? 0.5f : 1f;
+                if (p.Knows(Idea.Herbalism)) care *= 0.5f;
+                if (rng.Chance(0.06f * care * (1.2f - p.genes.resilience * 0.5f)))
+                {
+                    p.sickness = Math.Min(1f, p.sickness + 0.45f);
+                    p.Think(world.minute, "The wound is hot and red. Fever is in me.", "woundfever");
+                    if (p.IsAdult) chronicle.Add(world, EventKind.Danger, $"{p.name}'s wound has turned to fever.", p);
+                }
+            }
+            if (world.minute % World.MinutesPerDay == 0) p.immunity = Math.Max(0f, p.immunity - 1f / (World.DaysPerYear * 8f));
             if (world.minute % 5 == (p.id % 5))
             {
                 // Heat: hot air, the midday sun on bare skin, hard work. Shade, water and evening cool it.
@@ -823,6 +836,7 @@ namespace Evolution.Core
             }
             DailyDisasters();
             DailyTribeRelations();
+            DailyStories();
 
             foreach (var p in people.ToList())
             {
@@ -953,6 +967,7 @@ namespace Evolution.Core
             child.generation = Math.Max(mother.generation, father?.generation ?? 0) + 1;
             child.pos = mother.pos;
             child.hunger = 0.1f; child.thirst = 0.1f;
+            child.immunity = mother.immunity * 0.5f;      // carried over in her milk for the first years
             births++;
 
             string parents = father != null ? $"{mother.name} and {father.name}" : mother.name;
