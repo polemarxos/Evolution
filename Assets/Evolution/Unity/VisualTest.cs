@@ -92,6 +92,18 @@ namespace Evolution.Game
                 Place(cam, world, spot, 1.8f, spot + new Vec2(30, 20), 2f);
                 yield return Shot($"0{k++}_{b.ToString().ToLower()}");
             }
+            // river
+            if (world.rivers.Count > 0)
+            {
+                var rv = world.rivers[0];
+                int mid = rv.path.Count / 2;
+                Vec2 rp = rv.path[mid], rn = rv.path[Mathf.Min(rv.path.Count - 1, mid + 6)];
+                Vec2 side = new Vec2(rn.y - rp.y, rp.x - rn.x).Normalized;
+                Place(cam, world, rp + side * (rv.width[mid] * 0.5f + 10f), 3f, rn, 0f);
+                for (int i = 0; i < 2; i++) yield return null;
+                yield return Shot("06b_river");
+            }
+            else log.AppendLine("no rivers");
             // 7: aerial
             Place(cam, world, home + new Vec2(-250, -250), 180f, home, 0f);
             yield return Shot("07_aerial");

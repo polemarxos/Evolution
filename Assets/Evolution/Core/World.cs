@@ -114,6 +114,10 @@ namespace Evolution.Core
         public readonly List<Structure> structures = new List<Structure>();
         public readonly List<Animal> animals = new List<Animal>();
         public readonly List<(Vec2 center, float radius)> ponds = new List<(Vec2, float)>();
+        /// <summary>Rivers from the mountains to the sea: centre line, width (m) and water surface height at each point.</summary>
+        public readonly List<River> rivers = new List<River>();
+        public class River { public readonly List<Vec2> path = new List<Vec2>(); public readonly List<float> width = new List<float>(), level = new List<float>(); }
+        readonly bool[,] riverMask = new bool[Grid, Grid];
 
         // Spatial hash for nodes (128 m buckets)
         const float Bucket = 128f;
@@ -285,6 +289,8 @@ namespace Evolution.Core
                 CarvePond(p, r);
             }
 
+            CarveRivers();
+
             for (int x = 0; x < Grid; x++)
                 for (int y = 0; y < Grid; y++)
                 {
@@ -301,6 +307,90 @@ namespace Evolution.Core
             PlaceCave();
             PopulateNodes();
             SpawnAnimals();
+        }
+
+        /// <summary>
+        /// Two or three rivers: each starts at a spring high in the hills and runs downhill the way water would (always to
+        /// the lowest neighbour; where a hollow would trap it, it cuts through), widening as it goes, until it reaches the sea.
+        /// The channel is carved into the land and its cells become fresh water.
+        /// </summary>
+        void CarveRivers()
+        {
+            var rr = new Rng(seed * 13 + 5);
+            int want = 2 + (seed % 2);
+            for (int attempt = 0; attempt < 400 && rivers.Count < want; attempt++)
+            {
+                Vec2 src = new Vec2(rr.Range(600f, Size - 600f), rr.Range(600f, Size - 600f));
+                float h0 = HeightAt(src);
+                if (h0 < 120f || h0 > 260f) continue;
+                bool far = true;
+                foreach (var o in rivers) if (Vec2.Dist(o.path[0], src) < 1100f) far = false;
+                foreach (var pd in ponds) if (Vec2.Dist(pd.center, src) < 300f) far = false;
+                if (!far) continue;
+                // trace downhill on the height grid, 2 cells per step
+                var pts = new List<Vec2> { src };
+                Vec2 cur = src, heading = new Vec2(0, 0);
+                bool reachedSea = false;
+                for (int step = 0; step < 900; step++)
+                {
+                    float hc = HeightAt(cur);
+                    if (hc < SeaLevel - 1.5f) { reachedSea = true; break; }
+                    Vec2 best = cur; float bestH = float.MaxValue;
+                    for (int a = 0; a < 16; a++)
+                    {
+                        float ang = a / 16f * 6.2831853f;
+                        Vec2 d = new Vec2((float)Math.Cos(ang), (float)Math.Sin(ang));
+                        Vec2 q = cur + d * 16f;
+                        if (q.x < 10 || q.y < 10 || q.x > Size - 10 || q.y > Size - 10) continue;
+                        float hq = HeightAt(q) - (heading.Length > 0 ? Vec2.Dot(d, heading) * 0.6f : 0f);   // keep some momentum
+                        bool back = false;
+                        for (int k = Math.Max(0, pts.Count - 12); k < pts.Count - 1; k++) if (Vec2.Dist(pts[k], q) < 12f) back = true;
+                        if (back) continue;
+                        if (hq < bestH) { bestH = hq; best = q; }
+                    }
+                    if (best.x == cur.x && best.y == cur.y) break;
+                    heading = (best - cur).Normalized;
+                    cur = best;
+                    pts.Add(cur);
+                }
+                if (!reachedSea || pts.Count < 40) continue;
+                var river = new River();
+                // smooth the line
+                for (int i = 0; i < pts.Count; i++)
+                {
+                    Vec2 a = pts[Math.Max(0, i - 2)], b = pts[i], c2 = pts[Math.Min(pts.Count - 1, i + 2)];
+                    river.path.Add(new Vec2((a.x + b.x * 2 + c2.x) / 4f, (a.y + b.y * 2 + c2.y) / 4f));
+                }
+                // bed falls steadily to the sea
+                float bed = HeightAt(river.path[0]) - 1.5f;
+                for (int i = 0; i < river.path.Count; i++)
+                {
+                    float t = i / (float)(river.path.Count - 1);
+                    float w = MathUtil.Lerp(9f, 26f, (float)Math.Sqrt(t));
+                    float ground = HeightAt(river.path[i]);
+                    bed = Math.Min(bed - 0.02f, ground - 1.6f - t * 1.2f);
+                    river.width.Add(w);
+                    river.level.Add(Math.Max(bed + 1.2f + t * 0.6f, SeaLevel - 0.25f));
+                }
+                // carve the channel: flat bed in the middle, banks sloping up over a few cells
+                for (int i = 0; i < river.path.Count; i++)
+                {
+                    Vec2 p = river.path[i];
+                    float w = river.width[i], bedH = river.level[i] - 1.4f;
+                    int cx = (int)(p.x / Cell), cy = (int)(p.y / Cell), rad = (int)((w * 0.5f + 24f) / Cell) + 1;
+                    for (int x = cx - rad; x <= cx + rad; x++)
+                        for (int y = cy - rad; y <= cy + rad; y++)
+                        {
+                            if (x < 0 || y < 0 || x > Grid || y > Grid) continue;
+                            float d = Vec2.Dist(new Vec2(x * Cell, y * Cell), p);
+                            float edge = d - w * 0.5f;
+                            float target = edge <= 0 ? bedH : bedH + 1.4f + edge * 0.35f + edge * edge * 0.012f;
+                            if (target < height[x, y]) height[x, y] = target;
+                            if (edge < -1f && x < Grid && y < Grid) riverMask[x, y] = true;
+                        }
+                }
+                rivers.Add(river);
+            }
         }
 
         void CarvePond(Vec2 p, float r)
@@ -321,6 +411,8 @@ namespace Evolution.Core
 
         Biome Classify(Vec2 p, float h, float m)
         {
+            int rx = (int)(p.x / Cell), ry = (int)(p.y / Cell);
+            if (rx >= 0 && ry >= 0 && rx < Grid && ry < Grid && riverMask[rx, ry] && h > SeaLevel - 1f) return Biome.Pond;   // river water is fresh
             foreach (var pd in ponds) if (Vec2.Dist(pd.center, p) < pd.radius) return Biome.Pond;
             if (h < SeaLevel - 12) return Biome.DeepSea;
             if (h < SeaLevel) return Biome.Sea;
@@ -526,6 +618,18 @@ namespace Evolution.Core
                 for (int i = 0; i < 2; i++) AddNode(NodeKind.Willow, Item.WillowBark, EdgeOf(pd, 12), 10, 0.3f, Item.Stick, 4);
                 for (int i = 0; i < 2; i++) AddNode(NodeKind.FishShoal, Item.Fish, pd.center + rng.InCircle(pd.radius * 0.6f), 12, 1.2f);
             }
+            // Rivers: fresh water to drink all along them, fish, reeds and willows on the banks, clay in the bends.
+            foreach (var rv in rivers)
+                for (int i = 6; i < rv.path.Count; i += 9)
+                {
+                    Vec2 p = rv.path[i], next = rv.path[Math.Min(rv.path.Count - 1, i + 1)];
+                    Vec2 side = new Vec2(next.y - p.y, p.x - next.x).Normalized * (rv.width[i] * 0.5f + 3f) * (i % 18 < 9 ? 1f : -1f);
+                    var w = AddNode(NodeKind.Pond, Item.FreshWater, p + side, 1, 0); w.infinite = true;
+                    if (i % 27 == 6) AddNode(NodeKind.FishShoal, Item.Fish, p, 10, 1f);
+                    if (i % 36 == 15) AddNode(NodeKind.Reeds, Item.Reed, p + side * 1.2f, 20, 3);
+                    if (i % 45 == 24) AddNode(NodeKind.Willow, Item.WillowBark, p + side * 2.2f, 10, 0.3f, Item.Stick, 4);
+                    if (i % 54 == 33) AddNode(NodeKind.ClayBank, Item.Clay, p + side * 1.4f, 50, 0.5f);
+                }
             int shoreCount = 0;
             for (int i = 0; i < 40000 && shoreCount < 120; i++)
             {

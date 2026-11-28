@@ -11,6 +11,7 @@ namespace Evolution.Game
         Simulation sim;
         World world;
 
+        public static Material RiverMaterial;
         public static Material LitMaterial, LitVertexMaterial, WaterMaterial, PondMaterial, SkyMaterial, FireParticleMaterial, SmokeParticleMaterial, SnowParticleMaterial, TerrainMaterial;
         Light sun;
         GameObject skyDome;
@@ -198,6 +199,37 @@ namespace Evolution.Game
             sea.GetComponent<MeshRenderer>().sharedMaterial = WaterMaterial;
             sea.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
 
+            // Rivers: a ribbon of water down the carved channel, flowing to the sea.
+            RiverMaterial = new Material(PondMaterial) { name = "EvoRiver" };
+            RiverMaterial.SetFloat("_Flow", 1f);
+            RiverMaterial.SetFloat("_WaveScale", 0.3f);
+            RiverMaterial.SetVector("_Absorb", new Vector4(0.7f, 0.25f, 0.3f, 0f));
+            RiverMaterial.SetColor("_Color", new Color(0.07f, 0.22f, 0.18f, 1f));
+            foreach (var rv in world.rivers)
+            {
+                var verts = new List<Vector3>(); var cols = new List<Color>(); var tris = new List<int>();
+                for (int i = 0; i < rv.path.Count; i++)
+                {
+                    Vec2 p = rv.path[i], a = rv.path[Mathf.Max(0, i - 1)], b = rv.path[Mathf.Min(rv.path.Count - 1, i + 1)];
+                    Vec2 dir = (b - a).Normalized;
+                    Vec2 side = new Vec2(dir.y, -dir.x) * (rv.width[i] * 0.5f + 2.5f);
+                    float lvl = rv.level[i];
+                    float slope = i > 0 ? Mathf.Clamp01((rv.level[i - 1] - lvl) * 0.8f + 0.25f) : 0.3f;
+                    Color c = new Color(dir.x * 0.5f + 0.5f, dir.y * 0.5f + 0.5f, slope, 1f);
+                    verts.Add(new Vector3(p.x - side.x, lvl, p.y - side.y)); cols.Add(c);
+                    verts.Add(new Vector3(p.x + side.x, lvl, p.y + side.y)); cols.Add(c);
+                    if (i > 0) { int k = verts.Count - 4; tris.AddRange(new[] { k, k + 2, k + 1, k + 1, k + 2, k + 3 }); }
+                }
+                var mesh = new Mesh { name = "River", indexFormat = IndexFormat.UInt32 };
+                mesh.SetVertices(verts); mesh.SetColors(cols); mesh.SetTriangles(tris, 0);
+                mesh.RecalculateNormals(); mesh.RecalculateBounds();
+                if (mesh.normals.Length > 0 && mesh.normals[0].y < 0) { tris.Reverse(); mesh.SetTriangles(tris, 0); mesh.RecalculateNormals(); }
+                var go = new GameObject("River");
+                go.transform.SetParent(transform);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = RiverMaterial; mr.shadowCastingMode = ShadowCastingMode.Off;
+            }
+
             foreach (var pd in world.ponds)
             {
                 float rim = float.MaxValue;
@@ -322,6 +354,7 @@ namespace Evolution.Game
             Shader.SetGlobalFloat("_EvoDry", sDry);
             Shader.SetGlobalFloat("_EvoSnow", sSnow);
             PondMaterial.SetFloat("_Ice", sIce);
+            if (RiverMaterial != null) RiverMaterial.SetFloat("_Ice", sIce * 0.5f);
             WaterMaterial.SetFloat("_WaveScale", world.storm ? 2.2f : 1.6f);
             UpdateWeatherGlobals(k);
         }

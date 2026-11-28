@@ -17,6 +17,7 @@ Shader "Evolution/Water"
         _Swell ("Swell normals", 2D) = "bump" {}
         _Ripple ("Ripple normals", 2D) = "bump" {}
         _Surf ("Waves breaking on the shore", Range(0,1)) = 1
+        _Flow ("River (flows along the mesh)", Range(0,1)) = 0
     }
     SubShader
     {
@@ -36,7 +37,7 @@ Shader "Evolution/Water"
 
             fixed4 _Color, _Deep;
             float4 _Absorb;
-            float _Ice, _WaveScale, _Surf;
+            float _Ice, _WaveScale, _Surf, _Flow;
             float _EvoSnow, _EvoWind;
             float4 _EvoWindDir;
             float4 _EvoSkyZenith, _EvoSkyHorizon;
@@ -51,11 +52,13 @@ Shader "Evolution/Water"
                 float4 gp : TEXCOORD2;
                 float eye : TEXCOORD3;
                 UNITY_FOG_COORDS(4)
+                float3 flow : TEXCOORD5;     // xz: direction the river runs, z... speed
             };
 
-            v2f vert (appdata_base v)
+            v2f vert (appdata_full v)
             {
                 v2f o;
+                o.flow = float3(v.color.r * 2 - 1, v.color.g * 2 - 1, v.color.b * 3);
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.wp = mul(unity_ObjectToWorld, v.vertex).xyz;
                 o.sp = ComputeScreenPos(o.pos);
@@ -114,10 +117,25 @@ Shader "Evolution/Water"
 
                 // ---- surface normal: two swell layers moving with the wind, ripples on top
                 float s = 1.0 / (36.0 * _WaveScale);
-                float3 n1 = UnpackN(tex2D(_Swell, i.wp.xz * s + wd * t * 0.018));
-                float3 n2 = UnpackN(tex2D(_Swell, i.wp.xz * s * 1.9 + float2(-wd.y, wd.x) * t * 0.027 + 0.37));
-                float3 n3 = UnpackN(tex2D(_Ripple, i.wp.xz * 0.22 + wd * t * 0.05));
-                float3 n4 = UnpackN(tex2D(_Ripple, i.wp.xz * 0.53 - wd * t * 0.08 + 0.61));
+                float3 n1, n2, n3, n4;
+                if (_Flow > 0.5)
+                {
+                    // a river: the surface pattern streams downstream (two phases blended so it never stretches)
+                    float2 fv = i.flow.xy * i.flow.z;
+                    float ph0 = frac(t * 0.35), ph1 = frac(t * 0.35 + 0.5);
+                    float wgt = abs(1 - 2 * ph0);
+                    float2 uv = i.wp.xz * 0.25;
+                    float3 a0 = UnpackN(tex2D(_Ripple, uv - fv * ph0 * 1.4)), a1 = UnpackN(tex2D(_Ripple, uv - fv * ph1 * 1.4 + 0.5));
+                    float3 b0 = UnpackN(tex2D(_Ripple, uv * 2.3 - fv * ph0 * 3.0)), b1 = UnpackN(tex2D(_Ripple, uv * 2.3 - fv * ph1 * 3.0 + 0.25));
+                    n1 = lerp(a1, a0, wgt) * 0.8; n2 = float3(0, 1, 0) * 0; n3 = lerp(b1, b0, wgt); n4 = float3(0, 1, 0) * 0;
+                }
+                else
+                {
+                    n1 = UnpackN(tex2D(_Swell, i.wp.xz * s + wd * t * 0.018));
+                    n2 = UnpackN(tex2D(_Swell, i.wp.xz * s * 1.9 + float2(-wd.y, wd.x) * t * 0.027 + 0.37));
+                    n3 = UnpackN(tex2D(_Ripple, i.wp.xz * 0.22 + wd * t * 0.05));
+                    n4 = UnpackN(tex2D(_Ripple, i.wp.xz * 0.53 - wd * t * 0.08 + 0.61));
+                }
                 float near = saturate(1 - dist / 140);
                 float2 slope = (n1.xz + n2.xz * 0.6) * wind + (n3.xz + n4.xz * 0.7) * near * (0.4 + _EvoWind * 0.6);
                 slope *= lerp(1.0, 0.35, saturate(dist / 1200));          // far water looks calmer
