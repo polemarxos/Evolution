@@ -728,6 +728,45 @@ namespace Evolution.Game
             return slot;
         }
 
+        readonly HashSet<int> standingTrees = new HashSet<int>();
+        bool initialised;
+        readonly List<(GameObject go, Vector3 axis, float angle, float speed, float landed)> falling = new List<(GameObject, Vector3, float, float, float)>();
+
+        /// <summary>A felled tree tips over: slowly at first, faster and faster under its own weight, then crashes and lies there.</summary>
+        void FellTree(VisualAsset a, Vector3 pos, float yaw, float scale)
+        {
+            if (a == null || Camera.main == null || (Camera.main.transform.position - pos).sqrMagnitude > 400f * 400f) return;
+            var go = AssetObject(a, "Falling tree");
+            go.transform.SetParent(transform);
+            go.transform.SetPositionAndRotation(pos + Vector3.up * 0.6f, Quaternion.Euler(0, yaw, 0));
+            go.transform.localScale = Vector3.one * scale;
+            float dir = Random.Range(0f, 360f);
+            var axis = Quaternion.Euler(0, dir, 0) * Vector3.right;
+            falling.Add((go, axis, 0f, 0.02f, -1f));
+        }
+
+        void UpdateFalling()
+        {
+            for (int i = falling.Count - 1; i >= 0; i--)
+            {
+                var f = falling[i];
+                if (f.go == null) { falling.RemoveAt(i); continue; }
+                float dt = Mathf.Min(Time.deltaTime, 0.05f);
+                if (f.landed < 0f)
+                {
+                    // a toppling pole: angular acceleration grows with how far it leans (g/L * sin θ)
+                    float accel = 1.6f * Mathf.Sin(Mathf.Max(f.angle, 2f) * Mathf.Deg2Rad) * 60f;
+                    f.speed += accel * dt;
+                    float step = f.speed * dt;
+                    f.angle += step;
+                    f.go.transform.rotation = Quaternion.AngleAxis(step, f.axis) * f.go.transform.rotation;
+                    if (f.angle >= 84f) { f.landed = Time.time; f.go.transform.rotation = Quaternion.AngleAxis(-3f, f.axis) * f.go.transform.rotation; }   // a small bounce
+                }
+                else if (Time.time - f.landed > 45f) { Destroy(f.go); falling.RemoveAt(i); continue; }
+                falling[i] = f;
+            }
+        }
+
         void RebuildSimNodes()
         {
             simNodes.Clear();
@@ -743,8 +782,15 @@ namespace Evolution.Game
                 {
                     case NodeKind.Tree:
                         // felled for its logs: only the stump is left (the tree grows back slowly)
-                        if (n.extra == Item.Log && n.extraAmount <= 0) { simNodes.Add(ArtLibrary.Rock("tree_stump_01", Color.white, "", 50f), Ground(p, 0.1f), yaw, sc * 0.9f); break; }
                         bool pine = world.BiomeAt(p) == Biome.Forest && (n.id % 3 == 0 || world.HeightAt(p) > 120);
+                        if (n.extra == Item.Log && n.extraAmount <= 0)
+                        {
+                            simNodes.Add(ArtLibrary.Rock("tree_stump_01", Color.white, "", 50f), Ground(p, 0.1f), yaw, sc * 0.9f);
+                            // it was standing a moment ago: let it fall
+                            if (standingTrees.Remove(n.id) && initialised) FellTree(pine ? ArtLibrary.Conifer(1 + v % 3) : ArtLibrary.Broadleaf(1 + v), Ground(p, 0.3f), yaw, sc);
+                            break;
+                        }
+                        standingTrees.Add(n.id);
                         simNodes.Add(pine ? ArtLibrary.Conifer(1 + v % 3) : ArtLibrary.Broadleaf(1 + v), Ground(p, 0.3f), yaw, sc); break;
                     case NodeKind.AppleTree: simNodes.Add(n.amount > 2 ? ArtLibrary.AppleTree(1 + v % 2) : ArtLibrary.Broadleaf(1 + v), Ground(p, 0.3f), yaw, sc * 0.8f); break;
                     case NodeKind.Willow: simNodes.Add(ArtLibrary.Broadleaf(2), Ground(p, 0.3f), yaw, sc * 0.9f); break;
@@ -1085,9 +1131,10 @@ namespace Evolution.Game
             UpdateSkyAndLight();
             UpdateVolcano();
             rebuildTimer -= Time.unscaledDeltaTime;
-            if (rebuildTimer <= 0) { RebuildSimNodes(); SyncStructures(); rebuildTimer = 2f; }
+            if (rebuildTimer <= 0) { RebuildSimNodes(); initialised = true; SyncStructures(); rebuildTimer = 2f; }
             SyncFires();
             DrawVegetation();
+            UpdateFalling();
         }
 
         public void ShowLightning() { flash = 1f; }
