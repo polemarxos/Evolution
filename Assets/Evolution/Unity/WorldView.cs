@@ -11,7 +11,9 @@ namespace Evolution.Game
         Simulation sim;
         World world;
 
-        public static Material RiverMaterial;
+        public static Material RiverMaterial, FloodMaterial;
+        readonly List<GameObject> floodSheets = new List<GameObject>();
+        float sFlood;
         public static Material LitMaterial, LitVertexMaterial, WaterMaterial, PondMaterial, SkyMaterial, FireParticleMaterial, SmokeParticleMaterial, SnowParticleMaterial, TerrainMaterial;
         Light sun;
         GameObject skyDome;
@@ -205,8 +207,35 @@ namespace Evolution.Game
             RiverMaterial.SetFloat("_WaveScale", 0.3f);
             RiverMaterial.SetVector("_Absorb", new Vector4(0.7f, 0.25f, 0.3f, 0f));
             RiverMaterial.SetColor("_Color", new Color(0.07f, 0.22f, 0.18f, 1f));
+            FloodMaterial = new Material(RiverMaterial) { name = "EvoFlood" };
+            FloodMaterial.SetColor("_Color", new Color(0.24f, 0.18f, 0.1f, 1f));      // brown with mud
+            FloodMaterial.SetVector("_Absorb", new Vector4(1.6f, 1.9f, 2.4f, 0f));
             foreach (var rv in world.rivers)
             {
+                // A wide sheet that rises with the flood: under the land when the river is low, over the banks when it floods.
+                {
+                    var fv = new List<Vector3>(); var fc = new List<Color>(); var ft = new List<int>();
+                    for (int i = 0; i < rv.path.Count; i++)
+                    {
+                        Vec2 p = rv.path[i], a = rv.path[Mathf.Max(0, i - 1)], b = rv.path[Mathf.Min(rv.path.Count - 1, i + 1)];
+                        Vec2 dir = (b - a).Normalized;
+                        Vec2 side = new Vec2(dir.y, -dir.x) * (rv.width[i] * 0.5f + 34f);
+                        Color c = new Color(dir.x * 0.5f + 0.5f, dir.y * 0.5f + 0.5f, 0.6f, 1f);
+                        fv.Add(new Vector3(p.x - side.x, rv.level[i], p.y - side.y)); fc.Add(c);
+                        fv.Add(new Vector3(p.x + side.x, rv.level[i], p.y + side.y)); fc.Add(c);
+                        if (i > 0) { int k = fv.Count - 4; ft.AddRange(new[] { k, k + 2, k + 1, k + 1, k + 2, k + 3 }); }
+                    }
+                    var fm = new Mesh { name = "Flood", indexFormat = IndexFormat.UInt32 };
+                    fm.SetVertices(fv); fm.SetColors(fc); fm.SetTriangles(ft, 0);
+                    fm.RecalculateNormals(); fm.RecalculateBounds();
+                    if (fm.normals.Length > 0 && fm.normals[0].y < 0) { ft.Reverse(); fm.SetTriangles(ft, 0); fm.RecalculateNormals(); }
+                    var fgo = new GameObject("Flood");
+                    fgo.transform.SetParent(transform);
+                    fgo.AddComponent<MeshFilter>().sharedMesh = fm;
+                    var fr = fgo.AddComponent<MeshRenderer>(); fr.sharedMaterial = FloodMaterial; fr.shadowCastingMode = ShadowCastingMode.Off;
+                    fgo.SetActive(false);
+                    floodSheets.Add(fgo);
+                }
                 var verts = new List<Vector3>(); var cols = new List<Color>(); var tris = new List<int>();
                 for (int i = 0; i < rv.path.Count; i++)
                 {
@@ -355,6 +384,14 @@ namespace Evolution.Game
             Shader.SetGlobalFloat("_EvoSnow", sSnow);
             PondMaterial.SetFloat("_Ice", sIce);
             if (RiverMaterial != null) RiverMaterial.SetFloat("_Ice", sIce * 0.5f);
+            sFlood = Mathf.Lerp(sFlood, world.flood, k);
+            foreach (var fs in floodSheets)
+            {
+                bool on = sFlood > 0.04f;
+                if (fs.activeSelf != on) fs.SetActive(on);
+                if (on) fs.transform.localPosition = new Vector3(0f, -0.6f + sFlood * 2.6f, 0f);
+            }
+            if (RiverMaterial != null) RiverMaterial.SetColor("_Color", Color.Lerp(new Color(0.07f, 0.22f, 0.18f, 1f), new Color(0.24f, 0.18f, 0.1f, 1f), Mathf.Clamp01(sFlood * 2f)));
             WaterMaterial.SetFloat("_WaveScale", world.storm ? 2.2f : 1.6f);
             UpdateWeatherGlobals(k);
         }
@@ -1195,7 +1232,7 @@ namespace Evolution.Game
         {
             var sb = new System.Text.StringBuilder();
             sb.AppendLine($"sun {sun.intensity:0.00} {sun.color} ambient sky {RenderSettings.ambientSkyColor} fog {RenderSettings.fogStartDistance:0}-{RenderSettings.fogEndDistance:0}");
-            sb.AppendLine($"weather wind {world.wind:0.00} wet {world.wet:0.00} scars {world.scars.Count} scarTex {(scarTex != null)} trample {(trampleTex != null)} globals wet {Shader.GetGlobalFloat("_EvoWet"):0.00} wind {Shader.GetGlobalFloat("_EvoWind"):0.00}");
+            sb.AppendLine($"weather wind {world.wind:0.00} wet {world.wet:0.00} flood {world.flood:0.00} scars {world.scars.Count} scarTex {(scarTex != null)} trample {(trampleTex != null)} globals wet {Shader.GetGlobalFloat("_EvoWet"):0.00} wind {Shader.GetGlobalFloat("_EvoWind"):0.00}");
             int total = 0;
             foreach (var kv in frame)
             {

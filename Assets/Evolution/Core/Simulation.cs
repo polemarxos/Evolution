@@ -304,8 +304,19 @@ namespace Evolution.Core
         /// Storms tear at light buildings (a branch hut can be flattened in one night; timber and stone stand longer);
         /// a wildfire that reaches a hut burns it down. People mend what is damaged when the weather is calm.
         /// </summary>
+        bool floodTold;
         void WeatherDamage()
         {
+            if (!floodTold && world.flood > 0.5f && world.rivers.Count > 0)
+            {
+                floodTold = true;
+                chronicle.Add(world, EventKind.Danger, "The river is over its banks!", null, world.rivers[0].path[world.rivers[0].path.Count / 2]);
+            }
+            else if (floodTold && world.flood < 0.1f)
+            {
+                floodTold = false;
+                chronicle.Add(world, EventKind.Nature, "The water goes down. The river is back in its bed.", null, world.rivers[0].path[world.rivers[0].path.Count / 2]);
+            }
             foreach (var s in world.structures)
             {
                 if (s.kind != StructureKind.Hut && s.kind != StructureKind.Longhouse && s.kind != StructureKind.Granary) continue;
@@ -314,13 +325,16 @@ namespace Evolution.Core
                 if (world.storm) s.condition = Math.Max(0f, s.condition - rng.Range(0f, s.kind == StructureKind.Hut ? 0.05f : 0.012f) * (0.5f + world.wind));
                 foreach (var f in world.fires)
                     if (f.alive && f.kind == FireKind.Wild && Vec2.SqrDist(f.pos, s.pos) < 14f * 14f) { s.condition = 0f; break; }
+                bool flooded = false;
+                if (world.flood > 0.2f) { float fd = world.FloodDepthAt(s.pos); if (fd > 0.2f) { flooded = true; s.condition = Math.Max(0f, s.condition - fd * (s.kind == StructureKind.Hut ? 0.12f : 0.05f)); } }
                 // mending in calm weather
-                if (!world.storm && s.condition < 0.95f && s.condition > 0f && s.tribe >= 0 && s.tribe < tribes.Count && Vec2.Dist(tribes[s.tribe].home, s.pos) < 200) s.condition = Math.Min(1f, s.condition + 0.004f);
+                if (!world.storm && !flooded && s.condition < 0.95f && s.condition > 0f && s.tribe >= 0 && s.tribe < tribes.Count && Vec2.Dist(tribes[s.tribe].home, s.pos) < 200) s.condition = Math.Min(1f, s.condition + 0.004f);
                 if (before > 0f && s.condition <= 0f && s.tribe >= 0 && s.tribe < tribes.Count)
                 {
-                    bool fire = !world.storm;
-                    chronicle.Add(world, EventKind.Danger, fire ? $"Wildfire burned down a {StructureName(s.kind)} of {tribes[s.tribe].name}." : $"The storm flattened a {StructureName(s.kind)} of {tribes[s.tribe].name}.", null, s.pos);
-                    foreach (var p in Members(s.tribe)) { p.Think(world.minute, fire ? "The fire ate our home! Only black sticks left." : "The wind threw our hut down. We must build again.", "lost home"); p.mood = Math.Max(0f, p.mood - 0.15f); }
+                    bool fire = !world.storm && !flooded;
+                    string tn = tribes[s.tribe].name, sn = StructureName(s.kind);
+                    chronicle.Add(world, EventKind.Danger, flooded ? $"The flooded river swept away a {sn} of {tn}." : fire ? $"Wildfire burned down a {sn} of {tn}." : $"The storm flattened a {sn} of {tn}.", null, s.pos);
+                    foreach (var p in Members(s.tribe)) { p.Think(world.minute, flooded ? "The river took our home. Only mud where it stood." : fire ? "The fire ate our home! Only black sticks left." : "The wind threw our hut down. We must build again.", "lost home"); p.mood = Math.Max(0f, p.mood - 0.15f); }
                 }
             }
         }

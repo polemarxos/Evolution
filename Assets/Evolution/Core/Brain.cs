@@ -84,6 +84,7 @@ namespace Evolution.Core
             void Add(float s, ActionKind k, Vec2 target, string reason, float work = 0, ResourceNode node = null, Fire fire = null, Item item = Item.None, Idea idea = default, Animal animal = null, Structure st = null, Person other = null)
             {
                 if (s <= 0) return;
+                if (k != ActionKind.Flee && world.flood > 0.15f && world.FloodDepthAt(target) > 0.3f) return;   // nobody walks into the flood
                 target = OffFire(p, target);
                 opts.Add(new Option { score = s + rng.Value() * 0.05f, act = new PersonAction { kind = k, target = target, reason = reason, workMinutes = work, node = node, fire = fire, item = item, idea = idea, animal = animal, structure = st, other = other } });
             }
@@ -91,6 +92,10 @@ namespace Evolution.Core
             // ---- danger
             if (p.fear > 0.5f)
                 Add(2f + p.fear, ActionKind.Flee, tribe.home, "Danger! Back to the others.");
+
+            // ---- flood: the river is over its banks, get to high ground
+            if (world.flood > 0.15f && world.FloodDepthAt(p.pos) > 0.05f)
+                Add(3.2f, ActionKind.Flee, HighGround(p), "The river is rising! Up, up to high ground!");
 
             // ---- pain: a hurt body wants rest
             if (p.pain > 0.4f)
@@ -725,6 +730,24 @@ namespace Evolution.Core
                 if (!world.IsWalkable(t) && !world.IsWaterAt(t)) continue;
                 float h = world.HeightAt(t) + rng.Value() * 10f;
                 if (h < bh) { bh = h; best = t; }
+            }
+            return best;
+        }
+
+        /// <summary>The nearest dry rise: the highest point a short run away in any direction.</summary>
+        Vec2 HighGround(Person p)
+        {
+            Vec2 best = p.pos; float bestH = float.MinValue;
+            for (int i = 0; i < 12; i++)
+            {
+                float a = i / 12f * (float)Math.PI * 2f;
+                for (float r = 20f; r <= 80f; r += 20f)
+                {
+                    var q = p.pos + new Vec2((float)Math.Cos(a), (float)Math.Sin(a)) * r;
+                    if (!world.IsWalkable(q) || world.FloodDepthAt(q) > 0f) continue;
+                    float h = world.HeightAt(q) - r * 0.05f;
+                    if (h > bestH) { bestH = h; best = q; }
+                }
             }
             return best;
         }

@@ -116,6 +116,54 @@ namespace Evolution.Core
         public readonly List<(Vec2 center, float radius)> ponds = new List<(Vec2, float)>();
         /// <summary>Rivers from the mountains to the sea: centre line, width (m) and water surface height at each point.</summary>
         public readonly List<River> rivers = new List<River>();
+
+        const float FloodCell = 16f;
+        const int FloodCells = (int)(Size / FloodCell);
+        [NonSerialized] int[] floodCell;
+        /// <summary>For each 16 m cell near a river, the closest river point, so flood checks are cheap.</summary>
+        void BuildFloodCells()
+        {
+            floodCell = new int[FloodCells * FloodCells];
+            var bestD = new float[FloodCells * FloodCells];
+            for (int i = 0; i < floodCell.Length; i++) { floodCell[i] = -1; bestD[i] = float.MaxValue; }
+            for (int r = 0; r < rivers.Count; r++)
+                for (int i = 0; i < rivers[r].path.Count; i++)
+                {
+                    var q = rivers[r].path[i]; int rad = 5;
+                    int qx = (int)(q.x / FloodCell), qy = (int)(q.y / FloodCell);
+                    for (int y = qy - rad; y <= qy + rad; y++)
+                        for (int x = qx - rad; x <= qx + rad; x++)
+                        {
+                            if (x < 0 || y < 0 || x >= FloodCells || y >= FloodCells) continue;
+                            var c = new Vec2((x + 0.5f) * FloodCell, (y + 0.5f) * FloodCell);
+                            float d = Vec2.SqrDist(c, q); int idx = y * FloodCells + x;
+                            if (d < bestD[idx]) { bestD[idx] = d; floodCell[idx] = (r << 16) | i; }
+                        }
+                }
+        }
+
+        /// <summary>How deep the flood water stands here (m), 0 when dry. The river rises up to ~2 m and spreads over low ground beside it.</summary>
+        public float FloodDepthAt(Vec2 p)
+        {
+            if (flood < 0.05f) return 0f;
+            if (floodCell == null) BuildFloodCells();
+            int cx = (int)(p.x / FloodCell), cy = (int)(p.y / FloodCell);
+            if (cx < 0 || cy < 0 || cx >= FloodCells || cy >= FloodCells) return 0f;
+            int code = floodCell[cy * FloodCells + cx];
+            if (code < 0) return 0f;
+            var rvc = rivers[code >> 16]; int pi = code & 0xFFFF;
+            float best = float.MaxValue, lvl = 0f, w = 0f;
+            for (int i = Math.Max(0, pi - 4); i < Math.Min(rvc.path.Count, pi + 5); i++)
+            {
+                float d = Vec2.SqrDist(rvc.path[i], p);
+                if (d < best) { best = d; lvl = rvc.level[i]; w = rvc.width[i]; }
+            }
+            if (best == float.MaxValue) return 0f;
+            float reach = w * 0.5f + 3f + flood * 30f;
+            if (best > reach * reach) return 0f;
+            float surface = lvl + flood * 2f;
+            return Math.Max(0f, surface - HeightAt(p));
+        }
         public class River { public readonly List<Vec2> path = new List<Vec2>(); public readonly List<float> width = new List<float>(), level = new List<float>(); }
         readonly bool[,] riverMask = new bool[Grid, Grid];
 
@@ -130,6 +178,10 @@ namespace Evolution.Core
         public float wind = 0.25f, windDir = 1f;
         /// <summary>How wet the ground is, 0-1: rain soaks it, sun and warmth dry it.</summary>
         public float wet;
+        /// <summary>How far the rivers have risen over their banks after long heavy rain, 0-1 (about 2 m at 1).</summary>
+        public float flood;
+        /// <summary>Rain water still running off the hills into the rivers (hours of rain, fading).</summary>
+        public float runoff;
         /// <summary>Land burned by wildfire; it turns green again over a few years.</summary>
         public readonly List<Scar> scars = new List<Scar>();
         /// <summary>Foot traffic on a 4 m grid: where people walk often, a path is worn into the ground.</summary>
@@ -772,6 +824,10 @@ namespace Evolution.Core
             float tAir = TemperatureAt(caveEntrance);
             if (raining) wet = Math.Min(1f, wet + (storm ? 0.25f : 0.12f));
             else wet = Math.Max(0f, wet - (0.006f + Math.Max(0f, tAir) * 0.0025f) * (IsNight ? 0.4f : 1.4f) * (1f + wind));
+            // Rivers: a day of storm on soaked ground sends them over their banks; they fall back slowly.
+            runoff = raining ? runoff + (storm ? 1f : 0.3f) : runoff * 0.96f;
+            float floodTarget = rivers.Count == 0 ? 0f : MathUtil.Clamp01((runoff - 12f) / 14f);
+            flood = MathUtil.Clamp01(flood + (floodTarget - flood) * (floodTarget > flood ? 0.07f : 0.03f));
             if (minute % (MinutesPerDay * 3) == 0) RegrowPaths();
             scars.RemoveAll(s => Day - s.day > DaysPerYear * 4);
             float rainChance = Season switch { Season.Spring => 0.035f, Season.Summer => 0.018f, Season.Autumn => 0.045f, _ => 0.04f };

@@ -102,6 +102,15 @@ namespace Evolution.Game
                 Place(cam, world, rp + side * (rv.width[mid] * 0.5f + 10f), 3f, rn, 0f);
                 for (int i = 0; i < 2; i++) yield return null;
                 yield return Shot("06b_river");
+                // the same river in flood
+                world.flood = 1f;
+                for (int i = 0; i < 90; i++) yield return null;     // the view eases the water up
+                Place(cam, world, rp + side * (rv.width[mid] * 0.5f + 40f), 6f, rn, 0f);
+                for (int i = 0; i < 2; i++) yield return null;
+                log.AppendLine($"flood depth at bank {world.FloodDepthAt(rp + side * (rv.width[mid] * 0.5f + 10f)):0.00}");
+                yield return Shot("06c_flood");
+                world.flood = 0f;
+                for (int i = 0; i < 90; i++) yield return null;
             }
             else log.AppendLine("no rivers");
             // 7: aerial

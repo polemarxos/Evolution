@@ -1345,3 +1345,8 @@ hungry	πεινασμένο
 Words {0}	Λέξεις {0}
 Ideas {0}/{1}	Ιδέες {0}/{1}
 IQ {0}	IQ {0}
+The flooded river swept away a {0} of {1}.	Το πλημμυρισμένο ποτάμι παρέσυρε μια {0} της φυλής {1}.
+The river took our home. Only mud where it stood.	Το ποτάμι πήρε το σπίτι μας. Μόνο λάσπη εκεί που στεκόταν.
+The river is rising! Up, up to high ground!	Το ποτάμι φουσκώνει! Πάνω, πάνω στα ψηλά!
+The river is over its banks!	Το ποτάμι βγήκε από τις όχθες του!
+The water goes down. The river is back in its bed.	Τα νερά πέφτουν. Το ποτάμι γύρισε στην κοίτη του.
