@@ -186,6 +186,8 @@ namespace Evolution.Game
             Part(t, PrimitiveType.Cylinder, Timber, new Vector3(-0.55f, 0.8f, r * 0.7f), new Vector3(0.1f, 0.85f, 0.1f), new Vector3(-22, 0, 0));
             Part(t, PrimitiveType.Cylinder, Timber, new Vector3(0.55f, 0.8f, r * 0.7f), new Vector3(0.1f, 0.85f, 0.1f), new Vector3(-22, 0, 0));
             Part(t, PrimitiveType.Cylinder, Dirt, new Vector3(0, 0.02f, 0), new Vector3(r * 2.1f, 0.03f, r * 2.1f));
+            // the hearth inside: smoke seeping out through the thatch at the top
+            Smoke(t, new Vector3(0, 3.3f, 0), 0.35f, new Color(0.5f, 0.5f, 0.5f, 0.18f), 1.2f);
         }
 
         static void Kiln(Transform t)

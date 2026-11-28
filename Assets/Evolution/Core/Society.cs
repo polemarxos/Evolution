@@ -240,14 +240,8 @@ namespace Evolution.Core
             if (world.minute < a.fleeUntil) speed = a.species == Species.Horse ? 140f : 100f;
             else if (Vec2.SqrDist(a.pos, a.target) < 9 || world.minute % 300 == a.id % 300)
             {
-                Vec2 centre = a.ownerTribe >= 0 && a.ownerTribe < tribes.Count ? tribes[a.ownerTribe].home + new Vec2(40, 25) : a.pos;
-                if (a.ownerTribe < 0)
-                {
-                    // Seasonal migration: up to the hills in summer, down to sheltered lowland in winter
-                    centre = HerdCenter(a.herd, a.pos);
-                    if (world.DayOfYear % 90 == 0 && a.id % 7 == 0) centre = centre + rng.InCircle(600);
-                }
-                Vec2 t = centre + rng.InCircle(a.ownerTribe >= 0 ? 35 : 70);
+                // Tame herds graze by the camp; wild ones migrate with the seasons and keep away from people.
+                Vec2 t = a.ownerTribe >= 0 && a.ownerTribe < tribes.Count ? tribes[a.ownerTribe].home + new Vec2(40, 25) + rng.InCircle(35) : WildGrazeTarget(a, 70f);
                 if (world.IsWalkable(t)) a.target = t;
             }
             Vec2 next = Vec2.MoveTowards(a.pos, a.target, world.minute < a.fleeUntil ? speed : speed * 0.3f);

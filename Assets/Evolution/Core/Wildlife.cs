@@ -63,6 +63,50 @@ namespace Evolution.Core
             }
         }
 
+        readonly Dictionary<int, (int key, Vec2 spot)> pastures = new Dictionary<int, (int, Vec2)>();
+
+        /// <summary>Where a wild herd wants to be this season: open grass high in the hills in spring and summer, sheltered
+        /// woods low down near water in autumn and winter, always well away from people's camps.</summary>
+        Vec2 SeasonPasture(int herd, Vec2 centre)
+        {
+            int key = world.Year * 4 + (int)world.Season;
+            if (pastures.TryGetValue(herd, out var pv) && pv.key == key) return pv.spot;
+            var r = new Rng(world.seed * 7919 + herd * 104729 + key);
+            bool warm = world.Season == Season.Spring || world.Season == Season.Summer;
+            Vec2 best = centre; float bestScore = float.MinValue;
+            for (int i = 0; i < 48; i++)
+            {
+                Vec2 q = centre + r.InCircle(1800f);
+                if (!world.IsWalkable(q)) continue;
+                var b = world.BiomeAt(q); float h = world.HeightAt(q);
+                float score = warm
+                    ? (b == Biome.Grassland || b == Biome.Hills ? 2f : 0f) + h * 0.02f
+                    : (b == Biome.Forest ? 2f : 0f) - h * 0.02f;
+                foreach (var t in tribes) { float d = Vec2.Dist(t.home, q); if (d < 400f) score -= (400f - d) / 100f; }
+                score -= Vec2.Dist(q, centre) / 1500f;      // no further than it must
+                if (score > bestScore) { bestScore = score; best = q; }
+            }
+            pastures[herd] = (key, best);
+            return best;
+        }
+
+        /// <summary>Next grazing spot for a wild herd animal: near the herd, the herd drifting towards its season's pasture,
+        /// and never into a camp (smoke, dogs and spears).</summary>
+        Vec2 WildGrazeTarget(Animal a, float radius)
+        {
+            Vec2 centre = HerdCenter(a.herd, a.pos);
+            Vec2 pasture = SeasonPasture(a.herd, centre);
+            centre = Vec2.MoveTowards(centre, pasture, 70f);
+            Vec2 t = centre + rng.InCircle(radius);
+            foreach (var tr in tribes)
+            {
+                float d = Vec2.Dist(t, tr.home), keep = 110f + Members(tr.id).Count * 3f;
+                if (d < keep) t = tr.home + (d > 0.1f ? (t - tr.home) * (1f / d) : new Vec2(1, 0)) * keep;
+            }
+            foreach (var f in world.fires) if (f.alive && Vec2.SqrDist(f.pos, t) < 50f * 50f) t = f.pos + (t - f.pos).Normalized * 50f;
+            return t;
+        }
+
         readonly Dictionary<int, (float x, float y, int n)> herdSums = new Dictionary<int, (float, float, int)>();
         long herdSumMinute = -1;
 
@@ -105,10 +149,7 @@ namespace Evolution.Core
             else if (Vec2.SqrDist(d.pos, d.target) < 9 || world.minute % 240 == d.id % 240)
             {
                 // Graze near the herd.
-                Vec2 center = d.pos;
-                center = HerdCenter(d.herd, d.pos);
-                Vec2 t = center + rng.InCircle(60);
-                if (rng.Chance(0.05f)) t = center + rng.InCircle(400);
+                Vec2 t = d.ownerTribe >= 0 ? HerdCenter(d.herd, d.pos) + rng.InCircle(60) : WildGrazeTarget(d, 60f);
                 if (world.IsWalkable(t)) d.target = t;
             }
             Vec2 next = Vec2.MoveTowards(d.pos, d.target, speed * (world.minute < d.fleeUntil ? 1f : 0.3f));
@@ -172,11 +213,17 @@ namespace Evolution.Core
             }
             else if (Vec2.SqrDist(w.pos, w.target) < 16 || world.minute % 300 == w.id % 300)
             {
-                Vec2 t = w.pos + rng.InCircle(300);
+                // the pack roams together, the leader choosing the way
+                Vec2 pack = HerdCenter(w.herd, w.pos);
+                Vec2 t = (pack.x == w.pos.x && pack.y == w.pos.y) ? w.pos + rng.InCircle(300) : pack + rng.InCircle(25f) + (pack - w.pos).Normalized * 10f;
+                if (rng.Chance(0.25f)) t = pack + rng.InCircle(300);
                 if (world.IsWalkable(t)) w.target = t;
             }
 
-            Vec2 next = Vec2.MoveTowards(w.pos, w.target, (hunting ? 60f : speed));
+            // Stalking: slow and low while the prey is still unaware, the rush only over the last forty metres.
+            float toPrey = Vec2.Dist(w.pos, w.target);
+            w.stalking = hunting && toPrey > 40f && toPrey < 260f;
+            Vec2 next = Vec2.MoveTowards(w.pos, w.target, hunting ? (w.stalking ? 14f : 60f) : speed);
             if (world.IsWalkable(next)) w.pos = next; else w.target = w.pos + rng.InCircle(60);
 
             if (!hunting || world.minute % 5 != 0) return;

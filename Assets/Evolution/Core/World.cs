@@ -91,6 +91,8 @@ namespace Evolution.Core
         /// <summary>What the animal feels (0-1): cold, heat, fear, contentment and its bond with its herd or owner.</summary>
         [NonSerialized] public float cold, heat, fear, calm = 0.6f, bond = 0.5f;
         [NonSerialized] public string mood;
+        /// <summary>A hunting wolf creeping up on its prey (slow, low).</summary>
+        [NonSerialized] public bool stalking;
     }
 
     public enum Season { Spring, Summer, Autumn, Winter }

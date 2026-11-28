@@ -98,6 +98,8 @@ namespace Evolution.Game
             meadow = new GrassField(world);
             BuildDecor();
             RebuildSimNodes();
+            gameObject.AddComponent<Birds>().Init(world);
+            gameObject.AddComponent<VillageView>().Init(sim);
         }
 
         // ------------------------------------------------------------ terrain
@@ -958,7 +960,7 @@ namespace Evolution.Game
                     case NodeKind.MushroomPatch: if (n.amount >= 1) simNodes.Add(Proc(ref procMushroom, "mush", MeshFactory.Mushrooms(1, new Color(0.5f, 0.35f, 0.2f))), Ground(p, 0f), yaw, 1f); break;
                     case NodeKind.ToadstoolPatch: if (n.amount >= 1) simNodes.Add(Proc(ref procToadstool, "toad", MeshFactory.Mushrooms(2, new Color(0.85f, 0.1f, 0.08f))), Ground(p, 0f), yaw, 1f); break;
                     case NodeKind.GrainPatch: simNodes.Add(n.amount >= 1 ? Proc(ref procGrain, "grain", MeshFactory.GrainPatch(3, 1.2f)) : ArtLibrary.Plant("grass_bermuda_01", 25f), Ground(p, 0f), yaw, n.amount >= 1 ? 1f : 3f); break;
-                    case NodeKind.Field: simNodes.Add(n.amount >= 5 ? Proc(ref procField, "field", MeshFactory.GrainPatch(4, 3.5f)) : Proc(ref procSprout, "sprout", MeshFactory.GrassTuft(5, new Color(0.4f, 0.6f, 0.25f), 60, 0.3f)), Ground(p, 0f), yaw, 1f); break;
+                    case NodeKind.Field: simNodes.Add(n.amount >= 5 ? Proc(ref procField, "field5", MeshFactory.GrainPatch(4, 4.8f)) : Proc(ref procSprout, "sprout", MeshFactory.GrassTuft(5, new Color(0.4f, 0.6f, 0.25f), 60, 0.3f)), Ground(p, 0f), yaw, 1f); break;     // fills the tilled plot (VillageView)
                     case NodeKind.FlintRocks: simNodes.Add(ArtLibrary.Rock("rock_07", new Color(0.55f, 0.52f, 0.5f), "_flint"), Ground(p, 0.02f), yaw, 3f); break;
                     case NodeKind.GraniteRocks: simNodes.Add(ArtLibrary.Rock(v % 2 == 0 ? "boulder_01" : "namaqualand_boulder_02", new Color(1f, 0.95f, 0.92f)), Ground(p, 0.25f), yaw, sc); break;
                     case NodeKind.LimestoneRocks: simNodes.Add(ArtLibrary.Rock("boulder_01", new Color(1.35f, 1.3f, 1.2f), "_lime"), Ground(p, 0.25f), yaw, sc * 0.9f); break;
