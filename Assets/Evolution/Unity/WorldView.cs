@@ -389,7 +389,7 @@ namespace Evolution.Game
             {
                 bool on = sFlood > 0.04f;
                 if (fs.activeSelf != on) fs.SetActive(on);
-                if (on) fs.transform.localPosition = new Vector3(0f, -0.6f + sFlood * 2.6f, 0f);
+                if (on) fs.transform.localPosition = new Vector3(0f, -0.6f + sFlood * 3.8f, 0f);
             }
             if (RiverMaterial != null) RiverMaterial.SetColor("_Color", Color.Lerp(new Color(0.07f, 0.22f, 0.18f, 1f), new Color(0.24f, 0.18f, 0.1f, 1f), Mathf.Clamp01(sFlood * 2f)));
             WaterMaterial.SetFloat("_WaveScale", world.storm ? 2.2f : 1.6f);
@@ -828,7 +828,15 @@ namespace Evolution.Game
         public void SnapFlood()
         {
             sFlood = world.flood;
-            foreach (var fs in floodSheets) { fs.SetActive(sFlood > 0.04f); fs.transform.localPosition = new Vector3(0f, -0.6f + sFlood * 2.6f, 0f); }
+            foreach (var fs in floodSheets) { fs.SetActive(sFlood > 0.04f); fs.transform.localPosition = new Vector3(0f, -0.6f + sFlood * 3.8f, 0f); }
+        }
+
+        /// <summary>Where the newest rolling stone is now (for the screenshot test).</summary>
+        public bool LastRock(out Vector3 pos)
+        {
+            pos = default;
+            if (rolling.Count == 0 || rolling[rolling.Count - 1].go == null) return false;
+            pos = rolling[rolling.Count - 1].go.transform.position; return true;
         }
 
         void UpdateRockfalls() => UpdateRockfalls(Mathf.Min(Time.deltaTime, 0.05f));

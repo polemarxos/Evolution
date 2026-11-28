@@ -107,7 +107,7 @@ namespace Evolution.Game
                 g.WorldView.SnapFlood();
                 Place(cam, world, rp + side * (rv.width[mid] * 0.5f + 45f), 16f, rp, 0f);
                 for (int i = 0; i < 2; i++) yield return null;
-                log.AppendLine($"flood depth at bank {world.FloodDepthAt(rp + side * (rv.width[mid] * 0.5f + 10f)):0.00}");
+                log.AppendLine($"flood depth beside the river {world.FloodDepthAt(rp + side * (rv.width[mid] * 0.5f + 4f)):0.00}");
                 yield return Shot("06c_flood");
                 world.flood = 0f;
                 g.WorldView.SnapFlood();
@@ -123,7 +123,14 @@ namespace Evolution.Game
                     Vec2 side = new Vec2(e.y - a.y, a.x - e.x).Normalized;
                     Place(cam, world, mid + side * 25f + (e - a).Normalized * 10f, 4f, mid, 3f);
                     yield return null;          // the view picks the new rockfall up
-                    g.WorldView.AdvanceRockfalls(2.5f);
+                    g.WorldView.AdvanceRockfalls(3f);
+                    if (g.WorldView.LastRock(out var rock))
+                    {
+                        Vec2 rk = new Vec2(rock.x, rock.z);
+                        Place(cam, world, rk + side * 9f, 2.5f, rk, 0.4f);
+                        log.AppendLine($"rolling stone at {rock}, ground {world.HeightAt(rk):0.0}");
+                    }
+                    yield return null;
                     log.AppendLine($"rockfall {rf.path.Count} steps from {a} to {e}, drop {world.HeightAt(a) - world.HeightAt(e):0.0} m");
                     yield return Shot("06d_rockfall");
                 }

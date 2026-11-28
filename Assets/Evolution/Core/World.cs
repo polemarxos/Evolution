@@ -176,9 +176,9 @@ namespace Evolution.Core
                 if (d < best) { best = d; lvl = rvc.level[i]; w = rvc.width[i]; }
             }
             if (best == float.MaxValue) return 0f;
-            float reach = w * 0.5f + 3f + flood * 30f;
+            float reach = w * 0.5f + 3f + flood * 12f;
             if (best > reach * reach) return 0f;
-            float surface = lvl + flood * 2f;
+            float surface = lvl + flood * 3.2f;
             return Math.Max(0f, surface - HeightAt(p));
         }
         public class River { public readonly List<Vec2> path = new List<Vec2>(); public readonly List<float> width = new List<float>(), level = new List<float>(); }
@@ -195,7 +195,7 @@ namespace Evolution.Core
         public float wind = 0.25f, windDir = 1f;
         /// <summary>How wet the ground is, 0-1: rain soaks it, sun and warmth dry it.</summary>
         public float wet;
-        /// <summary>How far the rivers have risen over their banks after long heavy rain, 0-1 (about 2 m at 1).</summary>
+        /// <summary>How far the rivers have risen over their banks after long heavy rain, 0-1 (about 3 m at 1).</summary>
         public float flood;
         /// <summary>Rain water still running off the hills into the rivers (hours of rain, fading).</summary>
         public float runoff;

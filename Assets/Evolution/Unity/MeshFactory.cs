@@ -477,6 +477,15 @@ namespace Evolution.Game
                 m.SetTriangles(tris, 0); m.RecalculateNormals();
             }
             m.RecalculateTangents();
+            // the top of the dome is one point: its triangles have no area, so their normals and tangents come out NaN,
+            // which shows as a white blot with a black hole in it. Give them clean values.
+            var nn = m.normals; var tt = m.tangents; bool fix = false;
+            for (int k = 0; k < nn.Length; k++)
+            {
+                if (float.IsNaN(nn[k].x) || float.IsNaN(nn[k].y) || float.IsNaN(nn[k].z) || nn[k].sqrMagnitude < 0.5f) { nn[k] = k < so ? Vector3.down : Vector3.up; fix = true; }
+                if (float.IsNaN(tt[k].x) || float.IsNaN(tt[k].y) || float.IsNaN(tt[k].z) || float.IsNaN(tt[k].w) || new Vector3(tt[k].x, tt[k].y, tt[k].z).sqrMagnitude < 0.5f) { tt[k] = new Vector4(1, 0, 0, 1); fix = true; }
+            }
+            if (fix) { m.normals = nn; m.tangents = tt; }
             m.RecalculateBounds();
             return m;
         }
