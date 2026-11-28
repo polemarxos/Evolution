@@ -540,7 +540,7 @@ namespace Evolution.Game
             float asl = ambSky.grayscale;
             Shader.SetGlobalColor("_EvoAmbSky", Color.Lerp(new Color(asl, asl, asl), ambSky, 0.45f));
             Shader.SetGlobalColor("_EvoAmbGround", RenderSettings.ambientGroundColor * 0.6f + RenderSettings.ambientEquatorColor * 0.5f);
-            if (CaveRockMat != null) CaveRockMat.SetColor("_EmissionColor", Color.Lerp(new Color(asl, asl, asl), ambSky, 0.45f) * 0.42f);
+            if (CaveRockMat != null) CaveRockMat.SetColor("_EmissionColor", Color.Lerp(new Color(asl, asl, asl), ambSky, 0.45f) * 0.8f);
             RenderSettings.fogStartDistance = world.raining ? 60f : viewDistance * 0.3f;
             RenderSettings.fogEndDistance = world.raining ? viewDistance * 0.45f : viewDistance;
 
