@@ -28,6 +28,8 @@ namespace Evolution.Core
         public readonly List<ToolRecord> tools = new List<ToolRecord>();
         /// <summary>People of the town around the band, counted rather than simulated.</summary>
         public float townsfolk;
+        /// <summary>The middle of the town (worked out once, from the land).</summary>
+        public Vec2 townCentre; public bool townCentreSet;
         /// <summary>Share of the town's power that comes from burning coal and oil (0-1).</summary>
         public float dirtyPower;
         /// <summary>How black the town's sky is from its chimneys (0-1).</summary>

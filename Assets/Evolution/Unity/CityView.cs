@@ -172,13 +172,20 @@ namespace Evolution.Game
         {
             if (sim == null) return;
             float h = world.HourOfDay;
+            bool streetsBusy = h > 6.5f && h < 23f;
+            crowds.RemoveAll(c => c == null);
+            foreach (var c in crowds) if (c.activeSelf != streetsBusy) c.SetActive(streetsBusy);
             float night = Mathf.Clamp01(Mathf.Max(Mathf.InverseLerp(18.3f, 20f, h), Mathf.InverseLerp(6.5f, 5f, h)));
             if (Mathf.Abs(night - lastNight) < 0.01f) return;
             lastNight = night;
+            townGlows.RemoveAll(g => g.light == null);
+            foreach (var g in townGlows) { g.light.intensity = g.strength * night; g.light.enabled = night > 0.02f; }
+            Shader.SetGlobalFloat("_EvoCityGlow", night * Mathf.Clamp01(cities.Count * 0.6f));
             foreach (var m in nightMaterials)
                 if (m != null) m.SetColor("_EmissionColor", (m == glowMat ? new Color(1f, 0.85f, 0.6f) * 3f : Color.white * 1.2f) * night);
         }
         float lastNight = -1f;
+        readonly List<(Light light, float strength)> townGlows = new List<(Light, float)>();
 
         // ------------------------------------------------------------------ building the town
 
@@ -284,7 +291,7 @@ namespace Evolution.Game
             EnsureMaterials();
             var root = new GameObject("City " + t.name); root.transform.SetParent(transform, false);
             var rnd = new System.Random(t.id * 131 + 7);
-            if (!centres.TryGetValue(t.id, out var centre)) { centre = ChooseCentre(t); centres[t.id] = centre; }
+            var centre = sim.TownCentre(t); centres[t.id] = centre;
             Era era = t.era;
             const float cell = 28f;
             float foot = era <= Era.EnginesAndWires ? 18f : 19f;
@@ -459,9 +466,20 @@ namespace Evolution.Game
                 if (sb.v.Count > 0) Holder(root.transform, "Solar farm", sb.Make("Solar"), panelMat);
             }
 
+            // the glow of a lit town at night: light thrown up from the streets onto walls, roofs and low cloud
+            {
+                var glow = new GameObject("Town glow").AddComponent<Light>();
+                glow.transform.SetParent(root.transform, false);
+                glow.transform.position = Ground(centre, 60f);
+                glow.type = LightType.Point; glow.shadows = LightShadows.None;
+                glow.color = era >= Era.Information ? new Color(1f, 0.92f, 0.82f) : new Color(1f, 0.75f, 0.45f);
+                glow.range = maxR * 1.6f + 80f; glow.intensity = 0f;
+                townGlows.Add((glow, Mathf.Clamp(0.35f + Mathf.Log10(Mathf.Max(10f, t.townsfolk)) * 0.12f, 0.4f, 1.2f)));
+            }
             BuildShoreThings(root.transform, t, centre, era);
             BuildTraffic(root.transform, t, era, lines, rnd);
             BuildSkyThings(root.transform, t, centre, maxR, era);
+            BuildCrowd(root.transform, t, era, lines, rnd);
             return root;
         }
 
@@ -608,6 +626,25 @@ namespace Evolution.Game
                     var w = d.AddComponent<Wanderer>(); w.centre = Ground(centres[t.id]); w.radius = 250f; w.height = 45f + i * 3f; w.speed = 14f; w.seed = i * 17 + t.id;
                 }
             }
+        }
+
+        readonly List<GameObject> crowds = new List<GameObject>();
+        /// <summary>Townspeople on the pavements: real bodies in the clothes of the age, walking at 1.35 m/s.</summary>
+        void BuildCrowd(Transform root, Tribe t, Era era, List<List<Vector3>> lines, System.Random rnd)
+        {
+            var cv = EvolutionGame.Instance != null ? EvolutionGame.Instance.Creatures : null;
+            if (cv == null || lines.Count == 0) return;
+            var crowd = new GameObject("Crowd"); crowd.transform.SetParent(root, false);
+            int n = Mathf.Clamp(Mathf.RoundToInt(Mathf.Sqrt(t.townsfolk) / 10f), 6, 36);
+            for (int i = 0; i < n; i++)
+            {
+                var go = cv.MakeExtra(t.id * 1000 + i, (int)era, crowd.transform);
+                if (go == null) break;
+                var dr = go.AddComponent<Driver>();
+                dr.points = lines[rnd.Next(lines.Count)]; dr.lane = (era >= Era.Modern ? 5.4f : 4.2f) * (rnd.Next(2) == 0 ? 1f : -1f);
+                dr.speed = 1.2f + (float)rnd.NextDouble() * 0.3f; dr.offset = (float)rnd.NextDouble();
+            }
+            crowds.Add(crowd);
         }
 
         /// <summary>The space elevator's thread, and the beam of light at the very end.</summary>

@@ -83,6 +83,7 @@ namespace Evolution.Core
         public Species species;
         public Vec2 pos, target;
         public float health = 1f;
+        [NonSerialized] public Animal followCache; [NonSerialized] public long followMinute = -9999;
         public int herd;
         public bool alive = true;
         public float hunger;      // wolves only
@@ -243,6 +244,8 @@ namespace Evolution.Core
         public bool drought;
         /// <summary>Extra carbon in the air from burning (ppm above the old sky's 280).</summary>
         public float carbon;
+        /// <summary>How far the sea has risen since the engines began (metres): warm water swells and ice on land melts.</summary>
+        public float seaRise;
         /// <summary>Degrees warmer than before the engines, from the carbon (about 3 degrees per doubling).</summary>
         public float Warming => 3f * (float)Math.Log((280f + carbon) / 280f, 2.0);
         public float ash;              // volcanic ash in the sky (0-1)

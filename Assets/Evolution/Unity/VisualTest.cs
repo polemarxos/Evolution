@@ -95,6 +95,29 @@ namespace Evolution.Game
                     yield return Shot("02b_face");
                     cam.fieldOfView = fov;
                 }
+                // a face with the sun on it, talking and smiling: whoever faces the sun most
+                {
+                    Person best = null; float bestDot = -2f; Vector3 bf = default, bfw = default;
+                    Vector3 toSun = RenderSettings.sun != null ? -RenderSettings.sun.transform.forward : Vector3.up;
+                    foreach (var q in sim.people)
+                    {
+                        if (!q.alive || q.AgeYears < 14 || !g.Creatures.FaceView(q, out var fq2, out var w2)) continue;
+                        float dd = Vector3.Dot(w2, new Vector3(toSun.x, 0, toSun.z).normalized);
+                        if (dd > bestDot) { bestDot = dd; best = q; bf = fq2; bfw = w2; }
+                    }
+                    if (best != null)
+                    {
+                        g.Creatures.TestTalk(best);
+                        for (int i = 0; i < 2; i++) yield return null;
+                        g.Creatures.FaceView(best, out bf, out bfw);
+                        Vector3 cp = bf + bfw * 0.8f + Vector3.up * 0.03f;
+                        cam.transform.SetPositionAndRotation(cp, Quaternion.LookRotation(bf - cp));
+                        float fov2 = cam.fieldOfView; cam.fieldOfView = 38f;
+                        log.AppendLine($"lit face: {best.name}, facing the sun {bestDot:0.00}");
+                        yield return Shot("02c_face_lit");
+                        cam.fieldOfView = fov2;
+                    }
+                }
             }
 
             // 3-5: forest, grassland, hills, beach at eye height
@@ -264,7 +287,7 @@ namespace Evolution.Game
                         world.structures.Add(new Structure { id = world.NewId(), kind = StructureKind.StoneHouse, pos = rp2 + new Vec2(9f, 4f), tribe = dead.id, progress = 1f, condition = 0.5f });
                         g.WorldView.ForceSync();
                         for (int i = 0; i < 3; i++) yield return null;
-                        Place(cam, world, rp2 + new Vec2(-9f, -8f), 8f, rp2 + new Vec2(4f, 2f), 0.5f);
+                        Place(cam, world, rp2 + new Vec2(-7f, -6f), 3.5f, rp2 + new Vec2(4f, 2f), 0.6f);
                         for (int i = 0; i < 2; i++) yield return null;
                         yield return Shot("17_ruins");
                     }
@@ -347,7 +370,7 @@ namespace Evolution.Game
                 }
                 yield return CityShot("21_industrial_town", Era.EnginesAndWires, 20000f, 0.8f, 11f, 70f, 170f);
                 yield return CityShot("22_modern_city", Era.Modern, 150000f, 0.5f, 15f, 110f, 260f);
-                yield return CityShot("23_city_night", Era.Information, 400000f, 0.2f, 21.5f, 260f, 520f);
+                yield return CityShot("23_city_night", Era.Information, 400000f, 0.2f, 21.5f, 140f, 300f);
                 yield return CityShot("24_future_city", Era.SpaceAge, 2000000f, 0f, 10f, 140f, 320f);
                 // a launch, 12 seconds after lift-off, seen from the ground
                 if (CityView.Instance.Launchpad(tA.id, out var pad, out var rocket))
@@ -371,6 +394,19 @@ namespace Evolution.Game
                 }
                 else log.AppendLine("no launch pad");
                 yield return CityShot("26_far_beyond", Era.FarBeyond, 20000000f, 0f, 19.6f, 160f, 380f);
+                // space: the station over the planet, then the moon base
+                if (SpaceView.Instance != null)
+                {
+                    world.minute += (long)(((10.5f - world.HourOfDay) + 24f) % 24f * 60f);     // the sun up, so the station is lit
+                    SpaceView.Instance.Go(SpaceView.Place.Station);
+                    for (int i = 0; i < 3; i++) yield return null;
+                    yield return Shot("28_space_station");
+                    SpaceView.Instance.Go(SpaceView.Place.Moon);
+                    for (int i = 0; i < 3; i++) yield return null;
+                    yield return Shot("29_moon_base");
+                    SpaceView.Instance.Go(SpaceView.Place.None);
+                    for (int i = 0; i < 2; i++) yield return null;
+                }
                 // the interface of a late game: map, bookmarks
                 g.UI.SetHidden(false);
                 var someone = sim.people.FirstOrDefault(p => p.alive && p.IsAdult);

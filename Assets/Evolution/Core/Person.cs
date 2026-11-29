@@ -80,7 +80,9 @@ namespace Evolution.Core
     public enum ActionKind : byte
     {
         Idle, Wander, Drink, Eat, Forage, Gather, Sleep, WarmUp, FeedFire, FetchFire, MakeFire,
-        Experiment, Craft, Build, Hunt, Fish, Flee, Socialize, Teach, CareForChild, Explore, GoHome, Cook, Heal, Plant, Bury, Voyage, Dance
+        Experiment, Craft, Build, Hunt, Fish, Flee, Socialize, Teach, CareForChild, Explore, GoHome, Cook, Heal, Plant, Bury, Voyage, Dance,
+        // town life
+        Work, School, Shop, Leisure
     }
 
     [Serializable]
@@ -241,6 +243,8 @@ namespace Evolution.Core
         public Idea inspiredBy;
         public int inspiredUntil = -1;
         public bool clothesCloth, contagious, onBoat;
+        /// <summary>In a car right now (town life in the motor age).</summary>
+        [NonSerialized] public bool driving;
 
         public bool Add(Item i, int n = 1)
         {

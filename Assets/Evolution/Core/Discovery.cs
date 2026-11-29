@@ -122,11 +122,24 @@ namespace Evolution.Core
             }
 
             // Planting
-            if (p.Knows(Idea.Planting) && (world.Season == Season.Spring) && Owned(Item.WildGrain) >= 3 && world.nodes.Count(n => n.alive && n.kind == NodeKind.Field && n.plantedByTribe == t.id) < 2 + members.Count / 4)
+            if (p.Knows(Idea.Planting) && (world.Season == Season.Spring) && Owned(Item.WildGrain) >= 3 && FieldCount(t.id) < 2 + members.Count / 4)
                 add(0.45f, ActionKind.Plant, world.NearLand(home, 70), "Push the seeds into the earth near home.", 60, null, null, Item.WildGrain, Idea.Planting, null, null, null);
 
             // Put on clothes from the store.
             if (!p.wearsClothes && t.Stock(Item.HideClothes) > 0 && AtHome(p, 40)) { t.Take(Item.HideClothes); p.wearsClothes = true; p.Think(world.minute, "Wrapped in skins. The wind cannot reach me.", "clothes"); }
+        }
+
+        readonly Dictionary<int, int> fieldCount = new Dictionary<int, int>();
+        long fieldCountHour = -1;
+        /// <summary>How many fields a band has planted (counted once an hour for all bands, not per decision).</summary>
+        int FieldCount(int tribe)
+        {
+            if (world.minute / 60 != fieldCountHour)
+            {
+                fieldCountHour = world.minute / 60; fieldCount.Clear();
+                foreach (var n in world.nodes) if (n.alive && n.kind == NodeKind.Field) fieldCount[n.plantedByTribe] = (fieldCount.TryGetValue(n.plantedByTribe, out var c) ? c : 0) + 1;
+            }
+            return fieldCount.TryGetValue(tribe, out var r) ? r : 0;
         }
 
         void CraftBuild(Person p, Tribe t, StructureKind kind, float score, string why, Action<float, ActionKind, Vec2, string, float, ResourceNode, Fire, Item, Idea, Animal, Structure, Person> add)

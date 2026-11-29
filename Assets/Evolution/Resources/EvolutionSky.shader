@@ -30,7 +30,7 @@ Shader "Evolution/Sky"
             fixed4 _Zenith, _Horizon, _Ground, _SunColor, _CloudLight;
             float4 _SunDir, _MoonDir;
             float _MoonPhase;
-            float _Stars, _Cloud, _CloudDark, _Ash, _EvoRainbow, _EvoSats, _EvoStation, _EvoRing, _EvoDyson;
+            float _Stars, _Cloud, _CloudDark, _Ash, _EvoRainbow, _EvoSats, _EvoStation, _EvoRing, _EvoDyson, _EvoCityGlow, _EvoSpace;
             struct v2f { float4 pos : SV_POSITION; float3 dir : TEXCOORD0; };
             v2f vert (appdata_base v)
             {
@@ -58,6 +58,17 @@ Shader "Evolution/Sky"
                 float3 d = normalize(i.dir);
                 float h = d.y;
                 float3 L = normalize(_SunDir.xyz);
+                // In space: a black sky full of steady stars, and the bare white sun.
+                if (_EvoSpace > 0.5)
+                {
+                    float3 cellS = floor(d * 300);
+                    float stS = step(0.996, hash(cellS)) * (0.4 + 0.6 * hash(cellS + 3));
+                    float3 bandNS = normalize(float3(0.3, 0.5, 0.8));
+                    float bandS = exp(-pow(dot(d, bandNS) * 4, 2));
+                    float sS = saturate(dot(d, L));
+                    float3 space = stS * 1.4 + bandS * 0.06 * fbm(d.xz * 18) * float3(0.85, 0.88, 1) + step(0.99985, sS) * 40 + pow(sS, 2000) * 2;
+                    return fixed4(space, 1);
+                }
                 fixed3 sky = h > 0 ? lerp(_Horizon.rgb, _Zenith.rgb, pow(saturate(h), 0.45)).rgb : lerp(_Horizon.rgb, _Ground.rgb, saturate(-h * 4));
                 float s = saturate(dot(d, L));
                 // Mie glow around the sun and the sun disc itself.
@@ -165,6 +176,13 @@ Shader "Evolution/Sky"
                     float band = exp(-off * off / 0.000012) + 0.35 * exp(-(off - 0.006) * (off - 0.006) / 0.000004);
                     float lights = step(0.6, hash(floor(d * 900))) * _Stars;
                     sky = lerp(sky, float3(0.85, 0.87, 0.9) * (0.35 + 0.65 * (1 - _Stars)) + float3(1, 0.85, 0.6) * lights * 1.5, saturate(band) * 0.85 * saturate(h * 30 + 0.6));
+                }
+                // city light: a warm glow low in the sky and lighting the cloud bases from below; it hides faint stars
+                if (_EvoCityGlow > 0.01)
+                {
+                    float low = exp(-max(h, 0) * 9);
+                    sky += float3(0.16, 0.1, 0.05) * low * _EvoCityGlow;
+                    cloudCol += float3(0.12, 0.08, 0.05) * _EvoCityGlow;
                 }
                 sky = lerp(sky, cloudCol, cloudA);
                 // A Dyson swarm: the sun's disc is a shimmering lattice of collectors, dimmer and stranger.

@@ -144,6 +144,7 @@ namespace Evolution.Game
                 case KeyCode.N: Game.Cam.SetDirector(!Game.Cam.Director); break;
                 case KeyCode.L: showLabels = !showLabels; break;
                 case KeyCode.X: ShowMap = !ShowMap; break;
+                case KeyCode.Z: if (SpaceView.Instance != null) { Game.Cam.SetDirector(false); SpaceView.Instance.Cycle(); } break;
                 case KeyCode.J: showChronicle = !showChronicle; break;
                 case KeyCode.Escape: if (window != Window.None) window = Window.None; else if (Game.Selected != null) Game.Selected = null; else window = Window.Exit; break;
                 case KeyCode.Tab: CycleSelection(); break;
@@ -869,6 +870,7 @@ namespace Evolution.Game
                 "<b>Documentary</b>: N lets the camera pick its own shots with narration. Move to take control again.\n" +
                 "<b>Photos</b>: F12 hides the interface, F11 saves a picture. Time-lapse is in the Photo window.\n" +
                 "<b>Map and bookmarks</b>: X shows the island map (click it to fly there). ☆ Bookmark on a person keeps their family line at the top of the screen, passing to their children after they die (right click removes it).\n" +
+                "<b>Space</b>: once they live in space, Z takes the camera to the space station, then to the moon base, then home.\n" +
                 "<b>Big moments</b>: new ages, first flights, launches and wars get a banner; the game slows to real time so you can watch (Settings).\n" +
                 "<b>Saving</b>: F5 quick save, F9 quick load, autosave. \"What if…\" in the save window replays a world with a different future.\n\n" +
                 "<b>How it works</b>: nobody is given recipes. Every material has real properties (hard, sharp, burns, poisonous...). " +

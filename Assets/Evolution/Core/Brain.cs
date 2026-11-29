@@ -63,7 +63,13 @@ namespace Evolution.Core
         {
             bool done = ExecuteAction(p);
             if (done) { p.action = new PersonAction { kind = ActionKind.Idle }; Decide(p); }
-            else if (world.minute >= p.nextDecision) Decide(p);
+            else if (world.minute >= p.nextDecision)
+            {
+                // a sound sleeper with nothing pressing keeps sleeping: no need to weigh every choice of the day
+                if (p.action.kind == ActionKind.Sleep && p.action.arrived && world.IsNight && p.thirst < 0.6f && p.hunger < 0.7f && p.fear < 0.4f && p.bodyHeat < 0.4f && p.pain < 0.4f && world.flood < 0.15f)
+                    p.nextDecision = (int)world.minute + 30;
+                else Decide(p);
+            }
         }
 
         struct Option { public float score; public PersonAction act; }
@@ -113,7 +119,10 @@ namespace Evolution.Core
             }
 
             // ---- body
-            if (p.thirst > 0.3f)
+            bool town = InTown(tribe);
+            if (p.thirst > 0.3f && town)
+                Add(p.thirst * 1.6f, ActionKind.Drink, p.pos, "A glass of water from the tap.", 3, item: Item.FreshWater);
+            else if (p.thirst > 0.3f)
             {
                 var water = FindWater(p);
                 if (water != null) Add(p.thirst * 1.6f, ActionKind.Drink, water.pos, p.thirst > 0.7f ? "My mouth is dry as sand." : "Thirsty.", 20, water);
@@ -126,6 +135,8 @@ namespace Evolution.Core
                 if (carried != Item.None) Add(p.hunger * 1.5f, ActionKind.Eat, p.pos, "Hungry. I have food.", 5, item: carried);
                 else if (distHome < 400 && BestStoreFood(p, tribe) != Item.None && p.hunger > 0.45f)
                     Add(p.hunger * 1.45f, ActionKind.Eat, tribe.home, "Hungry. There is food at home.", 5);
+                else if (town)
+                    Add(p.hunger * 1.4f, ActionKind.Eat, tribe.home, "Hungry. Home to eat.", 5);
                 else if (canWork && (!night || p.hunger > 0.85f))
                 {
                     var food = FindFoodNode(p, kid ? 300f : 2500f);
@@ -169,6 +180,9 @@ namespace Evolution.Core
                 Add(0.9f, ActionKind.GoHome, tribe.home, "The sun goes down. Home.");
             if (dark && distHome > 60)
                 Add(1.3f, ActionKind.GoHome, tribe.home, "Night! Dangerous in the dark. Home!");
+
+            // ---- town life: work, school, shops and evenings at home instead of foraging and hunting
+            if (town && AddTownLife(p, tribe, Add)) { Choose(p, opts); return; }
 
             if (!canWork)
             {
@@ -304,7 +318,7 @@ namespace Evolution.Core
             {
                 if (a.kind == ActionKind.Hunt && a.animal != null && a.animal.alive) a.target = a.animal.pos;
                 float reach = a.kind == ActionKind.Hunt ? 20f : a.kind == ActionKind.Drink || a.kind == ActionKind.Fish ? 3f : 2f;
-                if (Vec2.Dist(p.pos, a.target) <= reach) { a.arrived = true; return OnArrive(p); }
+                if (Vec2.Dist(p.pos, a.target) <= reach) { a.arrived = true; p.driving = false; return OnArrive(p); }
                 Walk(p, a.target);
                 return false;
             }
@@ -324,8 +338,8 @@ namespace Evolution.Core
 
         void Walk(Person p, Vec2 target)
         {
-            float step = p.Speed;
-            if (world.IsDark && p.Count(Item.Torch) == 0) step *= 0.5f;
+            float step = TownTravelSpeed(p, Vec2.Dist(p.pos, target));
+            if (world.IsDark && p.Count(Item.Torch) == 0 && !p.driving && !InTown(TribeOf(p))) step *= 0.5f;     // towns have street lights
             float dist = Vec2.Dist(p.pos, target);
             Vec2 dir = (target - p.pos).Normalized;
             if (!p.onBoat) step *= world.WalkFactor(p.pos, dir);        // uphill is slow, steep downhill too
@@ -447,7 +461,7 @@ namespace Evolution.Core
                     a.workMinutes = 999;
                     return false;
                 case ActionKind.Drink:
-                    if (a.node == null) return true;
+                    if (a.node == null) { if (a.item == Item.FreshWater) { p.thirst = 0f; p.Log("drank water from the tap"); } return true; }
                     if (a.node.item == Item.SeaWater)
                     {
                         if (p.Belief(Item.SeaWater) != FoodBelief.Harmful)
@@ -551,6 +565,8 @@ namespace Evolution.Core
         bool Finish(Person p)
         {
             if (p.action.kind == ActionKind.Experiment) p.Log("tried things that did nothing");
+            if (p.action.kind == ActionKind.Work) { p.Log("worked in town"); p.joy = Math.Min(1f, p.joy + 0.02f); }
+            if (p.action.kind == ActionKind.School) { p.Log("went to school"); p.nurture = Math.Min(15f, p.nurture + 0.05f); }
             return true;
         }
 
@@ -735,6 +751,21 @@ namespace Evolution.Core
         ResourceNode FindNode(Person p, Func<ResourceNode, bool> match, float range)
         {
             var known = p.knownNodes;
+            // Most people know far fewer places than the island has: looking through what they know is much cheaper than
+            // sweeping ever wider rings of the map (which costs the whole island whenever nothing matches). Same answer.
+            if (known.Count < 1500)
+            {
+                ResourceNode best = null; float bd = range * range;
+                foreach (int id in known)
+                {
+                    if (!world.nodeById.TryGetValue(id, out var n) || !n.alive) continue;
+                    float d = Vec2.SqrDist(n.pos, p.pos);
+                    if (d > bd || !match(n)) continue;
+                    if (d == bd && best != null && n.id > best.id) continue;
+                    bd = d; best = n;
+                }
+                return best;
+            }
             foreach (float r0 in rings)
             {
                 float r = Math.Min(r0, range);

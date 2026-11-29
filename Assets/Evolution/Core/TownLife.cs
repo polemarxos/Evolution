@@ -1,0 +1,140 @@
+using System;
+using System.Linq;
+
+namespace Evolution.Core
+{
+    /// <summary>
+    /// Daily life once a band lives inside a town: grown-ups go to work on weekdays (an office, a workshop, the
+    /// fields, a school or the clinic), children go to school, food and water come from the kitchen tap and the shop,
+    /// evenings are for family, friends and (later) the television, weekends for the park and the beach. Nobody digs
+    /// roots or hunts deer for supper any more. With motor cars, longer trips are driven.
+    /// </summary>
+    public partial class Simulation
+    {
+        /// <summary>The band lives a town life once its town is big and past steam.</summary>
+        public bool InTown(Tribe t) => t != null && !t.extinct && t.townsfolk >= 200f && t.era >= Era.Industry;
+
+        /// <summary>The middle of the town: the flattest open land a little way from the old camp (the city is drawn around it).</summary>
+        public Vec2 TownCentre(Tribe t)
+        {
+            if (t.townCentreSet) return t.townCentre;
+            Vec2 best = t.home; float bestScore = float.MaxValue;
+            for (int i = 0; i < 16; i++)
+            {
+                float a = i / 16f * (float)Math.PI * 2f;
+                for (float d = 110f; d <= 330f; d += 110f)
+                {
+                    Vec2 c = t.home + new Vec2((float)Math.Cos(a), (float)Math.Sin(a)) * d;
+                    int ok = 0; float rough = 0f;
+                    for (int k = 0; k < 25; k++)
+                    {
+                        Vec2 q = c + new Vec2((k % 5 - 2) * 40f, (k / 5 - 2) * 40f);
+                        if (world.IsWalkable(q) && !world.IsWaterAt(q)) { ok++; rough += Math.Abs(world.HeightAt(q) - world.HeightAt(c)); }
+                    }
+                    float score = (25 - ok) * 50f + rough / Math.Max(1, ok) + d * 0.05f;
+                    if (score < bestScore) { bestScore = score; best = c; }
+                }
+            }
+            t.townCentre = best; t.townCentreSet = true;
+            return best;
+        }
+
+        static bool Weekday(World w) => w.Day % 7 < 5;
+
+        /// <summary>A fixed spot in town for someone (their office, workshop or school), so they go to the same place each day.</summary>
+        Vec2 TownSpot(Tribe t, int seed, float radius)
+        {
+            var c = TownCentre(t);
+            for (int k = 0; k < 6; k++)
+            {
+                float a = ((seed * 7919 + k * 131) % 360) * (float)Math.PI / 180f;
+                float r = radius * (0.3f + ((seed * 31 + k * 17) % 70) / 100f);
+                Vec2 q = c + new Vec2((float)Math.Cos(a) * r, (float)Math.Sin(a) * r);
+                if (world.IsWalkable(q)) return q;
+            }
+            return c;
+        }
+
+        static readonly string[] workThoughts = { "Another day at work. The hours are long but the pay feeds the children.", "I am good at my work. People ask me how.", "The machine is loud today. I keep my fingers away.", "A meeting, then another meeting.", "Back to work. I think about the weekend." };
+        static readonly string[] schoolThoughts = { "School. Letters, numbers, and the story of our people.", "The teacher says the first people lived in a cave. Imagine!", "I want to sit next to my friend.", "I learned how the planets move today." };
+        static readonly string[] eveningThoughts = { "Home. Supper with everyone around the table.", "The children tell me about their day.", "Friends came over. We laughed until late." };
+
+        /// <summary>Adds the town-life choices for one person. Returns true if the old village work should be skipped.</summary>
+        bool AddTownLife(Person p, Tribe t, Action<float, ActionKind, Vec2, string, float, ResourceNode, Fire, Item, Idea, Animal, Structure, Person> add)
+        {
+            if (!InTown(t)) return false;
+            float h = world.HourOfDay;
+            bool weekday = Weekday(world);
+            bool night = world.IsNight;
+            var c = TownCentre(t);
+            if (p.IsAdult && p.AgeYears < 66 && weekday && h >= 8f && h < 17f && !p.pregnant)
+            {
+                // the job follows the role: farmers in the fields, smiths and builders in the works, healers at the clinic
+                Vec2 job = p.role == Role.Farmer ? t.home + new Vec2(-40f + p.id % 5 * 12f, 30f) : TownSpot(t, p.id, 170f);
+                string why = p.role switch
+                {
+                    Role.Healer => "To the clinic. People are waiting.",
+                    Role.Smith or Role.Builder or Role.Toolmaker => "To the works. Steel and noise all day.",
+                    Role.Farmer => "Out to the fields with the machines.",
+                    Role.Elder => "I teach at the school now.",
+                    Role.Trader => "The shop opens at eight.",
+                    _ => rng.Pick(workThoughts)
+                };
+                if (p.Count(Item.Bread) == 0 && t.Take(Item.Bread)) p.Add(Item.Bread, 1);      // a packed lunch
+                add(1.05f, ActionKind.Work, job + rng.InCircle(3f), why, 120f, null, null, Item.None, default, null, null, null);
+            }
+            else if (p.AgeYears >= 3f && p.AgeYears < 18f && weekday && h >= 8f && h < 14.5f)
+            {
+                Vec2 school = TownSpot(t, t.id * 13 + (p.AgeYears < 6 ? 1 : 2), 90f);
+                add(1.1f, ActionKind.School, school + rng.InCircle(6f), p.AgeYears < 6 ? "Kindergarten! We paint and sing." : rng.Pick(schoolThoughts), 120f, null, null, Item.None, default, null, null, null);
+            }
+            else if (!night)
+            {
+                // free time: the shops, a café, the park, the beach on a summer weekend, or home
+                float idle = 1f - Math.Max(p.hunger, p.thirst);
+                if (p.IsAdult && rng.Chance(0.4f)) add(0.35f * idle, ActionKind.Shop, TownSpot(t, p.id + 101, 60f), "Off to the shops.", 40f, null, null, Item.None, default, null, null, null);
+                if (!weekday || h > 15f)
+                {
+                    var beach = world.Season == Season.Summer && !world.raining ? NearestBeach(c) : (Vec2?)null;
+                    if (beach.HasValue) add(0.5f * idle, ActionKind.Leisure, beach.Value + rng.InCircle(15f), "Sun, sand and the sea. The whole family at the beach.", 120f, null, null, Item.None, default, null, null, null);
+                    add(0.3f * idle, ActionKind.Leisure, TownSpot(t, p.id + 307, 220f), p.AgeYears < 14 ? "To the park! The swings!" : "A walk in the park.", 60f, null, null, Item.None, default, null, null, null);
+                }
+            }
+            // evenings at home
+            if (h >= 18f && h < 23f)
+                add(0.45f, ActionKind.Socialize, t.home + rng.InCircle(8f), t.era >= Era.Modern && rng.Chance(0.4f) ? "We watch the television together." : rng.Pick(eveningThoughts), 60f, null, null, Item.None, default, null, null, null);
+            add(0.08f, ActionKind.Idle, p.pos, null, 20f, null, null, Item.None, default, null, null, null);
+            return true;
+        }
+
+        Vec2? beachCache; int beachCacheTribe = -1;
+        Vec2? NearestBeach(Vec2 from)
+        {
+            if (beachCache.HasValue && beachCacheTribe == (int)(from.x + from.y)) return beachCache;
+            Vec2? best = null; float bd = float.MaxValue;
+            for (int i = 0; i < 32; i++)
+            {
+                float a = i / 32f * (float)Math.PI * 2f;
+                for (float d = 40f; d < 1500f; d += 20f)
+                {
+                    Vec2 q = from + new Vec2((float)Math.Cos(a), (float)Math.Sin(a)) * d;
+                    if (world.BiomeAt(q) == Biome.Beach) { if (d < bd) { bd = d; best = q; } break; }
+                    if (world.IsWaterAt(q)) break;
+                }
+            }
+            beachCache = best; beachCacheTribe = (int)(from.x + from.y);
+            return best;
+        }
+
+        /// <summary>Drives (in the car age) when the way is long; walks otherwise.</summary>
+        float TownTravelSpeed(Person p, float dist)
+        {
+            p.driving = false;
+            if (p.tribe < 0 || p.tribe >= tribes.Count) return p.Speed;
+            var t = tribes[p.tribe];
+            if (!InTown(t) || dist < 180f || !TribeHas(t.id, Idea.Cars) || p.AgeYears < 5f) return p.Speed;
+            p.driving = true;
+            return 420f;        // about 7 m/s through town streets, counted in metres per game minute
+        }
+    }
+}

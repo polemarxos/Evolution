@@ -352,6 +352,7 @@ namespace Evolution.Game
         void LateUpdate()
         {
             if (Updater.Blocking) return;
+            if (SpaceView.Active) return;           // the space view moves the camera itself
             var game = EvolutionGame.Instance;
             if (game == null || game.Sim == null) return;
             var world = game.Sim.world;

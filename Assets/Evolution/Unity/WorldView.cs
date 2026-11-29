@@ -102,6 +102,7 @@ namespace Evolution.Game
             gameObject.AddComponent<Birds>().Init(world);
             gameObject.AddComponent<VillageView>().Init(sim);
             gameObject.AddComponent<CityView>().Init(sim);
+            if (GetComponent<SpaceView>() == null) gameObject.AddComponent<SpaceView>();
         }
 
         // ------------------------------------------------------------ terrain
@@ -671,8 +672,8 @@ namespace Evolution.Game
 
             bool snowing = world.raining && world.TemperatureAt(world.caveEntrance) < 1f;
             if (snowing != rainIsSnow) SetPrecipitation(snowing);
-            if (world.raining && !rain.isPlaying) rain.Play();
-            else if (!world.raining && rain.isPlaying) rain.Stop();
+            if (world.raining && !SpaceView.Active && !rain.isPlaying) rain.Play();
+            else if ((!world.raining || SpaceView.Active) && rain.isPlaying) rain.Stop();
             // a blizzard: snow in a storm comes thick and sideways
             {
                 var em = rain.emission;
@@ -1640,9 +1641,25 @@ namespace Evolution.Game
             if (!plume.isPlaying) plume.Play();
         }
 
+        GameObject seaPlane; float shownRise = -1f, shownWarm = -99f;
+        /// <summary>A warmer world: the sea stands higher on the beaches and the snow line climbs the mountains.</summary>
+        void UpdateClimate()
+        {
+            if (seaPlane == null) seaPlane = GameObject.Find("Sea");
+            if (Mathf.Abs(world.seaRise - shownRise) > 0.01f && seaPlane != null)
+            {
+                shownRise = world.seaRise;
+                var p = seaPlane.transform.position; p.y = World.SeaLevel - 0.3f + world.seaRise; seaPlane.transform.position = p;
+                TerrainMaterial.SetFloat("_SeaLevel", World.SeaLevel + world.seaRise);
+            }
+            float wm = world.Warming;
+            if (Mathf.Abs(wm - shownWarm) > 0.02f) { shownWarm = wm; TerrainMaterial.SetFloat("_SnowLine", 330f + Mathf.Max(0f, wm) * 150f); }
+        }
+
         void Update()
         {
             if (sim == null) return;
+            UpdateClimate();
             UpdateSkyAndLight();
             UpdateVolcano();
             rebuildTimer -= Time.unscaledDeltaTime;

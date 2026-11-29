@@ -29,9 +29,16 @@ static class FutureTest
         long end = sim.world.minute + (long)years * World.DaysPerYear * World.MinutesPerDay;
         int last = -1;
         var sw = System.Diagnostics.Stopwatch.StartNew();
+        bool life = Environment.GetEnvironmentVariable("FUT_LIFE") == "1"; int day0 = sim.world.Day;
+        int lastHour = -1;
         while (sim.world.minute < end && sim.Population > 0)
         {
             sim.Step();
+            if (life && sim.world.Day - day0 < 20 && (int)sim.world.HourOfDay != lastHour && (sim.world.Day % 7 == 2 || sim.world.Day % 7 == 6))
+            {
+                lastHour = (int)sim.world.HourOfDay;
+                Console.WriteLine($"   D{sim.world.Day} {lastHour:00}h: " + string.Join(", ", sim.people.Where(p => p.alive).GroupBy(p => p.action.kind + (p.driving ? "(car)" : "")).Select(g => g.Key + ":" + g.Count())));
+            }
             if (sim.world.Year != last && sim.world.Year % 5 == 0)
             {
                 last = sim.world.Year;

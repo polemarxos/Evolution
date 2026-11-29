@@ -109,6 +109,16 @@ namespace Evolution.Core
                 if (wm >= deg && carbonWarnings.Add(key)) chronicle.Add(world, EventKind.Nature, text);
                 if (wm < deg - 0.3f && carbonWarnings.Remove(key) && deg >= 1f) chronicle.Add(world, EventKind.Milestone, $"The air is cleaner and the warming is falling back below {deg:0} degrees.");
             }
+            // the sea rises slowly while the world is warm: about 3 mm a year per degree, faster once the great ice melts
+            float rise = Math.Max(0f, wm) * 0.003f + Math.Max(0f, wm - 2f) * 0.012f;
+            float seaBefore = world.seaRise;
+            world.seaRise = Math.Min(8f, world.seaRise + rise);
+            foreach (var mark in new[] { 0.25f, 0.5f, 1f, 2f, 4f })
+                if (seaBefore < mark && world.seaRise >= mark)
+                    chronicle.Add(world, EventKind.Nature, mark < 1f ? $"The sea has risen {mark * 100:0} cm. High tides now reach the old beach huts." : $"The sea has risen {mark:0} m. Low fields by the shore are lost to the salt water.");
+            if (world.seaRise > 0.5f)
+                foreach (var n in world.nodes)
+                    if (n.alive && n.kind == NodeKind.Field && world.HeightAt(n.pos) < World.SeaLevel + world.seaRise + 1f) n.alive = false;
             AtomicDanger();
         }
 

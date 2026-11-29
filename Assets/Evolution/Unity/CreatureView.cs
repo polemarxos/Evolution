@@ -73,6 +73,48 @@ namespace Evolution.Game
             public float Length(string baseName) => anim != null && clips.TryGetValue(baseName, out var real) && anim[real] != null ? anim[real].length : 1f;
         }
 
+        readonly List<Rig> extras = new List<Rig>();
+
+        /// <summary>A passer-by for the town streets: a real body with clothes of the age, walking. Not a simulated person.</summary>
+        public GameObject MakeExtra(int seed, int era, Transform parent)
+        {
+            var rnd = new System.Random(seed);
+            bool female = rnd.Next(2) == 0;
+            var rig = MakeRig(female ? femalePrefab : malePrefab, parent, "Passer-by");
+            if (rig.model == null) { Destroy(rig.root); return null; }
+            AddExtraClips(rig);
+            int tone = rnd.Next(3);
+            Color[] pal = era <= 6
+                ? new[] { new Color(0.12f, 0.12f, 0.14f), new Color(0.25f, 0.24f, 0.26f), new Color(0.16f, 0.2f, 0.32f), new Color(0.32f, 0.24f, 0.17f), new Color(0.82f, 0.8f, 0.74f) }
+                : era <= 8
+                ? new[] { new Color(0.2f, 0.3f, 0.5f), new Color(0.9f, 0.9f, 0.9f), new Color(0.75f, 0.12f, 0.12f), new Color(0.1f, 0.1f, 0.12f), new Color(0.2f, 0.5f, 0.35f), new Color(0.95f, 0.75f, 0.2f) }
+                : new[] { new Color(0.92f, 0.93f, 0.95f), new Color(0.7f, 0.74f, 0.8f), new Color(0.15f, 0.17f, 0.2f), new Color(0.55f, 0.78f, 0.85f) };
+            var block = new MaterialPropertyBlock();
+            var hairs = new List<SkinnedMeshRenderer>();
+            foreach (var smr in rig.model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                string n = smr.name; Material m;
+                if (n.StartsWith("Eyes")) m = EyeMaterial(rnd.Next(2) == 0 ? "Brown" : "Dark");
+                else if (n.StartsWith("Hide_Clothes")) { m = HideMaterial(); block.Clear(); block.SetColor(ColorId, pal[rnd.Next(pal.Length)]); smr.SetPropertyBlock(block); }
+                else if (n.StartsWith("Hair_Beard")) { m = HairMaterial(); smr.gameObject.SetActive(false); }
+                else if (n.StartsWith("Hair_") || n.StartsWith("Eyebrows"))
+                {
+                    m = HairMaterial(); block.Clear(); block.SetColor(ColorId, new[] { new Color(0.15f, 0.1f, 0.07f), new Color(0.4f, 0.28f, 0.15f), new Color(0.05f, 0.05f, 0.05f), new Color(0.7f, 0.55f, 0.3f) }[rnd.Next(4)] * 1.9f); smr.SetPropertyBlock(block);
+                    if (n.StartsWith("Hair_")) hairs.Add(smr);
+                }
+                else m = SkinMaterial(female, tone);
+                var mats = new Material[Mathf.Max(1, smr.sharedMaterials.Length)];
+                for (int i = 0; i < mats.Length; i++) mats[i] = m;
+                smr.sharedMaterials = mats;
+            }
+            if (hairs.Count > 0) { int keep = rnd.Next(hairs.Count); for (int i = 0; i < hairs.Count; i++) hairs[i].gameObject.SetActive(i == keep); }
+            rig.scale = (female ? 1.64f : 1.77f) * (0.94f + (float)rnd.NextDouble() * 0.1f) / humanBaseHeight;
+            rig.model.localScale = Vector3.one * rig.scale;
+            rig.Play("Walk_Loop", 1f, 0f, (float)rnd.NextDouble());
+            extras.Add(rig);
+            return rig.root;
+        }
+
         static Rig MakeRig(GameObject prefab, Transform parent, string name)
         {
             var r = new Rig { root = new GameObject(name) };
@@ -150,7 +192,7 @@ namespace Evolution.Game
             public readonly List<SkinnedMeshRenderer> hairStyles = new List<SkinnedMeshRenderer>();
             public Renderer eyebrows;
             public int lookKey = -1;
-            public GameObject canoe;
+            public GameObject canoe, car;
             public Vector3 headRest;
             public float throwAt = -1f;
             public int seenReact;
@@ -712,6 +754,9 @@ namespace Evolution.Game
         static readonly Dictionary<Mesh, Mesh> mouthMeshes = new Dictionary<Mesh, Mesh>();
         static readonly Dictionary<Mesh, int> mouthShape0 = new Dictionary<Mesh, int>();
 
+        /// <summary>For the visual test: the person talks (mouth moving) and smiles for a few seconds.</summary>
+        public void TestTalk(Person p) { if (bodies.TryGetValue(p.id, out var b)) b.speakUntil = Time.time + 5f; p.joy = 0.8f; }
+
         void HeardSpeech(Person p, string word)
         {
             if (bodies.TryGetValue(p.id, out var b)) b.speakUntil = Time.time + 0.35f + (string.IsNullOrEmpty(word) ? 0.3f : word.Length * 0.09f);
@@ -1070,6 +1115,7 @@ namespace Evolution.Game
             if (Time.time < b.reactUntil && b.reactClip != null && !moving && p.AgeYears >= 1.5f) return b.reactClip;
             if (p.AgeYears < 1.5f) return p.AgeYears < 0.4f && !b.carried ? "LayToIdle" : "Sitting_Idle_Loop";
             if (p.onBoat) return moving ? "Sitting_Talking_Loop" : "Sitting_Idle_Loop";
+            if (p.driving) return "Sitting_Idle_Loop";
             if (a.kind == ActionKind.Dance && a.arrived) return "Dance_Loop";
             if (moving)
             {
@@ -1115,6 +1161,13 @@ namespace Evolution.Game
                     if (a.other != null) { b.lookAt = WorldView.ToWorld(world, a.other.pos, 1.5f); b.hasLook = true; }
                     return p.id % 3 == 0 ? "Idle_Talking_Loop" : "Sitting_Talking_Loop";
                 case ActionKind.WarmUp: return "Sitting_Idle_Loop";
+                case ActionKind.Work:
+                    if (p.role == Role.Farmer) return "Farm_Harvest";
+                    if (p.role == Role.Smith || p.role == Role.Builder || p.role == Role.Toolmaker) return (Time.time * 0.1f + p.id) % 3f < 2f ? "Fixing_Kneeling" : "Push_Loop";
+                    return (Time.time * 0.03f + p.id) % 3f < 1f ? "Idle_Talking_Loop" : "Sitting_Talking_Loop";
+                case ActionKind.School: return (Time.time * 0.05f + p.id) % 4f < 1f ? "Sitting_Talking_Loop" : "Sitting_Idle_Loop";
+                case ActionKind.Shop: return (Time.time * 0.1f + p.id) % 3f < 1f ? "Interact" : "Idle_Loop";
+                case ActionKind.Leisure: return p.AgeYears < 12 ? "Dance_Loop" : p.id % 2 == 0 ? "Sitting_Idle_Loop" : "Idle_Talking_Loop";
                 case ActionKind.Idle: if (p.cold > 0.35f) return "Idle_FoldArms_Loop"; if (p.joy > 0.6f && p.AgeYears < 14) return "Dance_Loop"; return p.AgeYears < 10 && p.id % 2 == 0 ? "Dance_Loop" : (Time.time * 0.05f + p.id) % 4f < 1f ? "Idle_FoldArms_Loop" : "Idle_Loop";
                 default: return p.Count(Item.Torch) > 0 ? "Idle_Torch_Loop" : "Idle_Loop";
             }
@@ -1129,6 +1182,7 @@ namespace Evolution.Game
             float walkV = p.Speed / 60f * (world.IsDark && p.Count(Item.Torch) == 0 ? 0.6f : 1.1f);
             float fastV = p.action.kind == ActionKind.Flee || p.fear > 0.6f ? 6f : p.action.kind == ActionKind.Hunt ? 4.5f : 3f;
             if (p.AgeYears < 10) fastV = Mathf.Min(fastV, 2.5f);
+            if (p.driving) { walkV = 7f; fastV = 14f; }
             Vector3 fw = rig.facing * Vector3.forward;
             float hill = world.WalkFactor(p.pos, new Vec2(fw.x, fw.z).Normalized);
             walkV *= hill; fastV *= Mathf.Lerp(1f, hill, 0.6f);
@@ -1307,6 +1361,33 @@ namespace Evolution.Game
             ApplyAlpha(rig);
             UpdateProps(p, b, clip);
             UpdateCanoe(p, b);
+            UpdateCar(p, b);
+        }
+
+        static Material carPaint0, carGlass;
+        /// <summary>In the motor age a long trip through town is driven: the body sits inside a small car.</summary>
+        void UpdateCar(Person p, Body b)
+        {
+            if (!p.driving) { if (b.car != null && b.car.activeSelf) b.car.SetActive(false); return; }
+            if (b.car == null)
+            {
+                carGlass ??= ArtLibrary.ColorMat(new Color(0.08f, 0.1f, 0.12f), 0.95f);
+                var paints = new[] { new Color(0.6f, 0.05f, 0.05f), new Color(0.1f, 0.2f, 0.45f), new Color(0.85f, 0.85f, 0.85f), new Color(0.12f, 0.12f, 0.13f), new Color(0.2f, 0.4f, 0.25f) };
+                var paint = ArtLibrary.ColorMat(paints[p.id % paints.Length], 0.8f);
+                b.car = new GameObject("Car");
+                b.car.transform.SetParent(b.rig.root.transform, false);
+                // the body is about 1.7 m tall; the car sits around the seated driver
+                void Box(Material m, Vector3 pos, Vector3 size)
+                {
+                    var g = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(g.GetComponent<Collider>());
+                    g.transform.SetParent(b.car.transform, false); g.transform.localPosition = pos; g.transform.localScale = size;
+                    g.GetComponent<MeshRenderer>().sharedMaterial = m;
+                }
+                float inv = 1f / Mathf.Max(0.01f, b.rig.root.transform.lossyScale.y);
+                Box(paint, new Vector3(0.35f, 0.6f, 0.4f) * inv, new Vector3(1.8f, 0.75f, 4.3f) * inv);
+                Box(carGlass, new Vector3(0.35f, 1.2f, 0.2f) * inv, new Vector3(1.62f, 0.55f, 2.1f) * inv);
+            }
+            if (!b.car.activeSelf) b.car.SetActive(true);
         }
 
         /// <summary>Beard, hair colour, greying and clothes follow age, genes and what the tribe has invented.</summary>
@@ -1826,6 +1907,7 @@ namespace Evolution.Game
                 }
             }
             foreach (var b in beasts.Values) if (b.rig.root.activeSelf) b.rig.RestoreScales();
+            for (int i = extras.Count - 1; i >= 0; i--) { if (extras[i].root == null) extras.RemoveAt(i); else if (extras[i].root.activeInHierarchy) extras[i].RestoreScales(); }
         }
 
         /// <summary>

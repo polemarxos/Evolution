@@ -1638,3 +1638,34 @@ we got there: {0}	εμείς φτάσαμε εκεί: {0}
 {0} fought beside {1}.	Η φυλή {0} πολέμησε στο πλευρό της φυλής {1}.
 About {0} people died.	Περίπου {0} άνθρωποι σκοτώθηκαν.
 {0} died.	{0} σκοτώθηκαν.
+Another day at work. The hours are long but the pay feeds the children.	Άλλη μια μέρα στη δουλειά. Οι ώρες είναι πολλές, αλλά ο μισθός ταΐζει τα παιδιά.
+I am good at my work. People ask me how.	Είμαι καλός/ή στη δουλειά μου. Οι άλλοι με ρωτούν πώς.
+The machine is loud today. I keep my fingers away.	Η μηχανή κάνει θόρυβο σήμερα. Κρατάω τα δάχτυλά μου μακριά.
+A meeting, then another meeting.	Μια σύσκεψη, και μετά άλλη μια.
+Back to work. I think about the weekend.	Πίσω στη δουλειά. Σκέφτομαι το Σαββατοκύριακο.
+School. Letters, numbers, and the story of our people.	Σχολείο. Γράμματα, αριθμοί και η ιστορία του λαού μας.
+The teacher says the first people lived in a cave. Imagine!	Η δασκάλα λέει πως οι πρώτοι άνθρωποι ζούσαν σε μια σπηλιά. Φαντάσου!
+I want to sit next to my friend.	Θέλω να κάτσω δίπλα στον φίλο μου.
+I learned how the planets move today.	Έμαθα σήμερα πώς κινούνται οι πλανήτες.
+Home. Supper with everyone around the table.	Σπίτι. Βραδινό με όλους γύρω από το τραπέζι.
+The children tell me about their day.	Τα παιδιά μού λένε για τη μέρα τους.
+Friends came over. We laughed until late.	Ήρθαν φίλοι. Γελάσαμε ως αργά.
+To the clinic. People are waiting.	Στην κλινική. Οι άνθρωποι περιμένουν.
+To the works. Steel and noise all day.	Στο εργοστάσιο. Ατσάλι και θόρυβος όλη μέρα.
+Out to the fields with the machines.	Στα χωράφια με τις μηχανές.
+I teach at the school now.	Διδάσκω πια στο σχολείο.
+The shop opens at eight.	Το μαγαζί ανοίγει στις οκτώ.
+Kindergarten! We paint and sing.	Νηπιαγωγείο! Ζωγραφίζουμε και τραγουδάμε.
+Off to the shops.	Πάω για ψώνια.
+Sun, sand and the sea. The whole family at the beach.	Ήλιος, άμμος και θάλασσα. Όλη η οικογένεια στην παραλία.
+To the park! The swings!	Στο πάρκο! Οι κούνιες!
+A walk in the park.	Μια βόλτα στο πάρκο.
+We watch the television together.	Βλέπουμε τηλεόραση όλοι μαζί.
+A glass of water from the tap.	Ένα ποτήρι νερό από τη βρύση.
+Hungry. Home to eat.	Πεινάω. Σπίτι για φαγητό.
+worked in town	δούλεψε στην πόλη
+went to school	πήγε σχολείο
+drank water from the tap	ήπιε νερό από τη βρύση
+The sea has risen {0} cm. High tides now reach the old beach huts.	Η θάλασσα ανέβηκε {0} εκατοστά. Η παλίρροια φτάνει πια τις παλιές καλύβες της παραλίας.
+The sea has risen {0} m. Low fields by the shore are lost to the salt water.	Η θάλασσα ανέβηκε {0} μέτρα. Τα χαμηλά χωράφια στην ακτή χάθηκαν στο αλμυρό νερό.
+<b>Space</b>: once they live in space, Z takes the camera to the space station, then to the moon base, then home.\n	<b>Διάστημα</b>: όταν ζουν πια στο διάστημα, το Z πάει την κάμερα στον διαστημικό σταθμό, μετά στη βάση της σελήνης και μετά πίσω.\n

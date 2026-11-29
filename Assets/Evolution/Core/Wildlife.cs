@@ -68,20 +68,32 @@ namespace Evolution.Core
         Vec2 YoungFollow(Animal a, Vec2 t)
         {
             if (a.ageDays > 300) return t;
-            Animal mother = null; float bd = 200f * 200f;
-            foreach (var o in world.animals)
-                if (o != a && o.alive && o.herd == a.herd && o.species == a.species && o.ageDays > 700) { float d = Vec2.SqrDist(o.pos, a.pos); if (d < bd) { bd = d; mother = o; } }
+            // the adult to follow is looked for once an hour, not every time the young one picks a new spot
+            Animal mother = a.followCache;
+            if (mother == null || !mother.alive || world.minute - a.followMinute > 60)
+            {
+                mother = null; float bd = 200f * 200f;
+                foreach (var o in world.animals)
+                    if (o != a && o.alive && o.herd == a.herd && o.species == a.species && o.ageDays > 700) { float d = Vec2.SqrDist(o.pos, a.pos); if (d < bd) { bd = d; mother = o; } }
+                a.followCache = mother; a.followMinute = world.minute;
+            }
+            if (mother != null && Vec2.SqrDist(mother.pos, a.pos) > 200f * 200f) mother = null;
             return mother != null ? mother.target + rng.InCircle(4f) : t;
         }
 
+        readonly Dictionary<int, (ResourceNode node, long minute)> drinkSpots = new Dictionary<int, (ResourceNode, long)>();
         /// <summary>At dawn and at dusk the herd goes down to drink.</summary>
         Vec2 MaybeDrink(Animal a, Vec2 t)
         {
             float h = world.HourOfDay;
             if (!((h > 5.5f && h < 7.5f) || (h > 18f && h < 20f)) || !rng.Chance(0.5f)) return t;
-            foreach (var n in world.NodesNear(a.pos, 400f))
-                if ((n.kind == NodeKind.Pond || n.kind == NodeKind.Spring) && n.IsWater) return n.pos + rng.InCircle(3f);
-            return t;
+            // one watering place per herd, looked up once in a while
+            if (!drinkSpots.TryGetValue(a.herd, out var ds) || world.minute - ds.minute > 120 || (ds.node != null && Vec2.SqrDist(ds.node.pos, a.pos) > 450f * 450f))
+            {
+                ds = (world.NearestNode(a.pos, 400f, n => (n.kind == NodeKind.Pond || n.kind == NodeKind.Spring) && n.IsWater), world.minute);
+                drinkSpots[a.herd] = ds;
+            }
+            return ds.node != null ? ds.node.pos + rng.InCircle(3f) : t;
         }
 
         readonly List<ResourceNode> carcassCache = new List<ResourceNode>();
