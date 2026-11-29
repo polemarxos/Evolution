@@ -112,7 +112,10 @@ namespace Evolution.Game
                     if (best != null)
                     {
                         g.Creatures.TestTalk(best);
-                        for (int i = 0; i < 2; i++) yield return null;
+                        // go near first, so the body is drawn and up to date, then frame the face
+                        cam.transform.SetPositionAndRotation(bf + bfw * 3f + Vector3.up * 0.5f, Quaternion.LookRotation(-bfw));
+                        for (int i = 0; i < 3; i++) yield return null;
+                        g.Creatures.TestTalk(best);
                         g.Creatures.FaceView(best, out bf, out bfw);
                         Vector3 cp = bf + bfw * 0.8f + Vector3.up * 0.03f;
                         cam.transform.SetPositionAndRotation(cp, Quaternion.LookRotation(bf - cp));
@@ -294,10 +297,11 @@ namespace Evolution.Game
                         Vec2 low = rp2 + new Vec2(-12f, -10f); float lowH = float.MaxValue;
                         for (int k2 = 0; k2 < 12; k2++)
                         {
-                            Vec2 q2 = rp2 + new Vec2(4f, 2f) + new Vec2(Mathf.Cos(k2 * 0.5236f), Mathf.Sin(k2 * 0.5236f)) * 16f;
+                            Vec2 q2 = rp2 + new Vec2(4f, 2f) + new Vec2(Mathf.Cos(k2 * 0.5236f), Mathf.Sin(k2 * 0.5236f)) * 11f;
                             float hq = world.HeightAt(q2);
                             if (world.IsWalkable(q2) && hq < lowH) { lowH = hq; low = q2; }
                         }
+                        g.WorldView.ClearArea(rp2 + new Vec2(4f, 2f), 14f);        // the old village clearing, not regrown yet
                         Place(cam, world, low, 5f, rp2 + new Vec2(4f, 2f), 0.8f);
                         for (int i = 0; i < 2; i++) yield return null;
                         yield return Shot("17_ruins");
@@ -385,9 +389,9 @@ namespace Evolution.Game
                 {
                     if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
                     var bc = r.bounds.center;
-                    if (Vector3.Distance(bc, cam.transform.position) > 400f) continue;
+                    if (Vector3.Distance(bc, cam.transform.position) > 250f) continue;
                     float above = bc.y - Mathf.Max(world.HeightAt(new Vec2(bc.x, bc.z)), World.SeaLevel);
-                    if (above > 40f && r.bounds.size.magnitude < 60f && r.bounds.size.magnitude > 2f) log.AppendLine($"floating: {r.gameObject.name} (parent {(r.transform.parent != null ? r.transform.parent.name : "-")}) at {bc} size {r.bounds.size} above {above:0}");
+                    if (above > 25f && r.bounds.size.magnitude > 1f) log.AppendLine($"floating: {r.GetType().Name} {r.gameObject.name} (parent {(r.transform.parent != null ? r.transform.parent.name : "-")}, root {r.transform.root.name}) at {bc} size {r.bounds.size} above {above:0} mat {(r.sharedMaterial != null ? r.sharedMaterial.name : "-")}");
                 }
                 yield return CityShot("23_city_night", Era.Information, 400000f, 0.2f, 21.5f, 140f, 300f);
                 yield return CityShot("24_future_city", Era.SpaceAge, 2000000f, 0f, 10f, 140f, 320f);

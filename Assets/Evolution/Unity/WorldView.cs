@@ -1431,9 +1431,7 @@ namespace Evolution.Game
                 c.localScale = new Vector3(c.localScale.x, c.localScale.y * keep, c.localScale.z);
                 c.localPosition = new Vector3(c.localPosition.x, c.localPosition.y * keep, c.localPosition.z);
                 c.localRotation = Quaternion.Euler(rnd.Next(-6, 6), 0, rnd.Next(-6, 6)) * c.localRotation;
-                var mpb = new MaterialPropertyBlock(); r.GetPropertyBlock(mpb);
-                mpb.SetColor("_Color", new Color(0.62f, 0.64f, 0.55f));     // weathered, mossy
-                r.SetPropertyBlock(mpb);
+                if (r.sharedMaterial != null) r.sharedMaterial = AgedMaterial(r.sharedMaterial, 4);     // weathered, mossy (a property block turns the instanced shader black)
             }
             var rubble = ArtLibrary.Rock("rock_07", new Color(0.7f, 0.68f, 0.62f), "_ruin", 40f);
             for (int i = 0; i < 7; i++)
@@ -1503,7 +1501,7 @@ namespace Evolution.Game
                     structureObjects[s.id] = go;
                 }
                 if (go == null) continue;
-                if (s.kind != StructureKind.Painting && s.kind != StructureKind.Cave && s.kind != StructureKind.Grave && s.kind != StructureKind.Shelter) StageAndWeather(s, go);
+                if (s.kind != StructureKind.Painting && s.kind != StructureKind.Cave && s.kind != StructureKind.Grave && s.kind != StructureKind.Shelter && !ruined.Contains(s.id)) StageAndWeather(s, go);
             }
             var gone = new List<int>();
             foreach (var kv in structureObjects) if (!world.structures.Exists(s => s.id == kv.Key)) { if (kv.Value != null && kv.Value.name != "Cave") StartCoroutine(Collapse(kv.Value)); else Destroy(kv.Value); gone.Add(kv.Key); }

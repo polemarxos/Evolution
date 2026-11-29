@@ -125,22 +125,25 @@ namespace Evolution.Core
             else if (p.thirst > 0.3f)
             {
                 var water = FindWater(p);
-                if (water != null) Add(p.thirst * 1.6f, ActionKind.Drink, water.pos, p.thirst > 0.7f ? "My mouth is dry as sand." : "Thirsty.", 20, water);
-                else Add(p.thirst * 1.7f, ActionKind.Explore, DownhillTarget(p), "Thirsty. Water runs down... go down.");
+                // past a point thirst beats everything, even the cold: three days without water kills
+                float urgent = p.thirst > 0.7f ? (p.thirst - 0.7f) * 5f : 0f;
+                if (water != null) Add(p.thirst * 1.6f + urgent, ActionKind.Drink, water.pos, p.thirst > 0.7f ? "My mouth is dry as sand." : "Thirsty.", 20, water);
+                else Add(p.thirst * 1.7f + urgent, ActionKind.Explore, DownhillTarget(p), "Thirsty. Water runs down... go down.");
             }
 
             if (p.hunger > 0.3f)
             {
+                float starving = p.hunger > 0.8f ? (p.hunger - 0.8f) * 4f : 0f;
                 Item carried = BestCarriedFood(p);
-                if (carried != Item.None) Add(p.hunger * 1.5f, ActionKind.Eat, p.pos, "Hungry. I have food.", 5, item: carried);
+                if (carried != Item.None) Add(p.hunger * 1.5f + starving, ActionKind.Eat, p.pos, "Hungry. I have food.", 5, item: carried);
                 else if (distHome < 400 && BestStoreFood(p, tribe) != Item.None && p.hunger > 0.45f)
-                    Add(p.hunger * 1.45f, ActionKind.Eat, tribe.home, "Hungry. There is food at home.", 5);
+                    Add(p.hunger * 1.45f + starving, ActionKind.Eat, tribe.home, "Hungry. There is food at home.", 5);
                 else if (town)
                     Add(p.hunger * 1.4f, ActionKind.Eat, tribe.home, "Hungry. Home to eat.", 5);
                 else if (canWork && (!night || p.hunger > 0.85f))
                 {
                     var food = FindFoodNode(p, kid ? 300f : 2500f);
-                    if (food != null) Add(p.hunger * 1.3f + 0.1f, ActionKind.Forage, food.pos, ForageThought(p, food), 20, food);
+                    if (food != null) Add(p.hunger * 1.3f + 0.1f + starving, ActionKind.Forage, food.pos, ForageThought(p, food), 20, food);
                     else Add(p.hunger * 1.2f, ActionKind.Explore, ExploreTarget(p, kid ? 250 : 900), "Belly empty. I must look further for food.");
                 }
             }

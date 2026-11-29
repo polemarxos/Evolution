@@ -99,16 +99,20 @@ namespace Evolution.Game
             hullMat = Std("Hull", new Color(0.86f, 0.86f, 0.84f), 0.5f, 0.2f);
             panelMat = Std("Panels", new Color(0.12f, 0.1f, 0.05f), 0.85f, 0.6f);
             goldMat = Std("Foil", new Color(0.85f, 0.65f, 0.25f), 0.8f, 0.9f);
-            regolithMat = StructureVisuals.Mat("rough_wood", 6f, new Color(0.45f, 0.45f, 0.45f), 0.05f);
-            var rock = ArtLibrary.Tex("Art/Ground/rock_diff") ?? ArtLibrary.Tex("Art/Building/stacked_stone_wall_diff");
-            if (rock != null) { regolithMat = Std("Regolith", new Color(0.5f, 0.5f, 0.52f), 0.05f); regolithMat.mainTexture = rock; regolithMat.mainTextureScale = new Vector2(80, 80); }
+            // grey dust: the triplanar building shader has no shiny grazing reflections (the Standard one made the far plain glow)
+            regolithMat = StructureVisuals.Mat("clay_plaster", 6f, new Color(0.5f, 0.5f, 0.52f), 0.02f);
             glowMat = new Material(Shader.Find("Standard")) { name = "SpaceLights", color = Color.black };
             glowMat.EnableKeyword("_EMISSION"); glowMat.SetColor("_EmissionColor", new Color(1f, 0.9f, 0.7f) * 3f);
             glowMat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             planetMat = Std("Planet", new Color(0.62f, 0.62f, 0.62f), 0.2f);
             planetMat.mainTexture = PlanetTexture();
             var atmoShader = Shader.Find("Evolution/Atmosphere");
-            if (atmoShader != null) atmoMat = new Material(atmoShader) { name = "Atmosphere" };
+            if (atmoShader != null)
+            {
+                // from low orbit almost everything is seen at a grazing angle: a sharp rim, not a glow over the whole planet
+                atmoMat = new Material(atmoShader) { name = "Atmosphere" };
+                atmoMat.SetFloat("_Power", 7f); atmoMat.SetColor("_Color", new Color(0.22f, 0.42f, 0.95f));
+            }
 
             BuildStation();
             BuildMoon();
@@ -228,7 +232,7 @@ namespace Evolution.Game
             moon.transform.position = MoonAt;
             var t = moon.transform;
             // grey dust plain with a few low crater rims
-            Part(t, PrimitiveType.Cylinder, regolithMat, new Vector3(0, -0.5f, 0), new Vector3(3000f, 0.5f, 3000f)).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            Part(t, PrimitiveType.Cylinder, regolithMat, new Vector3(0, -0.5f, 0), new Vector3(6000f, 0.5f, 6000f)).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             var rnd = new System.Random(7);
             for (int k = 0; k < 14; k++)
             {
