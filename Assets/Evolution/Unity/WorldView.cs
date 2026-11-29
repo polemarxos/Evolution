@@ -686,7 +686,7 @@ namespace Evolution.Game
             // a rainbow when the rain stops and the sun is low behind the watcher
             if (wasRaining && !world.raining && world.HourOfDay > 7f && world.HourOfDay < 18.5f && cloud < 0.85f) rainbow = 1f;
             wasRaining = world.raining;
-            rainbow = Mathf.Max(0f, rainbow - Time.unscaledDeltaTime * 0.012f * Mathf.Clamp(EvolutionGame.Instance != null ? EvolutionGame.Instance.CurrentSpeed() : 1f, 0.5f, 20f));
+            rainbow = Mathf.Max(0f, rainbow - Mathf.Min(Time.unscaledDeltaTime, 0.1f) * 0.012f * Mathf.Clamp(EvolutionGame.Instance != null ? EvolutionGame.Instance.CurrentSpeed() : 1f, 0.5f, 20f));
             Shader.SetGlobalFloat("_EvoRainbow", rainbow * Mathf.Clamp01(day * 2f));
             UpdateSeasons(cloud);
 
