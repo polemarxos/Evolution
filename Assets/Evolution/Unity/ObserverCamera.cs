@@ -393,7 +393,11 @@ namespace Evolution.Game
 
             Quaternion rot = Quaternion.Euler(pitch, yaw, 0);
             var sel = game.Selected;
-            if (following && sel != null && sel.alive && game.Creatures.HeadPosition(sel, out var head))
+            Vector3 head = default;
+            // keep following even while the body is not drawn (far away, fading into the cave): aim at where the person is
+            bool canFollow = following && sel != null && sel.alive;
+            if (canFollow && !game.Creatures.HeadPosition(sel, out head)) head = WorldView.ToWorld(world, sel.pos, 1.6f);
+            if (canFollow)
             {
                 Vector3 want = head - rot * Vector3.forward * followDistance;
                 float g = world.HeightAt(new Vec2(want.x, want.z)) + 1.5f;

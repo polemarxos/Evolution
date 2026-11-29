@@ -65,7 +65,7 @@ namespace Evolution.Game
             if (PauseOnBig && !Game.Cam.Director && Game.speedIndex > 2)
             {
                 Game.speedIndex = 2;        // real time, so a launch or a first flight plays out at its true speed
-                Game.Cam.FocusOn(new Vec2(at.x, at.z), Sim.world, false);
+                if (!Game.Cam.Following) Game.Cam.FocusOn(new Vec2(at.x, at.z), Sim.world, false);      // never pull the camera off someone being followed
             }
         }
 
