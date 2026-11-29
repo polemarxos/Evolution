@@ -666,7 +666,7 @@ namespace Evolution.Game
                 skyDome.transform.position = cam.transform.position;
                 skyDome.transform.localScale = Vector3.one * cam.farClipPlane * 1.8f;
                 cam.farClipPlane = Mathf.Max(viewDistance + 200f, 2000f);
-                cam.backgroundColor = horizon;
+                cam.backgroundColor = SpaceView.Active ? Color.black : horizon;     // past the far plane: black in space
                 var rp = rain.transform; rp.position = cam.transform.position + Vector3.up * 25f + cam.transform.forward * 15f;
             }
 

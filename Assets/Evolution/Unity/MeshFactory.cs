@@ -19,6 +19,7 @@ namespace Evolution.Game
         /// <summary>Adds a triangle; if 'from' is given, it is turned to face away from that point.</summary>
         public void Tri(Vector3 a, Vector3 b, Vector3 d, Color col, Vector3? from = null)
         {
+            if (Vector3.Cross(b - a, d - a).sqrMagnitude < 1e-12f) return;     // a zero-area triangle (a cone's tip) only makes a NaN normal
             if (from.HasValue)
             {
                 Vector3 n = Vector3.Cross(b - a, d - a);
@@ -112,7 +113,12 @@ namespace Evolution.Game
             m.SetVertices(v);
             m.SetColors(c);
             m.SetTriangles(t, 0);
+            // planar UVs and tangents too: some shader paths (instancing, shadows on software GL) drew UV-less meshes black
+            var uv = new List<Vector2>(v.Count);
+            foreach (var p in v) uv.Add(new Vector2(p.x + p.z, p.y));
+            m.SetUVs(0, uv);
             m.RecalculateNormals();
+            m.RecalculateTangents();
             m.RecalculateBounds();
             return m;
         }

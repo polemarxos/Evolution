@@ -104,7 +104,7 @@ namespace Evolution.Game
             glowMat = new Material(Shader.Find("Standard")) { name = "SpaceLights", color = Color.black };
             glowMat.EnableKeyword("_EMISSION"); glowMat.SetColor("_EmissionColor", new Color(1f, 0.9f, 0.7f) * 3f);
             glowMat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-            planetMat = Std("Planet", new Color(0.55f, 0.62f, 0.75f), 0.15f);
+            planetMat = Std("Planet", new Color(0.2f, 0.34f, 0.62f), 0.15f);     // ocean blue even under the full sun
             planetMat.SetTexture("_MainTex", PlanetTexture());
             var atmoShader = Shader.Find("Evolution/Atmosphere");
             if (atmoShader != null)
