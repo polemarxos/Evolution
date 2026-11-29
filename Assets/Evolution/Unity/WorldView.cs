@@ -1572,8 +1572,12 @@ namespace Evolution.Game
 
         static readonly Dictionary<(Material, int), Material> agedMats = new Dictionary<(Material, int), Material>();
         /// <summary>The same surface after years of weather: darker, and greened by moss and damp.</summary>
+        const bool AgeTint = false;
         static Material AgedMaterial(Material m, int stage)
         {
+            // Retinted copies of the triplanar building surface still draw black on some GPUs (seen in every test run),
+            // so weathering is switched off until that is understood: an unweathered hut beats a black one.
+            if (!AgeTint) return m;
             if (stage <= 0 || !m.HasProperty(ColorId)) return m;
             if (agedMats.TryGetValue((m, stage), out var a)) return a;
             float wear = stage / 4f;
