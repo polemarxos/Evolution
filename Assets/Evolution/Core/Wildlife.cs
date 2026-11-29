@@ -64,6 +64,26 @@ namespace Evolution.Core
             }
         }
 
+        /// <summary>A young animal keeps close to a grown one of its herd (its mother, as far as we can tell).</summary>
+        Vec2 YoungFollow(Animal a, Vec2 t)
+        {
+            if (a.ageDays > 300) return t;
+            Animal mother = null; float bd = 200f * 200f;
+            foreach (var o in world.animals)
+                if (o != a && o.alive && o.herd == a.herd && o.species == a.species && o.ageDays > 700) { float d = Vec2.SqrDist(o.pos, a.pos); if (d < bd) { bd = d; mother = o; } }
+            return mother != null ? mother.target + rng.InCircle(4f) : t;
+        }
+
+        /// <summary>At dawn and at dusk the herd goes down to drink.</summary>
+        Vec2 MaybeDrink(Animal a, Vec2 t)
+        {
+            float h = world.HourOfDay;
+            if (!((h > 5.5f && h < 7.5f) || (h > 18f && h < 20f)) || !rng.Chance(0.5f)) return t;
+            foreach (var n in world.NodesNear(a.pos, 400f))
+                if ((n.kind == NodeKind.Pond || n.kind == NodeKind.Spring) && n.IsWater) return n.pos + rng.InCircle(3f);
+            return t;
+        }
+
         readonly List<ResourceNode> carcassCache = new List<ResourceNode>();
         long carcassMinute = -1;
         /// <summary>The carcasses lying about, gathered once every half hour instead of searched for by every fox.</summary>
@@ -165,6 +185,8 @@ namespace Evolution.Core
             {
                 // Graze near the herd.
                 Vec2 t = d.ownerTribe >= 0 ? HerdCenter(d.herd, d.pos) + rng.InCircle(60) : WildGrazeTarget(d, 60f);
+                t = YoungFollow(d, t);
+                t = MaybeDrink(d, t);
                 if (world.IsWalkable(t)) d.target = t;
             }
             Vec2 next = Vec2.MoveTowards(d.pos, d.target, speed * (world.minute < d.fleeUntil ? 1f : 0.3f));

@@ -250,6 +250,8 @@ namespace Evolution.Core
             {
                 // Tame herds graze by the camp; wild ones migrate with the seasons and keep away from people.
                 Vec2 t = a.ownerTribe >= 0 && a.ownerTribe < tribes.Count ? tribes[a.ownerTribe].home + new Vec2(40, 25) + rng.InCircle(35) : WildGrazeTarget(a, 70f);
+                t = YoungFollow(a, t);
+                t = MaybeDrink(a, t);
                 if (world.IsWalkable(t)) a.target = t;
             }
             Vec2 next = Vec2.MoveTowards(a.pos, a.target, world.minute < a.fleeUntil ? speed : speed * 0.3f);

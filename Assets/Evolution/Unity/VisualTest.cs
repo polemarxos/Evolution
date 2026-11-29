@@ -261,10 +261,23 @@ namespace Evolution.Game
                     {
                         world.structures.Add(new Structure { id = world.NewId(), kind = StructureKind.Hut, pos = rp2, tribe = dead.id, progress = 1f, condition = 0.5f });
                         world.structures.Add(new Structure { id = world.NewId(), kind = StructureKind.StoneHouse, pos = rp2 + new Vec2(9f, 4f), tribe = dead.id, progress = 1f, condition = 0.5f });
+                        g.WorldView.ForceSync();
                         for (int i = 0; i < 3; i++) yield return null;
                         Place(cam, world, rp2 + new Vec2(-9f, -8f), 8f, rp2 + new Vec2(4f, 2f), 0.5f);
                         for (int i = 0; i < 2; i++) yield return null;
                         yield return Shot("17_ruins");
+                    }
+                    // 18: a longhouse going up in its scaffold beside an old mossy hut
+                    Vec2 bp2 = t0.home + new Vec2(-45f, -30f);
+                    if (world.IsWalkable(bp2))
+                    {
+                        world.structures.Add(new Structure { id = world.NewId(), kind = StructureKind.Longhouse, pos = bp2, tribe = t0.id, progress = 0.45f, condition = 1f });
+                        world.structures.Add(new Structure { id = world.NewId(), kind = StructureKind.Hut, pos = bp2 + new Vec2(11f, 3f), tribe = t0.id, progress = 1f, condition = 0.15f });
+                        g.WorldView.ForceSync();
+                        for (int i = 0; i < 3; i++) yield return null;
+                        Place(cam, world, bp2 + new Vec2(-12f, -13f), 5f, bp2 + new Vec2(4f, 1f), 1.5f);
+                        for (int i = 0; i < 2; i++) yield return null;
+                        yield return Shot("18_building");
                     }
                 }
             }
@@ -285,6 +298,26 @@ namespace Evolution.Game
             }
 
 
+
+            // 19: a fog bank, then 20: a rainbow after rain
+            {
+                world.fog = 1f; world.fogHours = 5f;
+                Vec2 fp = FindBiome(world, Biome.Grassland, home);
+                Place(cam, world, fp, 2f, fp + new Vec2(40, 30), 3f);
+                for (int i = 0; i < 4; i++) yield return null;
+                yield return Shot("19_fog");
+                world.fog = 0f; world.fogHours = 0f;
+                g.WorldView.TestRainbow();
+                Place(cam, world, fp, 3f, fp + new Vec2(-40, -30), 25f);
+                if (RenderSettings.sun != null)
+                {
+                    Vector3 away = RenderSettings.sun.transform.forward; away.y = 0f;
+                    if (away.sqrMagnitude > 0.01f) cam.transform.rotation = Quaternion.LookRotation(away.normalized + Vector3.up * 0.3f);
+                }
+                cam.fieldOfView = 75f;
+                for (int i = 0; i < 4; i++) yield return null;
+                yield return Shot("20_rainbow");
+            }
 
             // 9: winter with snow
             g.UI.SetHidden(true);

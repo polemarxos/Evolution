@@ -1398,3 +1398,39 @@ The fever crossed to {0} from {1}.	Ο πυρετός πέρασε στη φυλ�
 {0} is burning with fever. I bring the bitter bark.	Ο/Η {0} καίγεται στον πυρετό. Φέρνω τον πικρό φλοιό.
 {0} sat with me and gave me the bitter bark.	Ο/Η {0} κάθισε μαζί μου και μου έδωσε τον πικρό φλοιό.
 {0} has become a healer: people come to them with fevers and wounds.	Ο/Η {0} έγινε θεραπευτής: οι άλλοι έρχονται σε αυτόν/αυτήν με πυρετούς και πληγές.
+Bear	Αρκούδα
+Boar	Αγριογούρουνο
+Goat	Αγριοκάτσικο
+Eagle	Αετός
+Shelter	Βραχοσκεπή
+Priest	Ιερέας
+bear	αρκούδα
+boar	αγριογούρουνο
+goat	αγριοκάτσικο
+shelter	βραχοσκεπή
+farmer	γεωργός
+smith	σιδεράς
+priest	ιερέας
+trader	έμπορος
+lost home	χαμένο σπίτι
+a bear	μια αρκούδα
+The boar turned and ran at me. Its tusks!	Το αγριογούρουνο γύρισε και όρμησε πάνω μου. Οι χαυλιόδοντές του!
+{0} was gashed by a wild boar.	Ο/Η {0} σκίστηκε από αγριογούρουνο.
+{0} was mauled by a bear.	Ο/Η {0} κατασπαράχτηκε από αρκούδα.
+A bear! Big as a rock. Back away slowly...	Αρκούδα! Μεγάλη σαν βράχος. Πίσω, σιγά σιγά...
+The bear came at me! Claws... I ran.	Η αρκούδα ήρθε πάνω μου! Νύχια... Έτρεξα.
+{0} found a rock shelter in the hills: a dry place out of the wind.	Ο/Η {0} βρήκε μια βραχοσκεπή στους λόφους: ένα στεγνό μέρος μακριά από τον αέρα.
+Under the overhang it is dry and still. A good place to sleep.	Κάτω από τον βράχο είναι στεγνά και ήσυχα. Καλό μέρος για ύπνο.
+{0} found a spring of clear cold water in the hills.	Ο/Η {0} βρήκε μια πηγή με καθαρό κρύο νερό στους λόφους.
+Water comes out of the rock by itself! Cold and clean.	Το νερό βγαίνει μόνο του από τον βράχο! Κρύο και καθαρό.
+{0} and {1} swore an alliance: an attack on one is an attack on both.	Οι {0} και οι {1} έκαναν συμμαχία: επίθεση στον έναν είναι επίθεση και στους δύο.
+The alliance between {0} and {1} is broken.	Η συμμαχία ανάμεσα στους {0} και στους {1} διαλύθηκε.
+A trade road now runs between {0} and {1}.	Ένας εμπορικός δρόμος ενώνει πια τους {0} με τους {1}.
+, who were helped by {0},	, που τους βοήθησαν οι {0},
+By the law of {0}, {1} was sent away for a season for fighting again.	Με τον νόμο των {0}, ο/η {1} διώχτηκε για μια εποχή επειδή ξαναχτύπησε.
+They sent me away. Alone in the wild... I must change.	Με έδιωξαν. Μόνος στην ερημιά... Πρέπει να αλλάξω.
+By the law of {0}, {1} had to make amends to {2}.	Με τον νόμο των {0}, ο/η {1} έπρεπε να αποζημιώσει τον/την {2}.
+{0} sets out.	Ο/Η {0} ξεκινά.
+A brown bear, heavy and slow, turning over stones for grubs.	Μια καφετιά αρκούδα, βαριά και αργή, γυρίζει πέτρες ψάχνοντας σκουλήκια.
+Wild boar root through the leaf litter. Their tusks are sharp.	Αγριογούρουνα σκαλίζουν τα πεσμένα φύλλα. Οι χαυλιόδοντές τους είναι κοφτεροί.
+Wild goats climb where nothing else can follow.	Τα αγριοκάτσικα σκαρφαλώνουν εκεί που τίποτε άλλο δεν μπορεί να τα ακολουθήσει.

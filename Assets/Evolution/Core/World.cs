@@ -203,6 +203,8 @@ namespace Evolution.Core
         public float flood;
         /// <summary>Rain water still running off the hills into the rivers (hours of rain, fading).</summary>
         public float runoff;
+        /// <summary>A bank of fog rolling in from the sea on still mornings (0-1), and how many more hours it lies.</summary>
+        [NonSerialized] public float fog, fogHours;
         /// <summary>Land burned by wildfire; it turns green again over a few years.</summary>
         public readonly List<Scar> scars = new List<Scar>();
         /// <summary>Foot traffic on a 4 m grid: where people walk often, a path is worn into the ground.</summary>
@@ -908,6 +910,12 @@ namespace Evolution.Core
             else wet = Math.Max(0f, wet - (0.006f + Math.Max(0f, tAir) * 0.0025f) * (IsNight ? 0.4f : 1.4f) * (1f + wind));
             // Rivers: a day of storm on soaked ground sends them over their banks; they fall back slowly.
             runoff = raining ? runoff + (storm ? 1f : 0.3f) : runoff * 0.96f;
+            float hourNow = HourOfDay;
+            if (fogHours <= 0f && !raining && wind < 0.3f && hourNow > 3.5f && hourNow < 6.5f && (Season == Season.Spring || Season == Season.Autumn) && r.Chance(0.06f)) fogHours = r.Range(3f, 9f);
+            if (fogHours > 0f) { fogHours -= 1f; if (wind > 0.5f || raining) fogHours = 0f; }
+            fog = MathUtil.Clamp01(fog + ((fogHours > 0f ? 1f : 0f) - fog) * 0.45f);
+            // autumn gales: the wind rises hard even without rain
+            if (Season == Season.Autumn && !raining && r.Chance(0.01f)) wind = Math.Max(wind, 0.85f);
             float floodTarget = rivers.Count == 0 ? 0f : MathUtil.Clamp01((runoff - 12f) / 14f);
             flood = MathUtil.Clamp01(flood + (floodTarget - flood) * (floodTarget > flood ? 0.07f : 0.03f));
             if (minute % (MinutesPerDay * 3) == 0) RegrowPaths();

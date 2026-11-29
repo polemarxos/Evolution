@@ -171,6 +171,28 @@ namespace Evolution.Game
             foreach (var r in root.GetComponentsInChildren<MeshRenderer>()) r.shadowCastingMode = ShadowCastingMode.On;
         }
 
+        /// <summary>Poles and lashed cross-bars round a building that is still going up.</summary>
+        public static GameObject Scaffold(Transform t, float radius, float height)
+        {
+            var g = new GameObject("Scaffold"); g.transform.SetParent(t, false);
+            for (int i = 0; i < 4; i++)
+            {
+                float a = Mathf.PI * 0.25f + i * Mathf.PI * 0.5f;
+                var p = new Vector3(Mathf.Cos(a) * radius, height * 0.5f, Mathf.Sin(a) * radius);
+                Part(g.transform, PrimitiveType.Cylinder, Timber, p, new Vector3(0.09f, height * 0.5f, 0.09f), new Vector3(Random.Range(-3f, 3f), 0, Random.Range(-3f, 3f)));
+                float b = a + Mathf.PI * 0.5f;
+                var q = new Vector3(Mathf.Cos(b) * radius, 0, Mathf.Sin(b) * radius);
+                for (int k = 1; k <= 2; k++)
+                {
+                    var mid = (p + q) * 0.5f; mid.y = height * k / 3f;
+                    var bar = Part(g.transform, PrimitiveType.Cylinder, Timber, mid, new Vector3(0.06f, (q - p).magnitude * 0.5f, 0.06f), Vector3.zero);
+                    bar.transform.localRotation = Quaternion.FromToRotation(Vector3.up, new Vector3(q.x - p.x, 0, q.z - p.z).normalized);
+                }
+            }
+            foreach (var r in g.GetComponentsInChildren<MeshRenderer>()) r.shadowCastingMode = ShadowCastingMode.On;
+            return g;
+        }
+
         /// <summary>A round hut: a cone of thatch over bent poles, the pole tips sticking out at the top.</summary>
         static void Hut(Transform t, int seed)
         {

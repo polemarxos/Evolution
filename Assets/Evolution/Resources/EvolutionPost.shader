@@ -12,6 +12,7 @@ Shader "Hidden/Evolution/Post"
     float _SampleScale;
     float4 _SunScreen;           // xy sun position on screen, z visible (0-1)
     float4 _SunColor, _FogColor;
+    float _Haze;
     float4 _FogParams;           // x density, y falloff, z base height, w sun scatter
     float4 _Grade;               // x exposure, y contrast, z saturation, w warmth
     float4 _Extras;              // x bloom, y vignette, z grain, w shafts
@@ -91,7 +92,16 @@ Shader "Hidden/Evolution/Post"
             #pragma target 3.0
             half4 f (v2f i) : SV_Target
             {
-                half3 c = tex2D(_MainTex, i.uv).rgb;
+                // heat haze: on hot still afternoons the air shimmers over the distant ground
+                float2 suv = i.uv;
+                if (_Haze > 0.001)
+                {
+                    float hraw = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uvd);
+                    float hfar = saturate((LinearEyeDepth(hraw) - 40) / 300) * step(Linear01Depth(hraw), 0.995);
+                    float wob = sin(i.uv.y * 340 + _Time.y * 9) * 0.6 + sin(i.uv.y * 610 - _Time.y * 13 + i.uv.x * 40) * 0.4;
+                    suv.x += wob * 0.0012 * _Haze * hfar;
+                }
+                half3 c = tex2D(_MainTex, suv).rgb;
                 if (any(c != c)) c = tex2D(_MainTex, i.uv + float2(_MainTex_TexelSize.x * 2, 0)).rgb;
                 if (any(c != c)) c = tex2D(_MainTex, i.uv - float2(0, _MainTex_TexelSize.y * 2)).rgb;
                 // Ambient occlusion: creases, grass roots, the ground under rocks and the inside of the cave darken.

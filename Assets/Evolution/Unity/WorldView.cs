@@ -337,7 +337,8 @@ namespace Evolution.Game
             r.sharedMaterial = SmokeParticleMaterial;
         }
 
-        bool rainIsSnow;
+        bool rainIsSnow, wasRaining;
+        float rainbow;
         float sAutumn, sBare, sSnow, sDry, sIce;
 
         /// <summary>Rain falls as streaks; snow drifts slowly in big soft flakes.</summary>
@@ -671,6 +672,22 @@ namespace Evolution.Game
             if (snowing != rainIsSnow) SetPrecipitation(snowing);
             if (world.raining && !rain.isPlaying) rain.Play();
             else if (!world.raining && rain.isPlaying) rain.Stop();
+            // a blizzard: snow in a storm comes thick and sideways
+            {
+                var em = rain.emission;
+                if (rainIsSnow) em.rateOverTime = world.storm ? 3200f : 900f;
+                if (rainIsSnow)
+                {
+                    var vel = rain.velocityOverLifetime;
+                    float gust = world.storm ? 7f : 0.4f;
+                    vel.x = new ParticleSystem.MinMaxCurve(Mathf.Cos(world.windDir) * gust); vel.z = new ParticleSystem.MinMaxCurve(Mathf.Sin(world.windDir) * gust);
+                }
+            }
+            // a rainbow when the rain stops and the sun is low behind the watcher
+            if (wasRaining && !world.raining && world.HourOfDay > 7f && world.HourOfDay < 18.5f && cloud < 0.85f) rainbow = 1f;
+            wasRaining = world.raining;
+            rainbow = Mathf.Max(0f, rainbow - Time.unscaledDeltaTime * 0.012f * Mathf.Clamp(EvolutionGame.Instance != null ? EvolutionGame.Instance.CurrentSpeed() : 1f, 0.5f, 20f));
+            Shader.SetGlobalFloat("_EvoRainbow", rainbow * Mathf.Clamp01(day * 2f));
             UpdateSeasons(cloud);
 
             var fx = PostEffects.Instance;
@@ -683,8 +700,15 @@ namespace Evolution.Game
                 fx.sunDir = -sun.transform.forward;
                 fx.sunColor = sunCol * day * (1f - cloud * 0.8f);
                 fx.fogColor = Color.Lerp(horizon, grey, 0.3f) * Mathf.Lerp(0.35f, 1f, day);
-                fx.fogDensity = Mathf.Lerp(0.00016f, 0.0016f, mist) + world.ash * 0.002f;
-                fx.fogFalloff = Mathf.Lerp(0.012f, 0.045f, mist);
+                // a fog bank off the sea: thick and low, the whole coast grey
+                float bank = world.fog;
+                bool blizzard = world.storm && rainIsSnow;
+                fx.fogDensity = Mathf.Lerp(0.00016f, 0.0016f, mist) + world.ash * 0.002f + bank * 0.006f + (blizzard ? 0.008f : 0f);
+                fx.fogFalloff = Mathf.Lerp(Mathf.Lerp(0.012f, 0.045f, mist), 0.02f, Mathf.Max(bank, blizzard ? 1f : 0f));
+                if (blizzard) fx.fogColor = Color.Lerp(fx.fogColor, new Color(0.82f, 0.85f, 0.9f) * Mathf.Lerp(0.3f, 1f, day), 0.7f);
+                // heat haze on hot, still afternoons
+                float tAirH = world.TemperatureAt(world.caveEntrance);
+                fx.haze = Mathf.Clamp01((tAirH - 24f) / 8f) * Mathf.Clamp01(1f - Mathf.Abs(h - 14f) / 4f) * (world.raining ? 0f : 1f) * (1f - world.wind * 0.7f);
                 fx.fogBase = World.SeaLevel + 4f;
                 fx.warmth = dusk * 0.9f - sSnow * 0.4f - (1f - day) * 0.6f;
                 fx.exposure = Mathf.Lerp(2.3f, 1.45f, day);
@@ -1415,6 +1439,9 @@ namespace Evolution.Game
             }
         }
 
+        public void ForceSync() { SyncStructures(); }
+        public void TestRainbow() { rainbow = 1f; }
+
         void SyncStructures()
         {
             foreach (var s in world.structures)
@@ -1422,7 +1449,7 @@ namespace Evolution.Game
                 // a band died out: its buildings turn into ruins
                 if (structureObjects.TryGetValue(s.id, out var old) && old != null && !ruined.Contains(s.id) && s.kind != StructureKind.Cave && s.kind != StructureKind.Grave && s.kind != StructureKind.Painting
                     && s.tribe >= 0 && s.tribe < sim.tribes.Count && sim.tribes[s.tribe].extinct)
-                { Destroy(old); structureObjects.Remove(s.id); }
+                { Destroy(old); structureObjects.Remove(s.id); looks.Remove(s.id); }
                 if (!structureObjects.TryGetValue(s.id, out var go))
                 {
                     if (s.kind == StructureKind.Painting) { structureObjects[s.id] = PlacePainting(s); continue; }
@@ -1458,12 +1485,76 @@ namespace Evolution.Game
                     structureObjects[s.id] = go;
                 }
                 if (go == null) continue;
-                float pr = Mathf.Clamp01(s.progress);
-                if (s.kind != StructureKind.Painting) go.transform.localScale = s.kind == StructureKind.Cave || s.kind == StructureKind.Grave ? Vector3.one : new Vector3(1, Mathf.Max(0.15f, pr), 1);
+                if (s.kind != StructureKind.Painting && s.kind != StructureKind.Cave && s.kind != StructureKind.Grave && s.kind != StructureKind.Shelter) StageAndWeather(s, go);
             }
             var gone = new List<int>();
             foreach (var kv in structureObjects) if (!world.structures.Exists(s => s.id == kv.Key)) { if (kv.Value != null && kv.Value.name != "Cave") StartCoroutine(Collapse(kv.Value)); else Destroy(kv.Value); gone.Add(kv.Key); }
-            foreach (var g in gone) structureObjects.Remove(g);
+            foreach (var g in gone) { structureObjects.Remove(g); looks.Remove(g); }
+        }
+
+        class BuildLook { public Renderer[] parts; public float[] rank; public Color[] baseColor; public GameObject scaffold; public float shownPr = -1f, shownCond = -1f; public bool stone; }
+        readonly Dictionary<int, BuildLook> looks = new Dictionary<int, BuildLook>();
+        static readonly int ColorId = Shader.PropertyToID("_Color");
+
+        /// <summary>A building goes up in stages - footings and frame first, then walls, the roof last, inside a
+        /// scaffold of poles - and as the years pass timber darkens and moss creeps over it, until it is mended.</summary>
+        void StageAndWeather(Structure s, GameObject go)
+        {
+            if (!looks.TryGetValue(s.id, out var L) || L.parts == null || L.parts.Length == 0 || L.parts[0] == null)
+            {
+                L = new BuildLook();
+                var all = go.GetComponentsInChildren<MeshRenderer>(true);
+                var list = new List<Renderer>();
+                foreach (var r in all) if (r.sharedMaterial != null) list.Add(r);
+                L.parts = list.ToArray();
+                L.rank = new float[L.parts.Length];
+                L.baseColor = new Color[L.parts.Length];
+                float baseY = go.transform.position.y, top = baseY + 0.5f;
+                foreach (var r in L.parts) top = Mathf.Max(top, r.bounds.max.y);
+                for (int i = 0; i < L.parts.Length; i++)
+                {
+                    var b = L.parts[i].bounds;
+                    // what rests lowest goes up first; a part's own height pushes it a little later
+                    L.rank[i] = Mathf.Clamp01(((b.min.y - baseY) * 0.7f + (b.center.y - baseY) * 0.3f) / Mathf.Max(0.5f, top - baseY));
+                    var m = L.parts[i].sharedMaterial;
+                    L.baseColor[i] = m.HasProperty(ColorId) ? m.GetColor(ColorId) : Color.white;
+                }
+                L.stone = s.kind == StructureKind.StoneHouse || s.kind == StructureKind.Factory || s.kind == StructureKind.Kiln || s.kind == StructureKind.Forge;
+                looks[s.id] = L;
+            }
+            float pr = Mathf.Clamp01(s.progress);
+            go.transform.localScale = Vector3.one;
+            if (Mathf.Abs(pr - L.shownPr) > 0.01f || (pr >= 1f && L.shownPr < 1f))
+            {
+                L.shownPr = pr;
+                if (L.parts.Length <= 1)
+                    go.transform.localScale = new Vector3(1, Mathf.Max(0.15f, pr), 1);      // a single piece simply rises
+                else
+                    for (int i = 0; i < L.parts.Length; i++) if (L.parts[i] != null) L.parts[i].enabled = pr >= 1f || L.rank[i] <= pr * 1.1f + 0.02f;
+                if (pr < 1f && L.scaffold == null)
+                {
+                    float rad = s.kind == StructureKind.Factory ? 9.5f : s.kind == StructureKind.Longhouse ? 6.8f : s.kind == StructureKind.Mill ? 4.5f : 3.4f;
+                    float hgt = s.kind == StructureKind.Factory ? 12f : s.kind == StructureKind.Mill ? 8f : 4.5f;
+                    L.scaffold = StructureVisuals.Scaffold(go.transform, rad, hgt);
+                }
+                else if (pr >= 1f && L.scaffold != null) { Destroy(L.scaffold); L.scaffold = null; }
+            }
+            if (Mathf.Abs(s.condition - L.shownCond) > 0.04f)
+            {
+                L.shownCond = s.condition;
+                float wear = Mathf.Clamp01(1f - s.condition) * (L.stone ? 0.6f : 1f);
+                var moss = new Color(0.55f, 0.66f, 0.42f);
+                var mpb = new MaterialPropertyBlock();
+                for (int i = 0; i < L.parts.Length; i++)
+                {
+                    var r = L.parts[i]; if (r == null || !r.sharedMaterial.HasProperty(ColorId)) continue;
+                    var c = L.baseColor[i];
+                    // higher parts stay cleaner; moss and damp gather near the ground and on roofs left unmended
+                    var aged = Color.Lerp(c, new Color(c.r * moss.r, c.g * moss.g, c.b * moss.b, c.a), wear * 0.85f) * Mathf.Lerp(1f, 0.72f, wear);
+                    aged.a = c.a;
+                    r.GetPropertyBlock(mpb); mpb.SetColor(ColorId, aged); r.SetPropertyBlock(mpb);
+                }
+            }
         }
 
         /// <summary>A building that is destroyed falls in on itself, tilting and sinking, then the wreck stays a while.</summary>

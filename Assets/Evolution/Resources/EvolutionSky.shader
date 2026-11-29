@@ -30,7 +30,7 @@ Shader "Evolution/Sky"
             fixed4 _Zenith, _Horizon, _Ground, _SunColor, _CloudLight;
             float4 _SunDir, _MoonDir;
             float _MoonPhase;
-            float _Stars, _Cloud, _CloudDark, _Ash;
+            float _Stars, _Cloud, _CloudDark, _Ash, _EvoRainbow;
             struct v2f { float4 pos : SV_POSITION; float3 dir : TEXCOORD0; };
             v2f vert (appdata_base v)
             {
@@ -101,6 +101,16 @@ Shader "Evolution/Sky"
                     cloudCol = lerp(lit, lit * 0.35, _CloudDark);
                     cloudA *= saturate(h * 8);           // fade towards the horizon
                     cloudA = saturate(cloudA + _Cloud * _CloudDark * 0.8 * saturate(h * 5));
+                }
+                // A rainbow after rain: the bow sits 42 degrees from the point opposite the sun, red outside, violet inside.
+                if (_EvoRainbow > 0.001 && L.y > -0.05)
+                {
+                    float ang = degrees(acos(saturate(dot(d, -L))));
+                    float t01 = saturate((ang - 40.0) / 2.6);
+                    float band = saturate(1 - abs(ang - 41.3) / 1.6);
+                    float3 bow = saturate(float3(abs(t01 * 6 - 3) - 1, 2 - abs(t01 * 6 - 2), 2 - abs(t01 * 6 - 4)));
+                    float2 secondary = float2(saturate(1 - abs(ang - 51.5) / 1.2), 0);
+                    sky += (bow * band + bow.bgr * secondary.x * 0.35) * _EvoRainbow * 0.22 * saturate(h * 8 + 0.2);
                 }
                 // The moon: a disc lit from the sun's side, so it waxes and wanes over a month.
                 float3 M = normalize(_MoonDir.xyz);

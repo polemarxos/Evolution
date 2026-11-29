@@ -146,6 +146,7 @@ namespace Evolution.Game
             public readonly List<Renderer> hairExtras = new List<Renderer>();
             public int hairPick; public bool noBeard, browShapes, eyesShut;
             public Vector3 brow; public float nextBlink, blinkUntil;
+            public SkinnedMeshRenderer mouth; public int mouthShape = -1; public float speakUntil, jaw, smile, frown, nextTear;
             public readonly List<SkinnedMeshRenderer> hairStyles = new List<SkinnedMeshRenderer>();
             public Renderer eyebrows;
             public int lookKey = -1;
@@ -183,7 +184,9 @@ namespace Evolution.Game
 
         public void Init(Simulation s)
         {
+            if (sim != null) sim.OnSpeech -= HeardSpeech;
             sim = s; world = s.world;
+            sim.OnSpeech += HeardSpeech;
             WorldView.EnsureMaterials();
             malePrefab = Resources.Load<GameObject>("Art/Humans/Male");
             femalePrefab = Resources.Load<GameObject>("Art/Humans/Female");
@@ -565,6 +568,7 @@ namespace Evolution.Game
                 {
                     try { BuildHairExtras(p, b); } catch (System.Exception e) { Debug.LogWarning("hair extras: " + e.Message); }
                     try { BuildBrowShapes(b); } catch (System.Exception e) { Debug.LogWarning("brow shapes: " + e.Message); }
+                    try { BuildMouthShapes(b); } catch (System.Exception e) { Debug.LogWarning("mouth shapes: " + e.Message); }
                 }
                 // not every man grows a full beard
                 if (!female && b.beard != null && Mathf.Abs(p.id * 31 + 7) % 5 == 0) b.noBeard = true;
@@ -703,6 +707,103 @@ namespace Evolution.Game
             b.browShapes = true;
         }
 
+        // ---- the mouth: shapes added once per body model (male, female) to the head of the body mesh
+
+        static readonly Dictionary<Mesh, Mesh> mouthMeshes = new Dictionary<Mesh, Mesh>();
+        static readonly Dictionary<Mesh, int> mouthShape0 = new Dictionary<Mesh, int>();
+
+        void HeardSpeech(Person p, string word)
+        {
+            if (bodies.TryGetValue(p.id, out var b)) b.speakUntil = Time.time + 0.35f + (string.IsNullOrEmpty(word) ? 0.3f : word.Length * 0.09f);
+        }
+
+        /// <summary>Gives the face a jaw that opens, and lip corners that lift in a smile or pull down in sorrow. Built from the
+        /// head's own vertices around the mouth (found from the eyes), so it fits the model.</summary>
+        void BuildMouthShapes(Body b)
+        {
+            SkinnedMeshRenderer body = null;
+            foreach (var smr in b.skin) if (smr != null && smr.sharedMesh != null && (body == null || smr.sharedMesh.vertexCount > body.sharedMesh.vertexCount)) body = smr;
+            if (body == null || b.eyes.Count == 0) return;
+            var src = body.sharedMesh;
+            if (mouthMeshes.TryGetValue(src, out var done)) { body.sharedMesh = done; b.mouth = body; b.mouthShape = mouthShape0[src]; return; }
+            if (!src.isReadable) return;
+            int hi = -1;
+            for (int i = 0; i < body.bones.Length; i++) if (body.bones[i] == b.head) { hi = i; break; }
+            if (hi < 0) return;
+            var verts = src.vertices; var bw = src.boneWeights; var bind = src.bindposes;
+            if (verts.Length != src.vertexCount || bw.Length != verts.Length) return;
+            var toWorld = b.head.localToWorldMatrix * bind[hi];
+            var toMesh = toWorld.inverse;
+            Vector3 eye = Vector3.zero; foreach (var e in b.eyes) eye += e.bounds.center; eye /= b.eyes.Count;
+            float u = Vector3.Distance(eye, b.head.position);
+            Vector3 fwd = b.rig.model.forward, up = Vector3.up, right = b.rig.model.right;
+            // the lips: the most forward head vertices a little below the eyes, near the middle
+            Vector3 lips = eye - up * 0.62f * u; float bestF = float.MinValue;
+            var wpos = new Vector3[verts.Length]; var onHead = new bool[verts.Length];
+            for (int i = 0; i < verts.Length; i++)
+            {
+                if (bw[i].boneIndex0 != hi || bw[i].weight0 < 0.5f) continue;
+                onHead[i] = true;
+                var w = toWorld.MultiplyPoint3x4(verts[i]); wpos[i] = w;
+                Vector3 d = w - eye;
+                float dy = Vector3.Dot(d, up), dx = Vector3.Dot(d, right), df = Vector3.Dot(d, fwd);
+                if (dy < -0.45f * u && dy > -0.85f * u && Mathf.Abs(dx) < 0.12f * u && df > bestF) { bestF = df; lips = w; }
+            }
+            if (bestF == float.MinValue) return;
+            var open = new Vector3[verts.Length]; var smile = new Vector3[verts.Length]; var frown = new Vector3[verts.Length];
+            for (int i = 0; i < verts.Length; i++)
+            {
+                if (!onHead[i]) continue;
+                Vector3 d = wpos[i] - lips;
+                float dy = Vector3.Dot(d, up), dx = Vector3.Dot(d, right), df = Vector3.Dot(d, fwd);
+                if (df < -0.55f * u) continue;                                   // only the front of the face
+                float lateral = Mathf.Abs(dx);
+                // jaw: the lower lip and the chin drop, most at the middle front
+                if (dy < -0.01f * u && dy > -0.75f * u && lateral < 0.45f * u)
+                {
+                    float k = Mathf.Clamp01(1f - lateral / (0.45f * u)) * Mathf.Clamp01((dy + 0.75f * u) / (0.35f * u));
+                    open[i] = toMesh.MultiplyVector(-up * 0.09f * u * k + fwd * -0.01f * u * k);
+                }
+                // corners of the mouth
+                float corner = Mathf.Clamp01(1f - Mathf.Abs(lateral - 0.25f * u) / (0.14f * u)) * Mathf.Clamp01(1f - Mathf.Abs(dy) / (0.16f * u));
+                if (corner > 0f)
+                {
+                    smile[i] = toMesh.MultiplyVector((up * 0.05f + right * Mathf.Sign(dx) * 0.025f - fwd * 0.02f) * u * corner);
+                    frown[i] = toMesh.MultiplyVector((-up * 0.045f) * u * corner);
+                }
+            }
+            var m = Instantiate(src); m.name = src.name + "_mouth";
+            int first = m.blendShapeCount;
+            m.AddBlendShapeFrame("open", 100f, open, null, null);
+            m.AddBlendShapeFrame("smile", 100f, smile, null, null);
+            m.AddBlendShapeFrame("frown", 100f, frown, null, null);
+            mouthMeshes[src] = m; mouthShape0[src] = first;
+            // every body of this model shares the new mesh
+            foreach (var kv in bodies) foreach (var smr in kv.Value.skin) if (smr != null && smr.sharedMesh == src) { smr.sharedMesh = m; kv.Value.mouth = smr; kv.Value.mouthShape = first; }
+            body.sharedMesh = m; b.mouth = body; b.mouthShape = first;
+        }
+
+        ParticleSystem tearDrops;
+        /// <summary>Tears: a few bright drops falling from the eyes of someone deep in grief, seen close up.</summary>
+        void Tears(Body b, float t)
+        {
+            if (b.grief < 0.65f || b.eyes.Count == 0 || b.rig.current == "LayToIdle") return;
+            if (tearDrops == null)
+            {
+                tearDrops = new GameObject("Tears").AddComponent<ParticleSystem>();
+                tearDrops.transform.SetParent(transform);
+                var m = tearDrops.main; m.startLifetime = 0.9f; m.startSpeed = 0.02f; m.startSize = 0.012f; m.gravityModifier = 0.12f;
+                m.startColor = new Color(0.85f, 0.9f, 1f, 0.9f); m.simulationSpace = ParticleSystemSimulationSpace.World; m.maxParticles = 200;
+                var e = tearDrops.emission; e.enabled = false;
+                tearDrops.GetComponent<ParticleSystemRenderer>().sharedMaterial = WorldView.SmokeParticleMaterial;
+            }
+            if (t < b.nextTear) return;
+            b.nextTear = t + 0.6f + Mathf.Abs(Mathf.Sin(t * 3.7f)) * 0.8f;
+            var e0 = b.eyes[Mathf.Abs((int)(t * 10f)) % b.eyes.Count];
+            var ep = new ParticleSystem.EmitParams { position = e0.bounds.center - Vector3.up * 0.012f * b.rig.scale + b.rig.model.forward * 0.012f * b.rig.scale, applyShapeToPosition = false };
+            tearDrops.Emit(ep, 1);
+        }
+
         /// <summary>Feelings on the face: brows lift with joy and surprise, knit with anger and pain, tilt up inside with grief;
         /// eyes blink every few seconds and stay shut in sleep.</summary>
         void UpdateFace(Person p, Body b, float t)
@@ -717,6 +818,20 @@ namespace Evolution.Game
                 brows.SetBlendShapeWeight(1, b.brow.y * 100f);
                 brows.SetBlendShapeWeight(2, b.brow.z * 100f);
             }
+            // the mouth: talking moves the jaw; joy smiles; grief, pain and anger pull the corners down
+            if (b.mouth != null && b.mouthShape >= 0 && b.mouth.sharedMesh != null && b.mouth.sharedMesh.blendShapeCount >= b.mouthShape + 3)
+            {
+                float talk = t < b.speakUntil ? Mathf.Abs(Mathf.Sin(t * 15f + p.id)) * (0.55f + 0.45f * Mathf.Abs(Mathf.Sin(t * 5.3f))) : 0f;
+                b.jaw = Mathf.Lerp(b.jaw, talk, Mathf.Clamp01(Time.deltaTime * 18f));
+                float smile = Mathf.Clamp01(p.joy * 1.3f + (p.action.kind == ActionKind.Dance ? 0.6f : 0f) + (p.action.kind == ActionKind.Socialize ? 0.25f : 0f));
+                float frown = Mathf.Clamp01(p.grief * 1.2f + p.pain * 0.8f + p.anger * 0.6f);
+                b.smile = Mathf.Lerp(b.smile, smile * (1f - frown), Mathf.Clamp01(Time.deltaTime * 2f));
+                b.frown = Mathf.Lerp(b.frown, frown, Mathf.Clamp01(Time.deltaTime * 2f));
+                b.mouth.SetBlendShapeWeight(b.mouthShape, b.jaw * 100f);
+                b.mouth.SetBlendShapeWeight(b.mouthShape + 1, b.smile * 100f);
+                b.mouth.SetBlendShapeWeight(b.mouthShape + 2, b.frown * 100f);
+            }
+            Tears(b, t);
             // blinking: the eye takes the colour of the lid for a moment
             if (b.eyes.Count == 0 || b.rig.fades != null) return;
             bool asleep = b.rig.current == "LayToIdle";
@@ -1291,7 +1406,46 @@ namespace Evolution.Game
 
         // ------------------------------------------------------------ animals
 
-        class Beast { public Rig rig; public Species species; public bool owned; public float idleSeed; public GameObject prefab; public float diedAt = -1f; }
+        class Beast { public Rig rig; public Species species; public bool owned; public float idleSeed; public GameObject prefab; public float diedAt = -1f; public float baseScale; }
+
+        /// <summary>What a standing animal does: grazes and looks up, drinks at the water's edge, rests with its head low at
+        /// night, the young leap and play, and in autumn rival stags clash heads.</summary>
+        string IdleClip(Animal a, Beast bst, Vector3 pos)
+        {
+            var rig = bst.rig;
+            float hour = world.HourOfDay;
+            Vector3 fwd = rig.facing * Vector3.forward;
+            // at the water: head down to drink, facing it
+            for (int k = 0; k < 8; k++)
+            {
+                float ang = k * Mathf.PI / 4f;
+                var q = new Vec2(pos.x + Mathf.Cos(ang) * 3.5f, pos.z + Mathf.Sin(ang) * 3.5f);
+                if (!world.IsWaterAt(q)) continue;
+                rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang))), Mathf.Clamp01(Time.deltaTime * 2f));
+                return "Eating";
+            }
+            // rutting stags
+            if (a.species == Species.Deer && a.id % 3 == 0 && world.Season == Season.Autumn && rig.Has("Attack_Headbutt"))
+                foreach (var o in world.animals)
+                    if (o != a && o.alive && o.species == Species.Deer && o.id % 3 == 0 && Vec2.SqrDist(o.pos, a.pos) < 25f)
+                    {
+                        Vector3 to = WorldView.ToWorld(world, o.pos) - pos; to.y = 0;
+                        if (to.sqrMagnitude > 0.01f) rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(to), Mathf.Clamp01(Time.deltaTime * 3f));
+                        return "Attack_Headbutt";
+                    }
+            // the young play
+            if (a.ageDays < 260 && ((Time.time * 0.11f + bst.idleSeed) % 4f) < 1.1f)
+                return rig.Has("Gallop_Jump") ? "Gallop_Jump" : rig.Has("Jump_toIdle") ? "Jump_toIdle" : "Idle";
+            // night: resting, head low
+            if ((hour > 21.5f || hour < 5f) && rig.Has("Idle_Headlow")) return "Idle_Headlow";
+            return ((Time.time * 0.05f + bst.idleSeed) % 3f) < 1.8f ? "Eating" : "Idle";
+        }
+
+        float IdleSpeed(Animal a)
+        {
+            float hour = world.HourOfDay;
+            return hour > 21.5f || hour < 5f ? 0.45f : 1f;
+        }
 
         static float StrideOr(GameObject prefab, string clip, float fallback)
         {
@@ -1362,6 +1516,7 @@ namespace Evolution.Game
             { var col = bst.rig.root.AddComponent<BoxCollider>(); float hh = h; col.center = new Vector3(0, hh * 0.55f, 0); col.size = new Vector3(hh * 0.45f, hh * 0.8f, hh * 1.1f); }
             float protoH = prefab == dogPrefab ? 0.7f : prefab == cowPrefab ? 1.6f : prefab == deerPrefab ? 1.55f : h;
             bst.rig.scale = ScaleFor(prefab, protoH) * (h / protoH) * (0.9f + (a.id % 10) * 0.02f);
+            bst.baseScale = bst.rig.scale;
             if (bst.rig.model != null)
             {
                 bst.rig.model.localScale = Vector3.one * bst.rig.scale;
@@ -1418,7 +1573,11 @@ namespace Evolution.Game
             if (!a.alive) rig.Play("Death", 1f);
             else if (moving && (fleeing || metersPerGameMinute > (a.species == Species.Dog ? 120f : 50f) || vs > 3.2f)) rig.Play("Gallop", Mathf.Clamp(vs / (StrideOr(bst.prefab, "Gallop", 7f) * rig.scale), 0.3f, 3f));
             else if (moving) rig.Play("Walk", Mathf.Clamp(vs / (StrideOr(bst.prefab, "Walk", 1.4f) * rig.scale), 0.25f, 3f));
-            else rig.Play(((Time.time * 0.05f + bst.idleSeed) % 3f) < 1.8f ? "Eating" : "Idle", 1f);
+            else rig.Play(IdleClip(a, bst, pos), IdleSpeed(a));
+            // the young are small and grow into their size over their first two years
+            float grown = Mathf.Clamp01(a.ageDays / 700f);
+            float young = 0.5f + 0.5f * grown;
+            if (rig.model != null && Mathf.Abs(rig.scale - bst.baseScale * young) > 0.001f) { rig.scale = bst.baseScale * young; rig.model.localScale = Vector3.one * rig.scale; }
             // Follow the slope a little.
             Vector3 fwd = rig.facing * Vector3.forward;
             float hf = world.HeightAt(new Vec2(pos.x + fwd.x, pos.z + fwd.z)) - world.HeightAt(new Vec2(pos.x - fwd.x, pos.z - fwd.z));

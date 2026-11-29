@@ -17,6 +17,7 @@ namespace Evolution.Game
         public bool ambientOcclusion = true;
         public float aoRadius = 0.8f, aoStrength = 0.6f;
         public float vignette = 0.55f, grain = 0.01f, shafts = 0.9f;
+        public float haze;
         public float fogDensity = 0.00018f, fogFalloff = 0.012f, fogBase = 0f, fogScatter = 0.6f;
         public Color fogColor = new Color(0.7f, 0.78f, 0.85f), sunColor = Color.white;
         public Vector3 sunDir = Vector3.up;
@@ -54,6 +55,7 @@ namespace Evolution.Game
             mat.SetColor("_SunColor", sunColor);
             mat.SetColor("_FogColor", fogColor);
             mat.SetVector("_FogParams", new Vector4(fogDensity, fogFalloff, fogBase, fogScatter));
+            mat.SetFloat("_Haze", haze);
             mat.SetVector("_Grade", new Vector4(exposure, contrast, saturation, warmth));
             mat.SetVector("_Extras", new Vector4(bloom, vignette, grain, shafts));
             mat.SetVector("_Threshold", new Vector4(1.0f, 0.5f, 30f, 0));
