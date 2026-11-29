@@ -1493,7 +1493,7 @@ namespace Evolution.Game
             foreach (var g in gone) { structureObjects.Remove(g); looks.Remove(g); }
         }
 
-        class BuildLook { public Renderer[] parts; public float[] rank; public Color[] baseColor; public GameObject scaffold; public float shownPr = -1f, shownCond = -1f; public bool stone; }
+        class BuildLook { public Renderer[] parts; public float[] rank; public GameObject scaffold; public Material[] baseMats; public float shownPr = -1f, shownCond = -1f; public bool stone; }
         readonly Dictionary<int, BuildLook> looks = new Dictionary<int, BuildLook>();
         static readonly int ColorId = Shader.PropertyToID("_Color");
 
@@ -1509,7 +1509,7 @@ namespace Evolution.Game
                 foreach (var r in all) if (r.sharedMaterial != null) list.Add(r);
                 L.parts = list.ToArray();
                 L.rank = new float[L.parts.Length];
-                L.baseColor = new Color[L.parts.Length];
+                
                 float baseY = go.transform.position.y, top = baseY + 0.5f;
                 foreach (var r in L.parts) top = Mathf.Max(top, r.bounds.max.y);
                 for (int i = 0; i < L.parts.Length; i++)
@@ -1517,8 +1517,8 @@ namespace Evolution.Game
                     var b = L.parts[i].bounds;
                     // what rests lowest goes up first; a part's own height pushes it a little later
                     L.rank[i] = Mathf.Clamp01(((b.min.y - baseY) * 0.7f + (b.center.y - baseY) * 0.3f) / Mathf.Max(0.5f, top - baseY));
-                    var m = L.parts[i].sharedMaterial;
-                    L.baseColor[i] = m.HasProperty(ColorId) ? m.GetColor(ColorId) : Color.white;
+                    string mn = L.parts[i].sharedMaterial.name;
+                    if (mn.Contains("thatch") || mn.Contains("roof")) L.rank[i] = Mathf.Max(L.rank[i], 0.8f);     // the roof goes on last
                 }
                 L.stone = s.kind == StructureKind.StoneHouse || s.kind == StructureKind.Factory || s.kind == StructureKind.Kiln || s.kind == StructureKind.Forge;
                 looks[s.id] = L;
@@ -1540,22 +1540,35 @@ namespace Evolution.Game
                 }
                 else if (pr >= 1f && L.scaffold != null) { Destroy(L.scaffold); L.scaffold = null; }
             }
-            if (Mathf.Abs(s.condition - L.shownCond) > 0.04f)
+            int stage = Mathf.Clamp(Mathf.RoundToInt((1f - Mathf.Clamp01(s.condition)) * 4f), 0, 4);    // 0 new .. 4 rotting
+            if (stage != Mathf.RoundToInt(L.shownCond))
             {
-                L.shownCond = s.condition;
-                float wear = Mathf.Clamp01(1f - s.condition) * (L.stone ? 0.6f : 1f);
-                var moss = new Color(0.55f, 0.66f, 0.42f);
-                var mpb = new MaterialPropertyBlock();
+                L.shownCond = stage;
                 for (int i = 0; i < L.parts.Length; i++)
                 {
-                    var r = L.parts[i]; if (r == null || !r.sharedMaterial.HasProperty(ColorId)) continue;
-                    var c = L.baseColor[i];
-                    // higher parts stay cleaner; moss and damp gather near the ground and on roofs left unmended
-                    var aged = Color.Lerp(c, new Color(c.r * moss.r, c.g * moss.g, c.b * moss.b, c.a), wear * 0.85f) * Mathf.Lerp(1f, 0.72f, wear);
-                    aged.a = c.a;
-                    r.GetPropertyBlock(mpb); mpb.SetColor(ColorId, aged); r.SetPropertyBlock(mpb);
+                    var r = L.parts[i]; if (r == null) continue;
+                    if (L.baseMats == null) { L.baseMats = new Material[L.parts.Length]; for (int k = 0; k < L.parts.Length; k++) L.baseMats[k] = L.parts[k] != null ? L.parts[k].sharedMaterial : null; }
+                    var bm = L.baseMats[i]; if (bm == null) continue;
+                    r.sharedMaterial = AgedMaterial(bm, L.stone ? stage / 2 : stage);
                 }
             }
+        }
+
+        static readonly Dictionary<(Material, int), Material> agedMats = new Dictionary<(Material, int), Material>();
+        /// <summary>The same surface after years of weather: darker, and greened by moss and damp.</summary>
+        static Material AgedMaterial(Material m, int stage)
+        {
+            if (stage <= 0 || !m.HasProperty(ColorId)) return m;
+            if (agedMats.TryGetValue((m, stage), out var a)) return a;
+            a = new Material(m) { name = m.name + "_aged" + stage };
+            float wear = stage / 4f;
+            var c = m.GetColor(ColorId);
+            var moss = new Color(0.62f, 0.72f, 0.48f);
+            var aged = Color.Lerp(c, new Color(c.r * moss.r, c.g * moss.g, c.b * moss.b, c.a), wear * 0.85f) * Mathf.Lerp(1f, 0.75f, wear);
+            aged.a = c.a;
+            a.SetColor(ColorId, aged);
+            agedMats[(m, stage)] = a;
+            return a;
         }
 
         /// <summary>A building that is destroyed falls in on itself, tilting and sinking, then the wreck stays a while.</summary>
