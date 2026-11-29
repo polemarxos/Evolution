@@ -58,6 +58,28 @@ namespace Evolution.Core
                             loser.injury = Math.Min(1f, loser.injury + rng.Range(0.08f, 0.25f));
                             chronicle.Add(world, EventKind.Tribe, $"{a.name} and {b.name} came to blows over {over}.", a);
                             loser.Think(world.minute, "My face aches. I will not forget this.", "fight");
+                            // with laws, the one who struck first answers for it before the others
+                            if (TribeHas(t.id, Idea.Laws))
+                            {
+                                var culprit = loser == a ? b : a;
+                                culprit.offences++;
+                                if (culprit.offences >= 3 && adults.Count > 8)
+                                {
+                                    // the band sends a repeat offender away to live alone for a season
+                                    culprit.exiledUntil = world.Day + 90;
+                                    culprit.mood = Math.Max(0f, culprit.mood - 0.4f);
+                                    chronicle.Add(world, EventKind.Tribe, $"By the law of {t.name}, {culprit.name} was sent away for a season for fighting again.", culprit);
+                                    culprit.Think(world.minute, "They sent me away. Alone in the wild... I must change.", "exiled");
+                                    culprit.offences = 0;
+                                }
+                                else
+                                {
+                                    // a fine: food or a tool given to the one who was hurt
+                                    foreach (var it in new[] { Item.CookedMeat, Item.RawMeat, Item.Bread, Item.Fish, Item.SharpFlake, Item.Spear })
+                                        if (culprit.Remove(it)) { loser.Add(it); break; }
+                                    chronicle.Add(world, EventKind.Tribe, $"By the law of {t.name}, {culprit.name} had to make amends to {loser.name}.", culprit);
+                                }
+                            }
                         }
                         else a.Think(world.minute, $"{b.name} and I shouted at each other over {over}.", "quarrel");
                     }

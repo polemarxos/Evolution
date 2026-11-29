@@ -268,6 +268,10 @@ namespace Evolution.Core
                     Role.Toolmaker => k == ActionKind.Craft || k == ActionKind.Experiment ? 0.15f : 0f,
                     Role.Builder => k == ActionKind.Build || k == ActionKind.Gather ? 0.12f : 0f,
                     Role.Elder => k == ActionKind.Socialize ? 0.15f : 0f,
+                    Role.Farmer => k == ActionKind.Plant || k == ActionKind.Gather || k == ActionKind.Forage ? 0.18f : 0f,
+                    Role.Smith => k == ActionKind.Craft || k == ActionKind.Experiment ? 0.2f : 0f,
+                    Role.Priest => k == ActionKind.Socialize || k == ActionKind.Dance ? 0.2f : 0f,
+                    Role.Trader => k == ActionKind.Socialize || k == ActionKind.Gather ? 0.1f : 0f,
                     _ => 0f
                 };
                 if (bonus > 0) { o.score += bonus; opts[i] = o; }
@@ -819,6 +823,13 @@ namespace Evolution.Core
         Vec2 SleepSpot(Person p)
         {
             var t = TribeOf(p);
+            if (p.exiledUntil > world.Day)
+            {
+                // sent away: a lonely spot a long walk from the camp
+                float ea = p.id * 2.399f;
+                Vec2 spot = t.home + new Vec2((float)Math.Cos(ea), (float)Math.Sin(ea)) * 320f;
+                if (world.IsWalkable(spot)) return spot;
+            }
             foreach (var st in world.structures)
                 if (st.tribe == t.id && st.Complete && (st.kind == StructureKind.Longhouse || st.kind == StructureKind.StoneHouse) && (p.id % 3 != 0 || t.homeStructure == null))
                     return st.pos + new Vec2((p.id % 4) - 1.5f, (p.id % 3) - 1f);

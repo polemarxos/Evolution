@@ -112,6 +112,7 @@ namespace Evolution.Core
             w.Write(p.burn); w.Write(p.anger); w.Write(p.joy);
             w.Write(p.genes.eyeColor); w.Write(p.genes.build); w.Write(p.scars);
             w.Write(p.immunity);
+            w.Write(p.offences); w.Write(p.exiledUntil);
             WriteDict(w, p.inventory, k => w.Write((int)k), v => w.Write(v));
             WriteDict(w, p.skills, k => w.Write((int)k), v => w.Write(v));
             WriteDict(w, p.foodBeliefs, k => w.Write((int)k), v => w.Write((byte)v));
@@ -311,6 +312,7 @@ namespace Evolution.Core
                 p.genes.build = 0.3f + ((h / 1000) % 1000) / 2500f;
             }
             if (version >= 6) p.immunity = r.ReadSingle();
+            if (version >= 7) { p.offences = r.ReadInt32(); p.exiledUntil = r.ReadInt32(); }
             p.lastInjury = p.injury;
             ReadDict(r, p.inventory, () => (Item)r.ReadInt32(), () => r.ReadInt32());
             ReadDict(r, p.skills, () => (Idea)r.ReadInt32(), () => r.ReadSingle());

@@ -7,6 +7,10 @@ namespace Evolution.Core
     /// <summary>Bands meet, trade, share ideas, marry, quarrel and sometimes fight.</summary>
     public partial class Simulation
     {
+        readonly HashSet<(int, int)> alliances = new HashSet<(int, int)>();
+        bool alliancesPrimed;      // the first pass after a start or a load only notes who is allied, silently
+        readonly HashSet<(int, int)> tradeRoutes = new HashSet<(int, int)>();
+
         public float Attitude(int a, int b)
         {
             if (a == b) return 1f;
@@ -38,11 +42,19 @@ namespace Evolution.Core
                     if (TribeHas(a.id, Idea.Laws) || TribeHas(b.id, Idea.Laws)) drift += 0.002f;
                     ChangeAttitude(a.id, b.id, drift);
 
-                    if (!rng.Chance(dist < 1500 ? 0.03f : 0.008f)) continue;
                     float att = Attitude(a.id, b.id);
+                    // close friends become allies, sworn to stand together
+                    var pairKey = a.id < b.id ? (a.id, b.id) : (b.id, a.id);
+                    if (att > 0.6f && alliances.Add(pairKey) && alliancesPrimed)
+                        chronicle.Add(world, EventKind.Tribe, $"{a.name} and {b.name} swore an alliance: an attack on one is an attack on both.", null, a.home);
+                    else if (att < 0.3f && alliances.Remove(pairKey) && alliancesPrimed)
+                        chronicle.Add(world, EventKind.Tribe, $"The alliance between {a.name} and {b.name} is broken.", null, a.home);
+                    bool route = (TribeHas(a.id, Idea.Wheel) || TribeHas(a.id, Idea.Boats)) && (TribeHas(b.id, Idea.Wheel) || TribeHas(b.id, Idea.Boats));
+                    if (!rng.Chance(dist < 1500 || route ? 0.03f : 0.008f)) continue;
                     if (att > -0.2f) Trade(a, b);
                     else if (att < -0.45f && scarce > 0.5f && rng.Chance(0.5f)) Raid(StrongerHungrier(a, b), a, b);
                 }
+            alliancesPrimed = true;
         }
 
         Tribe StrongerHungrier(Tribe a, Tribe b)
@@ -81,6 +93,18 @@ namespace Evolution.Core
             foreach (var w in a.lexicon.words.Values.ToList()) if (!b.lexicon.words.ContainsKey(w.concept) && rng.Chance(0.05f)) b.lexicon.words[w.concept] = new Word { concept = w.concept, sound = w.sound, coinedBy = w.coinedBy, coinedDay = world.Day, uses = 1 };
             ChangeAttitude(a.id, b.id, 0.08f);
             MaybeMarryAcross(a, b);
+            // regular traders wear a road between the two camps
+            float dist = Vec2.Dist(a.home, b.home);
+            if (dist > 300f && (TribeHas(a.id, Idea.Wheel) || TribeHas(b.id, Idea.Wheel) || TribeHas(a.id, Idea.Boats)))
+            {
+                var key = a.id < b.id ? (a.id, b.id) : (b.id, a.id);
+                if (tradeRoutes.Add(key)) chronicle.Add(world, EventKind.Tribe, $"A trade road now runs between {a.name} and {b.name}.", pa, a.home);
+                for (float d = 0; d < dist; d += 6f)
+                {
+                    Vec2 q = a.home + (b.home - a.home) * (d / dist);
+                    if (world.IsWalkable(q)) for (int k = 0; k < 12; k++) world.Tread(q);
+                }
+            }
             pa.Think(world.minute, $"People from {b.name} came. We gave and they gave. They are not so strange.", "trade" + b.id);
             if (goods.Length > 0 || idea != null)
                 chronicle.Add(world, EventKind.Tribe, $"{a.name} and {b.name} met and traded" + (goods.Length > 0 ? $" ({goods})" : "") + (idea != null ? $"; the knowledge of {idea} passed between them" : "") + ".", pa);
@@ -94,6 +118,17 @@ namespace Evolution.Core
             if (warriors.Count == 0) return;
             float atk = warriors.Sum(w => 0.5f + w.genes.strength + (w.Count(Item.Spear) > 0 ? 0.4f : 0)) * (TribeHas(attacker.id, Idea.Bow) ? 1.4f : 1f) * (TribeHas(attacker.id, Idea.Bronze) ? 1.3f : 1f) * (TribeHas(attacker.id, Idea.Ironworking) ? 1.5f : 1f);
             float def = guards.Sum(w => 0.5f + w.genes.strength) * 1.2f * (TribeHas(defender.id, Idea.Bow) ? 1.4f : 1f) * (TribeHas(defender.id, Idea.Bronze) ? 1.3f : 1f);
+            // allies come to help
+            string helpers = null;
+            foreach (var ally in tribes)
+            {
+                if (ally.extinct || ally == defender || ally == attacker) continue;
+                var k = ally.id < defender.id ? (ally.id, defender.id) : (defender.id, ally.id);
+                if (!alliances.Contains(k) || Vec2.Dist(ally.home, defender.home) > 3000f) continue;
+                def += Members(ally.id).Where(p => p.IsAdult && p.AgeYears < 50).Take(3).Sum(w => 0.5f + w.genes.strength) * 0.8f;
+                helpers = helpers == null ? ally.name : helpers + " and " + ally.name;
+                ChangeAttitude(ally.id, attacker.id, -0.2f);
+            }
             bool win = rng.Value() * (atk + def) < atk;
             var loserSide = win ? guards : warriors;
             int deaths = 0;
@@ -108,7 +143,7 @@ namespace Evolution.Core
             }
             foreach (var p in Members(defender.id)) { p.fear = Math.Max(p.fear, 0.6f); p.anger = Math.Min(1f, p.anger + 0.6f); p.React("anger"); p.Think(world.minute, $"Men from {attacker.name} came with spears! " + (win ? "They took our food." : "We drove them away."), "raid" + world.Day); foreach (var w in warriors) p.AddAffinity(w.id, -0.5f); }
             ChangeAttitude(attacker.id, defender.id, -0.25f);
-            chronicle.Add(world, EventKind.War, $"{attacker.name} raided {defender.name}" + (win ? " and carried off food" : " but were driven off") + (deaths > 0 ? $"; {deaths} died" : "") + ".", warriors[0], defender.home);
+            chronicle.Add(world, EventKind.War, $"{attacker.name} raided {defender.name}" + (helpers != null ? $", who were helped by {helpers}," : "") + (win ? " and carried off food" : " but were driven off") + (deaths > 0 ? $"; {deaths} died" : "") + ".", warriors[0], defender.home);
         }
     }
 }

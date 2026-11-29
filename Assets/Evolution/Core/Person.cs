@@ -131,6 +131,8 @@ namespace Evolution.Core
         public int scars;
         /// <summary>Protection from the fevers after living through one (0-1); fades over the years. Babies get some from their mother's milk.</summary>
         public float immunity;
+        /// <summary>Fights started under the band's laws, and until when a repeat offender lives away from the camp.</summary>
+        public int offences, exiledUntil;
         [NonSerialized] public float lastInjury;
         public float bodyHeat = 0f;    // accumulated chill 0-1
 

@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Evolution.Core
 {
-    public enum Role : byte { Child, Gatherer, Hunter, Toolmaker, Healer, Builder, Elder, Leader }
+    public enum Role : byte { Child, Gatherer, Hunter, Toolmaker, Healer, Builder, Elder, Leader, Farmer, Smith, Priest, Trader }
 
     [Serializable]
     public class Myth
@@ -21,7 +21,8 @@ namespace Evolution.Core
         public static string RoleName(Role r) => r switch
         {
             Role.Child => "child", Role.Gatherer => "gatherer", Role.Hunter => "hunter", Role.Toolmaker => "toolmaker", Role.Healer => "healer",
-            Role.Builder => "builder", Role.Elder => "elder", Role.Leader => "leader", _ => r.ToString()
+            Role.Builder => "builder", Role.Elder => "elder", Role.Leader => "leader",
+            Role.Farmer => "farmer", Role.Smith => "smith", Role.Priest => "priest", Role.Trader => "trader", _ => r.ToString()
         };
 
         // ------------------------------------------------------------ roles and leaders
@@ -39,7 +40,14 @@ namespace Evolution.Core
                 float heal = p.Skill(Idea.Medicine) * 1.5f + p.genes.sociability * 0.3f;
                 float build = p.Skill(Idea.Shelter) + p.genes.strength * 0.3f;
                 float gather = 0.5f + p.genes.caution * 0.3f;
-                var best = new[] { (Role.Hunter, hunt), (Role.Toolmaker, tool), (Role.Healer, heal), (Role.Builder, build), (Role.Gatherer, gather) }.OrderByDescending(x => x.Item2).First();
+                // in farming villages and towns people specialise further
+                float farm = p.Skill(Idea.Planting) * 1.2f + p.Skill(Idea.Plough) + p.Skill(Idea.Irrigation) + p.genes.caution * 0.2f;
+                float smith = (p.Skill(Idea.Metalwork) + p.Skill(Idea.Bronze) + p.Skill(Idea.Ironworking)) * 1.2f + p.genes.strength * 0.3f;
+                float priest = members.Count >= 12 ? (p.Skill(Idea.Myths) + p.Skill(Idea.Burial) + p.Skill(Idea.Astronomy)) * 0.9f + p.genes.sociability * 0.3f + (p.AgeYears > 35 ? 0.3f : 0f) : 0f;
+                float trade = members.Count >= 15 && tribes.Count(o => !o.extinct) > 1 ? (p.Skill(Idea.Counting) + p.Skill(Idea.Writing) + p.Skill(Idea.Boats)) * 0.8f + p.genes.sociability * 0.6f : 0f;
+                var best = new[] { (Role.Hunter, hunt), (Role.Toolmaker, tool), (Role.Healer, heal), (Role.Builder, build), (Role.Gatherer, gather), (Role.Farmer, farm), (Role.Smith, smith), (Role.Priest, priest), (Role.Trader, trade) }.OrderByDescending(x => x.Item2).First();
+                // at most one priest for every twelve people
+                if (best.Item1 == Role.Priest && members.Count(o => o.role == Role.Priest && o != p) >= Math.Max(1, members.Count / 12)) best = (Role.Gatherer, gather);
                 p.role = best.Item1;
             }
         }
