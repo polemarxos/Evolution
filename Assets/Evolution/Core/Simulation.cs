@@ -26,6 +26,14 @@ namespace Evolution.Core
         public readonly List<Myth> myths = new List<Myth>();
         public readonly HashSet<int> visitedIslets = new HashSet<int>();
         public readonly List<ToolRecord> tools = new List<ToolRecord>();
+        /// <summary>People of the town around the band, counted rather than simulated.</summary>
+        public float townsfolk;
+        /// <summary>Share of the town's power that comes from burning coal and oil (0-1).</summary>
+        public float dirtyPower;
+        /// <summary>How black the town's sky is from its chimneys (0-1).</summary>
+        public float smoke;
+        /// <summary>How readily this people turns to clean power once it can (0-1, from its character).</summary>
+        public float greenMind => ((id * 37 + 11) % 100) / 100f;
 
         public int Stock(Item i) => store.TryGetValue(i, out var c) ? c : 0;
         public void Put(Item i, int n) { if (n > 0) store[i] = Stock(i) + n; }
@@ -811,6 +819,7 @@ namespace Evolution.Core
             }
 
             var tribe = TribeOf(p);
+            if (!people.Any(o => o.alive && o.tribe == tribe.id) && tribe.townsfolk >= 20f) MoveInFromTown(tribe);   // the town lives on
             if (!people.Any(o => o.alive && o.tribe == tribe.id))
             {
                 tribe.extinct = true;
@@ -852,6 +861,7 @@ namespace Evolution.Core
                 if (world.Year > 1) yearSummaries.Add(SummariseYear(world.Year - 1));
                 chronicle.Add(world, EventKind.Info, $"Year {world.Year} begins. {Population} people live.");
                 YearlyClimate();
+                YearlyTowns();
                 foreach (var t in tribes) if (!t.extinct) ChooseLeader(t);
             }
             membersMinute = -1;
@@ -871,6 +881,7 @@ namespace Evolution.Core
                     foreach (var n in world.nodes) if (n.alive && n.kind == NodeKind.Field && n.plantedByTribe == t.id) n.amount = Math.Min(n.max, n.amount + 2.5f * extra);
             }
             DailyDisasters();
+            DailyFirsts();
             DailyTribeRelations();
             DailyStories();
 

@@ -1,0 +1,329 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Evolution.Core
+{
+    /// <summary>
+    /// From village to city to the stars. The families the observer follows are only a few of the people: once a band
+    /// farms, builds in stone and writes, a town grows around it whose people are counted, not simulated one by one.
+    /// Their numbers carry the later ages (an atomic physicist needs a city behind them), their power stations warm the
+    /// sky, and their weapons grow until a war could end everything.
+    /// </summary>
+    public partial class Simulation
+    {
+        /// <summary>A first that the world should see: the first flight, the first broadcast, the first launch.</summary>
+        public event Action<Idea, Tribe> OnFirst;
+        /// <summary>A nuclear war: attacker, victim.</summary>
+        public event Action<Tribe, Tribe> OnAtomicWar;
+
+        public bool transcended;
+        public int transcendedYear = -1;
+        readonly HashSet<int> carbonWarnings = new HashSet<int>();
+
+        /// <summary>How many people a town can feed and house with what its people know.</summary>
+        public float TownCapacity(int tribe)
+        {
+            bool H(Idea i) => TribeHas(tribe, i);
+            float k = 0f;
+            if (H(Idea.Granary) && H(Idea.Planting)) k = 20f;
+            if (H(Idea.Plough)) k = 40f;
+            if (H(Idea.Masonry) && H(Idea.Writing)) k = 90f;
+            if (H(Idea.Ironworking)) k = 220f;
+            if (H(Idea.Watermill)) k = 600f;
+            if (H(Idea.Printing)) k = 1500f;
+            if (H(Idea.SteamPower)) k = 6000f;
+            if (H(Idea.Steel)) k = 25000f;
+            if (H(Idea.Combustion)) k = 50000f;
+            if (H(Idea.Cars) || H(Idea.Concrete)) k = 150000f;
+            if (H(Idea.Computers)) k = 450000f;
+            if (H(Idea.Robotics) || H(Idea.FusionPower)) k = 1200000f;
+            if (H(Idea.SpaceStations)) k = 2500000f;
+            if (H(Idea.OrbitalRing)) k = 20000000f;
+            if (H(Idea.Antibiotics)) k *= 1.3f;
+            return k;
+        }
+
+        /// <summary>Energy each townsperson uses, by age (1 = a modern city).</summary>
+        static float EnergyPerHead(Era e) => e switch
+        {
+            Era.Industry => 0.15f, Era.EnginesAndWires => 0.45f, Era.Modern => 1f, Era.Information => 1.3f,
+            Era.NearFuture => 1.6f, Era.SpaceAge => 2.2f, Era.FarBeyond => 3f, _ => 0f
+        };
+
+        /// <summary>Once a year: towns grow or shrink, power is burned, the sky keeps the smoke, the towns invent.</summary>
+        void YearlyTowns()
+        {
+            float totalDirty = 0f;
+            foreach (var t in tribes)
+            {
+                if (t.extinct) { t.townsfolk = 0f; continue; }
+                float k = TownCapacity(t.id);
+                // Real towns grow slowly until medicine and machines: about half a percent a year, then a few percent.
+                float r = 0.006f;
+                if (TribeHas(t.id, Idea.Herbalism)) r += 0.003f;
+                if (TribeHas(t.id, Idea.Vaccines)) r += 0.008f;
+                if (TribeHas(t.id, Idea.Antibiotics)) r += 0.008f;
+                if (TribeHas(t.id, Idea.SteamPower)) r += 0.006f;
+                if (TribeHas(t.id, Idea.GeneEditing)) r += 0.004f;
+                if (k <= 0f) { t.townsfolk = Math.Max(0f, t.townsfolk * 0.9f); continue; }
+                if (t.townsfolk < 4f) t.townsfolk = Math.Min(k, 4f + Members(t.id).Count * 0.5f);
+                float growth = r * t.townsfolk * (1f - t.townsfolk / k);
+                if (world.drought) growth -= t.townsfolk * 0.01f * (TribeHas(t.id, Idea.Irrigation) ? 0.3f : 1f);
+                if (epidemic) growth -= t.townsfolk * (TribeHas(t.id, Idea.Antibiotics) ? 0.002f : TribeHas(t.id, Idea.Vaccines) ? 0.01f : 0.04f);
+                // A hot world costs harvests and lives
+                float w = world.Warming;
+                if (w > 1.5f) growth -= t.townsfolk * 0.004f * (w - 1.5f);
+                t.townsfolk = Math.Max(0f, t.townsfolk + growth);
+
+                // Power: steam and engines burn coal and oil; clean power takes over once it exists.
+                if (TribeHas(t.id, Idea.SteamPower) && t.dirtyPower <= 0f) t.dirtyPower = 1f;
+                float target = t.dirtyPower;
+                if (TribeHas(t.id, Idea.NuclearFission)) target = Math.Min(target, 0.85f);
+                if (TribeHas(t.id, Idea.SolarPower) || TribeHas(t.id, Idea.WindPower)) target -= 0.025f * (0.6f + t.greenMind);
+                if (TribeHas(t.id, Idea.FusionPower)) target -= 0.12f;
+                if (world.Warming > 1f && TribeHas(t.id, Idea.Satellites)) target -= 0.01f * world.Warming;   // they can measure it now
+                float before = t.dirtyPower;
+                t.dirtyPower = MathUtil.Clamp(target, TribeHas(t.id, Idea.FusionPower) ? 0f : 0.03f, 1f);
+                if (before > 0.5f && t.dirtyPower <= 0.5f) chronicle.Add(world, EventKind.Milestone, $"{t.name} now make more of their power from sun and wind than from smoke.", null, t.home);
+                if (before > 0.05f && t.dirtyPower <= 0.05f) chronicle.Add(world, EventKind.Milestone, $"The last smokestack of {t.name} went cold. Their power is clean.", null, t.home);
+                float dirty = t.townsfolk * EnergyPerHead(t.era) * t.dirtyPower;
+                t.smoke = MathUtil.Clamp01(dirty / 120000f);
+                totalDirty += dirty;
+
+                TownInsight(t);
+                TownRefill(t);
+            }
+
+            // The sky keeps the carbon; forests and seas slowly take it back.
+            world.carbon = Math.Max(0f, world.carbon * 0.996f + totalDirty * 1.6e-5f);
+            float wm = world.Warming;
+            foreach (var (deg, text) in new[] { (0.5f, "The old people say the winters were colder when they were young. The thermometers agree."),
+                                                (1.0f, "The world is a full degree warmer than before the engines. Summers burn and storms grow fiercer."),
+                                                (2.0f, "Two degrees warmer. The sea creeps up the beaches; harvests fail in the hot years."),
+                                                (3.0f, "Three degrees. The island is changing faster than its forests can follow.") })
+            {
+                int key = (int)(deg * 10);
+                if (wm >= deg && carbonWarnings.Add(key)) chronicle.Add(world, EventKind.Nature, text);
+                if (wm < deg - 0.3f && carbonWarnings.Remove(key) && deg >= 1f) chronicle.Add(world, EventKind.Milestone, $"The air is cleaner and the warming is falling back below {deg:0} degrees.");
+            }
+            AtomicDanger();
+        }
+
+        /// <summary>A town is full of minds: universities, workshops and laboratories understand new things even if
+        /// none of the families we follow is the one who has the idea. The credit goes to the band's cleverest adult.</summary>
+        void TownInsight(Tribe t)
+        {
+            if (t.townsfolk < 200f) return;
+            var thinker = Members(t.id).Where(p => p.IsAdult && p.health > 0.3f).OrderByDescending(p => p.IQ + p.genes.curiosity * 20f).FirstOrDefault();
+            if (thinker == null) return;
+            var cands = InsightCandidates(thinker).ToList();
+            if (cands.Count == 0) return;
+            int tries = 1 + (int)Math.Log10(t.townsfolk);
+            for (int i = 0; i < tries && cands.Count > 0; i++)
+            {
+                var d = cands[rng.Range(0, cands.Count)];
+                float ease = 1f - d.difficulty * 0.85f;
+                float crowd = (float)Math.Sqrt(Math.Max(0f, NetworkSize(t.id) / (float)Math.Max(2, d.minPeople)));
+                // tuned so the ages after steam take about as long as they did in real history (a century and more for
+                // engines and wires, decades for computers), and then speed up as computers and AI join the thinking
+                float chance = 0.0035f * options.discovery * ease * Math.Min(4f, crowd) * InventionBoost(t.id) / (1f + d.era * 0.25f);
+                if (!rng.Chance(Math.Min(0.6f, chance))) continue;
+                cands.Remove(d);
+                thinker.Story(d.id, $"{When}: worked on it for years with many others");
+                Discover(thinker, d.id, $"We did it. {d.description}", "In the workshops and laboratories of {0}'s town, people understood: " + d.description.TrimEnd('.') + ".");
+                OnInsightLearned(thinker, d.id);
+            }
+        }
+
+        /// <summary>The families we follow are part of a town: when they shrink, newcomers from the town join them.</summary>
+        void TownRefill(Tribe t)
+        {
+            int alive = Members(t.id).Count;
+            if (t.townsfolk < 30f || alive >= 8) return;
+            int add = Math.Min(4, 8 - alive);
+            for (int i = 0; i < add; i += 2) MoveInFromTown(t);
+        }
+
+        /// <summary>A young couple from the town comes to live with the band, bringing what the town knows.</summary>
+        public void MoveInFromTown(Tribe t)
+        {
+            var a = Spawn(Sex.Male, rng.Range(19f, 30f), t.id);
+            var b = Spawn(Sex.Female, rng.Range(18f, 28f), t.id);
+            foreach (var p in new[] { a, b })
+            {
+                p.pos = t.home + new Vec2(rng.Range(-6f, 6f), rng.Range(-6f, 6f));
+                p.wearsClothes = true; p.clothesCloth = true;
+                foreach (var k in t.written) p.skills[k] = 0.35f;
+                foreach (var k in TribeKnowledge(t.id)) if (!p.skills.ContainsKey(k)) p.skills[k] = 0.25f;
+            }
+            Bond(a, b, false);
+            RefreshTribeKnowledge(t.id);
+            membersMinute = -1;
+            chronicle.Add(world, EventKind.Birth, $"{a.name} and {b.name} from the town came to live with {t.name}.", a);
+        }
+
+        IEnumerable<Idea> TribeKnowledge(int tribe)
+        {
+            if (!tribeKnows.TryGetValue(tribe, out var set)) return Enumerable.Empty<Idea>();
+            return set.ToList();
+        }
+
+        readonly HashSet<Idea> firstsSeen = new HashSet<Idea>();
+        bool firstsPrimed;
+
+        /// <summary>Big moments the camera should not miss: the first time anyone in the world reaches them.
+        /// (After a load the ones already reached are noted silently.)</summary>
+        void DailyFirsts()
+        {
+            foreach (var t in tribes)
+            {
+                if (t.extinct) continue;
+                // the town's farms, mills and shops feed the families we follow: bread, cooked meat and fresh water at home
+                if (t.townsfolk > 200f)
+                {
+                    int n = Members(t.id).Count;
+                    if (t.Stock(Item.Bread) < n * 4) t.Put(Item.Bread, n * 2);
+                    if (t.Stock(Item.CookedMeat) < n * 2) t.Put(Item.CookedMeat, n);
+                }
+                // town people buy their clothes
+                if (t.townsfolk > 50f && world.DayOfYear % 30 == 0)
+                    foreach (var p in Members(t.id)) if (p.Stage != LifeStage.Baby && !p.wearsClothes) { p.wearsClothes = true; p.clothesCloth = true; }
+                foreach (var i in bigMoments.Keys)
+                    if (TribeHas(t.id, i) && firstsSeen.Add(i) && firstsPrimed)
+                    {
+                        var who = Members(t.id).Where(p => p.IsAdult).OrderBy(_ => rng.Value()).FirstOrDefault();
+                        chronicle.Add(world, EventKind.Milestone, string.Format(bigMoments[i], t.name, who?.name ?? t.name), who, t.home);
+                        OnFirst?.Invoke(i, t);
+                        if (i == Idea.Transcendence && !transcended) { transcended = true; transcendedYear = world.Year; }
+                    }
+            }
+            firstsPrimed = true;
+        }
+
+        static readonly Dictionary<Idea, string> bigMoments = new Dictionary<Idea, string>
+        {
+            { Idea.SteamPower, "The first steam engine of {0} coughed into life. The age of machines has begun." },
+            { Idea.Telegraph, "The first message ran down a wire from {0}'s town, faster than any runner." },
+            { Idea.Flight, "{1} flew! For a few seconds a machine of {0} hung in the air above the fields." },
+            { Idea.Cars, "The first motor car of {0} rattled down the road, frightening every horse." },
+            { Idea.Radio, "Music came out of a box in {0}'s town, sent through the air from far away." },
+            { Idea.Television, "The whole town of {0} gathered around a glowing screen to watch the first broadcast." },
+            { Idea.NuclearFission, "The scientists of {0} split the atom. A new fire, a million times stronger than any before." },
+            { Idea.Rocketry, "A rocket of {0} climbed on a pillar of fire and did not come down: the first machine in space." },
+            { Idea.Computers, "The first computer of {0} filled a room and calculated in a second what took a year." },
+            { Idea.Internet, "Every library of {0} is now one, open to anyone with a screen." },
+            { Idea.ArtificialIntelligence, "A machine of {0} answered a question no one had taught it. Something new is thinking." },
+            { Idea.FusionPower, "A small sun was lit in {0}'s laboratories, and held. Clean power without end." },
+            { Idea.SpaceStations, "People of {0} now live in a home circling high above the island." },
+            { Idea.MoonBase, "{1} stepped onto the moon. The island hangs blue in the black sky above them." },
+            { Idea.SpaceElevator, "The space elevator of {0} is finished: a thread from the ground to the stars." },
+            { Idea.Starships, "The first starship of {0} left orbit for the other planets." },
+            { Idea.OrbitalRing, "A ring of light now circles the whole world: the orbital cities of {0}." },
+            { Idea.Interstellar, "A ship of {0} set sail for another sun. Those aboard will never come back; their grandchildren will arrive." },
+            { Idea.Transcendence, "Minds, machines and starlight became one. The people of {0} went beyond everything that came before. Their story, which began with two couples in a cave, is complete." },
+        };
+
+        /// <summary>Once two hostile towns hold the atom, every year carries a small risk of the unthinkable.</summary>
+        void AtomicDanger()
+        {
+            var armed = tribes.Where(t => !t.extinct && TribeHas(t.id, Idea.NuclearFission)).ToList();
+            for (int i = 0; i < armed.Count; i++)
+                for (int j = 0; j < tribes.Count; j++)
+                {
+                    var a = armed[i]; var b = tribes[j];
+                    if (b == a || b.extinct || b.townsfolk < 100f) continue;
+                    float att = Attitude(a.id, b.id);
+                    if (att > -0.6f) continue;
+                    // Deterrence: when both can answer, they almost never dare. Talking (radio, internet) helps too.
+                    float chance = TribeHas(b.id, Idea.NuclearFission) ? 0.0015f : 0.006f;
+                    if (TribeHas(a.id, Idea.Internet)) chance *= 0.5f;
+                    if (TribeHas(a.id, Idea.Laws)) chance *= 0.7f;
+                    if (!rng.Chance(chance)) continue;
+                    AtomicWar(a, b);
+                    return;
+                }
+        }
+
+        void AtomicWar(Tribe a, Tribe b)
+        {
+            float lostB = b.townsfolk * 0.65f; b.townsfolk -= lostB;
+            bool answer = TribeHas(b.id, Idea.NuclearFission);
+            float lostA = 0f;
+            if (answer) { lostA = a.townsfolk * 0.55f; a.townsfolk -= lostA; }
+            int dead = 0;
+            foreach (var p in Members(b.id).ToList()) if (rng.Chance(0.4f)) { Die(p, $"the atomic fire of {a.name}"); dead++; }
+            if (answer) foreach (var p in Members(a.id).ToList()) if (rng.Chance(0.3f)) { Die(p, $"the atomic answer of {b.name}"); dead++; }
+            world.ash = Math.Min(1f, world.ash + (answer ? 0.8f : 0.35f));        // the smoke of burning cities darkens the sky
+            ChangeAttitude(a.id, b.id, -0.4f);
+            foreach (var o in tribes) if (!o.extinct && o != a && o != b) ChangeAttitude(o.id, a.id, -0.5f);
+            chronicle.Add(world, EventKind.War, answer
+                ? $"Atomic war. {a.name} and {b.name} burned each other's cities. About {(int)(lostA + lostB):N0} people died in a single day, and smoke hides the sun."
+                : $"{a.name} used the atom against {b.name}. About {(int)lostB:N0} people died in a single day.", null, b.home);
+            foreach (var p in people) if (p.alive) { p.fear = 1f; p.grief = Math.Min(1f, p.grief + 0.5f); p.Think(world.minute, "The sky turned white over the city. Nothing will be the same.", "atom" + world.Year); }
+            OnAtomicWar?.Invoke(a, b);
+        }
+
+        /// <summary>How strong a band's fighters are, by age: spears to rifles to tanks and aircraft.</summary>
+        float ArmsFactor(int tribe)
+        {
+            float f = 1f;
+            if (TribeHas(tribe, Idea.Bow)) f *= 1.4f;
+            if (TribeHas(tribe, Idea.Bronze)) f *= 1.3f;
+            if (TribeHas(tribe, Idea.Ironworking)) f *= 1.5f;
+            if (TribeHas(tribe, Idea.SteamPower)) f *= 2f;      // rifles and cannon
+            if (TribeHas(tribe, Idea.Chemistry)) f *= 1.5f;     // high explosives
+            if (TribeHas(tribe, Idea.Steel)) f *= 1.5f;
+            if (TribeHas(tribe, Idea.Combustion)) f *= 2f;      // tanks
+            if (TribeHas(tribe, Idea.Flight)) f *= 2f;          // aircraft
+            if (TribeHas(tribe, Idea.Computers)) f *= 1.5f;
+            if (TribeHas(tribe, Idea.Robotics)) f *= 2f;        // drones
+            return f;
+        }
+
+        /// <summary>The weapons of an age, for the chronicle.</summary>
+        string WeaponsOf(int tribe) =>
+            TribeHas(tribe, Idea.Robotics) ? "drones" :
+            TribeHas(tribe, Idea.Flight) ? "aircraft and tanks" :
+            TribeHas(tribe, Idea.Combustion) ? "rifles and armoured cars" :
+            TribeHas(tribe, Idea.Chemistry) || TribeHas(tribe, Idea.SteamPower) ? "rifles and cannon" :
+            TribeHas(tribe, Idea.Ironworking) ? "iron swords" :
+            TribeHas(tribe, Idea.Bronze) ? "bronze blades" :
+            TribeHas(tribe, Idea.Bow) ? "bows and spears" : "spears";
+
+        // ------------------------------------------------------------ for tests and the visual check
+
+        /// <summary>Gives a band everything up to (and including) an age, written down, with a town of the given size.</summary>
+        public void GrantAge(Tribe t, Era upTo, float townsfolk)
+        {
+            foreach (var d in Ideas.Defs)
+                if (d != null && d.era <= (int)upTo)
+                {
+                    t.written.Add(d.id); everDiscovered.Add(d.id);
+                    if (!firstYear.ContainsKey(d.id)) firstYear[d.id] = world.Year;
+                    foreach (var p in Members(t.id)) if (p.IsAdult && !p.skills.ContainsKey(d.id)) p.skills[d.id] = 0.4f;
+                }
+            t.era = upTo;
+            if (upTo >= Era.BronzeAge) t.lexicon.stage = SpeechStage.Stories;
+            t.townsfolk = Math.Max(t.townsfolk, townsfolk);
+            if (TribeHas(t.id, Idea.SteamPower) && t.dirtyPower <= 0f) t.dirtyPower = 1f;
+            RefreshTribeKnowledge(t.id);
+            foreach (var i in bigMoments.Keys) if (TribeHas(t.id, i)) firstsSeen.Add(i);
+        }
+
+        /// <summary>A new town elsewhere on the islands with a couple to follow.</summary>
+        public Tribe FoundTown(Vec2 home, string name, Era era, float townsfolk)
+        {
+            // on dry, walkable land near the wanted spot
+            for (float r = 0f; r < 3000f && !(world.IsWalkable(home) && world.HeightAt(home) > World.SeaLevel + 3f); r += 25f)
+                for (int k = 0; k < 16; k++) { var q = home + new Vec2((float)Math.Cos(k * 0.39f) * r, (float)Math.Sin(k * 0.39f) * r); if (world.IsWalkable(q) && world.HeightAt(q) > World.SeaLevel + 3f) { home = q; break; } }
+            var t = new Tribe { id = tribes.Count, name = name, home = home, foundedDay = world.Day, era = era };
+            tribes.Add(t);
+            MoveInFromTown(t);
+            GrantAge(t, era, townsfolk);
+            return t;
+        }
+
+        public void SetAttitude(int a, int b, float v) { var key = a < b ? (a, b) : (b, a); relations[key] = MathUtil.Clamp(v, -1f, 1f); }
+    }
+}

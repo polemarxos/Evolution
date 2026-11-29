@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Evolution.Core;
 if (args.Length > 0 && args[0] == "save") { SaveTest.Run(); return; }
+if (args.Length > 0 && args[0] == "future") { FutureTest.Run(args); return; }
 
 int seeds = args.Length > 0 ? int.Parse(args[0]) : 5;
 int years = args.Length > 1 ? int.Parse(args[1]) : 100;

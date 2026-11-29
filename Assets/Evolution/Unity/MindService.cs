@@ -277,7 +277,7 @@ namespace Evolution.Game
             StartCoroutine(Ask(job.personId, job.prompt));
         }
 
-        const string NarratorPrompt = "You are the narrator of a nature documentary about the first humans on an island. " +
+        const string NarratorPrompt = "You are the narrator of a documentary about the people of an island, from the first humans in a cave to whatever age they have reached. " +
             "Write one short paragraph (3 to 5 sentences, under 90 words) about the year described, in a calm, warm, vivid documentary voice, " +
             "like a film narrator. Only use the facts given; do not invent events, names or numbers. No title, no lists.";
 
@@ -318,7 +318,9 @@ namespace Evolution.Game
         IEnumerator Ask(int personId, string prompt)
         {
             busy = true;
-            var body = new ChatRequest { messages = new[] { new Msg { role = "system", content = MindWriter.SystemPrompt + (Loc.Greek ? " Write the thought in simple modern Greek (Ελληνικά)." : "") }, new Msg { role = "user", content = prompt } } };
+            var asker = EvolutionGame.Instance.Sim?.Get(personId);
+            var askEra = asker != null ? EvolutionGame.Instance.Sim.TribeOf(asker).era : Era.OldStoneAge;
+            var body = new ChatRequest { messages = new[] { new Msg { role = "system", content = MindWriter.SystemPromptFor(askEra) + (Loc.Greek ? " Write the thought in simple modern Greek (Ελληνικά)." : "") }, new Msg { role = "user", content = prompt } } };
             byte[] json = Encoding.UTF8.GetBytes(JsonUtility.ToJson(body));
             using (var req = new UnityWebRequest($"http://127.0.0.1:{Port}/v1/chat/completions", "POST"))
             {

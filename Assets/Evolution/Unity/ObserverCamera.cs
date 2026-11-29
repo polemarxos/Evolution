@@ -87,6 +87,15 @@ namespace Evolution.Game
         };
 
         int shotOther = -1;          // the second person in a two-shot
+        Transform shotTrack;         // a moving thing to keep in frame (a rocket)
+        bool bigPending; Vector3 bigAt; Transform bigTrack; string bigText;
+
+        /// <summary>Asks the director for a big moment next: a wide shot of the place, or of a launch following the rocket.</summary>
+        public void BigMoment(Vector3 at, Transform track, string text)
+        {
+            bigPending = true; bigAt = at; bigTrack = track; bigText = text;
+            if (Director) shotTime = shotLength + 1f;       // cut to it now
+        }
         Vector3 shotFrom;            // fixed camera for a crane or pull-back
         float shotFov = 50f;
 
@@ -100,6 +109,21 @@ namespace Evolution.Game
             shotPerson = -1; shotOther = -1;
             var entries = sim.chronicle.entries;
 
+            // 0. A big moment (the first flight, a launch, the end of the journey) beats everything.
+            if (bigPending)
+            {
+                bigPending = false;
+                shotCenter = bigAt; shotTrack = bigTrack;
+                if (bigTrack != null)
+                {
+                    // a launch: the camera stands well back and tilts up after the rocket
+                    shotKind = 8; shotRadius = 420f; shotHeight = 25f; shotFov = 38f; shotLength = 45f;
+                }
+                else { shotKind = 7; shotRadius = 120f; shotHeight = 45f; shotFov = 55f; shotLength = 22f; }
+                shotAngle = BestAngle(game, shotCenter, shotRadius, shotHeight);
+                Say(bigText);
+                return;
+            }
             // 1. Something just happened: the most important of the recent events gets the camera.
             ChronicleEntry best = null; int bestW = 0;
             for (int i = entries.Count - 1; i >= lastEntrySeen && i >= 0 && i >= entries.Count - 40; i--)
@@ -288,6 +312,15 @@ namespace Evolution.Game
                         pos = oh - Vector3.up * 0.45f + back * 1.1f + side * 0.45f + Vector3.up * 0.05f;
                     }
                     else pos = center + new Vector3(2f, 0.2f, 2f);
+                    break;
+                }
+                case 8:     // a launch: stand back on the ground and look up after the rocket
+                {
+                    float a = shotAngle * Mathf.Deg2Rad;
+                    pos = shotCenter + new Vector3(Mathf.Cos(a) * shotRadius, shotHeight, Mathf.Sin(a) * shotRadius);
+                    if (shotTrack != null && shotTrack.position.y > -1000f) center = Vector3.Lerp(shotCenter + Vector3.up * 40f, shotTrack.position + Vector3.up * 30f, 0.85f);
+                    else center = shotCenter + Vector3.up * 40f;
+                    shotFov = Mathf.Lerp(38f, 20f, Mathf.Clamp01(Vector3.Distance(pos, center) / 4000f));
                     break;
                 }
                 case 7:     // rise and pull back over a place

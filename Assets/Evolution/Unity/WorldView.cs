@@ -101,6 +101,7 @@ namespace Evolution.Game
             BuildSprings();
             gameObject.AddComponent<Birds>().Init(world);
             gameObject.AddComponent<VillageView>().Init(sim);
+            gameObject.AddComponent<CityView>().Init(sim);
         }
 
         // ------------------------------------------------------------ terrain
@@ -705,7 +706,14 @@ namespace Evolution.Game
                 bool blizzard = world.storm && rainIsSnow;
                 fx.fogDensity = Mathf.Lerp(0.00016f, 0.0016f, mist) + world.ash * 0.002f + bank * 0.006f + (blizzard ? 0.008f : 0f);
                 fx.fogFalloff = Mathf.Lerp(Mathf.Lerp(0.012f, 0.045f, mist), 0.02f, Mathf.Max(bank, blizzard ? 1f : 0f));
-                if (blizzard) fx.fogColor = Color.Lerp(fx.fogColor, new Color(0.82f, 0.85f, 0.9f) * Mathf.Lerp(0.3f, 1f, day), 0.7f);
+                // coal smoke over an industrial town: a brown pall, thickest near the town
+                float smog = CityView.Smog;
+                if (smog > 0.01f)
+                {
+                    fx.fogDensity += smog * 0.0045f;
+                    fx.fogColor = Color.Lerp(fx.fogColor, new Color(0.55f, 0.5f, 0.42f) * Mathf.Lerp(0.25f, 1f, day), smog * 0.7f);
+                }
+                                if (blizzard) fx.fogColor = Color.Lerp(fx.fogColor, new Color(0.82f, 0.85f, 0.9f) * Mathf.Lerp(0.3f, 1f, day), 0.7f);
                 // heat haze on hot, still afternoons
                 float tAirH = world.TemperatureAt(world.caveEntrance);
                 fx.haze = Mathf.Clamp01((tAirH - 24f) / 8f) * Mathf.Clamp01(1f - Mathf.Abs(h - 14f) / 4f) * (world.raining ? 0f : 1f) * (1f - world.wind * 0.7f);
@@ -1440,6 +1448,8 @@ namespace Evolution.Game
         }
 
         public void ForceSync() { SyncStructures(); }
+        readonly Dictionary<int, int> builtStyle = new Dictionary<int, int>();
+        static int HomeStyle(int era) => era < 5 ? (era >= 3 ? 1 : 0) : era <= 6 ? 2 : era <= 8 ? 3 : 4;
         public void TestRainbow() { rainbow = 1f; }
 
         void SyncStructures()
@@ -1450,6 +1460,10 @@ namespace Evolution.Game
                 if (structureObjects.TryGetValue(s.id, out var old) && old != null && !ruined.Contains(s.id) && s.kind != StructureKind.Cave && s.kind != StructureKind.Grave && s.kind != StructureKind.Painting
                     && s.tribe >= 0 && s.tribe < sim.tribes.Count && sim.tribes[s.tribe].extinct)
                 { Destroy(old); structureObjects.Remove(s.id); looks.Remove(s.id); }
+                // homes are rebuilt in the style of a new age (a brick house after steam, a modern house later)
+                if ((s.kind == StructureKind.StoneHouse || s.kind == StructureKind.Longhouse) && structureObjects.TryGetValue(s.id, out var prev) && prev != null && !ruined.Contains(s.id)
+                    && s.tribe >= 0 && s.tribe < sim.tribes.Count && builtStyle.TryGetValue(s.id, out var st0) && st0 != HomeStyle((int)sim.tribes[s.tribe].era))
+                { Destroy(prev); structureObjects.Remove(s.id); looks.Remove(s.id); }
                 if (!structureObjects.TryGetValue(s.id, out var go))
                 {
                     if (s.kind == StructureKind.Painting) { structureObjects[s.id] = PlacePainting(s); continue; }
@@ -1481,6 +1495,7 @@ namespace Evolution.Game
                     {
                         var tribe = s.tribe >= 0 && s.tribe < sim.tribes.Count ? sim.tribes[s.tribe] : null;
                         StructureVisuals.Build(go, s, tribe != null ? (int)tribe.era : 0);
+                        builtStyle[s.id] = HomeStyle(tribe != null ? (int)tribe.era : 0);
                         if (tribe != null && tribe.extinct) { MakeRuin(go, s); ruined.Add(s.id); }
                     }
                     structureObjects[s.id] = go;

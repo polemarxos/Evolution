@@ -169,11 +169,29 @@ namespace Evolution.Game
             return parsedYears.TryGetValue(i, out y) ? y : -1;
         }
 
+        static readonly string[] EraRealStart = { "≈3,300,000 years ago", "≈12,000 years ago", "≈7,000 years ago", "≈3,200 years ago", "≈2,300 years ago",
+            "the 1770s", "the 1850s", "the 1900s", "the 1970s", "the 2020s and after", "the future", "the far future" };
+
         void TimelineWindow(float W, float H)
         {
             var area = CenterWindow(W, H, 900, H * 0.82f, "Their history and ours: when each idea appeared");
             GUILayout.BeginArea(area);
-            GUILayout.Label(Loc.T("Real humans needed about 300,000 years to go from the first fires to steam engines. Here is how your people are doing, era by era."), small);
+            GUILayout.Label(Loc.T("Real humans needed about 300,000 years to go from the first fires to steam engines, then about 250 years to reach computers and the edge of space. Here is how your people are doing, era by era."), small);
+            // a bar for each age: when they reached it, against when we did
+            int reachedAny = 0;
+            for (int era = 0; era < Ideas.EraNames.Length; era++)
+            {
+                int first = -1;
+                foreach (var kv in Sim.firstYear) if (Ideas.Get(kv.Key).era == era && (first < 0 || kv.Value < first)) first = kv.Value;
+                if (first < 0 && era > 0) continue;
+                reachedAny++;
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(Loc.T(Ideas.EraNames[era]), bold, GUILayout.Width(200));
+                GUILayout.Label(Loc.T(first >= 0 ? $"their year {first}" : "from the start"), new GUIStyle(label) { normal = { textColor = new Color(1f, 0.85f, 0.4f) } }, GUILayout.Width(140));
+                GUILayout.Label(Loc.T($"we got there: {EraRealStart[era]}"), small);
+                GUILayout.EndHorizontal();
+            }
+            GUILayout.Space(8);
             windowScroll = GUILayout.BeginScrollView(windowScroll);
             for (int era = 0; era < Ideas.EraNames.Length; era++)
             {
@@ -228,6 +246,11 @@ namespace Evolution.Game
             GUILayout.Label(Loc.T($"now {Screen.width}×{Screen.height}"), small);
             GUILayout.EndHorizontal();
             if (nrc != rc || fs != DisplaySettings.Fullscreen) { DisplaySettings.Choice = nrc; DisplaySettings.Fullscreen = fs; DisplaySettings.Apply(); }
+            GUILayout.BeginHorizontal();
+            GUILayout.Space(154);
+            ShowMap = GUILayout.Toggle(ShowMap, Loc.T(" Island map (X)"), GUILayout.Width(200));
+            PauseOnBig = GUILayout.Toggle(PauseOnBig, Loc.T(" Slow down to real time for big moments"));
+            GUILayout.EndHorizontal();
             float ui = DisplaySettings.UiSize;
             Slider("Interface size", ref ui, 0.6f, 1.8f, $"{ui * 100:0}%");
             if (Mathf.Abs(ui - DisplaySettings.UiSize) > 0.001f) DisplaySettings.UiSize = ui;

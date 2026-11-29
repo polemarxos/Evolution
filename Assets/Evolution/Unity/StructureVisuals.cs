@@ -159,8 +159,8 @@ namespace Evolution.Game
             {
                 case StructureKind.Hut: Hut(t, s.id); break;
                 case StructureKind.Kiln: Kiln(t); break;
-                case StructureKind.Longhouse: Longhouse(t); break;
-                case StructureKind.StoneHouse: StoneHouse(t, era >= 3); break;
+                case StructureKind.Longhouse: if (era >= 5) TownHouse(t, era, s.id); else Longhouse(t); break;
+                case StructureKind.StoneHouse: if (era >= 5) TownHouse(t, era, s.id); else StoneHouse(t, era >= 3); break;
                 case StructureKind.Granary: Granary(t); break;
                 case StructureKind.Forge: Forge(t); break;
                 case StructureKind.Mill: Mill(t); break;
@@ -262,6 +262,56 @@ namespace Evolution.Game
             MeshPart(t, Roof(), tiles ? Tiles : Thatch, new Vector3(0, H + 0.05f, 0), new Vector3(W + 1.4f, 2.45f, L + 1.3f));
             Part(t, PrimitiveType.Cube, DryStone, new Vector3(W / 2 - 0.8f, H + 2f, -L / 2 + 1.2f), new Vector3(0.7f, 1.8f, 0.7f));
             Smoke(t, new Vector3(W / 2 - 0.8f, H + 3f, -L / 2 + 1.2f), 0.45f, new Color(0.45f, 0.45f, 0.45f, 0.3f), 2.5f);
+        }
+
+        /// <summary>The family home in the later ages: a brick house with a slate roof and chimney after steam, a
+        /// white-rendered flat-roofed house with wide windows in the modern age, glass and solar tiles in the future.</summary>
+        static void TownHouse(Transform t, int era, int seed)
+        {
+            var rnd = new System.Random(seed);
+            const float L = 9f, W = 6.5f;
+            if (era <= 6)
+            {
+                float H = 5.8f;
+                Part(t, PrimitiveType.Cube, Brick, new Vector3(0, H / 2, 0), new Vector3(W, H, L));
+                for (int fl = 0; fl < 2; fl++)
+                    for (int k = -1; k <= 1; k++)
+                    {
+                        Part(t, PrimitiveType.Cube, Dark, new Vector3(W / 2 + 0.02f, 1.6f + fl * 2.8f, k * 2.6f), new Vector3(0.06f, 1.4f, 0.9f));
+                        Part(t, PrimitiveType.Cube, Daub, new Vector3(W / 2 + 0.06f, 0.85f + fl * 2.8f, k * 2.6f), new Vector3(0.1f, 0.12f, 1.1f));
+                    }
+                Part(t, PrimitiveType.Cube, Planks, new Vector3(-W / 2 - 0.03f, 1.1f, 0), new Vector3(0.08f, 2.2f, 1.1f));
+                MeshPart(t, Roof(), Mat("clay_roof_tiles", 2.5f, new Color(0.35f, 0.36f, 0.4f)), new Vector3(0, H, 0), new Vector3(W + 0.8f, 2.6f, L + 0.6f));
+                Part(t, PrimitiveType.Cube, Brick, new Vector3(0, H + 2.3f, -L / 2 + 0.8f), new Vector3(0.9f, 2.2f, 0.9f));
+                Smoke(t, new Vector3(0, H + 3.5f, -L / 2 + 0.8f), 0.45f, new Color(0.35f, 0.35f, 0.35f, 0.35f), 2f);
+            }
+            else
+            {
+                bool future = era >= 9;
+                float H = 6.4f;
+                var render = Mat("clay_plaster", 3f, future ? new Color(0.97f, 0.97f, 0.98f) : new Color(0.93f, 0.92f, 0.88f));
+                var glass = ArtLibrary.ColorMat(new Color(0.12f, 0.17f, 0.2f), 0.9f);
+                Part(t, PrimitiveType.Cube, render, new Vector3(0, H / 4, 0), new Vector3(W, H / 2, L));
+                Part(t, PrimitiveType.Cube, render, new Vector3(-0.8f, H * 0.75f, -0.8f), new Vector3(W - 1.6f, H / 2, L - 1.6f));
+                // wide windows on both floors
+                Part(t, PrimitiveType.Cube, glass, new Vector3(W / 2 + 0.02f, H / 4, 0), new Vector3(0.05f, 1.9f, L * 0.7f));
+                Part(t, PrimitiveType.Cube, glass, new Vector3(W / 2 - 1.58f, H * 0.75f, -0.8f), new Vector3(0.05f, 1.8f, (L - 1.6f) * 0.6f));
+                Part(t, PrimitiveType.Cube, glass, new Vector3(0, H / 4, L / 2 + 0.02f), new Vector3(W * 0.6f, 1.9f, 0.05f));
+                if (future)
+                {
+                    // solar tiles on the roof, a garden on the terrace
+                    Part(t, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.05f, 0.08f, 0.16f), 0.9f), new Vector3(-0.8f, H + 0.06f, -0.8f), new Vector3(W - 1.8f, 0.1f, L - 1.8f));
+                    Part(t, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.2f, 0.4f, 0.15f), 0.1f), new Vector3(W / 2 - 0.8f, H / 2 + 0.08f, L / 2 - 0.8f), new Vector3(1.5f, 0.15f, 1.5f));
+                }
+                else Part(t, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.25f, 0.25f, 0.27f), 0.1f), new Vector3(-0.8f, H + 0.05f, -0.8f), new Vector3(W - 1.4f, 0.12f, L - 1.4f));
+                // a car outside the door once there are cars
+                if (rnd.NextDouble() < 0.7)
+                {
+                    var paint = ArtLibrary.ColorMat(new[] { new Color(0.6f, 0.05f, 0.05f), new Color(0.1f, 0.2f, 0.45f), new Color(0.85f, 0.85f, 0.85f) }[rnd.Next(3)], 0.8f);
+                    Part(t, PrimitiveType.Cube, paint, new Vector3(W / 2 + 3f, 0.75f, -2f), new Vector3(1.8f, 0.7f, 4.4f));
+                    Part(t, PrimitiveType.Cube, glass, new Vector3(W / 2 + 3f, 1.35f, -2.2f), new Vector3(1.6f, 0.55f, 2.2f));
+                }
+            }
         }
 
         /// <summary>A raised store: the floor on posts keeps mice and damp from the grain.</summary>

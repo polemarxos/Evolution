@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Evolution.Core;
 using UnityEngine;
@@ -318,6 +319,55 @@ namespace Evolution.Game
                 cam.fieldOfView = 75f;
                 for (int i = 0; i < 4; i++) yield return null;
                 yield return Shot("20_rainbow");
+            }
+
+            // 21-27: the later ages: towns, cities, launches, the far future
+            {
+                var tA = sim.tribes[0];
+                IEnumerator CityShot(string name, Era era, float folk, float smoke, float hour, float height, float back)
+                {
+                    sim.GrantAge(tA, era, folk);
+                    tA.townsfolk = folk; tA.smoke = smoke;
+                    world.minute += (long)(((hour - world.HourOfDay) + 24f) % 24f * 60f);
+                    world.raining = false; world.storm = false; world.fog = 0f; world.ash = 0f;
+                    g.WorldView.ForceSync();
+                    g.WorldView.RefreshVillage();
+                    CityView.Instance.ForceUpdate();
+                    for (int i = 0; i < 3; i++) yield return null;
+                    if (CityView.Instance.TryCentre(tA.id, out var c))
+                    {
+                        Vector3 from = c + new Vector3(-back, height, -back * 0.7f);
+                        float gy = world.HeightAt(new Vec2(from.x, from.z)) + 5f; if (from.y < gy) from.y = gy;
+                        cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(c + Vector3.up * 10f - from));
+                        log.AppendLine($"{name}: city centre {c}, townsfolk {tA.townsfolk:0}");
+                    }
+                    else log.AppendLine($"{name}: no city");
+                    for (int i = 0; i < 2; i++) yield return null;
+                    yield return Shot(name);
+                }
+                yield return CityShot("21_industrial_town", Era.EnginesAndWires, 20000f, 0.8f, 11f, 70f, 170f);
+                yield return CityShot("22_modern_city", Era.Modern, 150000f, 0.5f, 15f, 110f, 260f);
+                yield return CityShot("23_city_night", Era.Information, 400000f, 0.2f, 21.5f, 120f, 280f);
+                yield return CityShot("24_future_city", Era.SpaceAge, 2000000f, 0f, 10f, 140f, 320f);
+                // a launch, 12 seconds after lift-off, seen from the ground
+                if (CityView.Instance.Launchpad(tA.id, out var pad, out var rocket))
+                {
+                    var l = rocket.GetComponentInParent<Launcher>();
+                    if (l != null) l.SnapLaunch(12f);
+                    Vector3 from = pad + new Vector3(380f, 0f, -150f); from.y = world.HeightAt(new Vec2(from.x, from.z)) + 20f;
+                    cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(pad + Vector3.up * 450f - from));
+                    for (int i = 0; i < 2; i++) yield return null;
+                    yield return Shot("25_launch");
+                }
+                else log.AppendLine("no launch pad");
+                yield return CityShot("26_far_beyond", Era.FarBeyond, 20000000f, 0f, 19.6f, 160f, 380f);
+                // the interface of a late game: map, bookmarks
+                g.UI.SetHidden(false);
+                var someone = sim.people.FirstOrDefault(p => p.alive && p.IsAdult);
+                if (someone != null) { g.UI.ToggleBookmark(someone); g.Selected = someone; }
+                for (int i = 0; i < 2; i++) yield return null;
+                yield return Shot("27_ui_late");
+                g.UI.SetHidden(true); g.Selected = null;
             }
 
             // 9: winter with snow

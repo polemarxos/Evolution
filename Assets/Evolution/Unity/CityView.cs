@@ -1,0 +1,855 @@
+using System.Collections.Generic;
+using System.Linq;
+using Evolution.Core;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Evolution.Game
+{
+    /// <summary>
+    /// The town around each band, from the first brick terraces of the steam age to glass towers, launch pads and a
+    /// thread to the stars. Its size follows the townsfolk the simulation counts, its look follows the age, its chimneys
+    /// follow how much of its power still comes from burning. Machines move at their real speeds (a car 13 m/s, a
+    /// rocket accelerating at about one and a half g), and never faster than real time.
+    /// </summary>
+    public class CityView : MonoBehaviour
+    {
+        Simulation sim; World world;
+        readonly Dictionary<int, (string key, GameObject go)> cities = new Dictionary<int, (string, GameObject)>();
+        readonly Dictionary<int, Vec2> centres = new Dictionary<int, Vec2>();
+        float nextCheck;
+        public static CityView Instance { get; private set; }
+        /// <summary>Smoke over the town nearest the camera (0-1), for the fog.</summary>
+        public static float Smog;
+        /// <summary>Where each town's middle is (for cameras and tests).</summary>
+        public bool TryCentre(int tribe, out Vector3 at) { at = default; if (!centres.TryGetValue(tribe, out var c)) return false; at = Ground(c); return true; }
+
+        public void Init(Simulation s)
+        {
+            sim = s; world = s.world; Instance = this;
+            sim.OnFirst += BigMoment;
+        }
+        void OnDestroy() { if (sim != null) sim.OnFirst -= BigMoment; }
+
+        Vector3 Ground(Vec2 p, float lift = 0f) => new Vector3(p.x, world.HeightAt(p) + lift, p.y);
+
+        public void ForceUpdate() { nextCheck = 0f; Update(); }
+
+        void Update()
+        {
+            if (sim == null) return;
+            UpdateSkyGlobals();
+            UpdateSmog();
+            if (Time.unscaledTime < nextCheck) return;
+            nextCheck = Time.unscaledTime + 5f;
+            foreach (var t in sim.tribes)
+            {
+                if (t.extinct || t.townsfolk < 300f || t.era < Era.Industry)
+                {
+                    if (cities.TryGetValue(t.id, out var old)) { Destroy(old.go); cities.Remove(t.id); }
+                    continue;
+                }
+                int size = Mathf.RoundToInt(Mathf.Log(t.townsfolk, 1.35f));
+                string flags = string.Concat(new[] { Idea.Cars, Idea.Flight, Idea.NuclearFission, Idea.SolarPower, Idea.WindPower, Idea.Rocketry, Idea.ReusableRockets, Idea.FusionPower,
+                                                     Idea.SpaceElevator, Idea.Robotics, Idea.Transcendence, Idea.Superconductors }.Select(i => sim.TribeHas(t.id, i) ? "1" : "0"));
+                string key = $"{(int)t.era}|{size}|{Mathf.RoundToInt(t.dirtyPower * 4)}|{flags}";
+                if (cities.TryGetValue(t.id, out var c) && c.key == key) continue;
+                if (c.go != null) Destroy(c.go);
+                var go = BuildCity(t);
+                cities[t.id] = (key, go);
+            }
+        }
+
+        // ------------------------------------------------------------------ materials
+
+        enum Style { Brick, Concrete, Glass, Future }
+        static readonly Dictionary<Style, Material> facades = new Dictionary<Style, Material>();
+        static readonly Dictionary<Style, Color> nightGlow = new Dictionary<Style, Color>();
+        static Material roofMat, roadOld, roadNew, carMat, glowMat, panelMat, whiteMat, darkMetal;
+        static readonly List<Material> nightMaterials = new List<Material>();
+
+        static Style StyleFor(Era e, System.Random r) => e switch
+        {
+            Era.Industry or Era.EnginesAndWires => Style.Brick,
+            Era.Modern => r.NextDouble() < 0.8 ? Style.Concrete : Style.Brick,
+            Era.Information => r.NextDouble() < 0.55 ? Style.Glass : Style.Concrete,
+            Era.NearFuture => r.NextDouble() < 0.75 ? Style.Glass : Style.Concrete,
+            _ => r.NextDouble() < 0.6 ? Style.Future : Style.Glass
+        };
+
+        /// <summary>A facade sheet: 8 x 8 window bays (one bay is 3.2 m wide and one storey high), with an emission map of
+        /// the windows that are lit at night.</summary>
+        static Material Facade(Style s)
+        {
+            if (facades.TryGetValue(s, out var m)) return m;
+            const int N = 512, C = 64;
+            var tex = new Texture2D(N, N, TextureFormat.RGBA32, true) { name = "Facade" + s, wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
+            var em = new Texture2D(N, N, TextureFormat.RGBA32, true) { name = "FacadeLit" + s, wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear };
+            var px = new Color[N * N]; var ex = new Color[N * N];
+            var rnd = new System.Random((int)s * 77 + 5);
+            Color wall = s switch { Style.Brick => new Color(0.5f, 0.26f, 0.19f), Style.Concrete => new Color(0.68f, 0.66f, 0.62f), Style.Glass => new Color(0.5f, 0.53f, 0.55f), _ => new Color(0.9f, 0.91f, 0.92f) };
+            Color pane = s switch { Style.Brick => new Color(0.1f, 0.11f, 0.13f), Style.Concrete => new Color(0.13f, 0.16f, 0.19f), Style.Glass => new Color(0.18f, 0.27f, 0.33f), _ => new Color(0.12f, 0.2f, 0.25f) };
+            Color lit = s switch { Style.Brick => new Color(1f, 0.72f, 0.4f), Style.Concrete => new Color(1f, 0.86f, 0.62f), Style.Glass => new Color(0.92f, 0.95f, 1f), _ => new Color(0.75f, 0.95f, 1f) };
+            float litShare = s switch { Style.Brick => 0.35f, Style.Concrete => 0.42f, Style.Glass => 0.5f, _ => 0.6f };
+            // window opening inside a cell, as fractions
+            (float x0, float x1, float y0, float y1) win = s switch
+            {
+                Style.Brick => (0.3f, 0.7f, 0.25f, 0.8f), Style.Concrete => (0.12f, 0.88f, 0.3f, 0.78f),
+                Style.Glass => (0.03f, 0.97f, 0.06f, 0.96f), _ => (0.08f, 0.92f, 0.22f, 0.7f)
+            };
+            for (int cy = 0; cy < 8; cy++)
+                for (int cx = 0; cx < 8; cx++)
+                {
+                    bool on = rnd.NextDouble() < litShare;
+                    float warm = 0.75f + (float)rnd.NextDouble() * 0.35f;
+                    float blind = (float)rnd.NextDouble();
+                    for (int y = 0; y < C; y++)
+                        for (int x = 0; x < C; x++)
+                        {
+                            float fx = x / (float)C, fy = y / (float)C;
+                            int i = (cy * C + y) * N + cx * C + x;
+                            bool inWin = fx > win.x0 && fx < win.x1 && fy > win.y0 && fy < win.y1;
+                            float n = (float)rnd.NextDouble() * 0.06f - 0.03f;
+                            Color c = wall + new Color(n, n, n);
+                            if (s == Style.Brick && !inWin) { bool mortar = y % 8 == 0 || (x + (y / 8 % 2) * 8) % 16 == 0; if (mortar) c = new Color(0.62f, 0.58f, 0.52f); }
+                            if (s == Style.Glass && !inWin) c = new Color(0.62f, 0.64f, 0.66f);
+                            Color e = Color.black;
+                            if (inWin)
+                            {
+                                c = pane + new Color(n, n, n) + new Color(0.05f, 0.06f, 0.07f) * fy;       // sky reflected in the upper pane
+                                if (blind < 0.25f && fy > win.y1 - (win.y1 - win.y0) * 0.4f) c = new Color(0.75f, 0.72f, 0.65f);
+                                if (on) e = lit * warm * (fy > win.y1 - (win.y1 - win.y0) * 0.4f && blind < 0.25f ? 0.5f : 1f);
+                            }
+                            px[i] = c; ex[i] = e;
+                        }
+                }
+            tex.SetPixels(px); tex.Apply(true);
+            em.SetPixels(ex); em.Apply(true);
+            m = new Material(Shader.Find("Standard")) { name = "Facade" + s, mainTexture = tex, enableInstancing = true };
+            m.SetTexture("_EmissionMap", em);
+            m.EnableKeyword("_EMISSION");
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            m.SetColor("_EmissionColor", Color.black);
+            m.SetFloat("_Glossiness", s == Style.Glass ? 0.85f : s == Style.Future ? 0.6f : 0.15f);
+            m.SetFloat("_Metallic", s == Style.Glass ? 0.3f : 0f);
+            facades[s] = m; nightMaterials.Add(m); nightGlow[s] = Color.white * 1.3f;
+            return m;
+        }
+
+        static Material Plain(string name, Color c, float gloss = 0.1f, float metal = 0f)
+        {
+            var m = new Material(Shader.Find("Standard")) { name = name, color = c, enableInstancing = true };
+            m.SetFloat("_Glossiness", gloss); m.SetFloat("_Metallic", metal);
+            return m;
+        }
+
+        static Material Glow(Color c)
+        {
+            var m = new Material(Shader.Find("Standard")) { name = "CityGlow", color = Color.black };
+            m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            m.SetColor("_EmissionColor", c);
+            return m;
+        }
+
+        static void EnsureMaterials()
+        {
+            if (roofMat != null) return;
+            roofMat = Plain("CityRoof", new Color(0.3f, 0.3f, 0.31f), 0.08f);
+            roadOld = Plain("Cobbles", new Color(0.34f, 0.31f, 0.28f), 0.15f);
+            roadNew = Plain("Asphalt", new Color(0.11f, 0.11f, 0.12f), 0.25f);
+            carMat = Plain("CarPaint", Color.white, 0.75f, 0.4f);
+            panelMat = Plain("SolarPanel", new Color(0.06f, 0.09f, 0.18f), 0.9f, 0.5f);
+            whiteMat = Plain("WhitePaint", new Color(0.92f, 0.92f, 0.9f), 0.5f);
+            darkMetal = Plain("DarkMetal", new Color(0.18f, 0.18f, 0.2f), 0.5f, 0.6f);
+            glowMat = new Material(Shader.Find("Standard")) { name = "StreetLamp", color = new Color(0.9f, 0.88f, 0.8f) };
+            glowMat.EnableKeyword("_EMISSION"); glowMat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            nightMaterials.Add(glowMat);
+        }
+
+        /// <summary>Windows and lamps glow from dusk to dawn.</summary>
+        void LateUpdate()
+        {
+            if (sim == null) return;
+            float h = world.HourOfDay;
+            float night = Mathf.Clamp01(Mathf.Max(Mathf.InverseLerp(18.3f, 20f, h), Mathf.InverseLerp(6.5f, 5f, h)));
+            if (Mathf.Abs(night - lastNight) < 0.01f) return;
+            lastNight = night;
+            foreach (var m in nightMaterials)
+                if (m != null) m.SetColor("_EmissionColor", (m == glowMat ? new Color(1f, 0.85f, 0.6f) * 3f : Color.white * 1.2f) * night);
+        }
+        float lastNight = -1f;
+
+        // ------------------------------------------------------------------ building the town
+
+        /// <summary>Gathers boxes into one mesh per material.</summary>
+        class Builder
+        {
+            public readonly List<Vector3> v = new List<Vector3>(); public readonly List<Vector3> n = new List<Vector3>();
+            public readonly List<Vector2> uv = new List<Vector2>(); public readonly List<int> tri = new List<int>();
+            public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud)
+            {
+                int i = v.Count; var nn = Vector3.Cross(d - a, b - a).normalized;
+                v.Add(a); v.Add(b); v.Add(c); v.Add(d); for (int k = 0; k < 4; k++) n.Add(nn);
+                uv.Add(ua); uv.Add(ub); uv.Add(uc); uv.Add(ud);
+                tri.Add(i); tri.Add(i + 3); tri.Add(i + 1); tri.Add(i + 1); tri.Add(i + 3); tri.Add(i + 2);
+            }
+            /// <summary>A rotated box; the walls get facade UVs (one 8x8 sheet = 8 bays by 8 storeys).</summary>
+            public void Box(Vector3 bottomCentre, float w, float d, float h, float yaw, float storey, Builder roof)
+            {
+                var rot = Quaternion.Euler(0, yaw, 0);
+                Vector3 P(float x, float y, float z) => bottomCentre + rot * new Vector3(x, y, z);
+                float hw = w * 0.5f, hd = d * 0.5f;
+                var c = new[] { P(-hw, 0, -hd), P(hw, 0, -hd), P(hw, 0, hd), P(-hw, 0, hd) };
+                var lens = new[] { w, d, w, d };
+                float vTop = h / storey / 8f;
+                for (int s = 0; s < 4; s++)
+                {
+                    var a = c[s]; var b = c[(s + 1) % 4];
+                    float u1 = lens[s] / 3.2f / 8f;
+                    // the lowest 3 m are below ground on slopes: start the facade a storey down
+                    Quad(a, b, b + Vector3.up * h, a + Vector3.up * h, new Vector2(0, -3f / storey / 8f), new Vector2(u1, -3f / storey / 8f), new Vector2(u1, vTop), new Vector2(0, vTop));
+                    // (the base of each wall starts at y=0 of the box, which the caller puts 3 m below the lowest ground)
+                }
+                var r = roof ?? this;
+                r.Quad(P(-hw, h, -hd), P(hw, h, -hd), P(hw, h, hd), P(-hw, h, hd), Vector2.zero, new Vector2(w / 10f, 0), new Vector2(w / 10f, d / 10f), new Vector2(0, d / 10f));
+            }
+            public Mesh Make(string name)
+            {
+                var m = new Mesh { name = name, indexFormat = v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+                m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv); m.SetTriangles(tri, 0);
+                m.RecalculateBounds(); m.RecalculateTangents();
+                return m;
+            }
+        }
+
+        GameObject Holder(Transform parent, string name, Mesh mesh, Material mat, bool shadows = true)
+        {
+            var g = new GameObject(name); g.transform.SetParent(parent, false);
+            g.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            return g;
+        }
+
+        static GameObject Part(Transform parent, PrimitiveType type, Material m, Vector3 pos, Vector3 scale, Vector3 euler = default)
+        {
+            var go = GameObject.CreatePrimitive(type); Destroy(go.GetComponent<Collider>());
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos; go.transform.localScale = scale; go.transform.localRotation = Quaternion.Euler(euler);
+            var r = go.GetComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.On;
+            return go;
+        }
+
+        bool Buildable(Vec2 c, float half, Vec2 home)
+        {
+            if (Vec2.Dist(c, home) < 55f) return false;        // the old camp stays as it is
+            float lo = float.MaxValue, hi = float.MinValue;
+            for (int k = 0; k < 9; k++)
+            {
+                var q = c + new Vec2((k % 3 - 1) * half, (k / 3 - 1) * half);
+                if (!world.IsWalkable(q) || world.IsWaterAt(q) || world.InCave(q)) return false;
+                float y = world.HeightAt(q); lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y);
+            }
+            if (hi - lo > half * 0.6f) return false;
+            foreach (var s in world.structures) if (Vec2.SqrDist(s.pos, c) < (half + 9f) * (half + 9f)) return false;
+            foreach (var n in world.nodes) if (n.alive && n.kind == NodeKind.Field && Vec2.SqrDist(n.pos, c) < (half + 8f) * (half + 8f)) return false;
+            return true;
+        }
+
+        /// <summary>Where the town grows: the flattest open land a little way from the old camp.</summary>
+        Vec2 ChooseCentre(Tribe t)
+        {
+            Vec2 best = t.home; float bestScore = float.MaxValue;
+            for (int i = 0; i < 16; i++)
+            {
+                float a = i / 16f * Mathf.PI * 2f;
+                for (float d = 110f; d <= 330f; d += 110f)
+                {
+                    Vec2 c = t.home + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * d;
+                    int ok = 0; float rough = 0f;
+                    for (int k = 0; k < 25; k++)
+                    {
+                        Vec2 q = c + new Vec2((k % 5 - 2) * 40f, (k / 5 - 2) * 40f);
+                        if (world.IsWalkable(q) && !world.IsWaterAt(q)) { ok++; rough += Mathf.Abs(world.HeightAt(q) - world.HeightAt(c)); }
+                    }
+                    float score = (25 - ok) * 50f + rough / Mathf.Max(1, ok) + d * 0.05f;
+                    if (score < bestScore) { bestScore = score; best = c; }
+                }
+            }
+            return best;
+        }
+
+        GameObject BuildCity(Tribe t)
+        {
+            EnsureMaterials();
+            var root = new GameObject("City " + t.name); root.transform.SetParent(transform, false);
+            var rnd = new System.Random(t.id * 131 + 7);
+            if (!centres.TryGetValue(t.id, out var centre)) { centre = ChooseCentre(t); centres[t.id] = centre; }
+            Era era = t.era;
+            const float cell = 28f;
+            float foot = era <= Era.EnginesAndWires ? 18f : 19f;
+            int want = Mathf.Clamp(Mathf.RoundToInt(Mathf.Sqrt(t.townsfolk) * 0.9f), 6, 420);
+            // cells in a spiral from the middle
+            var cells = new List<(int x, int y)>();
+            for (int r = 0; r < 40 && cells.Count < want * 3; r++)
+                for (int x = -r; x <= r; x++)
+                    for (int y = -r; y <= r; y++)
+                        if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)) == r) cells.Add((x, y));
+            var used = new HashSet<(int, int)>();
+            var builders = new Dictionary<Style, Builder>();
+            var roof = new Builder();
+            float maxR = Mathf.Sqrt(want) * cell * 0.6f + cell;
+            foreach (var (x, y) in cells)
+            {
+                if (used.Count >= want) break;
+                Vec2 c = centre + new Vec2(x * cell, y * cell);
+                if (!Buildable(c, foot * 0.5f + 1f, t.home)) continue;
+                used.Add((x, y));
+                float dist = Vec2.Dist(c, centre) / maxR;
+                var style = StyleFor(era, rnd);
+                float storey = 3.3f;
+                float floors = era switch
+                {
+                    Era.Industry => 2 + rnd.Next(0, 3),
+                    Era.EnginesAndWires => 3 + rnd.Next(0, 4),
+                    Era.Modern => 3 + rnd.Next(0, 7) + (dist < 0.3f && rnd.NextDouble() < 0.4 ? rnd.Next(8, 22) : 0),
+                    Era.Information => 4 + rnd.Next(0, 9) + (dist < 0.35f && rnd.NextDouble() < 0.5 ? rnd.Next(12, 40) : 0),
+                    Era.NearFuture => 5 + rnd.Next(0, 10) + (dist < 0.4f && rnd.NextDouble() < 0.55 ? rnd.Next(15, 55) : 0),
+                    _ => 6 + rnd.Next(0, 12) + (dist < 0.45f && rnd.NextDouble() < 0.6 ? rnd.Next(20, 90) : 0)
+                };
+                floors = Mathf.Max(1, Mathf.RoundToInt(floors * Mathf.Lerp(1f, 0.45f, Mathf.Clamp01(dist))));
+                float lo = float.MaxValue;
+                for (int k = 0; k < 4; k++) lo = Mathf.Min(lo, world.HeightAt(c + new Vec2((k % 2 - 0.5f) * foot, (k / 2 - 0.5f) * foot)));
+                if (!builders.TryGetValue(style, out var b)) { b = new Builder(); builders[style] = b; }
+                float w = foot - rnd.Next(0, 4), d = foot - rnd.Next(0, 4);
+                // terraces in the older towns: two or three narrow houses side by side
+                if (era <= Era.EnginesAndWires)
+                {
+                    int parts = 2 + rnd.Next(0, 2);
+                    for (int k = 0; k < parts; k++)
+                    {
+                        float pw = w / parts, fl = Mathf.Max(2, floors + rnd.Next(-1, 2));
+                        var bc = new Vector3(c.x - w * 0.5f + pw * (k + 0.5f), lo - 3f, c.y);
+                        b.Box(bc, pw - 0.2f, d, fl * storey + 3f, 0f, storey, roof);
+                        // chimney pots
+                        roof.Box(bc + new Vector3(pw * 0.25f, fl * storey + 3f, d * 0.3f), 0.8f, 1.6f, 1.6f, 0f, storey, null);
+                    }
+                }
+                else
+                {
+                    b.Box(new Vector3(c.x, lo - 3f, c.y), w, d, floors * storey + 3f, 0f, storey, roof);
+                    // a slimmer tower stage on the tallest
+                    if (floors > 25) b.Box(new Vector3(c.x, lo - 3f + floors * storey + 3f, c.y), w * 0.7f, d * 0.7f, floors * 0.2f * storey, 0f, storey, roof);
+                }
+            }
+            foreach (var kv in builders) Holder(root.transform, "Buildings " + kv.Key, kv.Value.Make("City" + kv.Key), Facade(kv.Key));
+            Holder(root.transform, "Roofs", roof.Make("Roofs"), roofMat);
+
+            // roads along the edges of the used cells
+            var road = new Builder();
+            var lampSpots = new List<Vector3>();
+            var lines = new List<List<Vector3>>();
+            float rw = era >= Era.Modern ? 8f : 6f;
+            var edges = new HashSet<(int, int, int)>();       // (x, y, dir) dir 0 = edge along x at y-0.5, 1 = along y at x-0.5
+            foreach (var (x, y) in used) { edges.Add((x, y, 0)); edges.Add((x, y + 1, 0)); edges.Add((x, y, 1)); edges.Add((x + 1, y, 1)); }
+            foreach (var (x, y, dir) in edges)
+            {
+                Vec2 a = centre + (dir == 0 ? new Vec2((x - 0.5f) * cell, (y - 0.5f) * cell) : new Vec2((x - 0.5f) * cell, (y - 0.5f) * cell));
+                Vec2 bEnd = a + (dir == 0 ? new Vec2(cell, 0) : new Vec2(0, cell));
+                RoadStrip(road, a, bEnd, rw);
+                if (era >= Era.EnginesAndWires && ((x + y) & 1) == 0) lampSpots.Add(Ground(a + (dir == 0 ? new Vec2(0, rw * 0.5f + 0.6f) : new Vec2(rw * 0.5f + 0.6f, 0))));
+            }
+            Holder(root.transform, "Roads", road.Make("Roads"), era >= Era.Modern ? roadNew : roadOld, false);
+            // long straight streets for traffic
+            for (int k = -12; k <= 12; k++)
+            {
+                foreach (int dir in new[] { 0, 1 })
+                {
+                    var pts = new List<Vector3>();
+                    for (int s = -14; s <= 14; s++)
+                    {
+                        bool has = dir == 0 ? edges.Contains((s, k, 0)) : edges.Contains((k, s, 1));
+                        if (!has) { if (pts.Count >= 6) lines.Add(pts); pts = new List<Vector3>(); continue; }
+                        Vec2 a = centre + (dir == 0 ? new Vec2((s - 0.5f) * cell, (k - 0.5f) * cell) : new Vec2((k - 0.5f) * cell, (s - 0.5f) * cell));
+                        Vec2 step = dir == 0 ? new Vec2(cell, 0) : new Vec2(0, cell);
+                        for (float f = 0; f < 1f; f += 0.2f) pts.Add(Ground(a + step * f, 0.12f));
+                    }
+                    if (pts.Count >= 6) lines.Add(pts);
+                }
+            }
+            // street lamps: emissive heads, no real lights (hundreds of them)
+            if (lampSpots.Count > 0)
+            {
+                var lamps = new Builder(); var heads = new Builder();
+                foreach (var p in lampSpots.Take(300))
+                {
+                    lamps.Box(p - Vector3.up * 0.5f, 0.18f, 0.18f, 6.5f, 0f, 3f, lamps);
+                    heads.Box(p + Vector3.up * 5.8f, 0.5f, 0.5f, 0.35f, 0f, 3f, heads);
+                }
+                Holder(root.transform, "Lamp posts", lamps.Make("LampPosts"), darkMetal);
+                Holder(root.transform, "Lamp heads", heads.Make("LampHeads"), glowMat, false);
+            }
+
+            // smoke stacks and power plants
+            Vec2 edge = centre + new Vec2(1, 0) * (maxR + 60f);
+            for (int i = 0; i < 12; i++)
+            {
+                float a = i / 12f * Mathf.PI * 2f;
+                Vec2 q = centre + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * (maxR + 60f);
+                if (Buildable(q, 20f, t.home)) { edge = q; break; }
+            }
+            if (t.dirtyPower > 0.05f)
+            {
+                var plant = new GameObject("Power station"); plant.transform.SetParent(root.transform, false); plant.transform.position = Ground(edge, -1f);
+                Part(plant.transform, PrimitiveType.Cube, StructureVisuals.Mat("red_brick", 2.2f, Color.white), new Vector3(0, 9f, 0), new Vector3(40f, 20f, 24f));
+                int stacks = 1 + Mathf.RoundToInt(t.dirtyPower * 3f);
+                float stackH = era >= Era.Modern ? 110f : 55f;
+                for (int s = 0; s < stacks; s++)
+                {
+                    Part(plant.transform, PrimitiveType.Cylinder, StructureVisuals.Mat("red_brick", 2.2f, new Color(0.8f, 0.75f, 0.7f)), new Vector3(-15f + s * 10f, stackH * 0.5f, 16f), new Vector3(4.5f, stackH * 0.5f, 4.5f));
+                    var ps = VillageView.Puff(plant.transform, new Vector3(-15f + s * 10f, stackH + 1f, 16f), 9f, new Color(0.2f, 0.19f, 0.18f, 0.55f), 3f + 10f * t.smoke);
+                    var m = ps.main; m.startLifetime = 40f; m.maxParticles = 600; m.startSpeed = new ParticleSystem.MinMaxCurve(2f, 4f);
+                    var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
+                    vel.x = new ParticleSystem.MinMaxCurve(Mathf.Cos(world.windDir) * 4f); vel.y = new ParticleSystem.MinMaxCurve(0.5f); vel.z = new ParticleSystem.MinMaxCurve(Mathf.Sin(world.windDir) * 4f);
+                }
+            }
+            if (sim.TribeHas(t.id, Idea.NuclearFission))
+            {
+                Vec2 q = edge + new Vec2(0, 120f);
+                if (!Buildable(q, 30f, t.home)) q = edge + new Vec2(0, -120f);
+                var np = new GameObject("Nuclear plant"); np.transform.SetParent(root.transform, false); np.transform.position = Ground(q, -2f);
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    // the hyperbolic cooling tower, approximated by stacked tapering rings
+                    for (int k = 0; k < 8; k++)
+                    {
+                        float y = k * 12f, f = k / 7f;
+                        float r = Mathf.Lerp(28f, 17f, Mathf.Sin(f * Mathf.PI * 0.62f)) * (f > 0.75f ? 1f + (f - 0.75f) * 0.3f : 1f);
+                        Part(np.transform, PrimitiveType.Cylinder, StructureVisuals.Mat("clay_plaster", 6f, new Color(0.82f, 0.8f, 0.76f)), new Vector3(s * 40f, y + 6f, 0), new Vector3(r * 2f, 6f, r * 2f));
+                    }
+                    var st = VillageView.Puff(np.transform, new Vector3(s * 40f, 98f, 0), 22f, new Color(0.95f, 0.95f, 0.95f, 0.5f), 4f);
+                    var m = st.main; m.startLifetime = 25f; m.maxParticles = 300;
+                }
+                Part(np.transform, PrimitiveType.Sphere, whiteMat, new Vector3(0, 10f, 45f), new Vector3(30f, 40f, 30f));
+            }
+            if (sim.TribeHas(t.id, Idea.FusionPower))
+            {
+                Vec2 q = edge + new Vec2(-110f, 0);
+                var fp = new GameObject("Fusion plant"); fp.transform.SetParent(root.transform, false); fp.transform.position = Ground(q, -2f);
+                Part(fp.transform, PrimitiveType.Sphere, whiteMat, new Vector3(0, 0, 0), new Vector3(60f, 44f, 60f));
+                var ring = Part(fp.transform, PrimitiveType.Cylinder, Glow(new Color(0.5f, 0.8f, 1.6f)), new Vector3(0, 12f, 0), new Vector3(58f, 0.6f, 58f));
+                ring.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            }
+            if (sim.TribeHas(t.id, Idea.SolarPower))
+            {
+                // a field of panels tilted to the sun (south is -z here: the sun's path)
+                var sb = new Builder();
+                Vec2 q = edge + new Vec2(0, -140f);
+                for (int i = 0; i < 14; i++)
+                    for (int j = 0; j < 8; j++)
+                    {
+                        Vec2 p = q + new Vec2(i * 7f - 45f, j * 6f - 20f);
+                        if (!world.IsWalkable(p) || world.IsWaterAt(p)) continue;
+                        Vector3 g = Ground(p, 1.2f);
+                        var rot = Quaternion.Euler(-30f, 0, 0);
+                        Vector3 A = g + rot * new Vector3(-3f, 0, -1.2f), B = g + rot * new Vector3(3f, 0, -1.2f), C = g + rot * new Vector3(3f, 0, 1.2f), D = g + rot * new Vector3(-3f, 0, 1.2f);
+                        sb.Quad(A, B, C, D, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                    }
+                if (sb.v.Count > 0) Holder(root.transform, "Solar farm", sb.Make("Solar"), panelMat);
+            }
+
+            BuildShoreThings(root.transform, t, centre, era);
+            BuildTraffic(root.transform, t, era, lines, rnd);
+            BuildSkyThings(root.transform, t, centre, maxR, era);
+            return root;
+        }
+
+        void RoadStrip(Builder b, Vec2 a, Vec2 c, float width)
+        {
+            float len = Vec2.Dist(a, c); if (len < 0.1f) return;
+            Vec2 dir = (c - a) * (1f / len), side = new Vec2(-dir.y, dir.x) * (width * 0.5f);
+            int segs = Mathf.CeilToInt(len / 4f);
+            for (int i = 0; i < segs; i++)
+            {
+                Vec2 p0 = a + dir * (len * i / segs), p1 = a + dir * (len * (i + 1) / segs);
+                Vector3 A = Ground(p0 - side, 0.07f), B = Ground(p0 + side, 0.07f), C = Ground(p1 + side, 0.07f), D = Ground(p1 - side, 0.07f);
+                b.Quad(A, D, C, B, new Vector2(0, i), new Vector2(0, i + 1), new Vector2(1, i + 1), new Vector2(1, i));
+            }
+        }
+
+        /// <summary>The sea side of the town: wind turbines offshore, a cargo ship, and the launch pad on the coast.</summary>
+        void BuildShoreThings(Transform root, Tribe t, Vec2 centre, Era era)
+        {
+            Vec2 shore = centre; float best = float.MaxValue; Vec2 sea = new Vec2(1, 0);
+            for (int i = 0; i < 48; i++)
+            {
+                float a = i / 48f * Mathf.PI * 2f;
+                for (float d = 50f; d < 1800f; d += 15f)
+                {
+                    Vec2 q = centre + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * d;
+                    if (world.IsWaterAt(q)) { if (d < best) { best = d; shore = centre + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * (d - 20f); sea = new Vec2(Mathf.Cos(a), Mathf.Sin(a)); } break; }
+                }
+            }
+            if (best > 1800f) return;
+            Vec2 side = new Vec2(-sea.y, sea.x);
+            if (sim.TribeHas(t.id, Idea.WindPower))
+            {
+                // offshore turbines: 90 m towers, 60 m blades turning at ~15 rpm
+                for (int i = 0; i < 8; i++)
+                {
+                    Vec2 q = shore + sea * (350f + (i / 4) * 220f) + side * ((i % 4) * 230f - 345f);
+                    if (!world.IsWaterAt(q)) continue;
+                    var tw = new GameObject("Wind turbine"); tw.transform.SetParent(root, false);
+                    tw.transform.position = new Vector3(q.x, World.SeaLevel - 2f, q.y);
+                    tw.transform.rotation = Quaternion.LookRotation(new Vector3(Mathf.Cos(world.windDir), 0, Mathf.Sin(world.windDir)));
+                    Part(tw.transform, PrimitiveType.Cylinder, whiteMat, new Vector3(0, 47f, 0), new Vector3(4f, 47f, 4f));
+                    Part(tw.transform, PrimitiveType.Cube, whiteMat, new Vector3(0, 94f, -2f), new Vector3(4f, 4f, 10f));
+                    var hub = new GameObject("Rotor"); hub.transform.SetParent(tw.transform, false); hub.transform.localPosition = new Vector3(0, 94f, 3.5f);
+                    for (int k = 0; k < 3; k++)
+                    {
+                        var arm = new GameObject("Blade"); arm.transform.SetParent(hub.transform, false); arm.transform.localRotation = Quaternion.Euler(0, 0, k * 120f);
+                        Part(arm.transform, PrimitiveType.Cube, whiteMat, new Vector3(0, 30f, 0), new Vector3(2.2f, 60f, 0.5f));
+                    }
+                    var sp = hub.AddComponent<Spinner>(); sp.axis = Vector3.forward; sp.degreesPerSecond = 80f + i * 3f;
+                }
+            }
+            if (era >= Era.Modern)
+            {
+                // a container ship on a slow loop offshore
+                var ship = new GameObject("Cargo ship"); ship.transform.SetParent(root, false);
+                var hull = new GameObject("Hull"); hull.transform.SetParent(ship.transform, false);
+                Part(hull.transform, PrimitiveType.Cube, Plain("ShipHull", new Color(0.12f, 0.15f, 0.22f), 0.4f), new Vector3(0, 2f, 0), new Vector3(24f, 8f, 150f));
+                Part(hull.transform, PrimitiveType.Cube, whiteMat, new Vector3(0, 12f, -60f), new Vector3(20f, 14f, 10f));
+                var cols = new[] { new Color(0.7f, 0.15f, 0.1f), new Color(0.1f, 0.3f, 0.6f), new Color(0.15f, 0.5f, 0.3f), new Color(0.8f, 0.6f, 0.15f) };
+                for (int k = 0; k < 10; k++) Part(hull.transform, PrimitiveType.Cube, Plain("Box", cols[k % 4], 0.3f), new Vector3(0, 8f, -40f + k * 11f), new Vector3(20f, 5f, 10f));
+                Vec2 c = shore + sea * 900f;
+                if (world.IsWaterAt(c)) { var loop = ship.AddComponent<Circler>(); loop.centre = new Vector3(c.x, World.SeaLevel - 1.5f, c.y); loop.radius = 500f; loop.speed = 8f; }
+                else Destroy(ship);
+            }
+            if (sim.TribeHas(t.id, Idea.Rocketry))
+            {
+                Vec2 pad = shore + side * 260f - sea * 10f;
+                for (int k = 0; k < 10 && (!world.IsWalkable(pad) || world.IsWaterAt(pad)); k++) pad -= sea * 15f;
+                var lp = new GameObject("Launch pad"); lp.transform.SetParent(root, false); lp.transform.position = Ground(pad, -0.3f);
+                Part(lp.transform, PrimitiveType.Cylinder, Plain("Concrete", new Color(0.6f, 0.6f, 0.58f)), new Vector3(0, 0, 0), new Vector3(40f, 1.5f, 40f));
+                Part(lp.transform, PrimitiveType.Cube, darkMetal, new Vector3(12f, 35f, 0), new Vector3(5f, 70f, 5f));
+                var launcher = lp.AddComponent<Launcher>();
+                launcher.reusable = sim.TribeHas(t.id, Idea.ReusableRockets);
+                launcher.big = era >= Era.SpaceAge;
+                launcher.Build(whiteMat, darkMetal);
+                launchers[t.id] = launcher;
+            }
+        }
+        readonly Dictionary<int, Launcher> launchers = new Dictionary<int, Launcher>();
+
+        /// <summary>Cars on the streets, a plane over the town, drones and flying cars in later ages.</summary>
+        void BuildTraffic(Transform root, Tribe t, Era era, List<List<Vector3>> lines, System.Random rnd)
+        {
+            bool cars = sim.TribeHas(t.id, Idea.Cars);
+            if (lines.Count > 0 && (cars || era >= Era.EnginesAndWires))
+            {
+                int count = Mathf.Min(60, lines.Count * (cars ? 3 : 1));
+                var paints = new[] { new Color(0.6f, 0.05f, 0.05f), new Color(0.08f, 0.08f, 0.1f), new Color(0.85f, 0.85f, 0.85f), new Color(0.1f, 0.2f, 0.45f), new Color(0.45f, 0.45f, 0.47f), new Color(0.15f, 0.3f, 0.18f) };
+                bool flying = sim.TribeHas(t.id, Idea.Superconductors) && era >= Era.SpaceAge;
+                for (int i = 0; i < count; i++)
+                {
+                    var line = lines[i % lines.Count];
+                    var car = new GameObject(cars ? "Car" : "Cart"); car.transform.SetParent(root, false);
+                    var body = new GameObject("Body"); body.transform.SetParent(car.transform, false);
+                    var paint = Plain("Paint", paints[rnd.Next(paints.Length)], 0.8f, 0.3f);
+                    if (cars)
+                    {
+                        Part(body.transform, PrimitiveType.Cube, paint, new Vector3(0, 0.75f, 0), new Vector3(1.8f, 0.7f, 4.4f));
+                        Part(body.transform, PrimitiveType.Cube, Plain("Glass", new Color(0.1f, 0.12f, 0.15f), 0.95f), new Vector3(0, 1.35f, -0.2f), new Vector3(1.6f, 0.55f, 2.2f));
+                        var hl = Part(body.transform, PrimitiveType.Cube, glowMat, new Vector3(0, 0.75f, 2.21f), new Vector3(1.4f, 0.15f, 0.05f)); hl.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                    }
+                    else
+                    {
+                        // horse-drawn carriage and wagon traffic of the early industrial town
+                        Part(body.transform, PrimitiveType.Cube, StructureVisuals.Mat("weathered_planks", 1.6f, new Color(0.6f, 0.5f, 0.4f)), new Vector3(0, 1.2f, 0), new Vector3(1.6f, 1.2f, 3f));
+                        Part(body.transform, PrimitiveType.Cube, Plain("Horse", new Color(0.3f, 0.2f, 0.13f), 0.3f), new Vector3(0, 1.3f, 2.8f), new Vector3(0.6f, 1.1f, 2f));
+                    }
+                    var dr = car.AddComponent<Driver>();
+                    float lane = (i % 2 == 0 ? 1.8f : -1.8f);
+                    dr.points = line; dr.lane = lane; dr.speed = cars ? 11f + (float)rnd.NextDouble() * 5f : 3f; dr.offset = (float)rnd.NextDouble();
+                    if (flying && i % 2 == 0) { dr.lift = 35f + (float)rnd.NextDouble() * 40f; dr.speed = 28f; }
+                }
+            }
+            if (sim.TribeHas(t.id, Idea.Flight))
+            {
+                // early aeroplanes circle low over the town; later airliners cross high and fast
+                var plane = new GameObject(era >= Era.Modern ? "Airliner" : "Biplane"); plane.transform.SetParent(root, false);
+                var body = new GameObject("Body"); body.transform.SetParent(plane.transform, false);
+                if (era >= Era.Modern)
+                {
+                    Part(body.transform, PrimitiveType.Capsule, whiteMat, Vector3.zero, new Vector3(4f, 20f, 4f), new Vector3(90, 0, 0));
+                    Part(body.transform, PrimitiveType.Cube, whiteMat, new Vector3(0, -0.5f, 2f), new Vector3(36f, 0.5f, 5f), new Vector3(0, 0, 0));
+                    Part(body.transform, PrimitiveType.Cube, whiteMat, new Vector3(0, 3f, -17f), new Vector3(0.5f, 7f, 4f));
+                    Part(body.transform, PrimitiveType.Cube, whiteMat, new Vector3(0, 0.5f, -17f), new Vector3(12f, 0.4f, 3f));
+                    var fly = plane.AddComponent<Flyover>(); fly.centre = Ground(centres[t.id]) + Vector3.up * 900f; fly.speed = 220f; fly.contrail = era >= Era.Information;
+                }
+                else
+                {
+                    Part(body.transform, PrimitiveType.Capsule, Plain("Canvas", new Color(0.8f, 0.75f, 0.6f), 0.2f), Vector3.zero, new Vector3(0.9f, 3.3f, 0.9f), new Vector3(90, 0, 0));
+                    Part(body.transform, PrimitiveType.Cube, Plain("Canvas", new Color(0.8f, 0.75f, 0.6f), 0.2f), new Vector3(0, 0.4f, 0.8f), new Vector3(9f, 0.1f, 1.4f));
+                    Part(body.transform, PrimitiveType.Cube, Plain("Canvas", new Color(0.8f, 0.75f, 0.6f), 0.2f), new Vector3(0, 1.6f, 0.8f), new Vector3(9f, 0.1f, 1.4f));
+                    var c = plane.AddComponent<Circler>(); c.centre = Ground(centres[t.id]) + Vector3.up * 180f; c.radius = 420f; c.speed = 38f;
+                }
+            }
+            if (sim.TribeHas(t.id, Idea.Robotics))
+            {
+                // delivery drones criss-crossing above the streets
+                for (int i = 0; i < 14; i++)
+                {
+                    var d = new GameObject("Drone"); d.transform.SetParent(root, false);
+                    Part(d.transform, PrimitiveType.Cube, darkMetal, Vector3.zero, new Vector3(0.8f, 0.2f, 0.8f));
+                    for (int k = 0; k < 4; k++) Part(d.transform, PrimitiveType.Cylinder, darkMetal, new Vector3((k % 2 - 0.5f) * 1f, 0.12f, (k / 2 - 0.5f) * 1f), new Vector3(0.6f, 0.02f, 0.6f));
+                    var w = d.AddComponent<Wanderer>(); w.centre = Ground(centres[t.id]); w.radius = 250f; w.height = 45f + i * 3f; w.speed = 14f; w.seed = i * 17 + t.id;
+                }
+            }
+        }
+
+        /// <summary>The space elevator's thread, and the beam of light at the very end.</summary>
+        void BuildSkyThings(Transform root, Tribe t, Vec2 centre, float maxR, Era era)
+        {
+            if (sim.TribeHas(t.id, Idea.SpaceElevator))
+            {
+                Vec2 q = centre + new Vec2(0, -(maxR + 80f));
+                var se = new GameObject("Space elevator"); se.transform.SetParent(root, false); se.transform.position = Ground(q, -1f);
+                Part(se.transform, PrimitiveType.Cylinder, whiteMat, new Vector3(0, 15f, 0), new Vector3(60f, 15f, 60f));
+                var tether = Part(se.transform, PrimitiveType.Cylinder, Plain("Tether", new Color(0.7f, 0.72f, 0.75f), 0.8f, 0.6f), new Vector3(0, 6000f, 0), new Vector3(1.2f, 6000f, 1.2f));
+                tether.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                var climber = new GameObject("Climber"); climber.transform.SetParent(se.transform, false);
+                Part(climber.transform, PrimitiveType.Cylinder, whiteMat, Vector3.zero, new Vector3(9f, 4f, 9f));
+                climber.AddComponent<Climber>().speed = 55f;
+            }
+            if (sim.TribeHas(t.id, Idea.Transcendence))
+            {
+                var beam = new GameObject("Transcendence"); beam.transform.SetParent(root, false); beam.transform.position = Ground(centre);
+                var col = Part(beam.transform, PrimitiveType.Cylinder, Glow(new Color(1.6f, 1.5f, 1.3f) * 2f), new Vector3(0, 5000f, 0), new Vector3(14f, 5000f, 14f));
+                col.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                var ps = VillageView.Puff(beam.transform, new Vector3(0, 5f, 0), 6f, new Color(1f, 0.97f, 0.85f, 0.6f), 30f);
+                var m = ps.main; m.startSpeed = new ParticleSystem.MinMaxCurve(30f, 60f); m.startLifetime = 30f; m.maxParticles = 1500;
+                var sh = ps.shape; sh.radius = maxR * 0.6f; sh.angle = 2f;
+                var l = new GameObject("Light").AddComponent<Light>(); l.transform.SetParent(beam.transform, false); l.transform.localPosition = Vector3.up * 40f;
+                l.type = LightType.Point; l.range = 900f; l.intensity = 4f; l.color = new Color(1f, 0.95f, 0.85f);
+            }
+        }
+
+        // ------------------------------------------------------------------ the sky and the air
+
+        /// <summary>Satellites, a space station, the orbital ring and the Dyson swarm show in the sky shader.</summary>
+        void UpdateSkyGlobals()
+        {
+            bool Any(Idea i) { foreach (var t in sim.tribes) if (!t.extinct && sim.TribeHas(t.id, i)) return true; return false; }
+            if (Time.unscaledTime < nextSky) return;
+            nextSky = Time.unscaledTime + 3f;
+            Shader.SetGlobalFloat("_EvoSats", Any(Idea.Satellites) ? (Any(Idea.MobilePhones) ? 40f : 12f) : 0f);
+            Shader.SetGlobalFloat("_EvoStation", Any(Idea.SpaceStations) ? 1f : 0f);
+            Shader.SetGlobalFloat("_EvoRing", Any(Idea.OrbitalRing) ? 1f : 0f);
+            Shader.SetGlobalFloat("_EvoDyson", Any(Idea.DysonSwarm) ? 1f : 0f);
+        }
+        float nextSky;
+
+        /// <summary>Coal smoke hangs over a town that burns a lot of it; the nearer the camera, the thicker.</summary>
+        void UpdateSmog()
+        {
+            var cam = Camera.main; if (cam == null) return;
+            float s = 0f;
+            foreach (var t in sim.tribes)
+            {
+                if (t.extinct || t.smoke <= 0.01f || !centres.TryGetValue(t.id, out var c)) continue;
+                float d = Vector2.Distance(new Vector2(cam.transform.position.x, cam.transform.position.z), new Vector2(c.x, c.y));
+                s = Mathf.Max(s, t.smoke * Mathf.Clamp01(1.3f - d / 2500f));
+            }
+            Smog = Mathf.Lerp(Smog, s, 0.05f);
+        }
+
+        /// <summary>A first the world should see: launch the rocket, now.</summary>
+        void BigMoment(Idea i, Tribe t)
+        {
+            ForceUpdate();
+            if ((i == Idea.Rocketry || i == Idea.ReusableRockets || i == Idea.SpaceStations || i == Idea.MoonBase || i == Idea.Starships || i == Idea.Interstellar) && launchers.TryGetValue(t.id, out var l) && l != null) l.LaunchSoon();
+        }
+
+        public void LaunchNow(int tribe) { if (launchers.TryGetValue(tribe, out var l) && l != null) l.LaunchSoon(0.1f); }
+        /// <summary>The town's launch pad and its rocket, if it has one.</summary>
+        public bool Launchpad(int tribe, out Vector3 pad, out Transform rocket)
+        {
+            pad = default; rocket = null;
+            if (!launchers.TryGetValue(tribe, out var l) || l == null) return false;
+            pad = l.transform.position; rocket = l.Rocket; return true;
+        }
+    }
+
+    /// <summary>Drives back and forth along a street at a steady speed, keeping to its lane.</summary>
+    public class Driver : MonoBehaviour
+    {
+        public List<Vector3> points; public float speed = 12f, lane = 1.8f, offset, lift;
+        float dist, total; int dirSign = 1;
+        void Start() { for (int i = 1; i < points.Count; i++) total += Vector3.Distance(points[i - 1], points[i]); dist = offset * total; }
+        void Update()
+        {
+            if (points == null || points.Count < 2 || total <= 0f) return;
+            dist += dirSign * speed * Time.deltaTime * Mathf.Clamp(Time.timeScale, 0f, 1f);
+            if (dist >= total) { dist = total; dirSign = -1; }
+            if (dist <= 0f) { dist = 0f; dirSign = 1; }
+            float left = dist; int i = 1;
+            while (i < points.Count - 1 && left > Vector3.Distance(points[i - 1], points[i])) { left -= Vector3.Distance(points[i - 1], points[i]); i++; }
+            Vector3 a = points[i - 1], b = points[i];
+            Vector3 dir = (b - a).normalized * dirSign;
+            if (dir.sqrMagnitude < 1e-4f) return;
+            Vector3 side = Vector3.Cross(Vector3.up, dir).normalized;
+            transform.position = Vector3.Lerp(a, b, Mathf.Clamp01(left / Mathf.Max(0.01f, Vector3.Distance(a, b)))) + side * Mathf.Abs(lane) + Vector3.up * lift;
+            transform.rotation = Quaternion.LookRotation(dir);
+        }
+    }
+
+    /// <summary>An airliner crossing the sky in a straight line at cruising speed, then another a while later.</summary>
+    public class Flyover : MonoBehaviour
+    {
+        public Vector3 centre; public float speed = 220f; public bool contrail;
+        Vector3 from, to; float t = 1f, wait; ParticleSystem trail;
+        void Update()
+        {
+            float dt = Time.deltaTime * Mathf.Clamp(Time.timeScale, 0f, 1f);
+            if (t >= 1f)
+            {
+                wait -= dt; if (wait > 0f) { transform.position = Vector3.down * 10000f; return; }
+                float a = Random.Range(0f, Mathf.PI * 2f);
+                Vector3 d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                Vector3 side = Vector3.Cross(Vector3.up, d) * Random.Range(-600f, 600f);
+                from = centre - d * 9000f + side; to = centre + d * 9000f + side; t = 0f; wait = Random.Range(60f, 180f);
+                if (contrail && trail == null)
+                {
+                    trail = VillageView.Puff(transform, new Vector3(0, 0, -20f), 6f, new Color(1f, 1f, 1f, 0.55f), 40f);
+                    var m = trail.main; m.startSpeed = 0f; m.startLifetime = 40f; m.maxParticles = 2000;
+                }
+            }
+            t += dt * speed / Vector3.Distance(from, to);
+            transform.position = Vector3.Lerp(from, to, t);
+            transform.rotation = Quaternion.LookRotation(to - from);
+        }
+    }
+
+    /// <summary>Flies from point to point inside a circle (delivery drones).</summary>
+    public class Wanderer : MonoBehaviour
+    {
+        public Vector3 centre; public float radius = 200f, height = 50f, speed = 12f; public int seed;
+        Vector3 target; System.Random rnd;
+        void Start() { rnd = new System.Random(seed); transform.position = Pick(); target = Pick(); }
+        Vector3 Pick() { float a = (float)rnd.NextDouble() * 6.283f, r = (float)rnd.NextDouble() * radius; return centre + new Vector3(Mathf.Cos(a) * r, height, Mathf.Sin(a) * r); }
+        void Update()
+        {
+            float dt = Time.deltaTime * Mathf.Clamp(Time.timeScale, 0f, 1f);
+            Vector3 d = target - transform.position;
+            if (d.magnitude < 2f) { target = Pick(); return; }
+            transform.position += d.normalized * Mathf.Min(d.magnitude, speed * dt);
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(new Vector3(d.x, 0, d.z)) * Quaternion.Euler(8f, 0, 0), dt * 2f);
+        }
+    }
+
+    /// <summary>A lift car riding up the space elevator's thread and coming back down.</summary>
+    public class Climber : MonoBehaviour
+    {
+        public float speed = 50f; float y = 30f; int dir = 1;
+        void Update()
+        {
+            y += dir * speed * Time.deltaTime * Mathf.Clamp(Time.timeScale, 0f, 1f);
+            if (y > 3000f) dir = -1; if (y < 30f) dir = 1;
+            transform.localPosition = new Vector3(0, y, 0);
+        }
+    }
+
+    /// <summary>
+    /// A rocket on its pad. It lifts off with a pillar of flame, accelerating at about 1.5 g (so it takes ~40 s to go
+    /// out of sight), and with reusable rockets the booster comes back down and lands on the pad on its engine.
+    /// </summary>
+    public class Launcher : MonoBehaviour
+    {
+        public bool reusable, big;
+        GameObject rocket; ParticleSystem flame, smoke; Light glow;
+        float state = -1f, timer, v, h, nextLaunch;
+        enum Phase { Waiting, Countdown, Ascent, Gone, Landing }
+        Phase phase = Phase.Waiting;
+
+        public void Build(Material white, Material dark)
+        {
+            rocket = new GameObject("Rocket"); rocket.transform.SetParent(transform, false);
+            float H = big ? 110f : 55f, R = big ? 9f : 3.7f;
+            var body = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(body.GetComponent<Collider>());
+            body.transform.SetParent(rocket.transform, false); body.transform.localPosition = new Vector3(0, H * 0.5f + 2f, 0); body.transform.localScale = new Vector3(R, H * 0.5f, R);
+            body.GetComponent<MeshRenderer>().sharedMaterial = white;
+            var nose = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(nose.GetComponent<Collider>());
+            nose.transform.SetParent(rocket.transform, false); nose.transform.localPosition = new Vector3(0, H + 2f, 0); nose.transform.localScale = new Vector3(R, R * 2.2f, R);
+            nose.GetComponent<MeshRenderer>().sharedMaterial = big ? white : dark;
+            flame = VillageView.Puff(rocket.transform, new Vector3(0, 0, 0), R * 1.4f, new Color(1f, 0.75f, 0.35f, 0.95f), 0f);
+            var fm = flame.main; fm.startSpeed = new ParticleSystem.MinMaxCurve(-60f, -40f); fm.startLifetime = 0.4f; fm.maxParticles = 400;
+            flame.transform.localRotation = Quaternion.Euler(-90, 0, 0);
+            smoke = VillageView.Puff(transform, new Vector3(0, 2f, 0), R * 4f, new Color(0.9f, 0.88f, 0.85f, 0.7f), 0f);
+            var sm = smoke.main; sm.startLifetime = 30f; sm.maxParticles = 1500; sm.startSpeed = new ParticleSystem.MinMaxCurve(4f, 12f);
+            var shp = smoke.shape; shp.angle = 70f;
+            glow = new GameObject("Flame light").AddComponent<Light>(); glow.transform.SetParent(rocket.transform, false); glow.transform.localPosition = new Vector3(0, -5f, 0);
+            glow.type = LightType.Point; glow.range = 400f; glow.intensity = 0f; glow.color = new Color(1f, 0.7f, 0.35f);
+            nextLaunch = Random.Range(120f, 300f);
+        }
+
+        public Transform Rocket => rocket != null ? rocket.transform : null;
+        /// <summary>For the visual test: the rocket as it is a given number of seconds after lift-off.</summary>
+        public void SnapLaunch(float seconds)
+        {
+            if (rocket == null) return;
+            phase = Phase.Ascent; v = 15f * seconds; h = 7.5f * seconds * seconds;
+            rocket.transform.localPosition = new Vector3(0, h, 0);
+            var fe = flame.emission; fe.rateOverTime = 400f; glow.intensity = 6f;
+            var se = smoke.emission; se.rateOverTime = 60f;
+            smoke.Simulate(Mathf.Min(seconds, 20f), true, true); smoke.Play();
+            flame.Simulate(0.5f, true, true); flame.Play();
+        }
+        public void LaunchSoon(float delay = 8f) { if (phase == Phase.Waiting) { nextLaunch = delay; } }
+
+        void Update()
+        {
+            if (rocket == null) return;
+            float dt = Time.deltaTime * Mathf.Clamp(Time.timeScale, 0f, 1f);
+            var fe = flame.emission; var se = smoke.emission;
+            switch (phase)
+            {
+                case Phase.Waiting:
+                    nextLaunch -= dt;
+                    if (nextLaunch <= 0f) { phase = Phase.Countdown; timer = 4f; }
+                    break;
+                case Phase.Countdown:
+                    timer -= dt;
+                    se.rateOverTime = 40f; fe.rateOverTime = 300f; glow.intensity = 6f;
+                    if (timer <= 0f) { phase = Phase.Ascent; v = 0f; h = 0f; }
+                    break;
+                case Phase.Ascent:
+                    v += 15f * dt; h += v * dt;                    // ~1.5 g of acceleration beyond gravity
+                    rocket.transform.localPosition = new Vector3(0, h, 0);
+                    rocket.transform.localRotation = Quaternion.Euler(Mathf.Clamp(h / 300f, 0f, 25f), 0, 0);   // pitching over downrange
+                    se.rateOverTime = h < 300f ? 60f : 0f; fe.rateOverTime = 400f;
+                    if (h > 6000f) { phase = Phase.Gone; timer = reusable ? 90f : 30f; fe.rateOverTime = 0f; glow.intensity = 0f; }
+                    break;
+                case Phase.Gone:
+                    timer -= dt; se.rateOverTime = 0f;
+                    rocket.transform.localPosition = Vector3.down * 10000f;
+                    if (timer <= 0f)
+                    {
+                        if (reusable) { phase = Phase.Landing; h = 2500f; v = -180f; rocket.transform.localRotation = Quaternion.identity; }
+                        else { rocket.transform.localPosition = Vector3.zero; rocket.transform.localRotation = Quaternion.identity; phase = Phase.Waiting; nextLaunch = Random.Range(600f, 1500f); }
+                    }
+                    break;
+                case Phase.Landing:
+                    // falling, then the engine relights to stop just at the pad (suicide burn)
+                    float need = v * v / (2f * Mathf.Max(1f, h));
+                    bool burn = need > 20f || h < 200f;
+                    v += (burn ? Mathf.Min(40f, need + 9.81f) - 9.81f : -9.81f) * dt;
+                    h += v * dt;
+                    fe.rateOverTime = burn ? 300f : 0f; glow.intensity = burn ? 4f : 0f;
+                    if (h <= 0f) { h = 0f; phase = Phase.Waiting; nextLaunch = Random.Range(400f, 900f); fe.rateOverTime = 0f; glow.intensity = 0f; se.rateOverTime = 0f; }
+                    rocket.transform.localPosition = new Vector3(0, h, 0);
+                    break;
+            }
+        }
+    }
+}

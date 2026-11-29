@@ -12,7 +12,7 @@ namespace Evolution.Core
     public static class SaveGame
     {
         const int Magic = 0x45564F31;   // "EVO1"
-        const int Version = 7;
+        const int Version = 8;
 
         public class Info
         {
@@ -73,6 +73,7 @@ namespace Evolution.Core
                     w.Write((int)t.era); w.Write(t.leaderId);
                     w.Write(t.myths.Count); foreach (var m in t.myths) { w.Write(m.title); w.Write(m.text); w.Write(m.year); w.Write(m.tellerId); }
                     w.Write(t.visitedIslets.Count); foreach (var v in t.visitedIslets) w.Write(v);
+                    w.Write(t.townsfolk); w.Write(t.dirtyPower);
                 }
 
                 // People
@@ -94,6 +95,7 @@ namespace Evolution.Core
                 w.Write(sim.relations.Count); foreach (var kv in sim.relations) { w.Write(kv.Key.Item1); w.Write(kv.Key.Item2); w.Write(kv.Value); }
                 w.Write(sim.yearSummaries.Count); foreach (var s in sim.yearSummaries) w.Write(s);
                 w.Write(sim.firstYear.Count); foreach (var kv in sim.firstYear) { w.Write((int)kv.Key); w.Write(kv.Value); }
+                w.Write(world.carbon); w.Write(sim.transcended); w.Write(sim.transcendedYear);
             }
         }
 
@@ -234,6 +236,7 @@ namespace Evolution.Core
                         int nm = r.ReadInt32(); for (int k = 0; k < nm; k++) t.myths.Add(new Myth { title = r.ReadString(), text = r.ReadString(), year = r.ReadInt32(), tellerId = r.ReadInt32() });
                         int nv = r.ReadInt32(); for (int k = 0; k < nv; k++) t.visitedIslets.Add(r.ReadInt32());
                     }
+                    if (version >= 8) { t.townsfolk = r.ReadSingle(); t.dirtyPower = r.ReadSingle(); }
                     sim.tribes.Add(t);
                 }
 
@@ -276,6 +279,7 @@ namespace Evolution.Core
                     int ny = r.ReadInt32(); for (int i = 0; i < ny; i++) sim.yearSummaries.Add(r.ReadString());
                 }
                 if (version >= 3) { int nfy = r.ReadInt32(); for (int i = 0; i < nfy; i++) sim.firstYear[(Idea)r.ReadInt32()] = r.ReadInt32(); }
+                if (version >= 8) { world.carbon = r.ReadSingle(); sim.transcended = r.ReadBoolean(); sim.transcendedYear = r.ReadInt32(); }
                 return sim;
             }
         }

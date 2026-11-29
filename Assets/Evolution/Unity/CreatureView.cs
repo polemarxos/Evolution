@@ -1327,7 +1327,7 @@ namespace Evolution.Game
             }
             int ageBand = (int)(p.AgeYears / 3f);
             int era = p.tribe >= 0 && p.tribe < sim.tribes.Count ? (int)sim.tribes[p.tribe].era : 0;
-            int key = (ageBand * 8 + (p.wearsClothes ? 1 : 0) + (p.clothesCloth ? 2 : 0) + (p.Stage == LifeStage.Baby ? 4 : 0)) * 8 + era;
+            int key = (ageBand * 8 + (p.wearsClothes ? 1 : 0) + (p.clothesCloth ? 2 : 0) + (p.Stage == LifeStage.Baby ? 4 : 0)) * 16 + era;
             if (key == b.lookKey) return;
             b.lookKey = key;
             Color hc = HairColor(p) * 1.9f;     // the strand texture is mid-grey
@@ -1338,7 +1338,8 @@ namespace Evolution.Game
             if (b.eyebrows != null) b.eyebrows.SetPropertyBlock(mpb);
             if (b.beard != null)
             {
-                b.beard.gameObject.SetActive(!b.female && !b.noBeard && p.AgeYears >= 17f);
+                // most men of the modern ages shave
+                b.beard.gameObject.SetActive(!b.female && !b.noBeard && p.AgeYears >= 17f && !(era >= 5 && p.id % 10 < 7));
                 b.beard.SetPropertyBlock(mpb);
             }
             if (b.clothes != null)
@@ -1353,7 +1354,20 @@ namespace Evolution.Game
                     Color[] dyes = { new Color(0.62f, 0.2f, 0.14f), new Color(0.22f, 0.3f, 0.5f), new Color(0.75f, 0.62f, 0.25f), new Color(0.35f, 0.24f, 0.15f), new Color(0.3f, 0.42f, 0.28f) };
                     cloth = dyes[(p.id * 3 + era) % (era >= 3 ? 5 : 4)];
                 }
+                // after steam: dark wool and cotton; then denim, bright synthetics; then the pale smart fabrics of the future
+                float gloss = -1f;
+                if (p.clothesCloth && era >= 5)
+                {
+                    Color[] pal = era <= 6
+                        ? new[] { new Color(0.12f, 0.12f, 0.14f), new Color(0.25f, 0.24f, 0.26f), new Color(0.16f, 0.2f, 0.32f), new Color(0.32f, 0.24f, 0.17f), new Color(0.82f, 0.8f, 0.74f) }
+                        : era <= 8
+                        ? new[] { new Color(0.2f, 0.3f, 0.5f), new Color(0.9f, 0.9f, 0.9f), new Color(0.75f, 0.12f, 0.12f), new Color(0.1f, 0.1f, 0.12f), new Color(0.2f, 0.5f, 0.35f), new Color(0.95f, 0.75f, 0.2f), new Color(0.45f, 0.45f, 0.48f) }
+                        : new[] { new Color(0.92f, 0.93f, 0.95f), new Color(0.7f, 0.74f, 0.8f), new Color(0.15f, 0.17f, 0.2f), new Color(0.55f, 0.78f, 0.85f), new Color(0.85f, 0.82f, 0.9f) };
+                    cloth = pal[(p.id * 7 + p.bornDay) % pal.Length < 0 ? 0 : (p.id * 7 + p.bornDay) % pal.Length];
+                    gloss = era >= 9 ? 0.6f : era >= 7 ? 0.25f : 0.1f;
+                }
                 mpb.SetColor(ColorId, cloth);
+                if (gloss >= 0f) mpb.SetFloat("_Glossiness", gloss);
                 b.clothes.SetPropertyBlock(mpb);
             }
         }

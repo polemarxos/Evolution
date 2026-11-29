@@ -312,7 +312,7 @@ namespace Evolution.Game
             }
         }
 
-        static ParticleSystem Puff(Transform parent, Vector3 localPos, float size, Color col, float rate)
+        internal static ParticleSystem Puff(Transform parent, Vector3 localPos, float size, Color col, float rate)
         {
             var ps = new GameObject("Steam").AddComponent<ParticleSystem>();
             ps.transform.SetParent(parent, false); ps.transform.localPosition = localPos; ps.transform.localRotation = Quaternion.Euler(-90, 0, 0);

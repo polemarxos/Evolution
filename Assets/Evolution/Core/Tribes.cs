@@ -53,6 +53,8 @@ namespace Evolution.Core
                     if (!rng.Chance(dist < 1500 || route ? 0.03f : 0.008f)) continue;
                     if (att > -0.2f) Trade(a, b);
                     else if (att < -0.45f && scarce > 0.5f && rng.Chance(0.5f)) Raid(StrongerHungrier(a, b), a, b);
+                    else if (att < -0.55f && a.townsfolk > 100f && b.townsfolk > 100f && world.Day - LastWar(a, b) > 3 * World.DaysPerYear && rng.Chance(TribeHas(a.id, Idea.NuclearFission) && TribeHas(b.id, Idea.NuclearFission) ? 0.04f : 0.15f))
+                        Raid(StrongerHungrier(a, b), a, b);      // rival states go to war over land and pride, not only hunger
                 }
             alliancesPrimed = true;
         }
@@ -60,7 +62,7 @@ namespace Evolution.Core
         Tribe StrongerHungrier(Tribe a, Tribe b)
         {
             float need(Tribe t) => 1f - StoredFoodKcal(t) / (float)Math.Max(1, Members(t.id).Count * 5000);
-            float power(Tribe t) => Members(t.id).Count(p => p.IsAdult) * (1 + (TribeHas(t.id, Idea.Bow) ? 0.5f : 0) + (TribeHas(t.id, Idea.Bronze) ? 0.5f : 0) + (TribeHas(t.id, Idea.Ironworking) ? 0.8f : 0));
+            float power(Tribe t) => (Members(t.id).Count(p => p.IsAdult) + (float)Math.Sqrt(t.townsfolk) * 0.3f) * ArmsFactor(t.id);
             return need(a) * power(a) >= need(b) * power(b) ? a : b;
         }
 
@@ -110,14 +112,19 @@ namespace Evolution.Core
                 chronicle.Add(world, EventKind.Tribe, $"{a.name} and {b.name} met and traded" + (goods.Length > 0 ? $" ({goods})" : "") + (idea != null ? $"; the knowledge of {idea} passed between them" : "") + ".", pa);
         }
 
+        readonly Dictionary<(int, int), int> lastWar = new Dictionary<(int, int), int>();
+        int LastWar(Tribe a, Tribe b) => lastWar.TryGetValue(a.id < b.id ? (a.id, b.id) : (b.id, a.id), out var d) ? d : -99999;
+
         void Raid(Tribe attacker, Tribe a, Tribe b)
         {
+            lastWar[a.id < b.id ? (a.id, b.id) : (b.id, a.id)] = world.Day;
             var defender = attacker == a ? b : a;
             var warriors = Members(attacker.id).Where(p => p.IsAdult && p.AgeYears < 45 && p.health > 0.6f).OrderByDescending(p => p.genes.strength).Take(4).ToList();
             var guards = Members(defender.id).Where(p => p.IsAdult && p.AgeYears < 55).ToList();
             if (warriors.Count == 0) return;
-            float atk = warriors.Sum(w => 0.5f + w.genes.strength + (w.Count(Item.Spear) > 0 ? 0.4f : 0)) * (TribeHas(attacker.id, Idea.Bow) ? 1.4f : 1f) * (TribeHas(attacker.id, Idea.Bronze) ? 1.3f : 1f) * (TribeHas(attacker.id, Idea.Ironworking) ? 1.5f : 1f);
-            float def = guards.Sum(w => 0.5f + w.genes.strength) * 1.2f * (TribeHas(defender.id, Idea.Bow) ? 1.4f : 1f) * (TribeHas(defender.id, Idea.Bronze) ? 1.3f : 1f);
+            // a town's army fights beside the band: soldiers in proportion to its people, armed by its age
+            float atk = (warriors.Sum(w => 0.5f + w.genes.strength + (w.Count(Item.Spear) > 0 ? 0.4f : 0)) + (float)Math.Sqrt(attacker.townsfolk) * 0.3f) * ArmsFactor(attacker.id);
+            float def = (guards.Sum(w => 0.5f + w.genes.strength) + (float)Math.Sqrt(defender.townsfolk) * 0.3f) * 1.2f * ArmsFactor(defender.id);
             // allies come to help
             string helpers = null;
             foreach (var ally in tribes)
@@ -137,12 +144,23 @@ namespace Evolution.Core
                 if (rng.Chance(0.35f)) { Die(p, win ? $"a raid by {attacker.name}" : $"a failed raid on {defender.name}"); deaths++; }
                 else { p.injury = Math.Min(1f, p.injury + 0.4f); }
             }
+            // town wars cost the towns too
+            float townLoss = 0f;
+            if (defender.townsfolk > 50f && attacker.townsfolk > 50f)
+            {
+                float scale = (float)Math.Min(0.15, 0.01 * ArmsFactor(attacker.id));
+                townLoss = (win ? defender.townsfolk : attacker.townsfolk) * scale;
+                if (win) defender.townsfolk -= townLoss; else attacker.townsfolk -= townLoss;
+            }
             if (win)
             {
                 foreach (var it in defender.store.Keys.Where(k => Items.Get(k).isFood).ToList()) { int take = defender.Stock(it) / 2; if (take > 0) { defender.Take(it, take); attacker.Put(it, take); } }
             }
             foreach (var p in Members(defender.id)) { p.fear = Math.Max(p.fear, 0.6f); p.anger = Math.Min(1f, p.anger + 0.6f); p.React("anger"); p.Think(world.minute, $"Men from {attacker.name} came with spears! " + (win ? "They took our food." : "We drove them away."), "raid" + world.Day); foreach (var w in warriors) p.AddAffinity(w.id, -0.5f); }
             ChangeAttitude(attacker.id, defender.id, -0.25f);
+            if (attacker.townsfolk > 50f && defender.townsfolk > 50f)
+                chronicle.Add(world, EventKind.War, $"War: {attacker.name} attacked {defender.name} with {WeaponsOf(attacker.id)}" + (helpers != null ? $", who were helped by {helpers}," : "") + (win ? " and won" : " but were beaten back") + (townLoss >= 1f ? $"; about {(int)townLoss:N0} people died" : deaths > 0 ? $"; {deaths} died" : "") + ".", warriors[0], defender.home);
+            else
             chronicle.Add(world, EventKind.War, $"{attacker.name} raided {defender.name}" + (helpers != null ? $", who were helped by {helpers}," : "") + (win ? " and carried off food" : " but were driven off") + (deaths > 0 ? $"; {deaths} died" : "") + ".", warriors[0], defender.home);
         }
     }

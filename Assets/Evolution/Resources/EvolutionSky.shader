@@ -30,7 +30,7 @@ Shader "Evolution/Sky"
             fixed4 _Zenith, _Horizon, _Ground, _SunColor, _CloudLight;
             float4 _SunDir, _MoonDir;
             float _MoonPhase;
-            float _Stars, _Cloud, _CloudDark, _Ash, _EvoRainbow;
+            float _Stars, _Cloud, _CloudDark, _Ash, _EvoRainbow, _EvoSats, _EvoStation, _EvoRing, _EvoDyson;
             struct v2f { float4 pos : SV_POSITION; float3 dir : TEXCOORD0; };
             v2f vert (appdata_base v)
             {
@@ -136,7 +136,46 @@ Shader "Evolution/Sky"
                     }
                 }
                 sky += float3(0.6, 0.65, 0.8) * pow(saturate(mc), 900) * 0.25 * (1 - abs(_MoonPhase * 2 - 1)) * _Stars;   // soft halo
+                // Satellites: tiny points crossing the night sky on their orbits (a full pass takes a few minutes).
+                if (_EvoSats > 0.5 && _Stars > 0.05 && h > 0.05)
+                {
+                    [loop] for (int k = 0; k < 40; k++)
+                    {
+                        if (k >= _EvoSats) break;
+                        float3 ax = normalize(float3(hash(float3(k, 1, 2)) - 0.5, hash(float3(k, 3, 4)) * 0.6 + 0.2, hash(float3(k, 5, 6)) - 0.5));
+                        float3 b1 = normalize(cross(ax, float3(0.3, 0.2, 1)));
+                        float3 b2 = cross(ax, b1);
+                        float a = _Time.y * (0.004 + hash(float3(k, 7, 8)) * 0.006) + hash(float3(k, 9, 1)) * 6.283;
+                        float3 sp = b1 * cos(a) + b2 * sin(a);
+                        sky += smoothstep(0.999996, 0.999999, dot(d, sp)) * _Stars * 1.2 * (0.4 + hash(float3(k, 2, 9)));
+                    }
+                }
+                // The space station: the brightest moving light, crossing every few minutes.
+                if (_EvoStation > 0.5 && h > 0.02)
+                {
+                    float a = _Time.y * 0.011;
+                    float3 sp = normalize(float3(cos(a), 0.55 + 0.35 * sin(a * 0.5), sin(a)));
+                    sky += smoothstep(0.999992, 0.999998, dot(d, sp)) * (3 * _Stars + 0.25) * float3(1, 0.97, 0.9);
+                }
+                // The orbital ring: a thin bright arc across the whole sky, lit cities along it at night.
+                if (_EvoRing > 0.5 && h > -0.02)
+                {
+                    float3 N = normalize(float3(0.15, 0.42, 1));
+                    float off = dot(d, N) - 0.18;
+                    float band = exp(-off * off / 0.000012) + 0.35 * exp(-(off - 0.006) * (off - 0.006) / 0.000004);
+                    float lights = step(0.6, hash(floor(d * 900))) * _Stars;
+                    sky = lerp(sky, float3(0.85, 0.87, 0.9) * (0.35 + 0.65 * (1 - _Stars)) + float3(1, 0.85, 0.6) * lights * 1.5, saturate(band) * 0.85 * saturate(h * 30 + 0.6));
+                }
                 sky = lerp(sky, cloudCol, cloudA);
+                // A Dyson swarm: the sun's disc is a shimmering lattice of collectors, dimmer and stranger.
+                if (_EvoDyson > 0.5)
+                {
+                    float3 ru = normalize(cross(L, float3(0, 1, 0)) + float3(0.0001, 0, 0)); float3 uu = cross(ru, L);
+                    float2 q = float2(dot(d, ru), dot(d, uu)) / 0.0045;
+                    float lattice = 0.45 + 0.55 * step(0.35, frac(q.x * 3 + _Time.y * 0.02)) * step(0.35, frac(q.y * 3 - _Time.y * 0.015));
+                    disc *= lattice;
+                    sky += _SunColor.rgb * pow(s, 400) * 0.6 * (0.5 + 0.5 * sin(_Time.y * 0.7 + q.x * 2));
+                }
                 sky += _SunColor.rgb * disc * 20 * (1 - cloudA);
                 sky = lerp(sky, float3(0.32, 0.27, 0.22) * (_SunColor.rgb + 0.15), _Ash * 0.8);
                 return fixed4(sky, 1);

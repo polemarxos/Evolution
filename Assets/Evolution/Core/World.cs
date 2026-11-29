@@ -241,6 +241,10 @@ namespace Evolution.Core
         public float pondIce;          // 0-1 ice on the ponds
         public float yearTempOffset;   // a cold or warm year
         public bool drought;
+        /// <summary>Extra carbon in the air from burning (ppm above the old sky's 280).</summary>
+        public float carbon;
+        /// <summary>Degrees warmer than before the engines, from the carbon (about 3 degrees per doubling).</summary>
+        public float Warming => 3f * (float)Math.Log((280f + carbon) / 280f, 2.0);
         public float ash;              // volcanic ash in the sky (0-1)
         public int volcanoDay = -1;
         public Vec2 volcano;
@@ -894,7 +898,7 @@ namespace Evolution.Core
             float daily = -5f * (float)Math.Cos((HourOfDay - 3f) / 24f * 6.2831853f);
             float altitude = -Math.Max(0, HeightAt(p) - SeaLevel) * 0.0065f;
             float rain = raining ? -3f : 0f;
-            return seasonal + daily + altitude + rain + yearTempOffset + baseTempOffset - ash * 5f;
+            return seasonal + daily + altitude + rain + yearTempOffset + baseTempOffset + Warming - ash * 5f;
         }
 
         public void TickWeather(Rng r)

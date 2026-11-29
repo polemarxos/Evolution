@@ -65,6 +65,11 @@ namespace Evolution.Core
             if (TribeHas(tribe, Idea.Mathematics)) b *= 1.4f;
             if (TribeHas(tribe, Idea.Printing)) b *= 1.5f;
             if (TribeHas(tribe, Idea.Science)) b *= 2.5f;
+            if (TribeHas(tribe, Idea.Telegraph)) b *= 1.2f;
+            if (TribeHas(tribe, Idea.Computers)) b *= 2f;
+            if (TribeHas(tribe, Idea.Internet)) b *= 1.6f;
+            if (TribeHas(tribe, Idea.ArtificialIntelligence)) b *= 3f;
+            if (TribeHas(tribe, Idea.MindUpload)) b *= 2f;
             return b;
         }
 
@@ -90,10 +95,10 @@ namespace Evolution.Core
         /// <summary>How many minds an idea can draw on: the band itself plus friendly neighbours it trades and marries with.</summary>
         public int NetworkSize(int tribe)
         {
-            int n = Members(tribe).Count;
+            float n = Members(tribe).Count + (tribe >= 0 && tribe < tribes.Count ? tribes[tribe].townsfolk : 0f);
             foreach (var o in tribes)
-                if (o.id != tribe && !o.extinct && Attitude(tribe, o.id) > 0.2f) n += Members(o.id).Count;
-            return n;
+                if (o.id != tribe && !o.extinct && Attitude(tribe, o.id) > 0.2f) n += Members(o.id).Count + o.townsfolk * (TribeHas(tribe, Idea.Internet) ? 1f : TribeHas(tribe, Idea.Telegraph) ? 0.5f : 0.2f);
+            return (int)Math.Min(int.MaxValue / 2, n);
         }
 
         public IEnumerable<IdeaDef> InsightCandidates(Person p)

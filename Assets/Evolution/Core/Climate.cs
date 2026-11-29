@@ -18,7 +18,7 @@ namespace Evolution.Core
             float r = rng.Gaussian();
             world.yearTempOffset = r * 1.4f;
             if (rng.Chance(0.06f)) { world.yearTempOffset -= 6f; chronicle.Add(world, EventKind.Nature, "A bitter cold year begins. The winter will be long and hard."); }
-            world.drought = rng.Chance(0.08f);
+            world.drought = rng.Chance(0.08f * (1f + Math.Max(0f, world.Warming) * 0.4f));     // a warmer world dries out more often
             if (world.drought) chronicle.Add(world, EventKind.Nature, "Little rain this year. The berries will be few and the ponds low.");
         }
 
