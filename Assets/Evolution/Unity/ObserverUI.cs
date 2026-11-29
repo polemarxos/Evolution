@@ -291,12 +291,21 @@ namespace Evolution.Game
         GUIStyle subStyle, subShadow;
         void Subtitles(float W, float H)
         {
+            // cinema bars: the frame becomes wide (2.39:1) in documentary mode
+            float barH = Mathf.Max(0f, (H - W / 2.39f) * 0.5f);
+            if (barH > 1f)
+            {
+                var gc = GUI.color; GUI.color = Color.black;
+                GUI.DrawTexture(new Rect(0, 0, W, barH), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(0, H - barH, W, barH), Texture2D.whiteTexture);
+                GUI.color = gc;
+            }
             var text = Game.Cam.Subtitle;
             if (string.IsNullOrEmpty(text)) return;
             subStyle ??= new GUIStyle(label) { fontSize = 24, alignment = TextAnchor.LowerCenter, fontStyle = FontStyle.Italic, wordWrap = true, normal = { textColor = new Color(1f, 0.97f, 0.9f) } };
             subShadow ??= new GUIStyle(subStyle) { normal = { textColor = new Color(0, 0, 0, 0.85f) } };
             float a = Mathf.Clamp01(Game.Cam.SubtitleAge * 2f) * Mathf.Clamp01((11f - Game.Cam.SubtitleAge) / 1.5f);
-            var r = new Rect(W * 0.15f, H - 170, W * 0.7f, 130);
+            var r = new Rect(W * 0.15f, H - Mathf.Max(170f, barH + 120f), W * 0.7f, 130);
             var c = GUI.color;
             GUI.color = new Color(1, 1, 1, a);
             GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), Loc.T(text), subShadow);

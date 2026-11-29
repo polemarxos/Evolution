@@ -1348,6 +1348,10 @@ namespace Evolution.Game
                 case Species.Horse: prefab = horsePrefab; h = 1.75f; break;
                 case Species.Aurochs: { bool bull = a.id % 2 == 0; prefab = bull ? bullPrefab : cowPrefab; h = bull ? 1.85f : 1.6f; break; }
                 case Species.Dog: prefab = dogPrefab; h = 0.7f; break;
+                // the art set has no bear, boar or goat: they are drawn on the closest bodies we have, resized and recoloured
+                case Species.Bear: prefab = dogPrefab; h = 1.35f; break;
+                case Species.Boar: prefab = cowPrefab; h = 0.85f; break;
+                case Species.Goat: prefab = deerPrefab; h = 0.95f; break;
                 default:
                     bool stag = a.id % 3 == 0;
                     prefab = stag ? stagPrefab : deerPrefab; h = stag ? 1.95f : 1.55f; break;
@@ -1356,7 +1360,8 @@ namespace Evolution.Game
             bst.rig = MakeRig(prefab, transform, a.species.ToString());
             bst.rig.root.AddComponent<AnimalTag>().animalId = a.id;
             { var col = bst.rig.root.AddComponent<BoxCollider>(); float hh = h; col.center = new Vector3(0, hh * 0.55f, 0); col.size = new Vector3(hh * 0.45f, hh * 0.8f, hh * 1.1f); }
-            bst.rig.scale = ScaleFor(prefab, h) * (0.9f + (a.id % 10) * 0.02f);
+            float protoH = prefab == dogPrefab ? 0.7f : prefab == cowPrefab ? 1.6f : prefab == deerPrefab ? 1.55f : h;
+            bst.rig.scale = ScaleFor(prefab, protoH) * (h / protoH) * (0.9f + (a.id % 10) * 0.02f);
             if (bst.rig.model != null)
             {
                 bst.rig.model.localScale = Vector3.one * bst.rig.scale;
@@ -1367,10 +1372,15 @@ namespace Evolution.Game
                     var mats = r.sharedMaterials;
                     for (int i = 0; i < mats.Length; i++)
                     {
-                        if (mats[i] == null || !mats[i].name.StartsWith("Main")) continue;
+                        bool newKind = a.species == Species.Bear || a.species == Species.Boar || a.species == Species.Goat;
+                        if (mats[i] == null || (!newKind && !mats[i].name.StartsWith("Main"))) continue;
+                        if (newKind && (mats[i].name.Contains("Eye") || mats[i].name.Contains("Black"))) continue;
                         Color? tint = null;
                         if (a.species == Species.Aurochs && a.ownerTribe < 0) tint = new Color(0.16f, 0.11f, 0.08f);
                         else if (a.species == Species.Horse && a.ownerTribe < 0) tint = new Color(0.62f, 0.5f, 0.34f);
+                        else if (a.species == Species.Bear) tint = new Color(0.3f, 0.2f, 0.12f);
+                        else if (a.species == Species.Boar) tint = new Color(0.18f, 0.14f, 0.11f);
+                        else if (a.species == Species.Goat) tint = a.id % 3 == 0 ? new Color(0.85f, 0.83f, 0.78f) : new Color(0.55f, 0.45f, 0.35f);
                         if (tint == null) continue;
                         var pb = new MaterialPropertyBlock();
                         pb.SetColor(ColorId, tint.Value * (mats[i].name == "Main_Light" ? 1.6f : 1f));

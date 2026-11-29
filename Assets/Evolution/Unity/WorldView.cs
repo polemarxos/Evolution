@@ -98,6 +98,7 @@ namespace Evolution.Game
             meadow = new GrassField(world);
             BuildDecor();
             RebuildSimNodes();
+            BuildSprings();
             gameObject.AddComponent<Birds>().Init(world);
             gameObject.AddComponent<VillageView>().Init(sim);
         }
@@ -1080,6 +1081,39 @@ namespace Evolution.Game
                     case NodeKind.ShellfishBed: if (n.amount >= 1) simNodes.Add(Proc(ref procShell, "shell", MeshFactory.Rocks(3, new Color(0.25f, 0.24f, 0.3f), 8, 0.18f)), Ground(p, 0f), yaw, 1f); break;
                     case NodeKind.Carcass: simNodes.Add(Proc(ref procCarcass, "carcass", MeshFactory.Carcass()), Ground(p, 0f), yaw, 1f); break;
                 }
+            }
+        }
+
+        /// <summary>Springs: a small clear pool welling up among stones, a trickle of bubbles, ferns around it.</summary>
+        void BuildSprings()
+        {
+            var stone = ArtLibrary.Rock("rock_07", new Color(0.8f, 0.8f, 0.76f), "_spring", 40f);
+            foreach (var n in world.nodes)
+            {
+                if (n.kind != NodeKind.Spring) continue;
+                var go = new GameObject("Spring");
+                go.transform.SetParent(transform);
+                go.transform.position = Ground(n.pos, -0.06f);
+                var pool = new GameObject("Pool");
+                pool.transform.SetParent(go.transform, false);
+                pool.AddComponent<MeshFilter>().sharedMesh = MeshFactory.Flat(2, Color.white, 1.7f);
+                pool.AddComponent<MeshRenderer>().sharedMaterial = PondMaterial;
+                for (int i = 0; i < 9; i++)
+                {
+                    float a = i / 9f * Mathf.PI * 2f;
+                    var r = AssetObject(stone, "Stone");
+                    r.transform.SetParent(go.transform, false);
+                    Vector3 wp = go.transform.position + new Vector3(Mathf.Cos(a) * 1.9f, 0, Mathf.Sin(a) * 1.9f);
+                    r.transform.position = new Vector3(wp.x, world.HeightAt(new Vec2(wp.x, wp.z)), wp.z);
+                    r.transform.localScale = Vector3.one * (0.35f + (i % 3) * 0.12f);
+                    SettleObject(r, stone);
+                }
+                var bub = new GameObject("Bubbles").AddComponent<ParticleSystem>();
+                bub.transform.SetParent(go.transform, false); bub.transform.localPosition = Vector3.up * 0.02f; bub.transform.localRotation = Quaternion.Euler(-90, 0, 0);
+                var m = bub.main; m.startLifetime = 0.8f; m.startSpeed = 0.15f; m.startSize = 0.06f; m.startColor = new Color(1f, 1f, 1f, 0.5f); m.maxParticles = 40;
+                var e = bub.emission; e.rateOverTime = 6f;
+                var sh = bub.shape; sh.radius = 0.5f;
+                bub.GetComponent<ParticleSystemRenderer>().sharedMaterial = SmokeParticleMaterial;
             }
         }
 

@@ -47,6 +47,7 @@ namespace Evolution.Core
         public int climate = 0;            // -1 mild, 0 temperate, 1 harsh
         public float predators = 1f;       // 0 none, 1 normal, 2 many
         public float discovery = 1f;       // 0.5 slow (very realistic), 1 normal, 2 fast
+        public int worldGen = 2;           // island generator version (old saves keep the island they were made on)
         public string Describe() => $"{couples} couple{(couples > 1 ? "s" : "")}, {(climate < 0 ? "mild" : climate > 0 ? "harsh" : "temperate")} climate, {(predators <= 0 ? "no" : predators > 1.5f ? "many" : "some")} predators, {(discovery < 0.8f ? "slow" : discovery > 1.5f ? "fast" : "normal")} discovery";
     }
 
@@ -111,7 +112,7 @@ namespace Evolution.Core
         public Simulation(int seed, bool forLoad, SimOptions opts = null)
         {
             options = opts ?? new SimOptions();
-            world = new World(seed, options.predators);
+            world = new World(seed, options.predators, options.worldGen);
             world.baseTempOffset = options.climate * -3.5f;
             rng = new Rng(seed * 7919 + 13);
             world.minute = 50 * World.MinutesPerDay + 7 * 60;   // late spring, early morning
@@ -373,6 +374,33 @@ namespace Evolution.Core
         /// <summary>Camps whose people are gone slowly fall into ruin (thatch and poles within a year or two, stone over
         /// many). When someone from another band comes upon them they wonder who lived there, and now and then they work
         /// out something the vanished people knew from what they left behind.</summary>
+        /// <summary>Explorers come upon springs of clear water and rock shelters in the hills; the band remembers them.</summary>
+        void FindPlaces()
+        {
+            foreach (var p in people)
+            {
+                if (!p.alive || p.AgeYears < 10 || world.minute % 60 != 30) continue;
+                foreach (var st in world.structures)
+                {
+                    if (st.kind != StructureKind.Shelter || st.ruinFound || Vec2.SqrDist(st.pos, p.pos) > 40f * 40f) continue;
+                    st.ruinFound = true;
+                    chronicle.Add(world, EventKind.Discovery, $"{p.name} found a rock shelter in the hills: a dry place out of the wind.", p, st.pos);
+                    p.Think(world.minute, "Under the overhang it is dry and still. A good place to sleep.", "shelter");
+                }
+                foreach (var n in world.NodesNear(p.pos, 40f))
+                {
+                    if (n.kind != NodeKind.Spring || p.knownNodes.Contains(n.id)) continue;
+                    foreach (var o in Members(p.tribe)) o.knownNodes.Add(n.id);
+                    if (springsTold.Add(n.id))
+                    {
+                        chronicle.Add(world, EventKind.Discovery, $"{p.name} found a spring of clear cold water in the hills.", p, n.pos);
+                        p.Think(world.minute, "Water comes out of the rock by itself! Cold and clean.", "spring");
+                    }
+                }
+            }
+        }
+        readonly HashSet<int> springsTold = new HashSet<int>();
+
         void Ruins()
         {
             foreach (var s in world.structures)
@@ -409,6 +437,7 @@ namespace Evolution.Core
         {
             Rockfalls();
             Ruins();
+            FindPlaces();
             if (!floodTold && world.flood > 0.5f && world.rivers.Count > 0)
             {
                 floodTold = true;
@@ -489,7 +518,7 @@ namespace Evolution.Core
             bool inCave = tribe.homeStructure != null && tribe.homeStructure.kind == StructureKind.Cave && Vec2.Dist(p.pos, tribe.homeStructure.pos) < 18;
             if (!inCave)
             {
-                var cave = world.NearestStructure(p.pos, StructureKind.Cave, 18);
+                var cave = world.NearestStructure(p.pos, StructureKind.Cave, 18) ?? world.NearestStructure(p.pos, StructureKind.Shelter, 10);
                 if (cave != null) inCave = true;
             }
             if (inCave) t = MathUtil.Lerp(t, 12f, 0.8f);
@@ -1184,7 +1213,12 @@ namespace Evolution.Core
                 if (leavers.Count < 7 || members.Count - leavers.Count < 12) continue;
 
                 Vec2 home = FindNewHome(t.home);
-                var nt = new Tribe { id = tribes.Count, name = $"{leader.name}'s People", home = home, foundedDay = world.Day, era = t.era };
+                // a rock shelter someone has found, still free, makes a ready home
+                Structure shelter = null;
+                foreach (var st in world.structures)
+                    if (st.kind == StructureKind.Shelter && st.ruinFound && st.tribe < 0 && Vec2.Dist(st.pos, t.home) < 2500f) { shelter = st; break; }
+                if (shelter != null) { home = shelter.pos; shelter.tribe = tribes.Count; }
+                var nt = new Tribe { id = tribes.Count, name = $"{leader.name}'s People", home = home, foundedDay = world.Day, era = t.era, homeStructure = shelter };
                 foreach (var w in t.lexicon.words.Values) nt.lexicon.words[w.concept] = new Word { concept = w.concept, sound = w.sound, coinedBy = w.coinedBy, coinedDay = w.coinedDay, uses = 1 };
                 nt.lexicon.stage = t.lexicon.stage;
                 nt.written.UnionWith(t.written);

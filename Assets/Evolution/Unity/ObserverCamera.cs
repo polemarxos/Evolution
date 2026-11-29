@@ -78,59 +78,118 @@ namespace Evolution.Game
              p.action.kind == ActionKind.Build || p.action.kind == ActionKind.Dance || p.action.kind == ActionKind.MakeFire || p.action.kind == ActionKind.Plant ||
              p.action.kind == ActionKind.Socialize || p.action.kind == ActionKind.Cook);
 
+        /// <summary>How much an event deserves the camera: births, deaths, weddings, wars, discoveries and disasters first.</summary>
+        static int EventWeight(ChronicleEntry e) => e.kind switch
+        {
+            EventKind.War => 10, EventKind.Death => 8, EventKind.Birth => 8, EventKind.Milestone => 9, EventKind.Discovery => 8,
+            EventKind.Danger => 7, EventKind.Bond => 6, EventKind.Belief => 6, EventKind.Tribe => 5, EventKind.Nature => 4, EventKind.Language => 3,
+            _ => 0
+        };
+
+        int shotOther = -1;          // the second person in a two-shot
+        Vector3 shotFrom;            // fixed camera for a crane or pull-back
+        float shotFov = 50f;
+
         void NextShot(EvolutionGame game)
         {
             var sim = game.Sim;
             var world = sim.world;
             shotTime = 0f;
-            shotLength = Random.Range(9f, 15f);
+            shotLength = Random.Range(8f, 13f);
             shotSpin = Random.Range(-6f, 6f);
-            shotPerson = -1;
+            shotPerson = -1; shotOther = -1;
             var entries = sim.chronicle.entries;
 
-            // 1. Something just happened: go there.
-            for (int i = entries.Count - 1; i >= lastEntrySeen && i >= 0; i--)
+            // 1. Something just happened: the most important of the recent events gets the camera.
+            ChronicleEntry best = null; int bestW = 0;
+            for (int i = entries.Count - 1; i >= lastEntrySeen && i >= 0 && i >= entries.Count - 40; i--)
             {
                 var e = entries[i];
                 if (e.kind == EventKind.Learned || (e.kind == EventKind.Nature && e.text.StartsWith("Lightning"))) continue;
-                lastEntrySeen = entries.Count;
-                var who = sim.Get(e.personId);
-                if (who != null && who.alive) { shotPerson = who.id; shotKind = 1; shotRadius = Random.Range(3.5f, 6f); shotHeight = Random.Range(1.2f, 2.2f); }
-                else { shotCenter = WorldView.ToWorld(world, e.where); shotKind = 2; shotRadius = 40f; shotHeight = 18f; }
-                shotAngle = Random.Range(0f, 360f);
-                Say(e.text);
-                return;
+                int w = EventWeight(e);
+                if (w > bestW) { bestW = w; best = e; }
             }
             lastEntrySeen = entries.Count;
+            if (best != null)
+            {
+                var who = sim.Get(best.personId);
+                bool disaster = best.kind == EventKind.Danger && (best.text.Contains("river") || best.text.Contains("ildfire") || best.text.Contains("storm") || best.text.Contains("Rocks"));
+                if (who != null && who.alive && !disaster)
+                {
+                    shotPerson = who.id;
+                    // big personal moments: a slow push in to the face; the rest: a gentle orbit
+                    if (best.kind == EventKind.Birth || best.kind == EventKind.Death || best.kind == EventKind.Discovery || best.kind == EventKind.Bond) { shotKind = 4; shotRadius = 3.2f; shotHeight = 0.15f; shotFov = 34f; }
+                    else { shotKind = 1; shotRadius = Random.Range(3.5f, 6f); shotHeight = Random.Range(1.2f, 2.2f); shotFov = 40f; }
+                    shotLength = 9f + bestW * 0.6f;
+                }
+                else
+                {
+                    // a place: rise up and pull back over it (floods, fires, wars, the founding of something)
+                    shotCenter = WorldView.ToWorld(world, best.where); shotKind = 7;
+                    shotRadius = 30f; shotHeight = 10f; shotFov = 55f; shotLength = 14f;
+                }
+                shotAngle = BestAngle(game, shotKind == 7 ? shotCenter : HeadOr(game, shotPerson, shotCenter), shotRadius, shotHeight);
+                Say(best.text);
+                return;
+            }
 
-            // 2. Someone doing something worth watching, with their thoughts as narration.
+            // 2. Two people together: an over-the-shoulder two-shot of a talk, a quarrel or lovers.
             var busy = new List<Person>();
             foreach (var p in sim.people) if (Interesting(p)) busy.Add(p);
             float roll = Random.value;
-            if (busy.Count > 0 && roll < 0.65f)
+            if (roll < 0.2f)
+                foreach (var p in busy)
+                {
+                    if (p.action.kind != ActionKind.Socialize) continue;
+                    Person o = null;
+                    foreach (var q in sim.people) if (q != p && q.alive && q.tribe == p.tribe && Vec2.SqrDist(q.pos, p.pos) < 16f) { o = q; break; }
+                    if (o == null) continue;
+                    shotPerson = p.id; shotOther = o.id; shotKind = 6; shotFov = 36f; shotLength = 10f;
+                    string t1 = p.thoughts.Count > 0 ? p.thoughts[p.thoughts.Count - 1].text : null;
+                    Say(t1 != null ? $"{p.name}: \"{t1}\"" : $"{p.name} and {o.name}.");
+                    return;
+                }
+
+            // 3. Someone walking: a tracking shot alongside them.
+            if (roll < 0.35f)
+                foreach (var p in sim.people)
+                {
+                    if (!p.alive || p.Stage == LifeStage.Baby || p.action.arrived || Vec2.SqrDist(p.pos, p.action.target) < 30f * 30f) continue;
+                    shotPerson = p.id; shotKind = 5; shotFov = 42f; shotLength = 11f; shotRadius = 5f; shotHeight = 0.6f;
+                    Say(string.IsNullOrEmpty(p.action.reason) ? $"{p.name} sets out." : $"{p.name}: \"{p.action.reason}\"");
+                    return;
+                }
+
+            // 4. Someone doing something worth watching, with their thoughts as narration.
+            if (busy.Count > 0 && roll < 0.7f)
             {
                 var p = busy[Random.Range(0, busy.Count)];
-                shotPerson = p.id; shotKind = 1;
-                shotRadius = Random.Range(2.8f, 7f); shotHeight = Random.Range(0.9f, 2.5f); shotAngle = Random.Range(0f, 360f);
+                shotPerson = p.id; shotKind = Random.value < 0.35f ? 4 : 1; shotFov = shotKind == 4 ? 34f : 40f;
+                shotRadius = shotKind == 4 ? 3.4f : Random.Range(2.8f, 7f); shotHeight = shotKind == 4 ? 0.15f : Random.Range(0.9f, 2.5f);
+                shotAngle = BestAngle(game, HeadOr(game, p.id, Vector3.zero), shotRadius, shotHeight);
                 string thought = p.thoughts.Count > 0 ? p.thoughts[p.thoughts.Count - 1].text : null;
                 Say(thought != null ? $"{p.name}: \"{thought}\"" : $"{p.name}, {(int)p.AgeYears} years old.");
                 return;
             }
 
-            // 3. Animals in the wild.
-            if (roll < 0.8f && world.animals.Count > 0)
+            // 5. Animals in the wild.
+            if (roll < 0.85f && world.animals.Count > 0)
             {
                 var a = world.animals[Random.Range(0, world.animals.Count)];
                 if (a.alive)
                 {
-                    shotCenter = WorldView.ToWorld(world, a.pos); shotKind = 2; shotRadius = Random.Range(10f, 18f); shotHeight = Random.Range(2f, 5f); shotAngle = Random.Range(0f, 360f);
-                    string what = a.ownerTribe >= 0 ? $"A tame {a.species.ToString().ToLower()} of {sim.tribes[a.ownerTribe].name}." : a.species switch
+                    shotCenter = WorldView.ToWorld(world, a.pos); shotKind = 2; shotRadius = Random.Range(10f, 18f); shotHeight = Random.Range(1.5f, 4f); shotFov = 32f;
+                    shotAngle = BestAngle(game, shotCenter + Vector3.up, shotRadius, shotHeight);
+                    string what = a.ownerTribe >= 0 && a.ownerTribe < sim.tribes.Count ? $"A tame {a.species.ToString().ToLower()} of {sim.tribes[a.ownerTribe].name}." : a.species switch
                     {
                         Species.Wolf => "Wolves range across the island, hunting deer, and sometimes watching the people.",
                         Species.Deer => "Red deer graze in the clearings, always ready to run.",
                         Species.Aurochs => "Wild aurochs: huge, strong, and dangerous to hunt.",
                         Species.Horse => "Wild horses move together across the grassland.",
                         Species.Fox => "A fox searches for mice and scraps.",
+                        Species.Bear => "A brown bear, heavy and slow, turning over stones for grubs.",
+                        Species.Boar => "Wild boar root through the leaf litter. Their tusks are sharp.",
+                        Species.Goat => "Wild goats climb where nothing else can follow.",
                         _ => "Life goes on in the wild."
                     };
                     Say(what);
@@ -138,14 +197,46 @@ namespace Evolution.Game
                 }
             }
 
-            // 4. A wide view of a home, with the state of the world.
+            // 6. Establishing shot: a crane up and over a home, with the state of the world.
             var tribe = sim.tribes[Random.Range(0, sim.tribes.Count)];
             if (tribe.extinct) tribe = sim.tribes[0];
-            shotCenter = WorldView.ToWorld(world, tribe.home); shotKind = 3; shotRadius = Random.Range(70f, 140f); shotHeight = Random.Range(35f, 70f); shotAngle = Random.Range(0f, 360f);
+            shotCenter = WorldView.ToWorld(world, tribe.home); shotKind = 3; shotRadius = Random.Range(70f, 140f); shotHeight = Random.Range(25f, 50f); shotFov = 55f;
+            shotAngle = BestAngle(game, shotCenter, shotRadius, shotHeight);
             int members = 0; foreach (var p in sim.people) if (p.alive && p.tribe == tribe.id) members++;
             string summary = sim.yearSummaries.Count > 0 && Random.value < 0.5f ? sim.yearSummaries[sim.yearSummaries.Count - 1] : null;
             Say(summary ?? $"Year {world.Year}. {tribe.name}: {members} people in the {Ideas.EraNames[(int)tribe.era]}.");
         }
+
+        Vector3 HeadOr(EvolutionGame game, int personId, Vector3 fallback)
+        {
+            var p = personId >= 0 ? game.Sim.Get(personId) : null;
+            return p != null && game.Creatures.HeadPosition(p, out var h) ? h - Vector3.up * 0.4f : fallback;
+        }
+
+        /// <summary>An angle from which the subject is not hidden behind a hill (sampled along the line of sight).</summary>
+        float BestAngle(EvolutionGame game, Vector3 subject, float radius, float height)
+        {
+            var world = game.Sim.world;
+            float bestA = Random.Range(0f, 360f), bestScore = float.MinValue;
+            for (int k = 0; k < 10; k++)
+            {
+                float ang = bestA + k * 36f;
+                float a = ang * Mathf.Deg2Rad;
+                Vector3 c = subject + new Vector3(Mathf.Cos(a) * radius, height, Mathf.Sin(a) * radius);
+                float score = 0f;
+                for (int i = 1; i < 8; i++)
+                {
+                    Vector3 q = Vector3.Lerp(c, subject, i / 8f);
+                    float g = Mathf.Max(world.HeightAt(new Vec2(q.x, q.z)), World.SeaLevel);
+                    if (q.y < g + 0.3f) score -= 2f;
+                }
+                // prefer the light behind the camera (faces lit, not silhouettes)
+                if (RenderSettings.sun != null) score += Vector3.Dot((subject - c).normalized, RenderSettings.sun.transform.forward) * 0.5f;
+                if (score > bestScore) { bestScore = score; shotAngleCandidate = ang; }
+            }
+            return shotAngleCandidate;
+        }
+        float shotAngleCandidate;
 
         void DirectorUpdate(EvolutionGame game, float dt)
         {
@@ -153,22 +244,74 @@ namespace Evolution.Game
             shotTime += dt;
             SubtitleAge += dt;
             if (shotTime > shotLength) NextShot(game);
-            Vector3 center = shotCenter;
-            if (shotKind == 1)
+            float k = shotTime / Mathf.Max(1f, shotLength);
+            float ease = k * k * (3f - 2f * k);
+            Vector3 center = shotCenter, pos;
+            Person p = null;
+            if (shotKind == 1 || shotKind == 4 || shotKind == 5 || shotKind == 6)
             {
-                var p = game.Sim.Get(shotPerson);
+                p = game.Sim.Get(shotPerson);
                 if (p == null || !p.alive || !game.Creatures.HeadPosition(p, out var head)) { NextShot(game); return; }
-                center = head - Vector3.up * 0.5f;
+                center = head - Vector3.up * (shotKind == 4 ? 0.37f : 0.5f);
             }
-            float a = (shotAngle + shotTime * shotSpin) * Mathf.Deg2Rad;
-            float r = shotRadius * (shotKind == 3 ? 1f - shotTime / shotLength * 0.25f : 1f);
-            Vector3 pos = center + new Vector3(Mathf.Cos(a) * r, shotHeight + (shotKind == 3 ? shotTime * 0.8f : 0f), Mathf.Sin(a) * r);
-            float floor = Mathf.Max(world.HeightAt(new Vec2(pos.x, pos.z)), World.SeaLevel) + 0.8f;
+            switch (shotKind)
+            {
+                case 4:     // slow push in to a face, slightly from the side
+                {
+                    float a = shotAngle * Mathf.Deg2Rad;
+                    if (game.Creatures.FaceView(p, out var face, out var fwd))
+                    {
+                        Vector3 side = Vector3.Cross(Vector3.up, fwd).normalized;
+                        Vector3 dir = (fwd + side * 0.45f).normalized;
+                        center = face;
+                        pos = face + dir * Mathf.Lerp(shotRadius, shotRadius * 0.55f, ease) + Vector3.up * shotHeight;
+                    }
+                    else pos = center + new Vector3(Mathf.Cos(a), 0.1f, Mathf.Sin(a)) * shotRadius;
+                    break;
+                }
+                case 5:     // tracking beside a walker, a little ahead
+                {
+                    Vector3 to = WorldView.ToWorld(world, p.action.target) - center; to.y = 0;
+                    Vector3 fwd = to.sqrMagnitude > 0.01f ? to.normalized : Vector3.forward;
+                    Vector3 side = Vector3.Cross(Vector3.up, fwd);
+                    pos = center + side * shotRadius + fwd * 2.5f + Vector3.up * shotHeight;
+                    center += fwd * 1.5f;
+                    break;
+                }
+                case 6:     // over the shoulder of the other person
+                {
+                    var o = game.Sim.Get(shotOther);
+                    if (o != null && game.Creatures.HeadPosition(o, out var oh))
+                    {
+                        Vector3 back = (oh - center); back.y = 0; back = back.sqrMagnitude > 0.01f ? back.normalized : Vector3.forward;
+                        Vector3 side = Vector3.Cross(Vector3.up, back);
+                        pos = oh - Vector3.up * 0.45f + back * 1.1f + side * 0.45f + Vector3.up * 0.05f;
+                    }
+                    else pos = center + new Vector3(2f, 0.2f, 2f);
+                    break;
+                }
+                case 7:     // rise and pull back over a place
+                {
+                    float a = shotAngle * Mathf.Deg2Rad;
+                    float r = Mathf.Lerp(shotRadius, shotRadius * 3.2f, ease);
+                    pos = center + new Vector3(Mathf.Cos(a) * r, Mathf.Lerp(shotHeight, shotHeight * 5f, ease), Mathf.Sin(a) * r);
+                    break;
+                }
+                default:    // orbits (people, animals) and the establishing crane
+                {
+                    float a = (shotAngle + shotTime * shotSpin) * Mathf.Deg2Rad;
+                    float r = shotRadius * (shotKind == 3 ? 1f - ease * 0.3f : 1f);
+                    pos = center + new Vector3(Mathf.Cos(a) * r, shotHeight + (shotKind == 3 ? ease * 25f : 0f), Mathf.Sin(a) * r);
+                    break;
+                }
+            }
+            float floor = Mathf.Max(world.HeightAt(new Vec2(pos.x, pos.z)), World.SeaLevel) + 0.6f;
             if (pos.y < floor) pos.y = floor;
-            transform.position = shotTime < 0.05f ? pos : Vector3.Lerp(transform.position, pos, Mathf.Clamp01(dt * 3f));
+            bool cut = shotTime < 0.05f;
+            transform.position = cut ? pos : Vector3.Lerp(transform.position, pos, Mathf.Clamp01(dt * (shotKind == 5 ? 5f : 2.5f)));
             var look = Quaternion.LookRotation(center - transform.position);
-            transform.rotation = shotTime < 0.05f ? look : Quaternion.Slerp(transform.rotation, look, Mathf.Clamp01(dt * 4f));
-            cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, shotKind == 1 ? 38f : 55f, dt * 2f);
+            transform.rotation = cut ? look : Quaternion.Slerp(transform.rotation, look, Mathf.Clamp01(dt * 3f));
+            cam.fieldOfView = cut ? shotFov : Mathf.Lerp(cam.fieldOfView, shotFov, dt * 1.5f);
             yaw = transform.eulerAngles.y; pitch = transform.eulerAngles.x;
         }
         public bool Following => following;

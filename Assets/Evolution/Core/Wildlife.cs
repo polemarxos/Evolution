@@ -23,6 +23,7 @@ namespace Evolution.Core
                     case Species.Fox: TickFox(a); break;
                     case Species.Wolf: TickWolf(a, night); break;
                     case Species.Dog: TickDog(a); break;
+                    case Species.Bear: TickBear(a); break;
                     default: TickGrazer(a); break;
                 }
             }
@@ -36,7 +37,7 @@ namespace Evolution.Core
         void AnimalFeelings(Animal a)
         {
             float t = world.TemperatureAt(a.pos) - (world.raining ? 2f : 0f) - (world.storm ? 3f : 0f);
-            float coat = a.species switch { Species.Aurochs => -12f, Species.Wolf => -10f, Species.Alpaca => -14f, Species.Horse => -6f, Species.Fox => -8f, Species.Dog => -4f, _ => -2f };
+            float coat = a.species switch { Species.Bear => -16f, Species.Goat => -12f, Species.Boar => -8f, Species.Aurochs => -12f, Species.Wolf => -10f, Species.Alpaca => -14f, Species.Horse => -6f, Species.Fox => -8f, Species.Dog => -4f, _ => -2f };
             bool shelter = world.BiomeAt(a.pos) == Biome.Forest;
             a.cold = MathUtil.Clamp01((coat + 8f - t - (shelter ? 3f : 0f)) / 12f);
             bool sun = !world.raining && world.HourOfDay > 11 && world.HourOfDay < 16;
@@ -191,6 +192,55 @@ namespace Evolution.Core
             }
             Vec2 next = Vec2.MoveTowards(f.pos, f.target, world.minute < f.fleeUntil ? speed : speed * 0.4f);
             if (world.IsWalkable(next)) f.pos = next; else f.target = f.pos + rng.InCircle(40);
+        }
+
+        /// <summary>
+        /// Bears wander the woods alone, eating berries and fish, and sleep through the winter in a den. They avoid people,
+        /// but one surprised close up, or a mother with cubs, can charge.
+        /// </summary>
+        void TickBear(Animal b)
+        {
+            if (world.Season == Season.Winter && world.DayOfYear > 285) return;      // asleep in the den
+            float speed = 14f;
+            if (world.minute % 5 == 0)
+                foreach (var p in people)
+                {
+                    if (!p.alive || p.Stage == LifeStage.Baby) continue;
+                    float d2 = Vec2.SqrDist(p.pos, b.pos);
+                    if (d2 > 45f * 45f) continue;
+                    // the people see it and are afraid
+                    if (p.fear < 0.6f) { p.fear = Math.Max(p.fear, 0.7f); p.Think(world.minute, "A bear! Big as a rock. Back away slowly...", "bear"); }
+                    if (d2 > 10f * 10f) continue;
+                    bool torch = p.Count(Item.Torch) > 0 || world.NearestFire(p.pos, 25f) != null;
+                    int company = 0; foreach (var o in people) if (o.alive && o != p && o.IsAdult && Vec2.SqrDist(o.pos, p.pos) < 20f * 20f) company++;
+                    if (torch || company >= 2 || world.minute < b.fleeUntil + 60 * 24 * 20 || !rng.Chance(0.08f))
+                    {
+                        b.target = b.pos + (b.pos - p.pos).Normalized * 200f; b.fleeUntil = (int)world.minute + 20;
+                        break;
+                    }
+                    // a charge
+                    float wound = rng.Range(0.25f, 0.6f) * (1.2f - p.genes.strength * 0.4f);
+                    p.injury = Math.Min(1f, p.injury + wound); p.health -= wound * 0.35f;
+                    p.fear = 1f; p.React("fear");
+                    p.Think(world.minute, "The bear came at me! Claws... I ran.", "bearattack");
+                    chronicle.Add(world, EventKind.Danger, $"{p.name} was mauled by a bear.", p, p.pos);
+                    b.fleeUntil = (int)world.minute;
+                    b.target = b.pos + rng.InCircle(300f);
+                    if (p.health <= 0) Die(p, "a bear");
+                    break;
+                }
+            if (world.minute < b.fleeUntil) speed = 70f;
+            else if (Vec2.SqrDist(b.pos, b.target) < 16 || world.minute % 400 == b.id % 400)
+            {
+                // to berries in summer and autumn, to the river for fish, otherwise roam the woods
+                Vec2 t = b.pos + rng.InCircle(350f);
+                if (world.Season == Season.Summer || world.Season == Season.Autumn)
+                    foreach (var n in world.NodesNear(b.pos, 500f)) if ((n.kind == NodeKind.BerryBush || n.kind == NodeKind.FishShoal || n.kind == NodeKind.HazelBush) && n.Has) { t = n.pos + rng.InCircle(4f); break; }
+                foreach (var tr in tribes) if (!tr.extinct && Vec2.Dist(t, tr.home) < 250f) t = tr.home + (t - tr.home).Normalized * 250f;
+                if (world.IsWalkable(t)) b.target = t;
+            }
+            Vec2 next = Vec2.MoveTowards(b.pos, b.target, world.minute < b.fleeUntil ? speed : speed * 0.4f);
+            if (world.IsWalkable(next)) b.pos = next; else b.target = b.pos + rng.InCircle(60f);
         }
 
         void TickWolf(Animal w, bool night)

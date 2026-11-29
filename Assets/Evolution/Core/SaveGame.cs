@@ -12,7 +12,7 @@ namespace Evolution.Core
     public static class SaveGame
     {
         const int Magic = 0x45564F31;   // "EVO1"
-        const int Version = 6;
+        const int Version = 7;
 
         public class Info
         {
@@ -38,7 +38,7 @@ namespace Evolution.Core
                 w.Write(world.scars.Count); foreach (var sc in world.scars) { WriteVec(w, sc.pos); w.Write(sc.radius); w.Write(sc.day); }
                 w.Write(world.trample);
                 w.Write(world.PeekNextId());
-                w.Write(sim.options.couples); w.Write(sim.options.climate); w.Write(sim.options.predators); w.Write(sim.options.discovery);
+                w.Write(sim.options.couples); w.Write(sim.options.climate); w.Write(sim.options.predators); w.Write(sim.options.discovery); w.Write(sim.options.worldGen);
                 sim.rng.Write(w);
                 sim.WriteCounters(w);
 
@@ -164,6 +164,7 @@ namespace Evolution.Core
                 int nextId = r.ReadInt32();
                 var opts = new SimOptions();
                 if (version >= 2) { opts.couples = r.ReadInt32(); opts.climate = r.ReadInt32(); opts.predators = r.ReadSingle(); opts.discovery = r.ReadSingle(); }
+                opts.worldGen = version >= 7 ? r.ReadInt32() : 1;
                 var sim = new Simulation(seed, true, opts);
                 var world = sim.world;
                 world.minute = minute; world.raining = raining; world.storm = storm; world.rainHours = rainHours;

@@ -166,6 +166,7 @@ namespace Evolution.Game
                 case StructureKind.Mill: Mill(t); break;
                 case StructureKind.Factory: Factory(t); break;
                 case StructureKind.Grave: Grave(t, s.id); break;
+                case StructureKind.Shelter: Shelter(t, s.id); break;
             }
             foreach (var r in root.GetComponentsInChildren<MeshRenderer>()) r.shadowCastingMode = ShadowCastingMode.On;
         }
@@ -317,6 +318,27 @@ namespace Evolution.Game
             var spin = fly.AddComponent<Spinner>(); spin.axis = Vector3.right; spin.degreesPerSecond = 70f;
             Part(t, PrimitiveType.Cube, Brick, new Vector3(-W / 2 - 1.2f, 1.2f, 2f), new Vector3(1.2f, 2.4f, 1.2f));
             Smoke(t, new Vector3(-W / 2 - 0.8f, 1.5f, 4f), 0.5f, new Color(0.9f, 0.9f, 0.9f, 0.35f), 3f);
+        }
+
+        /// <summary>A rock overhang in the hillside: a huge slab leaning out over two boulders, dry ground beneath.</summary>
+        static void Shelter(Transform t, int seed)
+        {
+            var big = ArtLibrary.Rock("namaqualand_boulder_02", new Color(0.85f, 0.82f, 0.76f), "_shelter", 300f);
+            var block = ArtLibrary.Rock("boulder_01", new Color(0.8f, 0.78f, 0.72f), "_shelter2", 200f);
+            var slab = WorldView.AssetObject(big, "Overhang");
+            slab.transform.SetParent(t, false);
+            slab.transform.localPosition = new Vector3(0, 2.6f, 1.2f);
+            slab.transform.localRotation = Quaternion.Euler(-14f, seed % 50, 6f);
+            slab.transform.localScale = new Vector3(3.2f, 1.1f, 2.6f);
+            foreach (var (x, z, sc) in new[] { (-2.6f, 1.6f, 0.55f), (2.4f, 2.2f, 0.5f), (0.2f, 3.4f, 0.7f) })
+            {
+                var b = WorldView.AssetObject(block, "Support");
+                b.transform.SetParent(t, false);
+                b.transform.localPosition = new Vector3(x, 0, z);
+                b.transform.localScale = Vector3.one * sc;
+                b.transform.localRotation = Quaternion.Euler(0, (seed * 37 + x * 20) % 360, 0);
+            }
+            Part(t, PrimitiveType.Cylinder, Dirt, new Vector3(0, 0.02f, 1f), new Vector3(5f, 0.03f, 4f));
         }
 
         /// <summary>An earth mound with a standing stone at its head and a few offered stones.</summary>

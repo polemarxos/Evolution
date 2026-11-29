@@ -735,9 +735,10 @@ namespace Evolution.Core
             {
                 if (!a.alive || a.ownerTribe >= 0) continue;
                 if (wildCount[(int)a.species] < (a.species == Species.Deer ? 25 : 6)) continue;
-                if (a.species != Species.Deer && a.species != Species.Alpaca && a.species != Species.Horse && a.species != Species.Aurochs) continue;
+                if (a.species != Species.Deer && a.species != Species.Alpaca && a.species != Species.Horse && a.species != Species.Aurochs && a.species != Species.Goat && a.species != Species.Boar) continue;
                 float d = Vec2.SqrDist(a.pos, p);
                 if (a.species == Species.Aurochs) d *= 6f;        // hunters prefer smaller, safer prey when there is a choice
+                if (a.species == Species.Boar) d *= 3f;
                 if (d < bd) { bd = d; best = a; }
             }
             return best;
@@ -773,11 +774,13 @@ namespace Evolution.Core
 
             int hunters = Members(p.tribe).Count(o => o.alive && o != p && o.action.kind == ActionKind.Hunt && Vec2.SqrDist(o.pos, p.pos) < 80 * 80);
             float chance = (0.04f + 0.12f * p.Skill(Idea.Hunting) + 0.06f * p.genes.strength) * (1f + hunters * 0.6f) * HuntBonus(p) * (deer.species == Species.Aurochs ? 0.5f : 1f);
+            if (deer.species == Species.Boar && rng.Chance(TribeHas(p, Idea.Bow) ? 0.002f : 0.005f)) { p.injury = Math.Min(1f, p.injury + 0.3f); p.Think(world.minute, "The boar turned and ran at me. Its tusks!", "tusked"); chronicle.Add(world, EventKind.Danger, $"{p.name} was gashed by a wild boar.", p); }
+            if (deer.species == Species.Goat && rng.Chance(0.5f)) chance *= 0.6f;      // goats leap away up the rocks
             if (deer.species == Species.Aurochs && rng.Chance(TribeHas(p, Idea.Bow) ? 0.0015f : 0.004f)) { p.injury = Math.Min(1f, p.injury + 0.4f); p.Think(world.minute, "The great bull turned on me! Its horns...", "gored"); chronicle.Add(world, EventKind.Danger, $"{p.name} was gored by an aurochs.", p); }
             if (rng.Chance(chance))
             {
                 deer.alive = false;
-                float meat = deer.species == Species.Aurochs ? 60 : deer.species == Species.Horse ? 45 : deer.species == Species.Alpaca ? 18 : 22;
+                float meat = deer.species == Species.Aurochs ? 60 : deer.species == Species.Horse ? 45 : deer.species == Species.Boar ? 30 : deer.species == Species.Goat ? 14 : deer.species == Species.Alpaca ? 18 : 22;
                 var carcass = world.AddNode(NodeKind.Carcass, Item.RawMeat, deer.pos, meat, 0, Item.Hide, 1);
                 carcass.expiresDay = world.Day + 4;
                 foreach (var o in people) if (o.alive && o.tribe == p.tribe) o.knownNodes.Add(carcass.id);

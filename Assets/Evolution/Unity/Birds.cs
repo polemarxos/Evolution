@@ -12,7 +12,7 @@ namespace Evolution.Game
     /// </summary>
     public class Birds : MonoBehaviour
     {
-        enum Kind { Gull, Crow, Starling }
+        enum Kind { Gull, Crow, Starling, Eagle }
 
         class Bird { public Vector3 pos, vel; public float phase, flapUntil, offset, height; }
 
@@ -40,10 +40,11 @@ namespace Evolution.Game
         {
             world = w;
             rnd = new System.Random(w.seed);
-            meshes = new Mesh[3][];
+            meshes = new Mesh[4][];
             meshes[(int)Kind.Gull] = BuildFrames(0.62f, 0.16f, new Color(0.92f, 0.93f, 0.95f), new Color(0.62f, 0.66f, 0.7f), new Color(0.12f, 0.12f, 0.13f));
             meshes[(int)Kind.Crow] = BuildFrames(0.46f, 0.15f, new Color(0.08f, 0.08f, 0.09f), new Color(0.06f, 0.06f, 0.07f), new Color(0.04f, 0.04f, 0.05f));
             meshes[(int)Kind.Starling] = BuildFrames(0.19f, 0.07f, new Color(0.16f, 0.14f, 0.15f), new Color(0.12f, 0.11f, 0.12f), new Color(0.1f, 0.09f, 0.1f));
+            meshes[(int)Kind.Eagle] = BuildFrames(1.05f, 0.3f, new Color(0.3f, 0.22f, 0.14f), new Color(0.24f, 0.17f, 0.1f), new Color(0.08f, 0.07f, 0.06f));
             mat = new Material(Shader.Find("Evolution/Lit")) { enableInstancing = true, name = "Birds" };
             mat.SetFloat("_UseVertexColor", 1f);
             mat.SetColor("_Color", Color.white);
@@ -52,6 +53,7 @@ namespace Evolution.Game
             props.SetFloat("_InstAmbient", 1f);
             MakeFlock(Kind.Gull, 14); MakeFlock(Kind.Gull, 8);
             MakeFlock(Kind.Crow, 9); MakeFlock(Kind.Starling, 60);
+            MakeFlock(Kind.Eagle, 1); MakeFlock(Kind.Eagle, 2);
         }
 
         void MakeFlock(Kind k, int n)
@@ -59,10 +61,10 @@ namespace Evolution.Game
             var f = new Flock
             {
                 kind = k,
-                radius = k == Kind.Starling ? 30f : k == Kind.Gull ? 55f : 40f,
-                altitude = k == Kind.Starling ? 22f : k == Kind.Gull ? 30f : 26f,
-                speed = k == Kind.Gull ? 9f : k == Kind.Crow ? 10f : 13f,
-                orbitSpeed = k == Kind.Starling ? 0.35f : 0.12f
+                radius = k == Kind.Starling ? 30f : k == Kind.Gull ? 55f : k == Kind.Eagle ? 110f : 40f,
+                altitude = k == Kind.Starling ? 22f : k == Kind.Gull ? 30f : k == Kind.Eagle ? 75f : 26f,
+                speed = k == Kind.Gull ? 9f : k == Kind.Crow ? 10f : k == Kind.Eagle ? 11f : 13f,
+                orbitSpeed = k == Kind.Starling ? 0.35f : k == Kind.Eagle ? 0.08f : 0.12f
             };
             for (int i = 0; i < n; i++)
                 f.birds.Add(new Bird { phase = (float)rnd.NextDouble() * 6.28f, offset = (float)rnd.NextDouble() * 6.28f, height = (float)rnd.NextDouble() * 2f - 1f });
@@ -133,6 +135,7 @@ namespace Evolution.Game
                 var b = world.BiomeAt(q);
                 bool ok = f.kind == Kind.Gull ? (water || b == Biome.Beach) && NearLand(q)
                         : f.kind == Kind.Crow ? !water && (b == Biome.Grassland || b == Biome.Forest || b == Biome.Hills)
+                        : f.kind == Kind.Eagle ? !water && (b == Biome.Hills || b == Biome.Mountain)
                         : !water && b != Biome.Beach;
                 if (!ok && tries < 30) continue;
                 return new Vector3(q.x, Mathf.Max(world.HeightAt(q), World.SeaLevel), q.y);
@@ -190,9 +193,9 @@ namespace Evolution.Game
                     // flap to climb or speed up, glide otherwise (gulls glide most)
                     bool climbing = b.vel.y > 0.4f || want.magnitude > f.radius * 1.5f;
                     if (climbing || Time.time < b.flapUntil) { if (!climbing && rnd.NextDouble() < dt * 0.1) b.flapUntil = Time.time; }
-                    else if (rnd.NextDouble() < dt * (f.kind == Kind.Gull ? 0.15 : 0.5)) b.flapUntil = Time.time + 0.8f + (float)rnd.NextDouble() * 1.6f;
+                    else if (rnd.NextDouble() < dt * (f.kind == Kind.Gull ? 0.15 : f.kind == Kind.Eagle ? 0.03 : 0.5)) b.flapUntil = Time.time + 0.8f + (float)rnd.NextDouble() * 1.6f;
                     bool flap = climbing || Time.time < b.flapUntil;
-                    float rate = f.kind == Kind.Gull ? 3.2f : f.kind == Kind.Crow ? 4f : 11f;
+                    float rate = f.kind == Kind.Gull ? 3.2f : f.kind == Kind.Crow ? 4f : f.kind == Kind.Eagle ? 1.8f : 11f;
                     if (flap) b.phase += dt * rate * Mathf.PI * 2f;
                     int frame = flap ? (Mathf.Sin(b.phase) > 0.35f ? 0 : Mathf.Sin(b.phase) < -0.35f ? 2 : 1) : 1;
                     // bank into the turn

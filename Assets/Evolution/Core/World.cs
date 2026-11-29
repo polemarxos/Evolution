@@ -10,7 +10,7 @@ namespace Evolution.Core
         Tree, AppleTree, HazelBush, BerryBush, PoisonBerryBush, Willow, GrassPatch, FiberPlants, Reeds,
         RootPatch, MushroomPatch, ToadstoolPatch, GrainPatch, Field,
         FlintRocks, GraniteRocks, LimestoneRocks, ObsidianRocks, PyriteRocks, CopperRocks, ClayBank, TinRocks, IronRocks,
-        Pond, Shore, ShellfishBed, FishShoal, Carcass
+        Pond, Shore, ShellfishBed, FishShoal, Carcass, Spring
     }
 
     [Serializable]
@@ -53,7 +53,7 @@ namespace Evolution.Core
         public float TempC => kind == FireKind.Kiln ? 1150f : 750f;
     }
 
-    public enum StructureKind : byte { Cave, Hut, Kiln, Longhouse, StoneHouse, Granary, Forge, Mill, Factory, Grave, Painting }
+    public enum StructureKind : byte { Cave, Hut, Kiln, Longhouse, StoneHouse, Granary, Forge, Mill, Factory, Grave, Painting, Shelter }
 
     [Serializable]
     public class Structure
@@ -70,11 +70,11 @@ namespace Evolution.Core
         public int year;
         /// <summary>Its people are gone and someone from another band has found what is left.</summary>
         public bool ruinFound;
-        public bool IsHome => kind == StructureKind.Cave || kind == StructureKind.Hut || kind == StructureKind.Longhouse || kind == StructureKind.StoneHouse;
+        public bool IsHome => kind == StructureKind.Cave || kind == StructureKind.Shelter || kind == StructureKind.Hut || kind == StructureKind.Longhouse || kind == StructureKind.StoneHouse;
         public bool Complete => progress >= 1f;
     }
 
-    public enum Species : byte { Deer, Wolf, Fox, Alpaca, Horse, Aurochs, Dog }
+    public enum Species : byte { Deer, Wolf, Fox, Alpaca, Horse, Aurochs, Dog, Bear, Boar, Goat }
 
     [Serializable]
     public class Animal
@@ -292,10 +292,14 @@ namespace Evolution.Core
         public readonly float predators;
         public float baseTempOffset;
 
-        public World(int seed, float predators = 1f)
+        /// <summary>Which version of the island generator made this world (2: two far islands more, springs and rock shelters).</summary>
+        public readonly int gen;
+
+        public World(int seed, float predators = 1f, int gen = 2)
         {
             this.seed = seed;
             this.predators = predators;
+            this.gen = gen;
             rng = new Rng(seed * 31 + 7);
             for (int x = 0; x < Buckets; x++)
                 for (int y = 0; y < Buckets; y++)
@@ -347,6 +351,28 @@ namespace Evolution.Core
                     }
             }
 
+            // Two larger far islands, a long voyage away (worlds made since the 29 Nov update)
+            if (gen >= 2)
+                for (int k = 0; k < 2; k++)
+                {
+                    float ang = (seed * 0.37f + 1.05f + k * 3.14159f) % 6.2831853f;
+                    Vec2 ic = c + new Vec2((float)Math.Cos(ang), (float)Math.Sin(ang)) * (Size * 0.43f);
+                    float ir = 260f + k * 50f;
+                    bool clash = false;
+                    foreach (var o in islets) if (Vec2.Dist(o.center, ic) < o.radius + ir + 150f) clash = true;
+                    if (clash) continue;
+                    islets.Add((ic, ir));
+                    int cx0 = (int)(ic.x / Cell), cy0 = (int)(ic.y / Cell), rr = (int)(ir * 1.6f / Cell);
+                    for (int x = Math.Max(0, cx0 - rr); x <= Math.Min(Grid, cx0 + rr); x++)
+                        for (int y = Math.Max(0, cy0 - rr); y <= Math.Min(Grid, cy0 + rr); y++)
+                        {
+                            float dd = Vec2.Dist(new Vec2(x * Cell, y * Cell), ic) / ir;
+                            if (dd > 1.6f) continue;
+                            float bump = (float)Math.Exp(-dd * dd * 1.6f) * (90f + k * 20f) + (hn.Fbm(x * 0.12f + 40, y * 0.12f, 3) - 0.5f) * 14f - 22f;
+                            if (bump > height[x, y]) height[x, y] = bump;
+                        }
+                }
+
             // Fresh-water ponds in low inland hollows
             int pondTries = 0;
             while (ponds.Count < 6 && pondTries++ < 4000)
@@ -379,6 +405,7 @@ namespace Evolution.Core
             for (int x = 0; x <= Grid; x += 4) for (int y = 0; y <= Grid; y += 4) if (height[x, y] > top) { top = height[x, y]; volcano = new Vec2(x * Cell, y * Cell); }
             PlaceCave();
             PopulateNodes();
+            if (gen >= 2) PlaceSpringsAndShelters();
             SpawnAnimals();
         }
 
@@ -753,12 +780,46 @@ namespace Evolution.Core
             SpawnGrazers(Species.Alpaca, Biome.Hills, 3, 5, 300);
             SpawnGrazers(Species.Horse, Biome.Grassland, 2, 6, 400);
             SpawnGrazers(Species.Aurochs, Biome.Grassland, 2, 5, 500);
+            SpawnGrazers(Species.Goat, Biome.Hills, 3, 6, 600);
+            SpawnGrazers(Species.Boar, Biome.Forest, 3, 5, 700);
+            for (int b = 0; b < (int)Math.Round(2 * Math.Max(0.5f, predators)); b++)
+            {
+                Vec2 bc = RandomLand(Biome.Forest);
+                animals.Add(new Animal { id = NewId(), species = Species.Bear, pos = bc, target = bc, herd = 800 + b, ageDays = rng.Range(1500, 5000) });
+            }
             for (int pk = 0; pk < (int)Math.Round(2 * predators); pk++)
             {
                 Vec2 c = RandomLand(Biome.Forest);
                 int n = rng.Range(3, 5);
                 for (int i = 0; i < n; i++)
                     animals.Add(new Animal { id = NewId(), species = Species.Wolf, pos = c + rng.InCircle(20), target = c, herd = 100 + pk, ageDays = rng.Range(400, 1500) });
+            }
+        }
+
+        /// <summary>Springs of clear water high in the hills, and rock overhangs a band could shelter under, waiting to be found.</summary>
+        void PlaceSpringsAndShelters()
+        {
+            int springs = 0, shelters = 0;
+            for (int i = 0; i < 3000 && (springs < 5 || shelters < 4); i++)
+            {
+                Vec2 p = new Vec2(rng.Range(300f, Size - 300f), rng.Range(300f, Size - 300f));
+                var b = BiomeAt(p); float h = HeightAt(p);
+                if (b != Biome.Hills && b != Biome.Forest) continue;
+                if (Vec2.Dist(p, caveEntrance) < 500f) continue;
+                if (springs < 5 && h > 90f && rng.Chance(0.5f))
+                {
+                    bool far = true; foreach (var n in nodes) if (n.kind == NodeKind.Spring && Vec2.Dist(n.pos, p) < 500f) far = false;
+                    if (!far) continue;
+                    var w = AddNode(NodeKind.Spring, Item.FreshWater, p, 1, 0); w.infinite = true;
+                    springs++;
+                }
+                else if (shelters < 4 && h > 60f && SlopeAt(p, out _) > 0.35f)
+                {
+                    bool far = true; foreach (var st in structures) if (st.kind == StructureKind.Shelter && Vec2.Dist(st.pos, p) < 600f) far = false;
+                    if (!far) continue;
+                    structures.Add(new Structure { id = NewId(), kind = StructureKind.Shelter, pos = p, capacity = 8, tribe = -1, progress = 1f });
+                    shelters++;
+                }
             }
         }
 
@@ -965,6 +1026,8 @@ namespace Evolution.Core
             Regrow(Species.Alpaca, 18, Biome.Hills, 300, r);
             Regrow(Species.Horse, 16, Biome.Grassland, 400, r);
             Regrow(Species.Aurochs, 12, Biome.Grassland, 500, r);
+            Regrow(Species.Goat, 22, Biome.Hills, 600, r);
+            Regrow(Species.Boar, 18, Biome.Forest, 700, r);
             int wolves = 0;
             foreach (var a in animals) if (a.alive && a.species == Species.Wolf) wolves++;
             if (wolves < 8 && season == Season.Spring && r.Chance(0.03f))
