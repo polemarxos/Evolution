@@ -57,7 +57,7 @@ namespace Evolution.Game
             {
                 cam.transform.SetPositionAndRotation(savedPos, savedRot); cam.fieldOfView = savedFov;
             }
-            else { dist = p == Place.Station ? 95f : 60f; pitch = p == Place.Station ? 12f : 8f; cam.fieldOfView = 55f; }
+            else { dist = p == Place.Station ? 150f : 70f; pitch = p == Place.Station ? 22f : 10f; cam.fieldOfView = 50f; }
         }
 
         void LateUpdate()
@@ -101,11 +101,11 @@ namespace Evolution.Game
             goldMat = Std("Foil", new Color(0.85f, 0.65f, 0.25f), 0.8f, 0.9f);
             regolithMat = StructureVisuals.Mat("rough_wood", 6f, new Color(0.45f, 0.45f, 0.45f), 0.05f);
             var rock = ArtLibrary.Tex("Art/Ground/rock_diff") ?? ArtLibrary.Tex("Art/Building/stacked_stone_wall_diff");
-            if (rock != null) { regolithMat = Std("Regolith", new Color(0.55f, 0.55f, 0.55f), 0.05f); regolithMat.mainTexture = rock; regolithMat.mainTextureScale = new Vector2(80, 80); }
+            if (rock != null) { regolithMat = Std("Regolith", new Color(0.5f, 0.5f, 0.52f), 0.05f); regolithMat.mainTexture = rock; regolithMat.mainTextureScale = new Vector2(80, 80); }
             glowMat = new Material(Shader.Find("Standard")) { name = "SpaceLights", color = Color.black };
             glowMat.EnableKeyword("_EMISSION"); glowMat.SetColor("_EmissionColor", new Color(1f, 0.9f, 0.7f) * 3f);
             glowMat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-            planetMat = Std("Planet", Color.white, 0.35f);
+            planetMat = Std("Planet", new Color(0.62f, 0.62f, 0.62f), 0.2f);
             planetMat.mainTexture = PlanetTexture();
             var atmoShader = Shader.Find("Evolution/Atmosphere");
             if (atmoShader != null) atmoMat = new Material(atmoShader) { name = "Atmosphere" };
@@ -238,7 +238,7 @@ namespace Evolution.Game
                 rim.name = "Crater";
             }
             // the base: domes joined by tubes, solar arrays, a landing pad and a rover
-            var domeMat = Std("Dome", new Color(0.88f, 0.88f, 0.86f), 0.45f);
+            var domeMat = Std("Dome", new Color(0.62f, 0.62f, 0.6f), 0.35f);
             Vector3[] domes = { Vector3.zero, new Vector3(22f, 0, 6f), new Vector3(-18f, 0, 12f), new Vector3(4f, 0, -20f) };
             float[] sizes = { 18f, 11f, 12f, 9f };
             for (int k = 0; k < domes.Length; k++)
@@ -282,8 +282,8 @@ namespace Evolution.Game
                 g.transform.SetParent(ship.transform, false); g.transform.localPosition = pos; g.transform.localScale = sc; g.transform.localRotation = Quaternion.Euler(eu);
                 g.GetComponent<MeshRenderer>().sharedMaterial = m;
             }
-            P(PrimitiveType.Capsule, hull, Vector3.zero, new Vector3(6f, 22f, 6f), new Vector3(90, 0, 0));
-            P(PrimitiveType.Cylinder, hull, new Vector3(0, 0, -6f), new Vector3(16f, 0.6f, 16f), new Vector3(90, 0, 0));
+            P(PrimitiveType.Capsule, hull, Vector3.zero, new Vector3(5f, 18f, 5f), new Vector3(90, 0, 0));
+            P(PrimitiveType.Cylinder, hull, new Vector3(0, 0, -6f), new Vector3(12f, 0.5f, 12f), new Vector3(90, 0, 0));
             P(PrimitiveType.Sphere, glow, new Vector3(0, 0, -23f), new Vector3(4f, 4f, 2f));
             flame = new GameObject("Engine light").AddComponent<Light>(); flame.transform.SetParent(ship.transform, false);
             flame.transform.localPosition = new Vector3(0, 0, -28f); flame.type = LightType.Point; flame.range = 120f; flame.color = new Color(0.6f, 0.75f, 1f);
@@ -297,7 +297,7 @@ namespace Evolution.Game
             t += dt;
             // 20 s drifting clear of the dock at 1 m/s, then accelerating at 2 g
             float x = t < 20f ? t * 1f : 20f + (t - 20f) * 1f + 0.5f * 20f * (t - 20f) * (t - 20f);
-            ship.transform.localPosition = new Vector3(-60f, 25f, 40f) + new Vector3(0.3f, 0.15f, 1f).normalized * x;
+            ship.transform.localPosition = new Vector3(-150f, 40f, 160f) + new Vector3(0.3f, 0.15f, 1f).normalized * x;
             ship.transform.localRotation = Quaternion.LookRotation(new Vector3(0.3f, 0.15f, 1f));
             flame.intensity = t > 20f ? 5f : 0f;
             if (x > 6000f) { t = -5f; wait = Random.Range(40f, 90f); }

@@ -102,6 +102,10 @@ namespace Evolution.Game
                     foreach (var q in sim.people)
                     {
                         if (!q.alive || q.AgeYears < 14 || !g.Creatures.FaceView(q, out var fq2, out var w2)) continue;
+                        // nothing (a rock, a tree, the ground) between the face and where the camera would be
+                        bool clear = true;
+                        for (int k2 = 1; k2 <= 4; k2++) { Vector3 sp2 = fq2 + w2 * (0.25f * k2); if (ObstacleMap.Blocked(sp2, 0.3f) || sp2.y < world.HeightAt(new Vec2(sp2.x, sp2.z)) + 0.3f) clear = false; }
+                        if (!clear) continue;
                         float dd = Vector3.Dot(w2, new Vector3(toSun.x, 0, toSun.z).normalized);
                         if (dd > bestDot) { bestDot = dd; best = q; bf = fq2; bfw = w2; }
                     }
@@ -287,7 +291,14 @@ namespace Evolution.Game
                         world.structures.Add(new Structure { id = world.NewId(), kind = StructureKind.StoneHouse, pos = rp2 + new Vec2(9f, 4f), tribe = dead.id, progress = 1f, condition = 0.5f });
                         g.WorldView.ForceSync();
                         for (int i = 0; i < 3; i++) yield return null;
-                        Place(cam, world, rp2 + new Vec2(-7f, -6f), 3.5f, rp2 + new Vec2(4f, 2f), 0.6f);
+                        Vec2 low = rp2 + new Vec2(-12f, -10f); float lowH = float.MaxValue;
+                        for (int k2 = 0; k2 < 12; k2++)
+                        {
+                            Vec2 q2 = rp2 + new Vec2(4f, 2f) + new Vec2(Mathf.Cos(k2 * 0.5236f), Mathf.Sin(k2 * 0.5236f)) * 16f;
+                            float hq = world.HeightAt(q2);
+                            if (world.IsWalkable(q2) && hq < lowH) { lowH = hq; low = q2; }
+                        }
+                        Place(cam, world, low, 5f, rp2 + new Vec2(4f, 2f), 0.8f);
                         for (int i = 0; i < 2; i++) yield return null;
                         yield return Shot("17_ruins");
                     }
@@ -370,6 +381,14 @@ namespace Evolution.Game
                 }
                 yield return CityShot("21_industrial_town", Era.EnginesAndWires, 20000f, 0.8f, 11f, 70f, 170f);
                 yield return CityShot("22_modern_city", Era.Modern, 150000f, 0.5f, 15f, 110f, 260f);
+                foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                {
+                    if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
+                    var bc = r.bounds.center;
+                    if (Vector3.Distance(bc, cam.transform.position) > 400f) continue;
+                    float above = bc.y - Mathf.Max(world.HeightAt(new Vec2(bc.x, bc.z)), World.SeaLevel);
+                    if (above > 40f && r.bounds.size.magnitude < 60f && r.bounds.size.magnitude > 2f) log.AppendLine($"floating: {r.gameObject.name} (parent {(r.transform.parent != null ? r.transform.parent.name : "-")}) at {bc} size {r.bounds.size} above {above:0}");
+                }
                 yield return CityShot("23_city_night", Era.Information, 400000f, 0.2f, 21.5f, 140f, 300f);
                 yield return CityShot("24_future_city", Era.SpaceAge, 2000000f, 0f, 10f, 140f, 320f);
                 // a launch, 12 seconds after lift-off, seen from the ground

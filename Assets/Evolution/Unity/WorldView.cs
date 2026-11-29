@@ -707,6 +707,7 @@ namespace Evolution.Game
                 bool blizzard = world.storm && rainIsSnow;
                 fx.fogDensity = Mathf.Lerp(0.00016f, 0.0016f, mist) + world.ash * 0.002f + bank * 0.006f + (blizzard ? 0.008f : 0f);
                 fx.fogFalloff = Mathf.Lerp(Mathf.Lerp(0.012f, 0.045f, mist), 0.02f, Mathf.Max(bank, blizzard ? 1f : 0f));
+                if (SpaceView.Active) { fx.fogDensity = 0f; fx.haze = 0f; }        // no air in space
                 // coal smoke over an industrial town: a brown pall, thickest near the town
                 float smog = CityView.Smog;
                 if (smog > 0.01f)

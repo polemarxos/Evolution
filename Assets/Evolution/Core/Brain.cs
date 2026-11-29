@@ -66,7 +66,7 @@ namespace Evolution.Core
             else if (world.minute >= p.nextDecision)
             {
                 // a sound sleeper with nothing pressing keeps sleeping: no need to weigh every choice of the day
-                if (p.action.kind == ActionKind.Sleep && p.action.arrived && world.IsNight && p.thirst < 0.6f && p.hunger < 0.7f && p.fear < 0.4f && p.bodyHeat < 0.4f && p.pain < 0.4f && world.flood < 0.15f)
+                if (p.action.kind == ActionKind.Sleep && p.action.arrived && world.IsNight && p.thirst < 0.4f && p.hunger < 0.5f && p.fear < 0.3f && p.bodyHeat < 0.15f && p.cold < 0.2f && p.pain < 0.3f && p.sickness < 0.2f && world.flood < 0.15f)
                     p.nextDecision = (int)world.minute + 30;
                 else Decide(p);
             }
