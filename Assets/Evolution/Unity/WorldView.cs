@@ -1470,6 +1470,7 @@ namespace Evolution.Game
                     {
                         // Buildings sit on the lowest corner of their footprint so none float above a slope.
                         float r = s.kind == StructureKind.Factory ? 9f : s.kind == StructureKind.Longhouse ? 6.5f : 3.5f;
+                        if (s.kind != StructureKind.Shelter) { decor?.RemoveWithin(s.pos.x, s.pos.y, r + 1f); ground?.RemoveWithin(s.pos.x, s.pos.y, r * 0.8f); }   // nothing grows on a floor
                         float low = pos.y + 0.3f;
                         for (int i = 0; i < 8; i++) { float a = i * Mathf.PI / 4; low = Mathf.Min(low, world.HeightAt(s.pos + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * r)); }
                         pos.y = low - 0.1f;

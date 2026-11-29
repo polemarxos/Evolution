@@ -110,7 +110,7 @@ Shader "Evolution/Sky"
                     float band = saturate(1 - abs(ang - 41.3) / 1.6);
                     float3 bow = saturate(float3(abs(t01 * 6 - 3) - 1, 2 - abs(t01 * 6 - 2), 2 - abs(t01 * 6 - 4)));
                     float2 secondary = float2(saturate(1 - abs(ang - 51.5) / 1.2), 0);
-                    sky += (bow * band + bow.bgr * secondary.x * 0.35) * _EvoRainbow * 0.22 * saturate(h * 8 + 0.2);
+                    sky += (bow * band + bow.bgr * secondary.x * 0.35) * _EvoRainbow * 0.38 * saturate(h * 8 + 0.2);
                 }
                 // The moon: a disc lit from the sun's side, so it waxes and wanes over a month.
                 float3 M = normalize(_MoonDir.xyz);
