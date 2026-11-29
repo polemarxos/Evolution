@@ -1575,13 +1575,12 @@ namespace Evolution.Game
         {
             if (stage <= 0 || !m.HasProperty(ColorId)) return m;
             if (agedMats.TryGetValue((m, stage), out var a)) return a;
-            a = new Material(m) { name = m.name + "_aged" + stage };
             float wear = stage / 4f;
             var c = m.GetColor(ColorId);
             var moss = new Color(0.62f, 0.72f, 0.48f);
             var aged = Color.Lerp(c, new Color(c.r * moss.r, c.g * moss.g, c.b * moss.b, c.a), wear * 0.85f) * Mathf.Lerp(1f, 0.75f, wear);
             aged.a = c.a;
-            a.SetColor(ColorId, aged);
+            a = StructureVisuals.Retint(m, aged) ?? m;       // only the photo-textured building surfaces age
             agedMats[(m, stage)] = a;
             return a;
         }

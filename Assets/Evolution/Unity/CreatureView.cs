@@ -677,17 +677,29 @@ namespace Evolution.Game
 
         /// <summary>More hairstyles than the files have: a bun or topknot on the crown, a ponytail, or two braids, worn over the
         /// short hair of the model and following the head. Chosen once per person.</summary>
+        /// <summary>Where the eyes are, from the skeleton. A skinned mesh's bounds are stale (and in the file's centimetres)
+        /// for a body made off screen, which once sent hair buns flying fifty metres wide over the island.</summary>
+        bool EyeEstimate(Body b, out Vector3 eye, out float u)
+        {
+            eye = default; u = 0f;
+            if (b.head == null) return false;
+            Vector3 fwd = b.rig.model.forward;
+            float n = b.neck != null ? Vector3.Distance(b.neck.position, b.head.position) : 0f;
+            Vector3 boundsEye = Vector3.zero; foreach (var e in b.eyes) boundsEye += e.bounds.center;
+            if (b.eyes.Count > 0) boundsEye /= b.eyes.Count;
+            float ub = b.eyes.Count > 0 ? Vector3.Distance(boundsEye, b.head.position) : 0f;
+            if (n > 0.001f && ub > 0.4f * n && ub < 3f * n) { eye = boundsEye; u = ub; return true; }
+            if (n <= 0.001f) return false;
+            eye = b.head.position + Vector3.up * 0.75f * n + fwd * 0.9f * n; u = 1.2f * n;
+            return true;
+        }
+
         void BuildHairExtras(Person p, Body b)
         {
             EnsureHairMeshes();
             int pick = Mathf.Abs(p.id * 2654435 + 11) % 7;       // 0-2 nothing extra, 3 bun, 4 topknot, 5 ponytail, 6 braids
             if (pick < 3) return;
-            Renderer eyes = null;
-            foreach (var smr in b.rig.model.GetComponentsInChildren<SkinnedMeshRenderer>(true)) if (smr.name.StartsWith("Eyes")) { eyes = smr; break; }
-            if (eyes == null) return;
-            Vector3 eye = eyes.bounds.center, headPos = b.head.position;
-            float u = Vector3.Distance(eye, headPos);                          // ~0.1 m on a grown body at scale 1
-            if (u < 0.001f) return;
+            if (!EyeEstimate(b, out var eye, out float u) || u < 0.001f) return;
             Vector3 fwd = b.rig.model.forward, up = Vector3.up, right = b.rig.model.right;
             Vector3 centre = eye - fwd * 0.85f * u + up * 0.25f * u;
             var mat = HairMaterial();
@@ -779,8 +791,7 @@ namespace Evolution.Game
             if (verts.Length != src.vertexCount || bw.Length != verts.Length) return;
             var toWorld = b.head.localToWorldMatrix * bind[hi];
             var toMesh = toWorld.inverse;
-            Vector3 eye = Vector3.zero; foreach (var e in b.eyes) eye += e.bounds.center; eye /= b.eyes.Count;
-            float u = Vector3.Distance(eye, b.head.position);
+            if (!EyeEstimate(b, out var eye, out float u)) return;
             Vector3 fwd = b.rig.model.forward, up = Vector3.up, right = b.rig.model.right;
             // the lips: the most forward head vertices a little below the eyes, near the middle
             Vector3 lips = eye - up * 0.62f * u; float bestF = float.MinValue;

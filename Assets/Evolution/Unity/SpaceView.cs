@@ -100,12 +100,12 @@ namespace Evolution.Game
             panelMat = Std("Panels", new Color(0.12f, 0.1f, 0.05f), 0.85f, 0.6f);
             goldMat = Std("Foil", new Color(0.85f, 0.65f, 0.25f), 0.8f, 0.9f);
             // grey dust: the triplanar building shader has no shiny grazing reflections (the Standard one made the far plain glow)
-            regolithMat = StructureVisuals.Mat("clay_plaster", 6f, new Color(0.5f, 0.5f, 0.52f), 0.02f);
+            regolithMat = StructureVisuals.Mat("gravel", 4f, new Color(0.55f, 0.55f, 0.56f), 0.02f, "Ground");
             glowMat = new Material(Shader.Find("Standard")) { name = "SpaceLights", color = Color.black };
             glowMat.EnableKeyword("_EMISSION"); glowMat.SetColor("_EmissionColor", new Color(1f, 0.9f, 0.7f) * 3f);
             glowMat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-            planetMat = Std("Planet", new Color(0.62f, 0.62f, 0.62f), 0.2f);
-            planetMat.mainTexture = PlanetTexture();
+            planetMat = Std("Planet", new Color(0.55f, 0.62f, 0.75f), 0.15f);
+            planetMat.SetTexture("_MainTex", PlanetTexture());
             var atmoShader = Shader.Find("Evolution/Atmosphere");
             if (atmoShader != null)
             {

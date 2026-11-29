@@ -20,7 +20,7 @@ for (int s = first; s < first + seeds; s++)
     while (sim.world.minute < end && sim.Population > 0)
     {
         sim.Step();
-        if (verbose && sim.world.Year != lastYear && sim.world.Year % (args.Length > 4 ? int.Parse(args[4]) : 10) == 0) { lastYear = sim.world.Year; Console.WriteLine($"  -- Y{sim.world.Year}: pop {sim.Population}, tribes {sim.tribes.Count(t=>!t.extinct)}, ideas {sim.everDiscovered.Count}, animals {sim.world.animals.Count} [{string.Join(" ", sim.world.animals.Where(a=>a.alive).GroupBy(a => a.species + (a.ownerTribe>=0?"*":"")).Select(g => g.Key + ":" + g.Count()))}], era {sim.tribes.Max(t => t.era)}"); }
+        if (verbose && sim.world.Year != lastYear && sim.world.Year % (args.Length > 4 ? int.Parse(args[4]) : 10) == 0) { lastYear = sim.world.Year; Console.WriteLine($"  -- Y{sim.world.Year}: pop {sim.Population}, tribes {sim.tribes.Count(t=>!t.extinct)}, ideas {sim.everDiscovered.Count}, animals {sim.world.animals.Count} [{string.Join(" ", sim.world.animals.Where(a=>a.alive).GroupBy(a => a.species + (a.ownerTribe>=0?"*":"")).Select(g => g.Key + ":" + g.Count()))}], era {sim.tribes.Max(t => t.era)}, town {sim.tribes.Sum(t => t.townsfolk):0}"); }
     }
     var ideas = string.Join(", ", sim.everDiscovered.Select(i => i.ToString()));
     var causes = string.Join(", ", sim.people.Where(p => !p.alive).GroupBy(p => p.causeOfDeath).Select(g => $"{g.Key}:{g.Count()}"));

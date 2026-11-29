@@ -41,6 +41,10 @@ There's a price for it too. Towns that burn coal and oil get smoky and warm the 
 harvests. Some switch to clean power sooner than others. Wars get worse with each age, and two towns that both
 have the atom can, rarely, end each other.
 
+Once a band lives in a town, its life changes too. Grown-ups go to work, kids go to school, people shop, drive
+when it's far, go to the beach on summer weekends and watch TV in the evening. Nobody forages for roots any more.
+Warming slowly raises the sea and pushes the snow line up the mountains.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog, gales,
 blizzards, rainbows), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.
@@ -53,7 +57,8 @@ know. There's a family tree, a chronicle, a population graph, a "their history v
 HTML history book you can export.
 
 Bookmark a person and the bookmark follows their family line after they die. The map in the corner (X)
-flies you anywhere. Big moments can slow the game to real time so you don't miss them.
+flies you anywhere. Big moments can slow the game to real time so you don't miss them. Once they have a space
+station, Z takes the camera up there, and then to the moon base if they've built one.
 
 Optionally the game can download a small local language model (Qwen3, 1.7B to 8B depending on your GPU,
 run by llama.cpp) to write people's evening thoughts and narrate each year. It runs offline after the
@@ -71,6 +76,7 @@ download.
 | Space, 1-8 | pause, speed |
 | N | documentary mode |
 | X | island map |
+| Z | space station / moon base / back home |
 | P T G K J L | people, family tree, graph, knowledge, chronicle, names |
 | M O V | thoughts, tools, words |
 | B U Y R | tribes, beliefs, history, real-history timeline |

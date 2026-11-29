@@ -45,7 +45,16 @@ namespace Evolution.Game
             m.SetColor("_Color", tint);
             m.SetFloat("_Glossiness", gloss);
             mats[key] = m;
+            recipes[m] = (tex, folder);
             return m;
+        }
+
+        static readonly Dictionary<Material, (string tex, string folder)> recipes = new Dictionary<Material, (string, string)>();
+        /// <summary>The same surface with another tint, made the same way as the original (a copied material drew black).</summary>
+        public static Material Retint(Material m, Color tint)
+        {
+            if (m == null || !recipes.TryGetValue(m, out var r)) return null;
+            return Mat(r.tex, m.GetFloat("_Scale"), tint, m.GetFloat("_Glossiness"), r.folder);
         }
 
         static Material Thatch => Mat("thatch_roof_angled", 2.2f, new Color(0.95f, 0.9f, 0.8f));

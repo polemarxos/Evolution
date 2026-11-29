@@ -507,7 +507,7 @@ namespace Evolution.Core
                 new Experiment
                 {
                     idea = Idea.Charcoal,
-                    possible = (s, p) => p.Knows(Idea.Kiln) && s.world.NearestStructure(p.pos, StructureKind.Kiln, 40) is Structure k && k.Complete && H(s, p, Item.Stick, 4),
+                    possible = (s, p) => p.Knows(Idea.Kiln) && s.world.NearestStructure(p.pos, StructureKind.Kiln, 80) is Structure k && k.Complete && H(s, p, Item.Stick, 4),
                     attempt = "Wood in the kiln with little air...",
                     fails = new[] { "All burned to ash." },
                     eureka = "Black light wood that burns without smoke and very hot!",
@@ -590,7 +590,8 @@ namespace Evolution.Core
             float boost = 1f;
             foreach (var o in people) if (o.alive && o != p && o.action.kind == ActionKind.Experiment && Vec2.SqrDist(o.pos, p.pos) < 100) boost += 0.25f;
             float ease = 1f - def.difficulty;
-            float eraFactor = def.era == 0 ? 1f : def.era == 1 ? 0.12f : 0.035f;
+            // the metal ages hang on a few hands-on firsts (charcoal, smelting): rare, but not so rare that a people never gets there
+            float eraFactor = def.era == 0 ? 1f : def.era == 1 ? 0.12f : 0.09f;
             float chance = 0.006f * this.options.discovery * eraFactor * ease * ease * (0.3f + p.genes.intelligence * 1.2f) * (0.5f + p.genes.curiosity) * boost;
             if (p.AgeYears < 12) chance *= 0.6f;
             if (rng.Chance(chance))
