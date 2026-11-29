@@ -347,7 +347,7 @@ namespace Evolution.Game
                 }
                 yield return CityShot("21_industrial_town", Era.EnginesAndWires, 20000f, 0.8f, 11f, 70f, 170f);
                 yield return CityShot("22_modern_city", Era.Modern, 150000f, 0.5f, 15f, 110f, 260f);
-                yield return CityShot("23_city_night", Era.Information, 400000f, 0.2f, 21.5f, 120f, 280f);
+                yield return CityShot("23_city_night", Era.Information, 400000f, 0.2f, 21.5f, 260f, 520f);
                 yield return CityShot("24_future_city", Era.SpaceAge, 2000000f, 0f, 10f, 140f, 320f);
                 // a launch, 12 seconds after lift-off, seen from the ground
                 if (CityView.Instance.Launchpad(tA.id, out var pad, out var rocket))

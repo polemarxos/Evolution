@@ -155,7 +155,7 @@ namespace Evolution.Core
             Add(Idea.Antibiotics, "Antibiotics", "A mould that kills the tiny living things which cause fever.", "Fevers and wounds rarely kill", 0.88f, 6, "1928", Idea.Chemistry, Idea.Vaccines).insight = true;
             // ---- Modern
             Add(Idea.Cars, "Motor cars", "A combustion engine on four rubber wheels: anyone can travel far and fast.", "Roads and cars", 0.8f, 7, "1886-1908", Idea.Combustion, Idea.Oil).insight = true;
-            Add(Idea.Concrete, "Reinforced concrete", "Stone poured as a liquid around steel bars sets into any shape.", "Tall buildings, big bridges", 0.75f, 7, "1867-1900", Idea.Steel, Idea.Masonry).insight = true;
+            Add(Idea.Concrete, "Reinforced concrete", "Stone poured as a liquid around steel bars sets into any shape.", "Tall buildings, big bridges", 0.75f, 6, "1867-1900", Idea.Steel, Idea.Masonry).insight = true;
             Add(Idea.Plastics, "Plastics", "Oil chains reshaped into a material that can be anything.", "Cheap goods (and waste)", 0.8f, 7, "1907", Idea.Oil, Idea.Chemistry).insight = true;
             Add(Idea.Television, "Television", "Pictures sent through the air with the sound.", "Everyone sees the news", 0.85f, 7, "1927", Idea.Radio).insight = true;
             Add(Idea.Transistor, "Transistor", "A sliver of crystal switches current with no moving parts.", "Electronics", 0.9f, 7, "1947", Idea.Radio, Idea.Chemistry).insight = true;

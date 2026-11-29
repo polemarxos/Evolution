@@ -1,123 +1,110 @@
-# Evolution (Alpha)
+# Evolution
 
-Two couples wake in a cave on an island. They know nothing: not fire, not tools, not which berries kill.
-You only watch. You can see what they think, what they discover, who is born and who dies, and whether
-their knowledge survives them.
+A god-game where you don't get to be god. Two couples wake up in a cave on an island with nothing.
+No fire, no tools, no words. You watch them figure things out (or not), have kids, fight, forget,
+spread over the islands, and maybe, a few hundred years later, build cities and rockets.
 
-## What's new in 0.3
+You can't help them. You can only watch.
 
-- **From the cave to the steam engine**: about 70 ideas across six eras (Old Stone Age, New Stone Age, Copper & Bronze,
-  Iron, Mills & Print, Industry). Some come from experiments, some as sudden insights, dreams or stories.
-- **Society**: leaders, roles (gatherers, hunters, toolmakers, healers, builders, elders), moods, grief, festivals,
-  dances, myths told at the fire, burials with grave goods, and cave paintings you can see on the wall.
-- **Tribes and the sea**: big bands split into new tribes with their own language and stories. Tribes trade goods,
-  ideas and words, or raid each other. Canoes and sails carry people to the small islands offshore.
-- **Animals**: tamed dogs, herded alpacas, horses and aurochs; wolves that fear torches and dogs.
-- **Climate and disasters**: cold years and ice ages, droughts, floods, epidemics that spread person to person,
-  and a volcano that can darken the sky.
-- **Looks**: visible seasons (spring flowers, dry summer grass, autumn colours, bare trees, snow, frozen ponds),
-  hair, beards and greying with age, skin and hair colour and height inherited from parents, people who start
-  naked and wear hides or woven cloth only once they invent them.
-- **Buildings**: huts, longhouses, stone houses with thatch or tiles, granaries, kilns, forges, windmills and steam
-  workshops, built from photo-scanned thatch, timber, stone, brick and iron.
-- **Film look**: HDR, height fog and morning mist, light shafts, bloom, filmic tone mapping, moving clouds,
-  sky reflections and shore foam on the water.
-- **Sound**: birds, crickets, wind, rain, surf, crackling fires, wolves howling at night, music, and people who grunt
-  at first and later speak their own invented words through a small voice synthesiser.
-- **Watching tools**: documentary mode (N) with a narrator, a history of every year, an HTML history book,
-  their discoveries next to real history, tribes and relations, beliefs and art, photo mode (F11/F12) and time-lapse,
-  world setup options, and "What if…" branches from any save.
+Windows builds are on the [Releases](../../releases) page. The game checks for updates on start and
+installs them itself. The interface is in Greek by default; English is in Settings.
 
-## What was new in 0.2
+## What happens in a game
 
-- **Real art**: photo-scanned rocks, logs, ferns and grass from Poly Haven; trees built from scanned bark and leaves;
-  textured ground (grass, forest floor, sand, rock on cliffs, snow on peaks); a bigger island (8 m terrain detail)
-  with real mountain chains; dense forests and grass around the camera.
-- **Animated people**: rigged human bodies with motion-captured animations (walk, run, crouch, gather, chop, knap,
-  spear fish, throw, sit, talk, sleep, die).
-- **Real tools in hand**: spears, axes, flakes, hammer stones, torches, pots and bundles of sticks.
-- **Animals**: deer and stags (plant-eaters), wolves and foxes (meat-eaters), fish in ponds and the sea.
-- **Minds**: a log of everyone's thoughts, the story of how each idea formed, and a record of who made every tool,
-  from what and how.
-- **Language and intelligence**: invented words spread through the band, and speech grows from gestures to stories.
-  Intelligence is part inherited and part shaped by upbringing.
-- **Save and load**: named saves, quick save (F5) and quick load (F9), plus an autosave.
+Nothing is scripted. People have needs (hunger, thirst, cold, fear, being alone), a personality, genes they
+pass on, and memories of places and of each other. Ideas aren't unlocked from a menu: someone curious bangs two
+stones together enough times and gets a sharp edge, or lies awake and understands why the grain grew where the
+seeds fell. Knowledge spreads by watching and teaching. If the last person who knew how to make fire dies
+without showing anyone, it's gone.
 
-## What is simulated
+Roughly, the road is:
 
-- **The island**: about 4 × 4 km, with sea, beaches, grassland, forest, hills, mountains and fresh-water ponds.
-  It has seasons, day and night, rain, storms and lightning that can set trees on fire.
-- **Nature as materials**: flint, granite, limestone, obsidian, pyrite, copper ore, clay, sticks, logs, grass, fiber,
-  reeds, berries (some poisonous), apples, nuts, roots, mushrooms (some deadly), wild grain, willow bark, deer, wolves,
-  fish and shellfish. Every material has properties (hard, sharp, flammable, edible, toxic...).
-- **No recipes are given**: curious, clever people try things with what they hold, and sometimes understand.
-  There are 20 discoveries, from keeping fire and stone knapping to pottery, kilns, charcoal,
-  copper smelting and planting.
-- **Minds**: needs (hunger, thirst, tiredness, cold, fear, loneliness), personality, memory of places,
-  beliefs about food, skills and relationships. Each person also has their own thoughts.
-- **Culture**: knowledge spreads by watching, and by teaching at the evening fire. If everyone who knows a
-  thing dies without passing it on, it is lost.
-- **Life**: couples, pregnancy, babies who are carried and nursed, childhood, aging and death.
-  Children inherit a mix of their parents' traits, and inbreeding has visible effects.
-  When the band grows too big, a group leaves to found a new home.
-- **Optional AI thoughts**: the game can download (into an `AI` folder next to Evolution.exe) a local Qwen3 model sized to your graphics card
-  (1.7B / 4B / 8B) plus llama.cpp's server. It then writes each person's thoughts every evening.
-  It needs no Ollama and no internet after the download.
+- old stone age: fire, knapping, spears, hides, huts, cave painting, myths, dogs
+- farming, pottery, herding, longhouses, boats, counting
+- copper, bronze, the wheel, writing, sails
+- iron, maths, maps, laws
+- mills, paper, printing, science
+- steam, electricity, vaccines
+- engines and wires: steel, telegraph, oil, radio, flight, antibiotics
+- the modern world: cars, plastics, TV, the atom, rockets
+- computers, the internet, satellites, solar and wind
+- AI, robots, fusion, gene editing
+- space stations, a moon base, a space elevator, starships
+- and, if they get that far, something past all of it
 
-## Run it
+The early ages take a long time, like they did for us. After steam it speeds up, but each age still takes
+decades of game time. Once a band farms and writes, a town grows around it. The town's people are counted
+rather than simulated one by one, and they're what makes the later ideas possible. You can't invent the
+transistor with eleven people.
 
-1. Install **Unity Hub** and **Unity 6 LTS (6000.0.84f1)** with the free Personal license.
-2. In Unity Hub, click **Add → Add project from disk** and pick this folder.
-3. On first open, the main scene is created automatically. Press **Play**.
-4. To make the game: **Evolution → Build Windows EXE**. The game appears in `Build/`.
-   To share it, zip the whole folder.
+There's a price for it too. Towns that burn coal and oil get smoky and warm the whole world, which costs
+harvests. Some switch to clean power sooner than others. Wars get worse with each age, and two towns that both
+have the atom can, rarely, end each other.
+
+Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
+neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog, gales,
+blizzards, rainbows), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.
+
+## Watching
+
+The camera is free (WASD + right mouse), or press N for documentary mode, where it picks its own shots:
+births, deaths, discoveries, first flights, launches. Click anyone to read their thoughts and see what they
+know. There's a family tree, a chronicle, a population graph, a "their history vs ours" timeline and an
+HTML history book you can export.
+
+Bookmark a person and the bookmark follows their family line after they die. The map in the corner (X)
+flies you anywhere. Big moments can slow the game to real time so you don't miss them.
+
+Optionally the game can download a small local language model (Qwen3, 1.7B to 8B depending on your GPU,
+run by llama.cpp) to write people's evening thoughts and narrate each year. It runs offline after the
+download.
 
 ## Controls
 
-| Key | Action |
+| Key | |
 |---|---|
 | WASD / arrows, Q/E | fly, down/up |
-| Right mouse | look around |
-| Mouse wheel | fly speed (zoom while following) |
-| Left click | select a person |
-| F | follow selected person |
-| Tab | next person |
-| Space, 1–8 | pause, speed (real time … max) |
-| P / T / G / K / J / L | people, family tree, graph, knowledge, chronicle, name labels |
-| M / O / V | minds (all thoughts), tools, words |
-| B / U / Y / R | tribes, beliefs, history, real-history timeline |
+| Right mouse | look |
+| Mouse wheel | fly speed |
+| Left click | select someone |
+| F / Tab | follow / next person |
+| Space, 1-8 | pause, speed |
 | N | documentary mode |
-| F11 / F12 | take a photo / hide the interface |
-| F2, F5, F9 | save window, quick save, quick load |
+| X | island map |
+| P T G K J L | people, family tree, graph, knowledge, chronicle, names |
+| M O V | thoughts, tools, words |
+| B U Y R | tribes, beliefs, history, real-history timeline |
+| F11 / F12 | photo / hide interface |
+| F2, F5, F9 | saves, quick save, quick load |
 | C | fly home |
 | H | help |
 
-## Automatic builds on GitHub
+## Building it yourself
 
-Every push runs **Build**:
+Unity 6 LTS (6000.0.84f1), built-in render pipeline. Open the folder in Unity Hub and press Play; the scene sets
+itself up the first time. **Evolution → Build Windows EXE** puts a build in `Build/`.
 
-- **Check code** compiles all scripts and simulates 2 worlds for 15 years. It needs no license.
-- **Build Windows EXE** builds the game with GameCI and publishes it under **Releases**.
-  It needs three repository secrets (Settings → Secrets and variables → Actions):
-  - `UNITY_EMAIL`: your Unity account email
-  - `UNITY_PASSWORD`: your Unity account password
-  - `UNITY_LICENSE`: the full text of your license file, after you have signed in to Unity Hub once on your PC.
-    On Windows the file is `C:\ProgramData\Unity\Unity_lic.ulf`.
+Pushing to `main` builds a Windows zip with GameCI and publishes it as a release. That needs these repo secrets:
+`UNITY_EMAIL`, `UNITY_PASSWORD`, `UNITY_LICENSE` (the contents of `Unity_lic.ulf` from a machine where you've
+signed in to Unity Hub) and `EVO_UPDATE_TOKEN` (only needed if the repo is private, so the game can still see
+new releases).
 
-## Art credits (all CC0)
+Pushing to `visual` runs the game headless on Linux and uploads screenshots of a fixed set of scenes. Handy for
+catching rendering bugs without a Windows machine.
 
-- Trees, rocks, plants, bark and leaf textures: [Poly Haven](https://polyhaven.com)
-- Ground textures: [ambientCG](https://ambientcg.com); building textures (thatch, timber, stone, brick, tiles, iron): [Poly Haven](https://polyhaven.com)
-- Sounds and music: [OpenGameArt.org](https://opengameart.org) (CC0 entries)
-- People, animations, animals, fish: [Quaternius](https://quaternius.com) (Universal Base Characters,
-  Universal Animation Library, Ultimate Animated Animals, Animated Fish)
+Code layout:
 
-## Project layout
+- `Assets/Evolution/Core` is the whole simulation in plain C#, no Unity.
+- `Assets/Evolution/Unity` is everything you see and hear: terrain, people, towns, camera, UI.
+- `Tools/CoreTest` runs the simulation without graphics. `dotnet run -c Release -- 6 20` runs six worlds for
+  twenty years; `-- future 10 5 200` jumps a world to the industrial age and watches the next 200 years.
+- `Tools/UnityCheck` compiles the game scripts without Unity.
 
-- `Assets/Evolution/Core`: the simulation in pure C#, with no engine code (world, people, brain, discovery, wildlife).
-- `Assets/Evolution/Unity`: visuals, camera, observer UI and the AI-thought service.
-- `Assets/Evolution/Resources`: shaders (terrain, foliage, water, sky, triplanar buildings, post-processing) and art.
-- `Assets/Evolution/Editor`: one-click build.
-- `Tools/CoreTest`: headless runner. Example: `dotnet run --project Tools/CoreTest -c Release -- 4 100`
-  runs 4 worlds for 100 years.
-- `Tools/UnityCheck`: compiles the game scripts without Unity.
+## Credits
+
+All art and sound are CC0:
+
+- trees, rocks, plants and building textures: [Poly Haven](https://polyhaven.com)
+- ground textures: [ambientCG](https://ambientcg.com)
+- people, animations and animals: [Quaternius](https://quaternius.com)
+- sounds and music: [OpenGameArt.org](https://opengameart.org)

@@ -129,7 +129,7 @@ namespace Evolution.Core
             float ease = 1f - d.difficulty;
             // after steam the ages take about as long as they did in real history: a century for engines and wires,
             // decades for each age after that (computers and AI speed it up through InventionBoost)
-            float eraFactor = d.era switch { 0 => 1f, 1 => 0.35f, 2 => 0.15f, 3 => 0.08f, 4 => 0.05f, 5 => 0.03f, 6 => 0.007f, 7 => 0.006f, 8 => 0.004f, 9 => 0.003f, 10 => 0.002f, _ => 0.0015f };
+            float eraFactor = d.era switch { 0 => 1f, 1 => 0.35f, 2 => 0.15f, 3 => 0.08f, 4 => 0.05f, 5 => 0.03f, 6 => 0.003f, 7 => 0.006f, 8 => 0.004f, 9 => 0.003f, 10 => 0.002f, _ => 0.0015f };
             int members = NetworkSize(p.tribe);
             float crowd = (float)Math.Sqrt(Math.Max(1f, members / (float)Math.Max(2, d.minPeople)));
             if (d.era >= 6) crowd = Math.Min(3f, crowd);     // a city of millions does not think a million times faster
