@@ -315,7 +315,8 @@ namespace Evolution.Game
                         world.structures.Add(new Structure { id = world.NewId(), kind = StructureKind.Hut, pos = bp2 + new Vec2(-11f, 4f), tribe = t0.id, progress = 1f, condition = 1f });
                         g.WorldView.ForceSync();
                         for (int i = 0; i < 3; i++) yield return null;
-                        Place(cam, world, bp2 + new Vec2(-9f, -10f), 11f, bp2 + new Vec2(4f, 1f), 1f);
+                        g.WorldView.ClearArea(bp2, 22f);
+                        Place(cam, world, bp2 + new Vec2(-12f, -14f), 22f, bp2 + new Vec2(0f, 2f), 1f);
                         for (int i = 0; i < 2; i++) yield return null;
                         yield return Shot("18_building");
                     }
