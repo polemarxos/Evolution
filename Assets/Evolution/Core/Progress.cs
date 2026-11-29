@@ -65,11 +65,11 @@ namespace Evolution.Core
             if (TribeHas(tribe, Idea.Mathematics)) b *= 1.4f;
             if (TribeHas(tribe, Idea.Printing)) b *= 1.5f;
             if (TribeHas(tribe, Idea.Science)) b *= 2.5f;
-            if (TribeHas(tribe, Idea.Telegraph)) b *= 1.2f;
-            if (TribeHas(tribe, Idea.Computers)) b *= 2f;
-            if (TribeHas(tribe, Idea.Internet)) b *= 1.6f;
-            if (TribeHas(tribe, Idea.ArtificialIntelligence)) b *= 3f;
-            if (TribeHas(tribe, Idea.MindUpload)) b *= 2f;
+            if (TribeHas(tribe, Idea.Telegraph)) b *= 1.1f;
+            if (TribeHas(tribe, Idea.Computers)) b *= 1.4f;
+            if (TribeHas(tribe, Idea.Internet)) b *= 1.3f;
+            if (TribeHas(tribe, Idea.ArtificialIntelligence)) b *= 1.6f;
+            if (TribeHas(tribe, Idea.MindUpload)) b *= 1.3f;
             return b;
         }
 
@@ -127,9 +127,12 @@ namespace Evolution.Core
             var d = cands[rng.Range(0, cands.Count)];
             if (p.inspiredBy == d.id && p.inspiredUntil > world.Day) { }   // dream boost handled below
             float ease = 1f - d.difficulty;
-            float eraFactor = d.era switch { 0 => 1f, 1 => 0.35f, 2 => 0.15f, 3 => 0.08f, 4 => 0.05f, _ => 0.03f };
+            // after steam the ages take about as long as they did in real history: a century for engines and wires,
+            // decades for each age after that (computers and AI speed it up through InventionBoost)
+            float eraFactor = d.era switch { 0 => 1f, 1 => 0.35f, 2 => 0.15f, 3 => 0.08f, 4 => 0.05f, 5 => 0.03f, 6 => 0.007f, 7 => 0.006f, 8 => 0.004f, 9 => 0.003f, 10 => 0.002f, _ => 0.0015f };
             int members = NetworkSize(p.tribe);
             float crowd = (float)Math.Sqrt(Math.Max(1f, members / (float)Math.Max(2, d.minPeople)));
+            if (d.era >= 6) crowd = Math.Min(3f, crowd);     // a city of millions does not think a million times faster
             float mind = MathUtil.Clamp01((p.IQ - 60f) / 70f);
             float chance = 0.0035f * options.discovery * eraFactor * ease * ease * (0.2f + mind * 1.6f) * (0.5f + p.genes.curiosity) * crowd * InventionBoost(p.tribe);
             if (p.inspiredBy == d.id && p.inspiredUntil >= world.Day) chance *= 3f;

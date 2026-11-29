@@ -1664,6 +1664,8 @@ namespace Evolution.Game
             decor.RemoveWithin(field.pos.x, field.pos.y, 8.5f);
             ground.RemoveWithin(field.pos.x, field.pos.y, 7f);
         }
+        /// <summary>Removes scenery (trees, bushes, rocks, grass) from a patch the town builds on.</summary>
+        public void ClearArea(Vec2 c, float r) { decor.RemoveWithin(c.x, c.y, r); ground.RemoveWithin(c.x, c.y, r); }
         public void RefreshVillage() { var v = GetComponent<VillageView>(); if (v != null) v.ForceUpdate(); }
         /// <summary>A lightning flash (the thunder sound asks for it).</summary>
         public static void Lightning() { if (current != null) current.flash = 1f; }

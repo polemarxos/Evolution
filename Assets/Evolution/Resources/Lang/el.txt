@@ -1162,7 +1162,7 @@ Their history and ours: when each idea appeared	Η δική τους ιστορ�
 Real humans needed about 300,000 years to go from the first fires to steam engines. Here is how your people are doing, era by era.	Οι πραγματικοί άνθρωποι χρειάστηκαν περίπου 300.000 χρόνια από τις πρώτες φωτιές ως τις ατμομηχανές. Δες πώς τα πάνε οι δικοί σου, εποχή με εποχή.
 {0}  <color=#999>({1}/{2})</color>	{0}  <color=#999>({1}/{2})</color>
 their year {0}	το δικό τους έτος {0}
-not yet	όχι ακόμα
+not yet	όχι ακόμη
 real world: {0}	πραγματικός κόσμος: {0}
 Screen	Οθόνη
 Resolution	Ανάλυση
@@ -1423,14 +1423,218 @@ The bear came at me! Claws... I ran.	Η αρκούδα ήρθε πάνω μου!
 Under the overhang it is dry and still. A good place to sleep.	Κάτω από τον βράχο είναι στεγνά και ήσυχα. Καλό μέρος για ύπνο.
 {0} found a spring of clear cold water in the hills.	Ο/Η {0} βρήκε μια πηγή με καθαρό κρύο νερό στους λόφους.
 Water comes out of the rock by itself! Cold and clean.	Το νερό βγαίνει μόνο του από τον βράχο! Κρύο και καθαρό.
-{0} and {1} swore an alliance: an attack on one is an attack on both.	Οι {0} και οι {1} έκαναν συμμαχία: επίθεση στον έναν είναι επίθεση και στους δύο.
-The alliance between {0} and {1} is broken.	Η συμμαχία ανάμεσα στους {0} και στους {1} διαλύθηκε.
-A trade road now runs between {0} and {1}.	Ένας εμπορικός δρόμος ενώνει πια τους {0} με τους {1}.
-, who were helped by {0},	, που τους βοήθησαν οι {0},
-By the law of {0}, {1} was sent away for a season for fighting again.	Με τον νόμο των {0}, ο/η {1} διώχτηκε για μια εποχή επειδή ξαναχτύπησε.
+{0} and {1} swore an alliance: an attack on one is an attack on both.	Η φυλή {0} και η φυλή {1} έκαναν συμμαχία: επίθεση στη μία είναι επίθεση και στις δύο.
+The alliance between {0} and {1} is broken.	Η συμμαχία ανάμεσα στη φυλή {0} και στη φυλή {1} διαλύθηκε.
+A trade road now runs between {0} and {1}.	Ένας εμπορικός δρόμος ενώνει πια τη φυλή {0} με τη φυλή {1}.
+, who were helped by {0},	, που τη βοήθησε η φυλή {0},
+By the law of {0}, {1} was sent away for a season for fighting again.	Με τον νόμο της φυλής {0}, ο/η {1} διώχτηκε για μια εποχή επειδή ξαναχτύπησε.
 They sent me away. Alone in the wild... I must change.	Με έδιωξαν. Μόνος στην ερημιά... Πρέπει να αλλάξω.
-By the law of {0}, {1} had to make amends to {2}.	Με τον νόμο των {0}, ο/η {1} έπρεπε να αποζημιώσει τον/την {2}.
+By the law of {0}, {1} had to make amends to {2}.	Με τον νόμο της φυλής {0}, ο/η {1} έπρεπε να αποζημιώσει τον/την {2}.
 {0} sets out.	Ο/Η {0} ξεκινά.
 A brown bear, heavy and slow, turning over stones for grubs.	Μια καφετιά αρκούδα, βαριά και αργή, γυρίζει πέτρες ψάχνοντας σκουλήκια.
 Wild boar root through the leaf litter. Their tusks are sharp.	Αγριογούρουνα σκαλίζουν τα πεσμένα φύλλα. Οι χαυλιόδοντές τους είναι κοφτεροί.
 Wild goats climb where nothing else can follow.	Τα αγριοκάτσικα σκαρφαλώνουν εκεί που τίποτε άλλο δεν μπορεί να τα ακολουθήσει.
+A cable from the ground to beyond the sky: lifts ride up to orbit.	Ένα καλώδιο από το έδαφος ως πέρα από τον ουρανό: ανελκυστήρες ανεβαίνουν ως την τροχιά.
+A cloud of mirrors and panels around the sun catches its light.	Ένα σύννεφο από καθρέφτες και πάνελ γύρω από τον ήλιο πιάνει το φως του.
+A combustion engine on four rubber wheels: anyone can travel far and fast.	Μια μηχανή εσωτερικής καύσης σε τέσσερις λαστιχένιες ρόδες: ο καθένας ταξιδεύει μακριά και γρήγορα.
+A computer in every pocket that speaks to every other.	Ένας υπολογιστής σε κάθε τσέπη που μιλά με όλους τους άλλους.
+A home in orbit	Ένα σπίτι σε τροχιά
+A light engine and curved wings lift a machine into the air.	Μια ελαφριά μηχανή και κυρτά φτερά σηκώνουν μια μηχανή στον αέρα.
+A machine circling high above sees the whole island and carries messages.	Μια μηχανή που γυρίζει ψηλά από πάνω βλέπει όλο το νησί και μεταφέρει μηνύματα.
+A mould that kills the tiny living things which cause fever.	Μια μούχλα που σκοτώνει τα μικροσκοπικά πλάσματα που φέρνουν τον πυρετό.
+A ring of cities around the whole planet, high in the sky.	Ένα δαχτυλίδι από πόλεις γύρω από όλο τον πλανήτη, ψηλά στον ουρανό.
+A second home among the stars	Ένα δεύτερο σπίτι ανάμεσα στα αστέρια
+A settlement under the dust of the moon, built by robots.	Ένας οικισμός κάτω από τη σκόνη της σελήνης, χτισμένος από ρομπότ.
+A ship that sails for centuries to another sun.	Ένα πλοίο που ταξιδεύει για αιώνες προς έναν άλλο ήλιο.
+A sliver of crystal switches current with no moving parts.	Ένα κομμάτι κρύσταλλο ανοιγοκλείνει το ρεύμα χωρίς κινούμενα μέρη.
+A voice turned into current and back again speaks across the island.	Μια φωνή που γίνεται ρεύμα και πάλι φωνή μιλά από άκρη σε άκρη του νησιού.
+A whole mind copied into a machine lives on after the body.	Ένας ολόκληρος νους αντιγραμμένος σε μηχανή ζει και μετά το σώμα.
+Aeroplanes	Αεροπλάνα
+Age of Engines & Wires	Εποχή των Μηχανών & των Καλωδίων
+Air blown through molten iron burns away the brittleness: steel, cheap and strong.	Αέρας μέσα από λιωμένο σίδερο καίει την ευθραυστότητα: χάλυβας, φτηνός και δυνατός.
+All knowledge shared	Όλη η γνώση μοιρασμένη
+Antibiotics	Αντιβιοτικά
+Artificial intelligence	Τεχνητή νοημοσύνη
+Asteroid mining	Εξόρυξη αστεροειδών
+Atomic power - and atomic bombs	Ατομική ενέργεια - και ατομικές βόμβες
+Billions could live above	Δισεκατομμύρια θα μπορούσαν να ζουν εκεί πάνω
+Black rock oil, boiled and split, gives fuel that burns hotter than coal.	Το μαύρο πετρέλαιο, βρασμένο και διασπασμένο, δίνει καύσιμο που καίει πιο δυνατά από το κάρβουνο.
+Bridges, rails, towers	Γέφυρες, ράγες, πύργοι
+Broadcasts	Εκπομπές
+Burning fuel thrown out behind pushes a vessel up through the sky.	Καύσιμο που καίγεται και πετιέται προς τα πίσω σπρώχνει ένα σκάφος ψηλά στον ουρανό.
+Cheap goods (and waste)	Φτηνά αγαθά (και σκουπίδια)
+Chemistry	Χημεία
+Clean power	Καθαρή ενέργεια
+Combustion engine	Μηχανή εσωτερικής καύσης
+Computers	Υπολογιστές
+Computers linked across the world share every page of knowledge.	Υπολογιστές συνδεδεμένοι σε όλο τον κόσμο μοιράζονται κάθε σελίδα γνώσης.
+Death is no longer the end	Ο θάνατος δεν είναι πια το τέλος
+Dyes, fertiliser, medicines	Βαφές, λιπάσματα, φάρμακα
+Dyson swarm	Σμήνος Dyson
+Electronics	Ηλεκτρονικά
+Endless clean power	Ατελείωτη καθαρή ενέργεια
+Engines everywhere	Μηχανές παντού
+Every substance is made of a few elements that join by fixed rules.	Κάθε ουσία φτιάχνεται από λίγα στοιχεία που ενώνονται με σταθερούς κανόνες.
+Everyone connected	Όλοι συνδεδεμένοι
+Everyone sees the news	Όλοι βλέπουν τα νέα
+Far Beyond	Πολύ Πέρα
+Fevers and wounds rarely kill	Οι πυρετοί και οι πληγές σπάνια σκοτώνουν
+Flying mountains of metal brought home: no more digging the island.	Ιπτάμενα βουνά από μέταλλο φέρνονται σπίτι: τέλος το σκάψιμο του νησιού.
+Fuel exploding inside a cylinder pushes the piston: a small, strong engine.	Καύσιμο που εκρήγνυται μέσα σε κύλινδρο σπρώχνει το έμβολο: μια μικρή, δυνατή μηχανή.
+Fuel for engines (and smoke)	Καύσιμο για μηχανές (και καπνός)
+Fusion power	Ενέργεια σύντηξης
+Gene editing	Γονιδιακή επεξεργασία
+Genetics	Γενετική
+Great ships built in orbit cross between the planets.	Μεγάλα πλοία χτισμένα σε τροχιά ταξιδεύουν ανάμεσα στους πλανήτες.
+Heavy atoms split apart release unimaginable energy.	Βαριά άτομα που σπάνε ελευθερώνουν αφάνταστη ενέργεια.
+Information Age	Εποχή της Πληροφορίας
+Invention runs much faster	Η εφεύρεση τρέχει πολύ πιο γρήγορα
+Invention speeds up again	Η εφεύρεση επιταχύνεται ξανά
+Invisible waves through the air carry voices and music to every home.	Αόρατα κύματα στον αέρα φέρνουν φωνές και μουσική σε κάθε σπίτι.
+Launches into space	Εκτοξεύσεις στο διάστημα
+Life is written in a long code inside every cell.	Η ζωή είναι γραμμένη σε έναν μακρύ κώδικα μέσα σε κάθε κύτταρο.
+Light atoms pressed together like in the sun: endless clean energy.	Ελαφριά άτομα πιεσμένα μαζί όπως στον ήλιο: ατελείωτη καθαρή ενέργεια.
+Long healthy lives	Μακριές υγιείς ζωές
+Machines that learn from everything ever written begin to think alongside people.	Μηχανές που μαθαίνουν από ό,τι γράφτηκε ποτέ αρχίζουν να σκέφτονται δίπλα στους ανθρώπους.
+Machines the size of molecules build anything atom by atom.	Μηχανές στο μέγεθος μορίων χτίζουν οτιδήποτε άτομο προς άτομο.
+Machines with hands and eyes do the heavy and the dangerous work.	Μηχανές με χέρια και μάτια κάνουν τις βαριές και επικίνδυνες δουλειές.
+Materials that carry current with no loss at all.	Υλικά που μεταφέρουν ρεύμα χωρίς καμία απώλεια.
+Matter shaped at will	Η ύλη πλάθεται κατά βούληση
+Medicine of the code	Ιατρική του κώδικα
+Metals without mines	Μέταλλα χωρίς ορυχεία
+Millions of tiny switches follow written instructions and calculate anything.	Εκατομμύρια μικροσκοπικοί διακόπτες ακολουθούν γραπτές οδηγίες και υπολογίζουν τα πάντα.
+Minds in machines	Νόες σε μηχανές
+Minds, machines and stars become one thought, wider than the sky.	Νόες, μηχανές και αστέρια γίνονται μία σκέψη, πιο πλατιά από τον ουρανό.
+Mobile phones	Κινητά τηλέφωνα
+Modern Age	Σύγχρονη Εποχή
+Moon base	Βάση στη σελήνη
+Motor cars	Αυτοκίνητα
+Nanotechnology	Νανοτεχνολογία
+Near Future	Εγγύς Μέλλον
+News travels at once	Τα νέα ταξιδεύουν αμέσως
+Oil	Πετρέλαιο
+Oil chains reshaped into a material that can be anything.	Αλυσίδες πετρελαίου ξαναπλασμένες σε ένα υλικό που μπορεί να γίνει οτιδήποτε.
+Orbital ring	Τροχιακός δακτύλιος
+People live for years in a home circling high above the island.	Άνθρωποι ζουν χρόνια σε ένα σπίτι που γυρίζει ψηλά πάνω από το νησί.
+People on another world	Άνθρωποι σε έναν άλλο κόσμο
+People talk far apart	Οι άνθρωποι μιλούν από μακριά
+Pictures sent through the air with the sound.	Εικόνες που στέλνονται μέσα από τον αέρα μαζί με τον ήχο.
+Plastics	Πλαστικά
+Powered flight	Μηχανοκίνητη πτήση
+Powerful magnets, maglev trains	Ισχυροί μαγνήτες, τρένα μαγνητικής αιώρησης
+Pulses of current along a wire carry words across the land in an instant.	Παλμοί ρεύματος σε ένα σύρμα μεταφέρουν λέξεις σε όλη τη γη σε μια στιγμή.
+Radio	Ραδιόφωνο
+Reinforced concrete	Οπλισμένο σκυρόδεμα
+Reusable rockets	Επαναχρησιμοποιούμενοι πύραυλοι
+Roads and cars	Δρόμοι και αυτοκίνητα
+Robots	Ρομπότ
+Rockets	Πύραυλοι
+Rockets that land again and fly the next day make space cheap.	Πύραυλοι που προσγειώνονται και πετούν ξανά την επόμενη μέρα κάνουν το διάστημα φτηνό.
+Satellites	Δορυφόροι
+Solar power	Ηλιακή ενέργεια
+Space Age	Διαστημική Εποχή
+Space as easy as a train ride	Το διάστημα εύκολο σαν ταξίδι με τρένο
+Space elevator	Διαστημικός ανελκυστήρας
+Space for many	Διάστημα για πολλούς
+Space stations	Διαστημικοί σταθμοί
+Splitting the atom	Η διάσπαση του ατόμου
+Starships	Διαστημόπλοια
+Steel	Χάλυβας
+Stone poured as a liquid around steel bars sets into any shape.	Πέτρα που χύνεται σαν υγρό γύρω από ατσάλινες ράβδους παίρνει κάθε σχήμα.
+Sunlight on crystal panels turns straight into current.	Το φως του ήλιου σε κρυστάλλινα πάνελ γίνεται κατευθείαν ρεύμα.
+Superconductors	Υπεραγωγοί
+Tall blades turn generators in the sea wind.	Ψηλά πτερύγια γυρίζουν γεννήτριες στον θαλασσινό άνεμο.
+Tall buildings, big bridges	Ψηλά κτίρια, μεγάλες γέφυρες
+Telegraph	Τηλέγραφος
+Telephone	Τηλέφωνο
+Television	Τηλεόραση
+The code of life corrected letter by letter: inherited illness ends.	Ο κώδικας της ζωής διορθώνεται γράμμα γράμμα: οι κληρονομικές αρρώστιες τελειώνουν.
+The end of the journey	Το τέλος του ταξιδιού
+The internet	Το διαδίκτυο
+The sun's whole power	Όλη η δύναμη του ήλιου
+To the stars	Προς τα αστέρια
+Transcendence	Υπέρβαση
+Transistor	Τρανζίστορ
+Voyages between worlds	Ταξίδια ανάμεσα σε κόσμους
+Weather forecasts, navigation	Πρόγνωση καιρού, πλοήγηση
+Wind turbines	Ανεμογεννήτριες
+Work without toil	Δουλειά χωρίς μόχθο
+coming	έρχεται
+never yet	ποτέ ακόμη
+not yet at room temperature	όχι ακόμη σε θερμοκρασία δωματίου
+now and coming	τώρα και στο μέλλον
+2012 and coming	2012 και στο μέλλον
+2015 and coming	2015 και στο μέλλον
+1971 / 1998 (small ones)	1971 / 1998 (μικροί)
+{0} now make more of their power from sun and wind than from smoke.	Η φυλή {0} παίρνει πια περισσότερη ενέργεια από τον ήλιο και τον άνεμο παρά από τον καπνό.
+The last smokestack of {0} went cold. Their power is clean.	Η τελευταία καμινάδα της φυλής {0} έσβησε. Η ενέργειά της είναι καθαρή.
+The old people say the winters were colder when they were young. The thermometers agree.	Οι γέροι λένε πως οι χειμώνες ήταν πιο κρύοι όταν ήταν νέοι. Τα θερμόμετρα συμφωνούν.
+The world is a full degree warmer than before the engines. Summers burn and storms grow fiercer.	Ο κόσμος είναι έναν ολόκληρο βαθμό πιο ζεστός από πριν τις μηχανές. Τα καλοκαίρια καίνε και οι καταιγίδες αγριεύουν.
+Two degrees warmer. The sea creeps up the beaches; harvests fail in the hot years.	Δύο βαθμοί πιο ζεστά. Η θάλασσα ανεβαίνει στις παραλίες· οι σοδειές χάνονται τα ζεστά χρόνια.
+Three degrees. The island is changing faster than its forests can follow.	Τρεις βαθμοί. Το νησί αλλάζει πιο γρήγορα απ' όσο μπορούν να ακολουθήσουν τα δάση του.
+The air is cleaner and the warming is falling back below {0} degrees.	Ο αέρας είναι πιο καθαρός και η θέρμανση πέφτει ξανά κάτω από τους {0} βαθμούς.
+{0}: worked on it for years with many others	{0}: δούλεψα πάνω σε αυτό για χρόνια μαζί με πολλούς άλλους
+In the workshops and laboratories of {0}'s town, people understood: {1}	Στα εργαστήρια και τα εργοστάσια της πόλης του/της {0}, οι άνθρωποι κατάλαβαν: {1}
+We did it. {0}	Τα καταφέραμε. {0}
+{0} and {1} from the town came to live with {2}.	Ο/Η {0} και ο/η {1} από την πόλη ήρθαν να ζήσουν με τη φυλή {2}.
+The first steam engine of {0} coughed into life. The age of machines has begun.	Η πρώτη ατμομηχανή της φυλής {0} πήρε μπρος βήχοντας. Η εποχή των μηχανών άρχισε.
+The first message ran down a wire from {0}'s town, faster than any runner.	Το πρώτο μήνυμα έτρεξε σε ένα σύρμα από την πόλη της φυλής {0}, πιο γρήγορα από κάθε δρομέα.
+{1} flew! For a few seconds a machine of {0} hung in the air above the fields.	Ο/Η {1} πέταξε! Για λίγα δευτερόλεπτα μια μηχανή της φυλής {0} κρεμάστηκε στον αέρα πάνω από τα χωράφια.
+The first motor car of {0} rattled down the road, frightening every horse.	Το πρώτο αυτοκίνητο της φυλής {0} κροτάλισε στον δρόμο τρομάζοντας κάθε άλογο.
+Music came out of a box in {0}'s town, sent through the air from far away.	Μουσική βγήκε από ένα κουτί στην πόλη της φυλής {0}, σταλμένη μέσα από τον αέρα από μακριά.
+The whole town of {0} gathered around a glowing screen to watch the first broadcast.	Όλη η πόλη της φυλής {0} μαζεύτηκε γύρω από μια φωτεινή οθόνη να δει την πρώτη εκπομπή.
+The scientists of {0} split the atom. A new fire, a million times stronger than any before.	Οι επιστήμονες της φυλής {0} διέσπασαν το άτομο. Μια νέα φωτιά, ένα εκατομμύριο φορές πιο δυνατή από κάθε άλλη.
+A rocket of {0} climbed on a pillar of fire and did not come down: the first machine in space.	Ένας πύραυλος της φυλής {0} ανέβηκε σε μια κολόνα φωτιάς και δεν ξανακατέβηκε: η πρώτη μηχανή στο διάστημα.
+The first computer of {0} filled a room and calculated in a second what took a year.	Ο πρώτος υπολογιστής της φυλής {0} γέμιζε ένα δωμάτιο και υπολόγιζε σε ένα δευτερόλεπτο ό,τι ήθελε έναν χρόνο.
+Every library of {0} is now one, open to anyone with a screen.	Όλες οι βιβλιοθήκες της φυλής {0} είναι πια μία, ανοιχτή σε όποιον έχει μια οθόνη.
+A machine of {0} answered a question no one had taught it. Something new is thinking.	Μια μηχανή της φυλής {0} απάντησε σε μια ερώτηση που κανείς δεν της είχε μάθει. Κάτι καινούριο σκέφτεται.
+A small sun was lit in {0}'s laboratories, and held. Clean power without end.	Ένας μικρός ήλιος άναψε στα εργαστήρια της φυλής {0} και κράτησε. Καθαρή ενέργεια χωρίς τέλος.
+People of {0} now live in a home circling high above the island.	Άνθρωποι της φυλής {0} ζουν πια σε ένα σπίτι που γυρίζει ψηλά πάνω από το νησί.
+{1} stepped onto the moon. The island hangs blue in the black sky above them.	Ο/Η {1} πάτησε στη σελήνη. Το νησί κρέμεται γαλάζιο στον μαύρο ουρανό από πάνω.
+The space elevator of {0} is finished: a thread from the ground to the stars.	Ο διαστημικός ανελκυστήρας της φυλής {0} τελείωσε: μια κλωστή από το έδαφος ως τα αστέρια.
+The first starship of {0} left orbit for the other planets.	Το πρώτο διαστημόπλοιο της φυλής {0} άφησε την τροχιά για τους άλλους πλανήτες.
+A ring of light now circles the whole world: the orbital cities of {0}.	Ένα δαχτυλίδι φωτός κυκλώνει πια όλο τον κόσμο: οι τροχιακές πόλεις της φυλής {0}.
+A ship of {0} set sail for another sun. Those aboard will never come back; their grandchildren will arrive.	Ένα πλοίο της φυλής {0} ξεκίνησε για έναν άλλο ήλιο. Όσοι είναι πάνω δεν θα γυρίσουν ποτέ· τα εγγόνια τους θα φτάσουν.
+Minds, machines and starlight became one. The people of {0} went beyond everything that came before. Their story, which began with two couples in a cave, is complete.	Νόες, μηχανές και φως των αστεριών έγιναν ένα. Ο λαός της φυλής {0} πήγε πέρα από ό,τι υπήρξε πριν. Η ιστορία τους, που άρχισε με δύο ζευγάρια σε μια σπηλιά, ολοκληρώθηκε.
+the atomic fire of {0}	την ατομική φωτιά της φυλής {0}
+the atomic answer of {0}	την ατομική απάντηση της φυλής {0}
+Atomic war. {0} and {1} burned each other's cities. About {2} people died in a single day, and smoke hides the sun.	Ατομικός πόλεμος. Η φυλή {0} και η φυλή {1} έκαψαν η μία τις πόλεις της άλλης. Περίπου {2} άνθρωποι πέθαναν σε μία μέρα και ο καπνός κρύβει τον ήλιο.
+{0} used the atom against {1}. About {2} people died in a single day.	Η φυλή {0} χρησιμοποίησε το άτομο εναντίον της φυλής {1}. Περίπου {2} άνθρωποι πέθαναν σε μία μέρα.
+The sky turned white over the city. Nothing will be the same.	Ο ουρανός άσπρισε πάνω από την πόλη. Τίποτα δεν θα είναι πια το ίδιο.
+drones	drones
+aircraft and tanks	αεροπλάνα και τανκς
+rifles and armoured cars	τουφέκια και θωρακισμένα οχήματα
+rifles and cannon	τουφέκια και κανόνια
+iron swords	σιδερένια σπαθιά
+bronze blades	μπρούντζινες λεπίδες
+bows and spears	τόξα και ακόντια
+spears	ακόντια
+Map (X) · click to fly there	Χάρτης (X) · κλικ για να πετάξεις εκεί
+★ {0}'s line has ended	★ Η γενιά του/της {0} τελείωσε
+★ {0}'s line: {1}	★ Γενιά του/της {0}: {1}
+☆ Bookmark	☆ Σελιδοδείκτης
+★ Bookmarked	★ Με σελιδοδείκτη
+In year {0}, the descendants of the couples who woke in a cave with nothing went beyond everything that came before.	Το έτος {0}, οι απόγονοι των ζευγαριών που ξύπνησαν σε μια σπηλιά χωρίς τίποτα πήγαν πέρα από ό,τι υπήρξε πριν.
+{0} people we followed lived and died. {1} ideas were understood, from keeping a fire alive to the stars.	{0} άνθρωποι που ακολουθήσαμε έζησαν και πέθαναν. {1} ιδέες έγιναν κατανοητές, από τη φύλαξη μιας φωτιάς ως τα αστέρια.
+At the end, about {0} people lived on the islands and above them.	Στο τέλος, περίπου {0} άνθρωποι ζούσαν στα νησιά και πάνω από αυτά.
+Keep watching	Συνέχισε να παρακολουθείς
+Read their history	Διάβασε την ιστορία τους
+the 1770s	τη δεκαετία του 1770
+the 1850s	τη δεκαετία του 1850
+the 1900s	τις αρχές του 1900
+the 1970s	τη δεκαετία του 1970
+the 2020s and after	τη δεκαετία του 2020 και μετά
+the future	το μέλλον
+the far future	το μακρινό μέλλον
+Real humans needed about 300,000 years to go from the first fires to steam engines, then about 250 years to reach computers and the edge of space. Here is how your people are doing, era by era.	Οι πραγματικοί άνθρωποι χρειάστηκαν περίπου 300.000 χρόνια από τις πρώτες φωτιές ως τις ατμομηχανές, και μετά περίπου 250 χρόνια ως τους υπολογιστές και την άκρη του διαστήματος. Δες πώς τα πάνε οι δικοί σου, εποχή προς εποχή.
+from the start	από την αρχή
+we got there: {0}	εμείς φτάσαμε εκεί: {0}
+ Island map (X)	 Χάρτης νησιού (X)
+ Slow down to real time for big moments	 Επιβράδυνση σε πραγματικό χρόνο στις μεγάλες στιγμές
+<b>Map and bookmarks</b>: X shows the island map (click it to fly there). ☆ Bookmark on a person keeps their family line at the top of the screen, passing to their children after they die (right click removes it).\n	<b>Χάρτης και σελιδοδείκτες</b>: το X δείχνει τον χάρτη του νησιού (κλικ για να πετάξεις εκεί). Ο ☆ Σελιδοδείκτης σε έναν άνθρωπο κρατά τη γενιά του στο πάνω μέρος της οθόνης και περνά στα παιδιά του όταν πεθάνει (δεξί κλικ τον αφαιρεί).\n
+<b>Big moments</b>: new ages, first flights, launches and wars get a banner; the game slows to real time so you can watch (Settings).\n	<b>Μεγάλες στιγμές</b>: νέες εποχές, πρώτες πτήσεις, εκτοξεύσεις και πόλεμοι παίρνουν ένα πανό· το παιχνίδι πάει σε πραγματικό χρόνο για να τις δεις (Ρυθμίσεις).\n
+{0} went to war against {1} with {2} and won.	Η φυλή {0} πήγε σε πόλεμο με τη φυλή {1} με {2} και νίκησε.
+{0} went to war against {1} with {2} but were beaten back.	Η φυλή {0} πήγε σε πόλεμο με τη φυλή {1} με {2} αλλά αποκρούστηκε.
+{0} fought beside {1}.	Η φυλή {0} πολέμησε στο πλευρό της φυλής {1}.
+About {0} people died.	Περίπου {0} άνθρωποι σκοτώθηκαν.
+{0} died.	{0} σκοτώθηκαν.

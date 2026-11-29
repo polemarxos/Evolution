@@ -123,7 +123,8 @@ namespace Evolution.Game
         {
             if (mapTex == null || mapSeed != Sim.GetHashCode()) BuildMap();
             float size = 210f;
-            var r = Panel(new Rect(W - size - 14, H - size - 40, size + 8, size + 30));
+            float right = Game.Selected != null || Game.SelectedAnimal != null ? 406f : 14f;      // left of the person panel
+            var r = Panel(new Rect(W - size - right - 8, H - size - 40, size + 8, size + 30));
             var m = new Rect(r.x + 4, r.y + 4, size, size);
             GUI.DrawTexture(m, mapTex);
             Vector2 ToMap(Vec2 p) => new Vector2(m.x + p.x / World.Size * m.width, m.y + (1f - p.y / World.Size) * m.height);

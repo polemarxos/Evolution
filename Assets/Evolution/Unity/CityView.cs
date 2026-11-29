@@ -57,6 +57,7 @@ namespace Evolution.Game
                 if (c.go != null) Destroy(c.go);
                 var go = BuildCity(t);
                 cities[t.id] = (key, go);
+                lastNight = -1f;            // new materials start dark: set their glow again
             }
         }
 
@@ -304,6 +305,7 @@ namespace Evolution.Game
                 Vec2 c = centre + new Vec2(x * cell, y * cell);
                 if (!Buildable(c, foot * 0.5f + 1f, t.home)) continue;
                 used.Add((x, y));
+                GetComponent<WorldView>()?.ClearArea(c, cell * 0.62f);      // no trees through floors or across streets
                 float dist = Vec2.Dist(c, centre) / maxR;
                 var style = StyleFor(era, rnd);
                 float storey = 3.3f;
@@ -631,7 +633,7 @@ namespace Evolution.Game
                 var m = ps.main; m.startSpeed = new ParticleSystem.MinMaxCurve(30f, 60f); m.startLifetime = 30f; m.maxParticles = 1500;
                 var sh = ps.shape; sh.radius = maxR * 0.6f; sh.angle = 2f;
                 var l = new GameObject("Light").AddComponent<Light>(); l.transform.SetParent(beam.transform, false); l.transform.localPosition = Vector3.up * 40f;
-                l.type = LightType.Point; l.range = 900f; l.intensity = 4f; l.color = new Color(1f, 0.95f, 0.85f);
+                l.type = LightType.Point; l.range = 600f; l.intensity = 1.2f; l.color = new Color(1f, 0.95f, 0.85f);
             }
         }
 

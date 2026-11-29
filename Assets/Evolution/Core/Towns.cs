@@ -87,8 +87,10 @@ namespace Evolution.Core
                 t.dirtyPower = MathUtil.Clamp(target, TribeHas(t.id, Idea.FusionPower) ? 0f : 0.03f, 1f);
                 if (before > 0.5f && t.dirtyPower <= 0.5f) chronicle.Add(world, EventKind.Milestone, $"{t.name} now make more of their power from sun and wind than from smoke.", null, t.home);
                 if (before > 0.05f && t.dirtyPower <= 0.05f) chronicle.Add(world, EventKind.Milestone, $"The last smokestack of {t.name} went cold. Their power is clean.", null, t.home);
-                float dirty = t.townsfolk * EnergyPerHead(t.era) * t.dirtyPower;
-                t.smoke = MathUtil.Clamp01(dirty / 120000f);
+                // a big town does not burn in proportion to its size (shared power stations, trains, flats)
+                float dirty = (float)Math.Pow(Math.Max(0f, t.townsfolk), 0.7) * EnergyPerHead(t.era) * t.dirtyPower;
+                // coal towns are the smokiest, whatever their size
+                t.smoke = MathUtil.Clamp01(dirty / 1500f + (t.era == Era.Industry || t.era == Era.EnginesAndWires ? 0.35f : 0f) * t.dirtyPower);
                 totalDirty += dirty;
 
                 TownInsight(t);
@@ -96,7 +98,7 @@ namespace Evolution.Core
             }
 
             // The sky keeps the carbon; forests and seas slowly take it back.
-            world.carbon = Math.Max(0f, world.carbon * 0.996f + totalDirty * 1.6e-5f);
+            world.carbon = Math.Max(0f, world.carbon * 0.996f + totalDirty * 4e-4f);
             float wm = world.Warming;
             foreach (var (deg, text) in new[] { (0.5f, "The old people say the winters were colder when they were young. The thermometers agree."),
                                                 (1.0f, "The world is a full degree warmer than before the engines. Summers burn and storms grow fiercer."),
@@ -127,7 +129,7 @@ namespace Evolution.Core
                 float crowd = (float)Math.Sqrt(Math.Max(0f, NetworkSize(t.id) / (float)Math.Max(2, d.minPeople)));
                 // tuned so the ages after steam take about as long as they did in real history (a century and more for
                 // engines and wires, decades for computers), and then speed up as computers and AI join the thinking
-                float chance = 0.0035f * options.discovery * ease * Math.Min(4f, crowd) * InventionBoost(t.id) / (1f + d.era * 0.25f);
+                float chance = 0.002f * options.discovery * ease * Math.Min(4f, crowd) * InventionBoost(t.id) / (1f + d.era * 0.6f);
                 if (!rng.Chance(Math.Min(0.6f, chance))) continue;
                 cands.Remove(d);
                 thinker.Story(d.id, $"{When}: worked on it for years with many others");

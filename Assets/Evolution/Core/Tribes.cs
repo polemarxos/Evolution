@@ -159,7 +159,8 @@ namespace Evolution.Core
             foreach (var p in Members(defender.id)) { p.fear = Math.Max(p.fear, 0.6f); p.anger = Math.Min(1f, p.anger + 0.6f); p.React("anger"); p.Think(world.minute, $"Men from {attacker.name} came with spears! " + (win ? "They took our food." : "We drove them away."), "raid" + world.Day); foreach (var w in warriors) p.AddAffinity(w.id, -0.5f); }
             ChangeAttitude(attacker.id, defender.id, -0.25f);
             if (attacker.townsfolk > 50f && defender.townsfolk > 50f)
-                chronicle.Add(world, EventKind.War, $"War: {attacker.name} attacked {defender.name} with {WeaponsOf(attacker.id)}" + (helpers != null ? $", who were helped by {helpers}," : "") + (win ? " and won" : " but were beaten back") + (townLoss >= 1f ? $"; about {(int)townLoss:N0} people died" : deaths > 0 ? $"; {deaths} died" : "") + ".", warriors[0], defender.home);
+                chronicle.Add(world, EventKind.War, $"{attacker.name} went to war against {defender.name} with {WeaponsOf(attacker.id)}" + (win ? " and won." : " but were beaten back.")
+                    + (helpers != null ? $" {helpers} fought beside {defender.name}." : "") + (townLoss >= 1f ? $" About {(int)townLoss:N0} people died." : deaths > 0 ? $" {deaths} died." : ""), warriors[0], defender.home);
             else
             chronicle.Add(world, EventKind.War, $"{attacker.name} raided {defender.name}" + (helpers != null ? $", who were helped by {helpers}," : "") + (win ? " and carried off food" : " but were driven off") + (deaths > 0 ? $"; {deaths} died" : "") + ".", warriors[0], defender.home);
         }

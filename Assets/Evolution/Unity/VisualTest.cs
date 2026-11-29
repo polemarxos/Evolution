@@ -354,8 +354,18 @@ namespace Evolution.Game
                 {
                     var l = rocket.GetComponentInParent<Launcher>();
                     if (l != null) l.SnapLaunch(12f);
-                    Vector3 from = pad + new Vector3(380f, 0f, -150f); from.y = world.HeightAt(new Vec2(from.x, from.z)) + 20f;
-                    cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(pad + Vector3.up * 450f - from));
+                    // stand back on open ground, looking up at the rocket and its column of smoke
+                    Vector3 from = pad;
+                    for (int kk = 0; kk < 16; kk++)
+                    {
+                        float a = kk / 16f * Mathf.PI * 2f;
+                        Vector3 q = pad + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 420f;
+                        if (world.IsWalkable(new Vec2(q.x, q.z))) { from = q; break; }
+                    }
+                    from.y = world.HeightAt(new Vec2(from.x, from.z)) + 12f;
+                    Vector3 target = rocket.position + Vector3.down * 200f;
+                    cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(target - from));
+                    cam.fieldOfView = 45f;
                     for (int i = 0; i < 2; i++) yield return null;
                     yield return Shot("25_launch");
                 }
