@@ -1463,6 +1463,7 @@ namespace Evolution.Game
 
         void SyncStructures()
         {
+            ClearTradeRoads();
             foreach (var s in world.structures)
             {
                 // a band died out: its buildings turn into ruins
@@ -1715,6 +1716,71 @@ namespace Evolution.Game
         }
 
         public void ClearArea(Vec2 c, float r) { decor.RemoveWithin(c.x, c.y, r); ground.RemoveWithin(c.x, c.y, r); }
+
+        /// <summary>Clears roads: trees on them are felled in the world, and no tree, bush or fern is drawn on the
+        /// carriageway (city streets once had pines and ferns standing in the middle of them). One pass over the
+        /// world's trees for all the segments together.</summary>
+        public void ClearRoads(List<(Vec2 a, Vec2 b)> segs, float halfWidth)
+        {
+            if (segs.Count == 0) return;
+            const float G = 8f;
+            var cells = new HashSet<(int, int)>();
+            foreach (var (a, b) in segs)
+            {
+                float len = Vec2.Dist(a, b);
+                for (float d = 0f; d <= len; d += 3f)
+                {
+                    var p = a + (b - a) * (len > 0.01f ? d / len : 0f);
+                    decor.RemoveWithin(p.x, p.y, halfWidth + 1.5f);
+                    ground.RemoveWithin(p.x, p.y, halfWidth);
+                    simNodes.RemoveWithin(p.x, p.y, halfWidth + 1.5f);
+                    cells.Add(((int)(p.x / G), (int)(p.y / G)));
+                }
+            }
+            float r2 = (halfWidth + 1.5f) * (halfWidth + 1.5f);
+            foreach (var n in world.nodes)
+            {
+                if (!n.alive || n.kind != NodeKind.Tree || !cells.Contains(((int)(n.pos.x / G), (int)(n.pos.y / G)))) continue;
+                foreach (var (a, b) in segs)
+                    if (SegDist2(n.pos, a, b) < r2) { n.alive = false; break; }
+            }
+        }
+
+        /// <summary>Square building lots (centre, half width): their trees are felled and nothing is drawn growing on them.</summary>
+        public void ClearLots(List<Vec2> lots, float half)
+        {
+            if (lots.Count == 0) return;
+            const float G = 8f;
+            var cells = new HashSet<(int, int)>();
+            foreach (var c in lots)
+            {
+                decor.RemoveWithin(c.x, c.y, half * 1.42f); ground.RemoveWithin(c.x, c.y, half * 1.3f); simNodes.RemoveWithin(c.x, c.y, half * 1.42f);
+                for (float x = c.x - half; x <= c.x + half; x += G) for (float y = c.y - half; y <= c.y + half; y += G) cells.Add(((int)(x / G), (int)(y / G)));
+            }
+            foreach (var n in world.nodes)
+            {
+                if (!n.alive || n.kind != NodeKind.Tree || !cells.Contains(((int)(n.pos.x / G), (int)(n.pos.y / G)))) continue;
+                foreach (var c in lots) if (Mathf.Abs(n.pos.x - c.x) < half && Mathf.Abs(n.pos.y - c.y) < half) { n.alive = false; break; }
+            }
+        }
+
+        static float SegDist2(Vec2 p, Vec2 a, Vec2 b)
+        {
+            var ab = b - a; float l2 = ab.x * ab.x + ab.y * ab.y;
+            float t = l2 < 1e-4f ? 0f : Mathf.Clamp01(((p.x - a.x) * ab.x + (p.y - a.y) * ab.y) / l2);
+            var q = a + ab * t; return Vec2.SqrDist(p, q);
+        }
+
+        readonly HashSet<(int, int)> clearedRoutes = new HashSet<(int, int)>();
+        /// <summary>The trodden trade roads between camps and towns are kept clear too.</summary>
+        void ClearTradeRoads()
+        {
+            foreach (var (ia, ib) in sim.TradeRoutes)
+            {
+                if (ia >= sim.tribes.Count || ib >= sim.tribes.Count || !clearedRoutes.Add((ia, ib))) continue;
+                ClearRoads(new List<(Vec2, Vec2)> { (sim.tribes[ia].home, sim.tribes[ib].home) }, 2f);
+            }
+        }
         public void RefreshVillage() { var v = GetComponent<VillageView>(); if (v != null) v.ForceUpdate(); }
         /// <summary>A lightning flash (the thunder sound asks for it).</summary>
         public static void Lightning() { if (current != null) current.flash = 1f; }

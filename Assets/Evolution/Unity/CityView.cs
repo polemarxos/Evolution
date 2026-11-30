@@ -324,6 +324,7 @@ namespace Evolution.Game
                     for (int y = -r; y <= r; y++)
                         if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)) == r) cells.Add((x, y));
             var used = new HashSet<(int, int)>();
+            var lots = new List<Vec2>();
             var builders = new Dictionary<Style, Builder>();
             var roof = new Builder();
             float maxR = Mathf.Sqrt(want) * cell * 0.6f + cell;
@@ -361,7 +362,7 @@ namespace Evolution.Game
                 Vec2 c = centre + new Vec2(x * cell, y * cell);
                 if (!Buildable(c, foot * 0.5f + 1f, t.home)) continue;
                 used.Add((x, y));
-                GetComponent<WorldView>()?.ClearArea(c, cell * 0.62f);      // no trees through floors or across streets
+                lots.Add(c);                                               // (cleared below: no trees through floors)
                 float dist = Vec2.Dist(c, centre) / maxR;
                 var style = StyleFor(era, rnd);
                 float storey = 3.3f;
@@ -399,6 +400,7 @@ namespace Evolution.Game
                     if (floors > 25) b.Box(new Vector3(c.x, lo - 3f + floors * storey + 3f, c.y), w * 0.7f, d * 0.7f, floors * 0.2f * storey, 0f, storey, roof);
                 }
             }
+            GetComponent<WorldView>()?.ClearLots(lots, foot * 0.5f + 1f);
             foreach (var kv in builders) Holder(root.transform, "Buildings " + kv.Key, kv.Value.Make("City" + kv.Key), Facade(kv.Key));
             Holder(root.transform, "Roofs", roof.Make("Roofs"), roofMat);
 
@@ -417,6 +419,16 @@ namespace Evolution.Game
                 if (era >= Era.EnginesAndWires && ((x + y) & 1) == 0) lampSpots.Add(Ground(a + (dir == 0 ? new Vec2(0, rw * 0.5f + 0.6f) : new Vec2(rw * 0.5f + 0.6f, 0))));
             }
             Holder(root.transform, "Roads", road.Make("Roads"), era >= Era.Modern ? roadNew : roadOld, false);
+            {
+                // nothing grows on a street: fell and clear along every one, pavements included
+                var segs = new List<(Vec2, Vec2)>();
+                foreach (var (x, y, dir) in edges)
+                {
+                    Vec2 a = centre + new Vec2((x - 0.5f) * cell, (y - 0.5f) * cell);
+                    segs.Add((a, a + (dir == 0 ? new Vec2(cell, 0) : new Vec2(0, cell))));
+                }
+                GetComponent<WorldView>()?.ClearRoads(segs, rw * 0.5f + 1.5f);
+            }
             // long straight streets for traffic
             for (int k = -12; k <= 12; k++)
             {
