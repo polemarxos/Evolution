@@ -102,6 +102,7 @@ namespace Evolution.Game
             gameObject.AddComponent<Birds>().Init(world);
             gameObject.AddComponent<VillageView>().Init(sim);
             gameObject.AddComponent<CityView>().Init(sim);
+            gameObject.AddComponent<SeaTrade>().Init(sim);
             if (GetComponent<SpaceView>() == null) gameObject.AddComponent<SpaceView>();
         }
 

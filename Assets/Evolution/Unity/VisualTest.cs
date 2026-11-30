@@ -401,7 +401,9 @@ namespace Evolution.Game
                 }
                 yield return CityShot("21_industrial_town", Era.EnginesAndWires, 20000f, 0.8f, 11f, 70f, 170f);
                 // 32/33: into the school and the works with the roof lifted off
-                foreach (var (nm, shot) in new[] { ("School", "32_school_inside"), ("Works", "33_works_inside") })
+                // a weekday morning, so the school and the works are full
+                if (world.Day % 7 >= 5) world.minute += (7 - world.Day % 7) * World.MinutesPerDay;
+                foreach (var (nm, shot) in new[] { ("School", "32_school_inside"), ("Works", "33_works_inside"), ("Clinic", "35_clinic_inside") })
                 {
                     var b = GameObject.Find(nm);
                     if (b == null) { log.AppendLine("no " + nm + " in the town: " + CityView.CivicLog); continue; }
@@ -412,6 +414,24 @@ namespace Evolution.Game
                     yield return new WaitForSecondsRealtime(0.6f);
                     for (int i = 0; i < 2; i++) yield return null;
                     yield return Shot(shot);
+                }
+                // 36: ships on the trade road to a second town along the coast
+                {
+                    Vec2 port = FindBiome(world, Biome.Beach, tA.home + new Vec2(900f, 700f));
+                    var tB = sim.FoundTown(port, "Port Test", Era.EnginesAndWires, 5000f);
+                    sim.AddTradeRoute(tA.id, tB.id);
+                    SeaTrade.Instance?.ForceUpdate();
+                    for (int i = 0; i < 3; i++) yield return null;
+                    var ship = GameObject.Find("Steamer");
+                    if (ship != null)
+                    {
+                        var sp = ship.transform.position;
+                        var from = sp + ship.transform.right * 70f + ship.transform.forward * 30f + Vector3.up * 28f;
+                        cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(sp + Vector3.up * 4f - from));
+                        for (int i = 0; i < 2; i++) yield return null;
+                        yield return Shot("36_sea_trade");
+                    }
+                    else log.AppendLine("no steamer on the trade road");
                 }
                 yield return CityShot("22_modern_city", Era.Modern, 150000f, 0.5f, 15f, 110f, 260f);
                 foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))

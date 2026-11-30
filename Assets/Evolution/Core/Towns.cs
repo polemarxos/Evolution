@@ -250,10 +250,16 @@ namespace Evolution.Core
                 float chance = 0.002f * options.discovery * ease * Math.Min(4f, crowd) * InventionBoost(t.id) / (1f + d.era * 0.6f);
                 // before steam the town is a market town of workshops, scribes and travellers: its crafts and talk carry
                 // the last steps to printing, science and the engine far more than the band's own evening thoughts
-                if (d.era <= 5) chance = 0.4f * options.discovery * ease * Math.Min(4f, crowd) * InventionBoost(t.id) / (1f + d.era * 0.3f);
+                if (d.era <= 5)
+                {
+                    // one such step every few years at most: otherwise iron, printing, science and steam came in a single decade
+                    if (world.Year - t.lastCraftInsight < 4) continue;
+                    chance = 0.4f * options.discovery * ease * Math.Min(4f, crowd) * InventionBoost(t.id) / (1f + d.era * 0.3f);
+                }
                 else if (t.townsfolk < 200f) continue;
                 if (!rng.Chance(Math.Min(0.6f, chance))) continue;
                 cands.Remove(d);
+                if (d.era <= 5) t.lastCraftInsight = world.Year;
                 thinker.Story(d.id, $"{When}: worked on it for years with many others");
                 Discover(thinker, d.id, $"We did it. {d.description}", "In the workshops and laboratories of {0}'s town, people understood: " + d.description.TrimEnd('.') + ".");
                 OnInsightLearned(thinker, d.id);

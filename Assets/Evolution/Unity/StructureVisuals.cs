@@ -153,7 +153,7 @@ namespace Evolution.Game
             return mound = b.Build("Mound");
         }
 
-        static void Smoke(Transform parent, Vector3 pos, float size, Color col, float rate)
+        public static void Smoke(Transform parent, Vector3 pos, float size, Color col, float rate)
         {
             var smoke = new GameObject("Smoke").AddComponent<ParticleSystem>();
             smoke.transform.SetParent(parent, false);
@@ -505,11 +505,25 @@ namespace Evolution.Game
             Part(f, PrimitiveType.Cube, Timber, new Vector3(0, 0.45f, -L / 2 + 1.2f), new Vector3(1.6f, 0.9f, 0.7f));
         }
 
+        /// <summary>A worker beside each other machine of <see cref="WorkFloor"/>, facing it.</summary>
+        static void WorkersAt(Occupants occ, float W, float L)
+        {
+            int rows = Mathf.Max(2, Mathf.FloorToInt(L / 3f) - 1);
+            for (int side = -1; side <= 1; side += 2)
+                for (int i = 0; i < rows; i++)
+                {
+                    if ((i + (side > 0 ? 1 : 0)) % 2 != 0) continue;
+                    float z = -L / 2 + 2f + i * (L - 4f) / Mathf.Max(1, rows - 1);
+                    float x = side * W * 0.27f - side * 0.9f;
+                    occ.Add(new Vector3(x, 0f, z), side > 0 ? 90f : -90f, i % 3 == 0 ? "Idle_Talking_Loop" : "Idle_Loop", false, Occupants.When.WorkDay);
+                }
+        }
+
         public enum CivicKind { School, Clinic, Works }
 
         /// <summary>A town's school, clinic or works on its own city block: one wide storey with tall windows, and inside
         /// the rooms where the children learn, the sick are nursed and the smiths and fitters work.</summary>
-        public static GameObject Civic(Transform parent, CivicKind kind, int era, Vector3 pos)
+        public static GameObject Civic(Transform parent, CivicKind kind, int era, Vector3 pos, float plinth = 3f)
         {
             var go = new GameObject(kind.ToString());
             go.transform.SetParent(parent, false);
@@ -525,14 +539,15 @@ namespace Evolution.Game
             Part(t, PrimitiveType.Cube, wall, new Vector3(0, H / 2, L / 2 - 0.15f), new Vector3(W, H, 0.3f));
             Part(t, PrimitiveType.Cube, wall, new Vector3(0, H / 2, -L / 2 + 0.15f), new Vector3(W, H, 0.3f));
             // a deep plinth under it so it never floats on the slope
-            Part(t, PrimitiveType.Cube, wall, new Vector3(0, -1.5f, 0), new Vector3(W, 3f, L));
+            Part(t, PrimitiveType.Cube, wall, new Vector3(0, -plinth / 2f, 0), new Vector3(W, plinth, L));
             for (int i = 0; i < 4; i++)
                 for (int side = -1; side <= 1; side += 2)
                     Part(t, PrimitiveType.Cube, glass, new Vector3(side * (W / 2 + 0.02f), H * 0.55f, -L / 2 + 3f + i * 4.3f), new Vector3(0.05f, H * 0.5f, 2.2f));
             Part(t, PrimitiveType.Cube, old ? Planks : glass, new Vector3(0, 1.2f, L / 2 + 0.02f), new Vector3(2.4f, 2.4f, 0.06f));
             if (old) RoofPart(MeshPart(t, Roof(), Mat("clay_roof_tiles", 2.5f, new Color(0.35f, 0.36f, 0.4f)), new Vector3(0, H, 0), new Vector3(W + 0.8f, 3.2f, L + 0.6f)));
             else RoofPart(Part(t, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.3f, 0.3f, 0.32f), 0.1f), new Vector3(0, H + 0.1f, 0), new Vector3(W + 0.4f, 0.25f, L + 0.4f)));
-            if (kind == CivicKind.Works) WorkFloor(t, W - 1f, L - 1f, era);
+            var occ = go.AddComponent<Occupants>(); occ.era = era;
+            if (kind == CivicKind.Works) { WorkFloor(t, W - 1f, L - 1f, era); WorkersAt(occ, W - 1f, L - 1f); }
             else
             {
                 var g = new GameObject("Rooms"); g.transform.SetParent(t, false); g.SetActive(false);
@@ -551,10 +566,13 @@ namespace Evolution.Game
                         const float face = -1f;                   // each room's board is on its south wall, the desks face it
                         float boardZ = room < 0 ? -L / 2 + 0.3f : 0.1f;
                         Part(f, PrimitiveType.Cube, wood, new Vector3(-2.5f, 0.4f, boardZ - face * 1.3f), new Vector3(1.4f, 0.8f, 0.7f));
+                        occ.Add(new Vector3(-1.2f, 0f, boardZ - face * 1.2f), 0f, "Idle_Talking_Loop", false, Occupants.When.School);
                         for (int r = 0; r < 3; r++)
                             for (int c = 0; c < 4; c++)
                             {
                                 var d = new Vector3(-4.5f + c * 3f, 0, boardZ - face * (3f + r * 1.6f));
+                                if ((r * 4 + c + (room > 0 ? 1 : 0)) % 3 != 2)
+                                    occ.Add(d + new Vector3(0, 0.12f, -face * 0.5f), 180f, (r + c) % 3 == 0 ? "Sitting_Talking_Loop" : "Sitting_Idle_Loop", true, Occupants.When.School);
                                 Part(f, PrimitiveType.Cube, wood, d + new Vector3(0, 0.7f, 0), new Vector3(1.2f, 0.05f, 0.5f));
                                 Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.3f, 0.3f, 0.32f), 0.4f), d + new Vector3(0, 0.35f, 0), new Vector3(1.1f, 0.7f, 0.06f));
                                 Part(f, PrimitiveType.Cube, wood, d + new Vector3(0, 0.42f, -face * 0.55f), new Vector3(0.9f, 0.05f, 0.4f));
@@ -575,8 +593,11 @@ namespace Evolution.Game
                             Part(f, PrimitiveType.Cube, sheet, b + new Vector3(-side * 0.1f, 0.58f, 0), new Vector3(1.8f, 0.16f, 0.9f));
                             Part(f, PrimitiveType.Cube, sheet, b + new Vector3(side * 0.75f, 0.7f, 0), new Vector3(0.35f, 0.1f, 0.6f));
                             Part(f, PrimitiveType.Cube, curtain, b + new Vector3(0, 1f, 1.7f), new Vector3(2.2f, 2f, 0.03f));
+                            if ((i + (side > 0 ? 1 : 0)) % 2 == 0) occ.Add(b + new Vector3(0, 0.62f, 0), side > 0 ? 90f : -90f, "LayToIdle", false, Occupants.When.Always, 0f);
                         }
                     Part(f, PrimitiveType.Cube, wood, new Vector3(0, 0.45f, 0), new Vector3(1.4f, 0.9f, 3f));
+                    occ.Add(new Vector3(0.9f, 0f, 0.6f), -90f, "Idle_Talking_Loop", false, Occupants.When.Always);
+                    occ.Add(new Vector3(-1.5f, 0f, -3.4f), 90f, "Idle_Loop", false, Occupants.When.WorkDay);
                     Part(f, PrimitiveType.Cube, sheet, new Vector3(0, 1f, -L / 2 + 0.6f), new Vector3(4f, 2f, 0.6f));
                 }
             }
@@ -629,11 +650,24 @@ namespace Evolution.Game
         }
 
         /// <summary>A windmill: round stone tower, thatched cap and four turning sails.</summary>
+        /// <summary>A stone tower mill: the cap and sails turn in the wind; inside, the shaft drives the millstones,
+        /// with sacks of grain and flour about (the cap lifts off to look in).</summary>
         static void Mill(Transform t)
         {
-            Part(t, PrimitiveType.Cylinder, DryStone, new Vector3(0, 3.5f, 0), new Vector3(4.2f, 3.5f, 4.2f));
-            MeshPart(t, Cone(), Thatch, new Vector3(0, 7f, 0), new Vector3(2.4f, 2.2f, 2.4f));
-            Part(t, PrimitiveType.Cube, Planks, new Vector3(0, 1f, 2.05f), new Vector3(1f, 2f, 0.15f));
+            // the tower as a ring of stone, so it can be seen into
+            const int SEG = 14; const float R = 2.1f, H = 7f;
+            for (int k = 0; k < SEG; k++)
+            {
+                float a = k * Mathf.PI * 2f / SEG;
+                if (k == 3) continue;                                     // the doorway
+                Part(t, PrimitiveType.Cube, DryStone, new Vector3(Mathf.Cos(a) * R, H / 2, Mathf.Sin(a) * R), new Vector3(0.55f, H, 2f * Mathf.PI * R / SEG + 0.08f), new Vector3(0, -a * Mathf.Rad2Deg, 0));
+            }
+            {
+                float a = 3 * Mathf.PI * 2f / SEG;
+                Part(t, PrimitiveType.Cube, DryStone, new Vector3(Mathf.Cos(a) * R, H - 1.2f, Mathf.Sin(a) * R), new Vector3(0.55f, 2.4f, 2f * Mathf.PI * R / SEG + 0.08f), new Vector3(0, -a * Mathf.Rad2Deg, 0));
+                Part(t, PrimitiveType.Cube, Planks, new Vector3(Mathf.Cos(a) * (R + 0.2f), 1.1f, Mathf.Sin(a) * (R + 0.2f)), new Vector3(0.1f, 2.2f, 0.9f), new Vector3(0, -a * Mathf.Rad2Deg, 0));
+            }
+            RoofPart(MeshPart(t, Cone(), Thatch, new Vector3(0, H, 0), new Vector3(2.4f, 2.2f, 2.4f)));
             var hub = new GameObject("Sails");
             hub.transform.SetParent(t, false);
             hub.transform.localPosition = new Vector3(0, 7.2f, 2.3f);
@@ -647,9 +681,24 @@ namespace Evolution.Game
                 Part(arm.transform, PrimitiveType.Cube, Mat("clay_plaster", 1f, new Color(1f, 0.95f, 0.85f)), new Vector3(0.6f, 3.8f, 0.3f), new Vector3(1.1f, 4.8f, 0.03f));
             }
             var sp = hub.AddComponent<Spinner>(); sp.axis = Vector3.forward; sp.degreesPerSecond = 35f;
+            // inside: the upright shaft turning the runner stone on the bed stone, a hopper above, sacks round the wall
+            var g = new GameObject("Rooms"); g.transform.SetParent(t, false); g.SetActive(false);
+            var f = g.transform;
+            Part(f, PrimitiveType.Cylinder, Planks, new Vector3(0, -0.7f, 0), new Vector3(R * 2f, 0.75f, R * 2f));
+            Part(f, PrimitiveType.Cylinder, Mat("stacked_stone_wall", 1f, new Color(1.1f, 1.08f, 1.02f), 0.05f, "Building", 1f), new Vector3(0, 0.45f, 0), new Vector3(1.6f, 0.2f, 1.6f));
+            var runner = new GameObject("Runner"); runner.transform.SetParent(f, false); runner.transform.localPosition = new Vector3(0, 0.75f, 0);
+            Part(runner.transform, PrimitiveType.Cylinder, Mat("stacked_stone_wall", 1f, new Color(1.05f, 1.03f, 0.98f), 0.05f, "Building", 1f), Vector3.zero, new Vector3(1.55f, 0.15f, 1.55f));
+            Part(runner.transform, PrimitiveType.Cylinder, Timber, new Vector3(0, 3f, 0), new Vector3(0.18f, 3f, 0.18f));
+            var rs = runner.AddComponent<Spinner>(); rs.axis = Vector3.up; rs.degreesPerSecond = 40f;
+            MeshPart(f, Cone(), Planks, new Vector3(0, 1.9f, 0), new Vector3(0.6f, -0.8f, 0.6f));
+            var sack = ArtLibrary.ColorMat(new Color(0.78f, 0.7f, 0.55f), 0.05f);
+            for (int k = 0; k < 6; k++)
+            {
+                float a = 0.4f + k * 0.55f;
+                Part(f, PrimitiveType.Capsule, sack, new Vector3(Mathf.Cos(a) * 1.45f, 0.35f, Mathf.Sin(a) * 1.45f), new Vector3(0.45f, 0.35f, 0.45f));
+            }
+            Cutaway(t, 3f);
         }
-
-        /// <summary>A brick steam workshop with an iron roof, lit windows and a tall smoking chimney.</summary>
         static void Factory(Transform t)
         {
             const float L = 18f, W = 10f, H = 7f;

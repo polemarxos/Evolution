@@ -11,6 +11,8 @@ namespace Evolution.Core
         bool alliancesPrimed;      // the first pass after a start or a load only notes who is allied, silently
         readonly HashSet<(int, int)> tradeRoutes = new HashSet<(int, int)>();
         public IEnumerable<(int, int)> TradeRoutes => tradeRoutes;
+        /// <summary>For tests: opens a trade road between two tribes.</summary>
+        public void AddTradeRoute(int a, int b) => tradeRoutes.Add(a < b ? (a, b) : (b, a));
         public IEnumerable<(int, int)> Alliances => alliances;
 
         public float Attitude(int a, int b)

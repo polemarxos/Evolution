@@ -115,6 +115,12 @@ namespace Evolution.Game
             return rig.root;
         }
 
+        /// <summary>Sets what a passer-by made by <see cref="MakeExtra"/> is doing (sitting, talking, working...).</summary>
+        public void PlayExtra(GameObject root, string clip, float phase, float speed = 1f)
+        {
+            foreach (var r in extras) if (r.root == root) { r.Play(clip, speed, 0f, phase); return; }
+        }
+
         static Rig MakeRig(GameObject prefab, Transform parent, string name)
         {
             var r = new Rig { root = new GameObject(name) };

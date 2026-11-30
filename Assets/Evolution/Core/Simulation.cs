@@ -32,6 +32,7 @@ namespace Evolution.Core
         public Vec2 townCentre; public bool townCentreSet;
         /// <summary>The town's power is out until this minute (not saved: a blackout is one night).</summary>
         [NonSerialized] public long blackoutUntil;
+        [NonSerialized] public int lastCraftInsight = -100;
         /// <summary>Streets empty until this minute (a pandemic keeps people indoors).</summary>
         [NonSerialized] public long quietUntil;
         /// <summary>Share of the town's power that comes from burning coal and oil (0-1).</summary>

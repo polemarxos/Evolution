@@ -54,6 +54,7 @@ namespace Evolution.Game
             open = want;
             foreach (var r in roof) if (r != null) r.enabled = !open;
             foreach (var g in rooms) if (g != null) g.SetActive(open);
+            GetComponent<Occupants>()?.SetOpen(open);
         }
 
         void OnDisable()
@@ -62,6 +63,7 @@ namespace Evolution.Game
             open = false;
             foreach (var r in roof) if (r != null) r.enabled = true;
             foreach (var g in rooms) if (g != null) g.SetActive(false);
+            GetComponent<Occupants>()?.SetOpen(false);
         }
     }
 }
