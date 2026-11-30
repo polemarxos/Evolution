@@ -1712,6 +1712,7 @@ namespace Evolution.Game
         {
             foreach (var n in world.nodes) if (n.alive && n.kind == NodeKind.Tree && Vec2.SqrDist(n.pos, c) < r * r) n.alive = false;
             simNodes?.RemoveWithin(c.x, c.y, r);
+            GrassField.Pave(c.x, c.y, r);
             ClearArea(c, r);
         }
 
@@ -1733,6 +1734,7 @@ namespace Evolution.Game
                     var p = a + (b - a) * (len > 0.01f ? d / len : 0f);
                     decor.RemoveWithin(p.x, p.y, halfWidth + 1.5f);
                     ground.RemoveWithin(p.x, p.y, halfWidth);
+                    GrassField.Pave(p.x, p.y, halfWidth);
                     simNodes.RemoveWithin(p.x, p.y, halfWidth + 1.5f);
                     cells.Add(((int)(p.x / G), (int)(p.y / G)));
                 }
@@ -1755,6 +1757,7 @@ namespace Evolution.Game
             foreach (var c in lots)
             {
                 decor.RemoveWithin(c.x, c.y, half * 1.42f); ground.RemoveWithin(c.x, c.y, half * 1.3f); simNodes.RemoveWithin(c.x, c.y, half * 1.42f);
+                GrassField.Pave(c.x, c.y, half);
                 for (float x = c.x - half; x <= c.x + half; x += G) for (float y = c.y - half; y <= c.y + half; y += G) cells.Add(((int)(x / G), (int)(y / G)));
             }
             foreach (var n in world.nodes)

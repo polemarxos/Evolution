@@ -30,6 +30,19 @@ namespace Evolution.Game
         readonly List<Vector3> clear = new List<Vector3>();
         Vector3 builtAt = new Vector3(-9999, 0, -9999);
         public float density = 1f;
+        /// <summary>Ground that is paved or built on (streets, building lots), in 3 m cells: no grass grows there.</summary>
+        public static readonly HashSet<(int, int)> Paved = new HashSet<(int, int)>();
+        public static int PavedVersion;
+        public const float PaveCell = 3f;
+        public static void Pave(float x, float z, float radius)
+        {
+            int r = Mathf.CeilToInt(radius / PaveCell);
+            int cx = Mathf.FloorToInt(x / PaveCell), cz = Mathf.FloorToInt(z / PaveCell);
+            for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++)
+                if ((i * i + j * j) * PaveCell * PaveCell <= (radius + PaveCell * 0.5f) * (radius + PaveCell * 0.5f)) Paved.Add((cx + i, cz + j));
+            PavedVersion++;
+        }
+        int builtPaved = -1;
         public int Count { get; private set; }
         int builtStructures = -1, builtNodes = -1;
 
@@ -126,6 +139,7 @@ namespace Evolution.Game
                     bool blocked = false;
                     foreach (var c in clear) { float cx = c.x - px, cz = c.y - pz; if (cx * cx + cz * cz < c.z) { blocked = true; break; } }
                     if (blocked) continue;
+                    if (Paved.Count > 0 && Paved.Contains((Mathf.FloorToInt(px / PaveCell), Mathf.FloorToInt(pz / PaveCell)))) continue;
                     float h = world.HeightAt(p);
                     if (h < World.SeaLevel + 0.6f) continue;
                     float s = 0.65f + Hash(x, y, 4) * 0.75f;
@@ -141,7 +155,7 @@ namespace Evolution.Game
 
         public void Draw(Vector3 cam, bool shadows)
         {
-            if ((cam - builtAt).sqrMagnitude > 7f * 7f || world.structures.Count != builtStructures || world.nodes.Count != builtNodes) { builtStructures = world.structures.Count; builtNodes = world.nodes.Count; Rebuild(cam); }
+            if ((cam - builtAt).sqrMagnitude > 7f * 7f || world.structures.Count != builtStructures || world.nodes.Count != builtNodes || builtPaved != PavedVersion) { builtPaved = PavedVersion; builtStructures = world.structures.Count; builtNodes = world.nodes.Count; Rebuild(cam); }
             if (Count == 0) return;
             props ??= new MaterialPropertyBlock();
             props.SetFloat("_InstAmbient", 1f);
