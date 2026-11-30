@@ -194,6 +194,9 @@ namespace Evolution.Game
             var pl = Part(parent, PrimitiveType.Sphere, planetMat, localPos, Vector3.one * radius * 2f);
             pl.GetComponent<MeshFilter>().sharedMesh = FineSphere();      // a smooth limb, not a polygon
             pl.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            // tilt the poles away: the station and the moon look down on the tropics and middle latitudes, not on
+            // the north pole (the planet had looked plain white, then plain blue: it was all ice cap and its tint)
+            pl.transform.localRotation = Quaternion.Euler(0f, 0f, 68f);
             pl.AddComponent<Spinner>().axis = Vector3.up;
             pl.GetComponent<Spinner>().degreesPerSecond = 0.4f;
             if (atmoMat != null)

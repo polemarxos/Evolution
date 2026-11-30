@@ -75,6 +75,11 @@ namespace Evolution.Core
                 if (k <= 0f) { t.townsfolk = Math.Max(0f, t.townsfolk * 0.9f); continue; }
                 if (t.townsfolk < 4f) t.townsfolk = Math.Min(k, 4f + Members(t.id).Count * 0.5f);
                 float growth = r * t.townsfolk * (1f - t.townsfolk / k);
+                // Country people move in: the island's farms and hamlets (not simulated one by one) send their young
+                // to the town, more once it has mills, print shops and, above all, factories.
+                float migrants = (TribeHas(t.id, Idea.Writing) ? 0.5f : 0f) + (TribeHas(t.id, Idea.Watermill) ? 1.5f : 0f)
+                               + (TribeHas(t.id, Idea.Printing) ? 3f : 0f) + (TribeHas(t.id, Idea.SteamPower) ? 10f : 0f);
+                growth += migrants * Math.Max(0f, 1f - t.townsfolk / k);
                 if (world.drought) growth -= t.townsfolk * 0.01f * (TribeHas(t.id, Idea.Irrigation) ? 0.3f : 1f);
                 if (epidemic) growth -= t.townsfolk * (TribeHas(t.id, Idea.Antibiotics) ? 0.002f : TribeHas(t.id, Idea.Vaccines) ? 0.01f : 0.04f);
                 // A hot world costs harvests and lives

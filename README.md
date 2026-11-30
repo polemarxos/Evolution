@@ -45,6 +45,14 @@ Once a band lives in a town, its life changes too. Grown-ups go to work, kids go
 when it's far, go to the beach on summer weekends and watch TV in the evening. Nobody forages for roots any more.
 Warming slowly raises the sea and pushes the snow line up the mountains.
 
+Big towns send settlers off to found new ones further along the coast, so by the iron age you usually have a
+handful of rival towns with their own borders, trade roads and grudges. Each age brings its own disasters:
+plague in the old cities, boiler explosions and factory fires once there's industry, blackouts with
+electricity, and pandemics that travel by plane. Medicine and better tech make them rarer and smaller.
+
+Get close to a house and look down, or follow someone home, and the roof comes off so you can see the rooms:
+skins and a hearth early on, then beds and a table, an iron stove, and eventually a sofa in front of the TV.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog, gales,
 blizzards, rainbows), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.
@@ -54,7 +62,9 @@ blizzards, rainbows), floods, rockfalls, a volcano, wildfires, bears, wolves, bo
 The camera is free (WASD + right mouse), or press N for documentary mode, where it picks its own shots:
 births, deaths, discoveries, first flights, launches. Click anyone to read their thoughts and see what they
 know. There's a family tree, a chronicle, a population graph, a "their history vs ours" timeline and an
-HTML history book you can export.
+HTML history book you can export. Click the town count in the top bar for the world over the centuries:
+people in towns, warming and sea level, graphed year by year. Cities sound like cities: traffic, factories,
+crowds, trains, jets overhead.
 
 Bookmark a person and the bookmark follows their family line after they die. The map in the corner (X)
 flies you anywhere. Big moments can slow the game to real time so you don't miss them. Once they have a space
