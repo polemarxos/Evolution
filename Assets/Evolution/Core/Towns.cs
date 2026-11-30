@@ -17,6 +17,8 @@ namespace Evolution.Core
         /// <summary>A nuclear war: attacker, victim.</summary>
         public event Action<Tribe, Tribe> OnAtomicWar;
 
+        /// <summary>One line a year for the world graphs: year, everyone in towns, carbon, sea rise, number of towns.</summary>
+        public readonly List<(int year, float town, float carbon, float sea, int towns)> worldHistory = new List<(int, float, float, float, int)>();
         public bool transcended;
         public int transcendedYear = -1;
         readonly HashSet<int> carbonWarnings = new HashSet<int>();
@@ -26,16 +28,18 @@ namespace Evolution.Core
         {
             bool H(Idea i) => TribeHas(tribe, i);
             float k = 0f;
-            if (H(Idea.Granary) && H(Idea.Planting)) k = 20f;
-            if (H(Idea.Plough)) k = 40f;
-            if (H(Idea.Masonry) && H(Idea.Writing)) k = 90f;
-            if (H(Idea.Ironworking)) k = 220f;
-            if (H(Idea.Watermill)) k = 600f;
-            if (H(Idea.Printing)) k = 1500f;
-            if (H(Idea.SteamPower)) k = 6000f;
+            // farming villages feed far more people than a band of foragers; every step after that multiplies it
+            if (H(Idea.Granary) && H(Idea.Planting)) k = 40f;
+            if (H(Idea.Plough)) k = 90f;
+            if (H(Idea.Irrigation)) k *= 1.4f;
+            if (H(Idea.Masonry) && H(Idea.Writing)) k = Math.Max(k, 220f);
+            if (H(Idea.Ironworking)) k = 500f;
+            if (H(Idea.Watermill)) k = 1500f;
+            if (H(Idea.Printing)) k = 3500f;
+            if (H(Idea.SteamPower)) k = 8000f;
             if (H(Idea.Steel)) k = 25000f;
             if (H(Idea.Combustion)) k = 50000f;
-            if (H(Idea.Cars) || H(Idea.Concrete)) k = 150000f;
+            if (H(Idea.Cars)) k = 150000f;
             if (H(Idea.Computers)) k = 450000f;
             if (H(Idea.Robotics) || H(Idea.FusionPower)) k = 1200000f;
             if (H(Idea.SpaceStations)) k = 2500000f;
@@ -60,7 +64,9 @@ namespace Evolution.Core
                 if (t.extinct) { t.townsfolk = 0f; continue; }
                 float k = TownCapacity(t.id);
                 // Real towns grow slowly until medicine and machines: about half a percent a year, then a few percent.
-                float r = 0.006f;
+                // villages grew by a percent or two a year where food was sure; medicine and machines push it higher
+                float r = 0.015f;
+                if (TribeHas(t.id, Idea.Plough)) r += 0.005f;
                 if (TribeHas(t.id, Idea.Herbalism)) r += 0.003f;
                 if (TribeHas(t.id, Idea.Vaccines)) r += 0.008f;
                 if (TribeHas(t.id, Idea.Antibiotics)) r += 0.008f;
@@ -96,6 +102,9 @@ namespace Evolution.Core
                 TownInsight(t);
                 TownRefill(t);
             }
+            TownColonies();
+            AgeDisasters();
+            worldHistory.Add((world.Year, tribes.Where(x => !x.extinct).Sum(x => x.townsfolk), world.carbon, world.seaRise, tribes.Count(x => !x.extinct)));
 
             // The sky keeps the carbon; forests and seas slowly take it back.
             world.carbon = Math.Max(0f, world.carbon * 0.996f + totalDirty * 4e-4f);
@@ -120,6 +129,89 @@ namespace Evolution.Core
                 foreach (var n in world.nodes)
                     if (n.alive && n.kind == NodeKind.Field && world.HeightAt(n.pos) < World.SeaLevel + world.seaRise + 1f) n.alive = false;
             AtomicDanger();
+        }
+
+        /// <summary>A disaster of the age happened to a town: "plague", "accident", "blackout", "pandemic".</summary>
+        public event Action<string, Tribe> OnDisaster;
+
+        /// <summary>A crowded town sends people out to found a new one on open land elsewhere: the islands fill with towns
+        /// that become neighbours, partners or rival nations.</summary>
+        void TownColonies()
+        {
+            int live = tribes.Count(t => !t.extinct);
+            if (live >= 7) return;
+            foreach (var t in tribes.ToList())
+            {
+                if (t.extinct || t.townsfolk < 1500f || t.era < Era.IronAge || !rng.Chance(0.06f)) continue;
+                // the farthest good land from every town
+                Vec2 best = t.home; float bestScore = 0f;
+                for (int k = 0; k < 60; k++)
+                {
+                    var q = new Vec2(rng.Range(200f, World.Size - 200f), rng.Range(200f, World.Size - 200f));
+                    if (!world.IsWalkable(q) || world.HeightAt(q) > 140f || world.HeightAt(q) < World.SeaLevel + 4f) continue;
+                    float near = float.MaxValue;
+                    foreach (var o in tribes) if (!o.extinct) near = Math.Min(near, Vec2.Dist(o.home, q));
+                    if (near > bestScore && near > 900f) { bestScore = near; best = q; }
+                }
+                if (bestScore <= 0f) continue;
+                float settlers = t.townsfolk * 0.18f;
+                t.townsfolk -= settlers;
+                string name = rng.Pick(new[] { "New ", "Far ", "East ", "West ", "South ", "North " }) + t.name.Replace("The ", "");
+                var c = FoundTown(best, name, t.era, settlers);
+                foreach (var k in t.written) c.written.Add(k);
+                c.dirtyPower = t.dirtyPower;
+                SetAttitude(t.id, c.id, 0.55f);
+                chronicle.Add(world, EventKind.Tribe, $"About {(int)settlers:N0} people left {t.name} to found a new town: {name}.", null, best);
+                return;      // one a year at most
+            }
+        }
+
+        /// <summary>The disasters that belong to an age: plague in crowded towns before vaccines, explosions in the works,
+        /// a city gone dark, and in a world of aeroplanes, a pandemic that reaches every town.</summary>
+        void AgeDisasters()
+        {
+            foreach (var t in tribes)
+            {
+                if (t.extinct || t.townsfolk < 300f) continue;
+                bool vacc = TribeHas(t.id, Idea.Vaccines), anti = TribeHas(t.id, Idea.Antibiotics);
+                if (t.era >= Era.BronzeAge && t.era <= Era.Industry && !vacc && rng.Chance(0.015f))
+                {
+                    float lost = t.townsfolk * rng.Range(0.12f, 0.3f); t.townsfolk -= lost;
+                    chronicle.Add(world, EventKind.Danger, $"The plague came to {t.name}. Carts went through the streets for the dead; about {(int)lost:N0} people died.", null, t.home);
+                    if (!epidemic) { epidemic = true; epidemicUntil = world.Day + rng.Range(30, 80); var first = Members(t.id).FirstOrDefault(); if (first != null) { first.sickness = 0.6f; first.contagious = true; } }
+                    OnDisaster?.Invoke("plague", t);
+                }
+                if (t.era >= Era.Industry && t.dirtyPower > 0.2f && rng.Chance(0.025f))
+                {
+                    int dead = rng.Range(6, 60) * (t.era >= Era.Modern ? 3 : 1);
+                    t.townsfolk = Math.Max(0f, t.townsfolk - dead);
+                    chronicle.Add(world, EventKind.Danger, rng.Chance(0.5f)
+                        ? $"A boiler exploded in the works of {t.name}. {dead} workers were killed."
+                        : $"Fire swept through a factory of {t.name}. {dead} people died before it was put out.", null, t.home);
+                    OnDisaster?.Invoke("accident", t);
+                }
+                if (TribeHas(t.id, Idea.Electricity) && rng.Chance(TribeHas(t.id, Idea.FusionPower) ? 0.005f : TribeHas(t.id, Idea.Computers) ? 0.02f : 0.04f))
+                {
+                    t.blackoutUntil = world.minute + rng.Range(6, 30) * 60;
+                    chronicle.Add(world, EventKind.Danger, $"The lights went out all over {t.name}. For a night the city was as dark as the old cave.", null, t.home);
+                    OnDisaster?.Invoke("blackout", t);
+                }
+            }
+            // a pandemic travels by air to every town at once
+            if (tribes.Any(t => !t.extinct && TribeHas(t.id, Idea.Flight) && t.townsfolk > 10000f) && rng.Chance(0.012f))
+            {
+                float total = 0f;
+                foreach (var t in tribes)
+                {
+                    if (t.extinct || t.townsfolk < 50f) continue;
+                    float share = TribeHas(t.id, Idea.GeneEditing) ? 0.003f : TribeHas(t.id, Idea.Genetics) ? 0.008f : TribeHas(t.id, Idea.Vaccines) ? 0.02f : 0.05f;
+                    float lost = t.townsfolk * share; t.townsfolk -= lost; total += lost;
+                    t.quietUntil = world.minute + 40L * World.MinutesPerDay;
+                    OnDisaster?.Invoke("pandemic", t);
+                }
+                if (!epidemic) { epidemic = true; epidemicUntil = world.Day + rng.Range(60, 150); var first = people.FirstOrDefault(p => p.alive); if (first != null) { first.sickness = 0.5f; first.contagious = true; } }
+                chronicle.Add(world, EventKind.Danger, $"A new sickness flew from town to town with the aeroplanes. Schools closed, streets emptied; about {(int)total:N0} people died before it passed.");
+            }
         }
 
         /// <summary>A town is full of minds: universities, workshops and laboratories understand new things even if

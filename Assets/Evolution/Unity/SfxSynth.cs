@@ -138,5 +138,79 @@ namespace Evolution.Game
                 return (f1.Run(src) * 2f + f2.Run(src)) * env;
             }, 700 + variant);
         }
+
+        // ------------------------------------------------------------ the sounds of the later ages (all loop seamlessly)
+
+        /// <summary>A town's traffic: the low roll of tyres and engines with a car passing now and then.</summary>
+        public static AudioClip Traffic()
+        {
+            var low = new Filter(90f, 60f); var mid = new Filter(420f, 300f); var tyre = new Filter(1600f, 1200f);
+            const float len = 8f;
+            return Make("traffic", len, (i, r) =>
+            {
+                float t = i / (float)Rate, n = Noise(r);
+                float pass = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(2 * Mathf.PI * t / len * 3f)), 6f);   // three cars by per loop
+                return low.Run(n) * 3f + mid.Run(n) * (0.4f + pass * 1.6f) + tyre.Run(n) * pass * 0.6f;
+            }, 800);
+        }
+
+        /// <summary>The works: a steady machine hum with a heavy rhythmic clank.</summary>
+        public static AudioClip Factory()
+        {
+            var hum = new Filter(110f, 20f); var hiss = new Filter(3000f, 2000f); var clank = new Filter(700f, 250f);
+            const float len = 4f;
+            return Make("factory", len, (i, r) =>
+            {
+                float t = i / (float)Rate, n = Noise(r);
+                float beat = t % 0.5f, hit = Mathf.Exp(-beat * 30f);                                 // two strokes a second
+                return hum.Run(n) * 2.5f + Mathf.Sin(2 * Mathf.PI * 50f * t) * 0.15f + hiss.Run(n) * 0.25f + clank.Run(n) * hit * 3f;
+            }, 801);
+        }
+
+        /// <summary>A street crowd: many voices blurred into a murmur.</summary>
+        public static AudioClip Crowd()
+        {
+            var v1 = new Filter(300f, 150f); var v2 = new Filter(600f, 250f); var v3 = new Filter(1100f, 400f);
+            const float len = 6f;
+            return Make("crowd", len, (i, r) =>
+            {
+                float t = i / (float)Rate, n = Noise(r);
+                float syll = 0.6f + 0.4f * Mathf.Sin(2 * Mathf.PI * 4.5f * t + Mathf.Sin(2 * Mathf.PI * t / len * 2f) * 3f);
+                return (v1.Run(n) * 1.2f + v2.Run(n) + v3.Run(n) * 0.5f) * syll;
+            }, 802);
+        }
+
+        /// <summary>A train: the clack of wheels over rail joints over a rolling rumble.</summary>
+        public static AudioClip Train()
+        {
+            var low = new Filter(70f, 50f); var clack = new Filter(1200f, 600f);
+            const float len = 3f;
+            return Make("train", len, (i, r) =>
+            {
+                float t = i / (float)Rate, n = Noise(r);
+                float a = t % 0.75f, b = (t + 0.12f) % 0.75f;
+                float hit = Mathf.Exp(-a * 60f) + Mathf.Exp(-b * 60f);
+                return low.Run(n) * 3f + clack.Run(n) * hit * 2.5f;
+            }, 803);
+        }
+
+        /// <summary>A jet high overhead: broad, soft roar.</summary>
+        public static AudioClip Jet()
+        {
+            var a = new Filter(250f, 400f); var b = new Filter(1800f, 2500f);
+            return Make("jet", 5f, (i, r) => { float n = Noise(r); return a.Run(n) * 2f + b.Run(n) * 0.5f; }, 804);
+        }
+
+        /// <summary>A rocket's engines: a deep crackling thunder.</summary>
+        public static AudioClip Rocket()
+        {
+            var low = new Filter(45f, 40f); var mid = new Filter(160f, 160f); var crack = new Filter(900f, 900f);
+            return Make("rocket", 4f, (i, r) =>
+            {
+                float n = Noise(r);
+                float pop = r.NextDouble() < 0.002 ? 1f : 0f;
+                return low.Run(n) * 4f + mid.Run(n) * 2f + crack.Run(n + pop * 8f) * 0.8f;
+            }, 805);
+        }
     }
 }

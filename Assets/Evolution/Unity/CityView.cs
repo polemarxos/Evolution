@@ -28,8 +28,23 @@ namespace Evolution.Game
         {
             sim = s; world = s.world; Instance = this;
             sim.OnFirst += BigMoment;
+            sim.OnDisaster += Disaster;
         }
-        void OnDestroy() { if (sim != null) sim.OnFirst -= BigMoment; }
+        void OnDestroy() { if (sim != null) { sim.OnFirst -= BigMoment; sim.OnDisaster -= Disaster; } }
+
+        /// <summary>An explosion in the works: a column of black smoke and fire over the town for a while.</summary>
+        void Disaster(string kind, Tribe t)
+        {
+            if (kind != "accident" || !centres.TryGetValue(t.id, out var c)) return;
+            var at = Ground(c + new Vec2(Random.Range(-80f, 80f), Random.Range(-80f, 80f)), 4f);
+            var go = new GameObject("Works fire"); go.transform.position = at;
+            var smoke = VillageView.Puff(go.transform, Vector3.zero, 14f, new Color(0.12f, 0.11f, 0.1f, 0.7f), 14f);
+            var m = smoke.main; m.startLifetime = 50f; m.maxParticles = 900; m.startSpeed = new ParticleSystem.MinMaxCurve(4f, 8f);
+            var l = new GameObject("Fire light").AddComponent<Light>(); l.transform.SetParent(go.transform, false);
+            l.type = LightType.Point; l.color = new Color(1f, 0.45f, 0.15f); l.range = 120f; l.intensity = 4f;
+            l.gameObject.AddComponent<Flicker>().baseIntensity = 4f;
+            Destroy(go, 240f);
+        }
 
         Vector3 Ground(Vec2 p, float lift = 0f) => new Vector3(p.x, world.HeightAt(p) + lift, p.y);
 
@@ -172,10 +187,13 @@ namespace Evolution.Game
         {
             if (sim == null) return;
             float h = world.HourOfDay;
-            bool streetsBusy = h > 6.5f && h < 23f;
+            bool quiet = false, dark = false;
+            foreach (var t in sim.tribes) { if (world.minute < t.quietUntil) quiet = true; if (world.minute < t.blackoutUntil) dark = true; }
+            bool streetsBusy = h > 6.5f && h < 23f && !quiet;          // a pandemic empties the streets
             crowds.RemoveAll(c => c == null);
             foreach (var c in crowds) if (c.activeSelf != streetsBusy) c.SetActive(streetsBusy);
             float night = Mathf.Clamp01(Mathf.Max(Mathf.InverseLerp(18.3f, 20f, h), Mathf.InverseLerp(6.5f, 5f, h)));
+            if (dark) night *= 0.03f;                                    // a blackout: the windows and street lamps go out
             if (Mathf.Abs(night - lastNight) < 0.01f) return;
             lastNight = night;
             townGlows.RemoveAll(g => g.light == null);
@@ -747,10 +765,12 @@ namespace Evolution.Game
     public class Flyover : MonoBehaviour
     {
         public Vector3 centre; public float speed = 220f; public bool contrail;
-        Vector3 from, to; float t = 1f, wait; ParticleSystem trail;
+        Vector3 from, to; float t = 1f, wait; ParticleSystem trail; AudioSource roar;
         void Update()
         {
             float dt = Time.deltaTime * Mathf.Clamp(Time.timeScale, 0f, 1f);
+            if (roar == null) roar = AudioManager.Spatial(gameObject, SfxSynth.Jet(), 400f, 5000f);
+            roar.volume = (t < 1f ? 0.9f : 0f) * AudioManager.Level;
             if (t >= 1f)
             {
                 wait -= dt; if (wait > 0f) { transform.position = Vector3.down * 10000f; return; }
@@ -811,9 +831,11 @@ namespace Evolution.Game
         enum Phase { Waiting, Countdown, Ascent, Gone, Landing }
         Phase phase = Phase.Waiting;
 
+        AudioSource roar;
         public void Build(Material white, Material dark)
         {
             rocket = new GameObject("Rocket"); rocket.transform.SetParent(transform, false);
+            roar = AudioManager.Spatial(rocket, SfxSynth.Rocket(), 200f, 9000f);
             float H = big ? 110f : 55f, R = big ? 9f : 3.7f;
             var body = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(body.GetComponent<Collider>());
             body.transform.SetParent(rocket.transform, false); body.transform.localPosition = new Vector3(0, H * 0.5f + 2f, 0); body.transform.localScale = new Vector3(R, H * 0.5f, R);
@@ -851,6 +873,7 @@ namespace Evolution.Game
             if (rocket == null) return;
             float dt = Time.deltaTime * Mathf.Clamp(Time.timeScale, 0f, 1f);
             var fe = flame.emission; var se = smoke.emission;
+            if (roar != null) roar.volume = (phase == Phase.Countdown || phase == Phase.Ascent || (phase == Phase.Landing && glow.intensity > 0f) ? 1f : 0f) * AudioManager.Level;
             switch (phase)
             {
                 case Phase.Waiting:

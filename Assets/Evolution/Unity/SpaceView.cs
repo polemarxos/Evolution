@@ -104,7 +104,8 @@ namespace Evolution.Game
             glowMat = new Material(Shader.Find("Standard")) { name = "SpaceLights", color = Color.black };
             glowMat.EnableKeyword("_EMISSION"); glowMat.SetColor("_EmissionColor", new Color(1f, 0.9f, 0.7f) * 3f);
             glowMat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-            planetMat = Std("Planet", new Color(0.2f, 0.34f, 0.62f), 0.15f);     // ocean blue even under the full sun
+            // white tint: the colours are all in the painted map (a blue tint had turned land and cloud into plain blue)
+            planetMat = Std("Planet", new Color(0.9f, 0.9f, 0.9f), 0.15f);
             planetMat.SetTexture("_MainTex", PlanetTexture());
             var atmoShader = Shader.Find("Evolution/Atmosphere");
             if (atmoShader != null)
@@ -122,28 +123,37 @@ namespace Evolution.Game
         /// <summary>Oceans, continents, ice caps and cloud bands, painted from noise.</summary>
         static Texture2D PlanetTexture()
         {
-            const int W = 1024, H = 512;
-            var tex = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, name = "Planet" };
+            // From orbit only a few percent of the globe is in view, so the map needs detail at small scales too:
+            // continents from broad noise, ragged coasts and mountains from fine noise, clouds in small cells.
+            const int W = 2048, H = 1024;
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, name = "Planet", anisoLevel = 4 };
             var px = new Color[W * H];
-            for (int y = 0; y < H; y++)
+            System.Threading.Tasks.Parallel.For(0, H, y =>
             {
                 float lat = (y / (float)H - 0.5f) * Mathf.PI;
                 for (int x = 0; x < W; x++)
                 {
                     float lon = x / (float)W * Mathf.PI * 2f;
                     var p = new Vector3(Mathf.Cos(lat) * Mathf.Cos(lon), Mathf.Sin(lat), Mathf.Cos(lat) * Mathf.Sin(lon));
-                    float n = Noise(p * 2.1f) * 0.6f + Noise(p * 5.3f) * 0.3f + Noise(p * 13f) * 0.1f;
+                    float n = Noise(p * 2.1f) * 0.5f + Noise(p * 6.3f) * 0.25f + Noise(p * 19f) * 0.15f + Noise(p * 57f) * 0.1f;
+                    n = (n - 0.5f) * 3f + 0.5f;     // the averaged noise sits close to one half: stretch it
                     float ice = Mathf.Abs(Mathf.Sin(lat));
-                    Color c = n > 0.53f
-                        ? Color.Lerp(new Color(0.22f, 0.34f, 0.15f), new Color(0.55f, 0.48f, 0.32f), Mathf.Clamp01((n - 0.53f) * 6f + (1f - ice) * 0.2f))
-                        : Color.Lerp(new Color(0.02f, 0.07f, 0.2f), new Color(0.05f, 0.18f, 0.35f), Mathf.Clamp01((n - 0.4f) * 8f));
-                    if (ice > 0.92f) c = Color.Lerp(c, new Color(0.92f, 0.95f, 1f), Mathf.Clamp01((ice - 0.92f) * 20f));
-                    float cloud = Mathf.Clamp01((Noise(p * 4f + Vector3.one * 7f) * 0.7f + Noise(p * 11f + Vector3.one * 3f) * 0.3f - 0.52f) * 4f);
-                    c = Color.Lerp(c, Color.white, cloud * 0.85f);
+                    float dry = Mathf.Clamp01(1f - Mathf.Abs(Mathf.Abs(lat) - 0.4f) * 4f);    // deserts near the tropics
+                    Color c;
+                    if (n > 0.52f)
+                    {
+                        float hgt = Mathf.Clamp01((n - 0.52f) * 3f);
+                        c = Color.Lerp(new Color(0.16f, 0.27f, 0.1f), new Color(0.62f, 0.52f, 0.34f), Mathf.Clamp01(dry * 0.8f + Noise(p * 9f) - 0.5f));
+                        c = Color.Lerp(c, new Color(0.45f, 0.4f, 0.35f), hgt * 0.6f);
+                    }
+                    else c = Color.Lerp(new Color(0.01f, 0.05f, 0.16f), new Color(0.06f, 0.24f, 0.38f), Mathf.Clamp01((n - 0.42f) * 10f));   // shelf seas lighter
+                    if (ice > 0.9f) c = Color.Lerp(c, new Color(0.92f, 0.95f, 1f), Mathf.Clamp01((ice - 0.9f) * 15f));
+                    float cloud = Mathf.Clamp01((Noise(p * 5f + Vector3.one * 7f) * 0.45f + Noise(p * 17f + Vector3.one * 3f) * 0.35f + Noise(p * 45f) * 0.2f - 0.5f) * 5f);
+                    c = Color.Lerp(c, Color.white, cloud * 0.9f);
                     c.a = 1f;
                     px[y * W + x] = c;
                 }
-            }
+            });
             tex.SetPixels(px); tex.Apply(true);
             return tex;
         }

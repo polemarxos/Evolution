@@ -1669,3 +1669,23 @@ drank water from the tap	ήπιε νερό από τη βρύση
 The sea has risen {0} cm. High tides now reach the old beach huts.	Η θάλασσα ανέβηκε {0} εκατοστά. Η παλίρροια φτάνει πια τις παλιές καλύβες της παραλίας.
 The sea has risen {0} m. Low fields by the shore are lost to the salt water.	Η θάλασσα ανέβηκε {0} μέτρα. Τα χαμηλά χωράφια στην ακτή χάθηκαν στο αλμυρό νερό.
 <b>Space</b>: once they live in space, Z takes the camera to the space station, then to the moon base, then home.\n	<b>Διάστημα</b>: όταν ζουν πια στο διάστημα, το Z πάει την κάμερα στον διαστημικό σταθμό, μετά στη βάση της σελήνης και μετά πίσω.\n
+About {0} people left {1} to found a new town: {2}.	Περίπου {0} άνθρωποι έφυγαν από {1} για να ιδρύσουν νέα πόλη: {2}.
+The plague came to {0}. Carts went through the streets for the dead; about {1} people died.	Η πανούκλα ήρθε στην πόλη {0}. Κάρα περνούσαν από τους δρόμους για τους νεκρούς· πέθαναν περίπου {1} άνθρωποι.
+A boiler exploded in the works of {0}. {1} workers were killed.	Ένας λέβητας εξερράγη στο εργοστάσιο της πόλης {0}. Σκοτώθηκαν {1} εργάτες.
+Fire swept through a factory of {0}. {1} people died before it was put out.	Φωτιά σάρωσε ένα εργοστάσιο της πόλης {0}. {1} άνθρωποι πέθαναν πριν σβήσει.
+The lights went out all over {0}. For a night the city was as dark as the old cave.	Τα φώτα έσβησαν σε όλη την πόλη {0}. Για μια νύχτα η πόλη ήταν σκοτεινή όσο η παλιά σπηλιά.
+A new sickness flew from town to town with the aeroplanes. Schools closed, streets emptied; about {0} people died before it passed.	Μια νέα αρρώστια πέταξε από πόλη σε πόλη με τα αεροπλάνα. Τα σχολεία έκλεισαν, οι δρόμοι άδειασαν· πέθαναν περίπου {0} άνθρωποι μέχρι να περάσει.
+Towns {0}	Πόλεις {0}
+warming +{0}°C	θέρμανση +{0}°C
+sea +{0} cm	θάλασσα +{0} εκ.
+World	Κόσμος
+The world over the centuries	Ο κόσμος μέσα στους αιώνες
+{0} towns and bands	{0} πόλεις και ομάδες
+about {0} people	περίπου {0} άνθρωποι
+carbon in the air {0} ppm	άνθρακας στον αέρα {0} ppm
+{0}: {1} in town	{0}: {1} στην πόλη
+power {0}% clean	ενέργεια {0}% καθαρή
+The graphs start after the first full year.	Τα γραφήματα ξεκινούν μετά τον πρώτο πλήρη χρόνο.
+People in towns (log scale)	Άνθρωποι στις πόλεις (λογαριθμική κλίμακα)
+Warming (°C above the old world)	Θέρμανση (°C πάνω από τον παλιό κόσμο)
+Sea level rise (m)	Άνοδος της θάλασσας (μ)

@@ -547,11 +547,12 @@ namespace Evolution.Game
     public class Shuttle : MonoBehaviour
     {
         public List<Vector3> points; public float speed = 5f;
-        float dist, total; int dirSign = 1; float wait;
-        void Start() { for (int i = 1; i < points.Count; i++) total += Vector3.Distance(points[i - 1], points[i]); }
+        float dist, total; int dirSign = 1; float wait; AudioSource chug;
+        void Start() { for (int i = 1; i < points.Count; i++) total += Vector3.Distance(points[i - 1], points[i]); chug = AudioManager.Spatial(gameObject, SfxSynth.Train(), 15f, 350f); }
         void Update()
         {
             if (points == null || points.Count < 2) return;
+            if (chug != null) chug.volume = (wait > 0f ? 0.15f : 0.8f) * AudioManager.Level;
             if (wait > 0f) { wait -= Time.deltaTime; return; }
             float ends = Mathf.Min(dist, total - dist);
             float v = speed * Mathf.Clamp(ends / 12f, 0.15f, 1f);

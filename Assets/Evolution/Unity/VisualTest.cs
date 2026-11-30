@@ -320,6 +320,19 @@ namespace Evolution.Game
                         for (int i = 0; i < 2; i++) yield return null;
                         yield return Shot("18_building");
                     }
+                    // 30: a finished home opened like a doll's house: the roof lifted off, the rooms inside
+                    Vec2 hp2 = FindBiome(world, Biome.Grassland, t0.home + new Vec2(-60f, 20f));
+                    if (world.IsWalkable(hp2))
+                    {
+                        world.structures.Add(new Structure { id = world.NewId(), kind = StructureKind.StoneHouse, pos = hp2, tribe = t0.id, progress = 1f, condition = 1f });
+                        g.WorldView.ForceSync();
+                        for (int i = 0; i < 3; i++) yield return null;
+                        g.WorldView.ClearArea(hp2, 12f);
+                        Place(cam, world, hp2 + new Vec2(-3f, -7f), 10f, hp2, 0f);
+                        yield return new WaitForSecondsRealtime(0.6f);
+                        for (int i = 0; i < 2; i++) yield return null;
+                        yield return Shot("30_house_inside");
+                    }
                 }
             }
             // 15: birds over the shore
@@ -438,6 +451,13 @@ namespace Evolution.Game
                 if (someone != null) { g.UI.ToggleBookmark(someone); g.Selected = someone; }
                 for (int i = 0; i < 2; i++) yield return null;
                 yield return Shot("27_ui_late");
+                // 31: the world window with its graphs over the centuries
+                if (sim.worldHistory.Count < 2)
+                    for (int y = 0; y < 300; y++)
+                        sim.worldHistory.Add((world.Year - 300 + y, Mathf.Pow(1.035f, y) * 10f, y < 150 ? 0f : (y - 150) * 1.4f, y < 200 ? 0f : (y - 200) * 0.004f, 2 + y / 60));
+                g.UI.ShowWorld();
+                for (int i = 0; i < 2; i++) yield return null;
+                yield return Shot("31_world_window");
                 g.UI.SetHidden(true); g.Selected = null;
             }
 

@@ -12,7 +12,7 @@ namespace Evolution.Core
     public static class SaveGame
     {
         const int Magic = 0x45564F31;   // "EVO1"
-        const int Version = 9;
+        const int Version = 10;
 
         public class Info
         {
@@ -96,6 +96,7 @@ namespace Evolution.Core
                 w.Write(sim.yearSummaries.Count); foreach (var s in sim.yearSummaries) w.Write(s);
                 w.Write(sim.firstYear.Count); foreach (var kv in sim.firstYear) { w.Write((int)kv.Key); w.Write(kv.Value); }
                 w.Write(world.carbon); w.Write(sim.transcended); w.Write(sim.transcendedYear); w.Write(world.seaRise);
+                w.Write(sim.worldHistory.Count); foreach (var h in sim.worldHistory) { w.Write(h.year); w.Write(h.town); w.Write(h.carbon); w.Write(h.sea); w.Write(h.towns); }
             }
         }
 
@@ -281,6 +282,7 @@ namespace Evolution.Core
                 if (version >= 3) { int nfy = r.ReadInt32(); for (int i = 0; i < nfy; i++) sim.firstYear[(Idea)r.ReadInt32()] = r.ReadInt32(); }
                 if (version >= 8) { world.carbon = r.ReadSingle(); sim.transcended = r.ReadBoolean(); sim.transcendedYear = r.ReadInt32(); }
                 if (version >= 9) world.seaRise = r.ReadSingle();
+                if (version >= 10) { int nh = r.ReadInt32(); for (int i = 0; i < nh; i++) sim.worldHistory.Add((r.ReadInt32(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadInt32())); }
                 return sim;
             }
         }

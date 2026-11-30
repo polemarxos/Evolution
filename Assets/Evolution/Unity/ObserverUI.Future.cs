@@ -128,6 +128,29 @@ namespace Evolution.Game
             var m = new Rect(r.x + 4, r.y + 4, size, size);
             GUI.DrawTexture(m, mapTex);
             Vector2 ToMap(Vec2 p) => new Vector2(m.x + p.x / World.Size * m.width, m.y + (1f - p.y / World.Size) * m.height);
+            // trade roads and alliances between towns
+            foreach (var (a, b) in Sim.TradeRoutes)
+                if (a < Sim.tribes.Count && b < Sim.tribes.Count && !Sim.tribes[a].extinct && !Sim.tribes[b].extinct)
+                    Line(ToMap(Sim.tribes[a].home), ToMap(Sim.tribes[b].home), new Color(0.95f, 0.85f, 0.5f, 0.7f), 1.2f);
+            foreach (var (a, b) in Sim.Alliances)
+                if (a < Sim.tribes.Count && b < Sim.tribes.Count && !Sim.tribes[a].extinct && !Sim.tribes[b].extinct)
+                    Line(ToMap(Sim.tribes[a].home), ToMap(Sim.tribes[b].home), new Color(0.5f, 0.9f, 1f, 0.8f), 2f);
+            // each nation's land: a ring around its town, wider as it grows, in its own colour
+            if (Sim.tribes.Count(t => !t.extinct) > 1)
+                foreach (var t in Sim.tribes)
+                {
+                    if (t.extinct) continue;
+                    float rad = Mathf.Clamp(120f + Mathf.Sqrt(t.townsfolk) * 3f, 120f, 900f);
+                    var col = Color.HSVToRGB((t.id * 0.23f) % 1f, 0.7f, 1f); col.a = 0.55f;
+                    Vector2 prev = default;
+                    for (int k = 0; k <= 24; k++)
+                    {
+                        float ang = k / 24f * Mathf.PI * 2f;
+                        var pt = ToMap(t.home + new Vec2(Mathf.Cos(ang) * rad, Mathf.Sin(ang) * rad));
+                        if (k > 0) Line(prev, pt, col, 1f);
+                        prev = pt;
+                    }
+                }
             // towns, then people
             foreach (var t in Sim.tribes)
             {
@@ -246,6 +269,43 @@ namespace Evolution.Game
             GUILayout.FlexibleSpace();
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
+        }
+
+        // ------------------------------------------------------------ the world over the centuries
+
+        static string FormatBig(float v) => v >= 1e6f ? $"{v / 1e6f:0.0}M" : v >= 1e4f ? $"{v / 1e3f:0}k" : v >= 1e3f ? $"{v / 1e3f:0.0}k" : $"{v:0}";
+
+        void WorldWindow(float W, float H)
+        {
+            var area = CenterWindow(W, H, 900, 620, "The world over the centuries");
+            var hist = Sim.worldHistory;
+            var w = Sim.world;
+            GUILayout.BeginArea(new Rect(area.x, area.y, area.width, 110));
+            float town = Sim.tribes.Where(t => !t.extinct).Sum(t => t.townsfolk);
+            GUILayout.Label(Loc.T($"{Sim.tribes.Count(t => !t.extinct)} towns and bands · about {FormatBig(town + Sim.Population)} people · carbon in the air {280 + w.carbon:0} ppm · {(w.Warming >= 0 ? "+" : "")}{w.Warming:0.00}°C · sea +{w.seaRise * 100f:0} cm"), bold);
+            foreach (var t in Sim.tribes.Where(t => !t.extinct).OrderByDescending(t => t.townsfolk).Take(6))
+                GUILayout.Label(Loc.T($"{t.name}: {FormatBig(t.townsfolk)} in town · {Ideas.EraNames[(int)t.era]} · power {(1f - t.dirtyPower) * 100f:0}% clean"), small);
+            GUILayout.EndArea();
+            if (hist.Count < 2) { GUI.Label(new Rect(area.x, area.y + 140, area.width, 30), Loc.T("The graphs start after the first full year."), centered); return; }
+            void Graph(Rect r, string title, System.Func<int, float> value, Color col, bool log)
+            {
+                GUI.DrawTexture(r, Tex2(new Color(0.1f, 0.1f, 0.1f, 0.8f)));
+                float max = 0.0001f; for (int i = 0; i < hist.Count; i++) max = Mathf.Max(max, value(i));
+                float F(float v) => log ? Mathf.Log10(1f + v) / Mathf.Log10(1f + max) : v / max;
+                for (int i = 1; i < hist.Count; i++)
+                {
+                    float x0 = r.x + r.width * (i - 1) / (hist.Count - 1), x1 = r.x + r.width * i / (hist.Count - 1);
+                    Line(new Vector2(x0, r.yMax - r.height * F(value(i - 1))), new Vector2(x1, r.yMax - r.height * F(value(i))), col, 2f);
+                }
+                GUI.Label(new Rect(r.x + 4, r.y + 2, r.width, 20), Loc.T(title), small);
+                GUI.Label(new Rect(r.xMax - 90, r.y + 2, 90, 20), log ? FormatBig(max) : max.ToString("0.00"), small);
+            }
+            float gx = area.x + 10, gw = area.width - 20, gh = 130f, gy = area.y + 120;
+            Graph(new Rect(gx, gy, gw, gh), "People in towns (log scale)", i => hist[i].town, new Color(0.5f, 0.85f, 1f), true);
+            Graph(new Rect(gx, gy + gh + 12, gw, gh), "Warming (°C above the old world)", i => Mathf.Max(0f, 3f * Mathf.Log((280f + hist[i].carbon) / 280f, 2f)), new Color(1f, 0.55f, 0.35f), false);
+            Graph(new Rect(gx, gy + (gh + 12) * 2, gw, gh), "Sea level rise (m)", i => hist[i].sea, new Color(0.4f, 0.6f, 1f), false);
+            GUI.Label(new Rect(gx, gy + (gh + 12) * 3 - 4, 200, 20), Loc.T($"Year {hist[0].year}"), small);
+            GUI.Label(new Rect(gx + gw - 90, gy + (gh + 12) * 3 - 4, 90, 20), Loc.T($"Year {hist[hist.Count - 1].year}"), small);
         }
     }
 }

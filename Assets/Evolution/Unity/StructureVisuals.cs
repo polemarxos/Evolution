@@ -248,8 +248,10 @@ namespace Evolution.Game
                 Part(t, PrimitiveType.Cylinder, Timber, new Vector3(-W / 2 - 0.05f, H / 2, z), new Vector3(0.22f, H / 2 + 0.05f, 0.22f));
                 Part(t, PrimitiveType.Cylinder, Timber, new Vector3(W / 2 + 0.05f, H / 2, z), new Vector3(0.22f, H / 2 + 0.05f, 0.22f));
             }
-            MeshPart(t, Roof(), Thatch, new Vector3(0, H - 0.1f, 0), new Vector3(W + 1.6f, 3.4f, L + 1.2f));
-            Part(t, PrimitiveType.Cylinder, Timber, new Vector3(0, H + 3.3f, 0), new Vector3(0.18f, L / 2 + 0.6f, 0.18f), new Vector3(90, 0, 0));
+            RoofPart(MeshPart(t, Roof(), Thatch, new Vector3(0, H - 0.1f, 0), new Vector3(W + 1.6f, 3.4f, L + 1.2f)));
+            RoofPart(Part(t, PrimitiveType.Cylinder, Timber, new Vector3(0, H + 3.3f, 0), new Vector3(0.18f, L / 2 + 0.6f, 0.18f), new Vector3(90, 0, 0)));
+            Furnish(t, 1, W - 0.6f, L - 0.6f, 0f, 3);
+            Cutaway(t, 8f);
             Smoke(t, new Vector3(0, H + 3.4f, 1.5f), 0.5f, new Color(0.45f, 0.45f, 0.45f, 0.25f), 2f);
         }
 
@@ -267,9 +269,11 @@ namespace Evolution.Game
             Part(t, PrimitiveType.Cube, Dark, new Vector3(-W / 2 - 0.02f, 1.5f, 1.2f), new Vector3(0.62f, 0.6f, 0.7f));
             Part(t, PrimitiveType.Cube, Dark, new Vector3(W / 2 + 0.02f, 1.5f, -1.2f), new Vector3(0.62f, 0.6f, 0.7f));
             // gable walls under the roof
-            MeshPart(t, Roof(), DryStone, new Vector3(0, H, 0), new Vector3(W + 0.6f, 2.3f, L + 0.6f));
-            MeshPart(t, Roof(), tiles ? Tiles : Thatch, new Vector3(0, H + 0.05f, 0), new Vector3(W + 1.4f, 2.45f, L + 1.3f));
-            Part(t, PrimitiveType.Cube, DryStone, new Vector3(W / 2 - 0.8f, H + 2f, -L / 2 + 1.2f), new Vector3(0.7f, 1.8f, 0.7f));
+            RoofPart(MeshPart(t, Roof(), DryStone, new Vector3(0, H, 0), new Vector3(W + 0.6f, 2.3f, L + 0.6f)));
+            RoofPart(MeshPart(t, Roof(), tiles ? Tiles : Thatch, new Vector3(0, H + 0.05f, 0), new Vector3(W + 1.4f, 2.45f, L + 1.3f)));
+            RoofPart(Part(t, PrimitiveType.Cube, DryStone, new Vector3(W / 2 - 0.8f, H + 2f, -L / 2 + 1.2f), new Vector3(0.7f, 1.8f, 0.7f)));
+            Furnish(t, tiles ? 3 : 2, W - 1.2f, L - 1.2f, 0f, 2);
+            Cutaway(t, 5f);
             Smoke(t, new Vector3(W / 2 - 0.8f, H + 3f, -L / 2 + 1.2f), 0.45f, new Color(0.45f, 0.45f, 0.45f, 0.3f), 2.5f);
         }
 
@@ -282,7 +286,15 @@ namespace Evolution.Game
             if (era <= 6)
             {
                 float H = 5.8f;
-                Part(t, PrimitiveType.Cube, Brick, new Vector3(0, H / 2, 0), new Vector3(W, H, L));
+                // hollow brick walls round two floors, so the rooms show when the roof is lifted away
+                Part(t, PrimitiveType.Cube, Brick, new Vector3(W / 2 - 0.15f, H / 2, 0), new Vector3(0.3f, H, L));
+                Part(t, PrimitiveType.Cube, Brick, new Vector3(-W / 2 + 0.15f, H / 2, 0), new Vector3(0.3f, H, L));
+                Part(t, PrimitiveType.Cube, Brick, new Vector3(0, H / 2, L / 2 - 0.15f), new Vector3(W, H, 0.3f));
+                Part(t, PrimitiveType.Cube, Brick, new Vector3(0, H / 2, -L / 2 + 0.15f), new Vector3(W, H, 0.3f));
+                Part(t, PrimitiveType.Cube, Planks, new Vector3(0, 0.05f, 0), new Vector3(W - 0.5f, 0.1f, L - 0.5f));
+                RoofPart(Part(t, PrimitiveType.Cube, Planks, new Vector3(0, 2.85f, 0.8f), new Vector3(W - 0.5f, 0.12f, L - 2.1f)));
+                Furnish(t, era, W - 0.8f, L - 0.8f, 0.1f, 2);
+                Furnish(t, era, W - 0.8f, L - 0.8f, 2.92f, -2);
                 for (int fl = 0; fl < 2; fl++)
                     for (int k = -1; k <= 1; k++)
                     {
@@ -290,8 +302,9 @@ namespace Evolution.Game
                         Part(t, PrimitiveType.Cube, Daub, new Vector3(W / 2 + 0.06f, 0.85f + fl * 2.8f, k * 2.6f), new Vector3(0.1f, 0.12f, 1.1f));
                     }
                 Part(t, PrimitiveType.Cube, Planks, new Vector3(-W / 2 - 0.03f, 1.1f, 0), new Vector3(0.08f, 2.2f, 1.1f));
-                MeshPart(t, Roof(), Mat("clay_roof_tiles", 2.5f, new Color(0.35f, 0.36f, 0.4f)), new Vector3(0, H, 0), new Vector3(W + 0.8f, 2.6f, L + 0.6f));
-                Part(t, PrimitiveType.Cube, Brick, new Vector3(0, H + 2.3f, -L / 2 + 0.8f), new Vector3(0.9f, 2.2f, 0.9f));
+                RoofPart(MeshPart(t, Roof(), Mat("clay_roof_tiles", 2.5f, new Color(0.35f, 0.36f, 0.4f)), new Vector3(0, H, 0), new Vector3(W + 0.8f, 2.6f, L + 0.6f)));
+                RoofPart(Part(t, PrimitiveType.Cube, Brick, new Vector3(0, H + 2.3f, -L / 2 + 0.8f), new Vector3(0.9f, 2.2f, 0.9f)));
+                Cutaway(t, 6f);
                 Smoke(t, new Vector3(0, H + 3.5f, -L / 2 + 0.8f), 0.45f, new Color(0.35f, 0.35f, 0.35f, 0.35f), 2f);
             }
             else
@@ -300,19 +313,27 @@ namespace Evolution.Game
                 float H = 6.4f;
                 var render = Mat("clay_plaster", 3f, future ? new Color(0.97f, 0.97f, 0.98f) : new Color(0.93f, 0.92f, 0.88f));
                 var glass = ArtLibrary.ColorMat(new Color(0.12f, 0.17f, 0.2f), 0.9f);
-                Part(t, PrimitiveType.Cube, render, new Vector3(0, H / 4, 0), new Vector3(W, H / 2, L));
-                Part(t, PrimitiveType.Cube, render, new Vector3(-0.8f, H * 0.75f, -0.8f), new Vector3(W - 1.6f, H / 2, L - 1.6f));
+                // ground floor: thin walls round open rooms; the upper floor comes off with the roof when looked into
+                Part(t, PrimitiveType.Cube, render, new Vector3(W / 2 - 0.1f, H / 4, 0), new Vector3(0.2f, H / 2, L));
+                Part(t, PrimitiveType.Cube, render, new Vector3(-W / 2 + 0.1f, H / 4, 0), new Vector3(0.2f, H / 2, L));
+                Part(t, PrimitiveType.Cube, render, new Vector3(0, H / 4, L / 2 - 0.1f), new Vector3(W, H / 2, 0.2f));
+                Part(t, PrimitiveType.Cube, render, new Vector3(0, H / 4, -L / 2 + 0.1f), new Vector3(W, H / 2, 0.2f));
+                Part(t, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.55f, 0.45f, 0.35f), 0.3f), new Vector3(0, 0.04f, 0), new Vector3(W - 0.3f, 0.08f, L - 0.3f));
+                RoofPart(Part(t, PrimitiveType.Cube, render, new Vector3(0, H / 2 - 0.1f, 0), new Vector3(W, 0.2f, L)));
+                RoofPart(Part(t, PrimitiveType.Cube, render, new Vector3(-0.8f, H * 0.75f, -0.8f), new Vector3(W - 1.6f, H / 2, L - 1.6f)));
+                Furnish(t, era, W - 0.6f, L - 0.6f, 0.08f, 2);
+                Cutaway(t, 6f);
                 // wide windows on both floors
                 Part(t, PrimitiveType.Cube, glass, new Vector3(W / 2 + 0.02f, H / 4, 0), new Vector3(0.05f, 1.9f, L * 0.7f));
-                Part(t, PrimitiveType.Cube, glass, new Vector3(W / 2 - 1.58f, H * 0.75f, -0.8f), new Vector3(0.05f, 1.8f, (L - 1.6f) * 0.6f));
+                RoofPart(Part(t, PrimitiveType.Cube, glass, new Vector3(W / 2 - 1.58f, H * 0.75f, -0.8f), new Vector3(0.05f, 1.8f, (L - 1.6f) * 0.6f)));
                 Part(t, PrimitiveType.Cube, glass, new Vector3(0, H / 4, L / 2 + 0.02f), new Vector3(W * 0.6f, 1.9f, 0.05f));
                 if (future)
                 {
                     // solar tiles on the roof, a garden on the terrace
-                    Part(t, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.05f, 0.08f, 0.16f), 0.9f), new Vector3(-0.8f, H + 0.06f, -0.8f), new Vector3(W - 1.8f, 0.1f, L - 1.8f));
+                    RoofPart(Part(t, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.05f, 0.08f, 0.16f), 0.9f), new Vector3(-0.8f, H + 0.06f, -0.8f), new Vector3(W - 1.8f, 0.1f, L - 1.8f)));
                     Part(t, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.2f, 0.4f, 0.15f), 0.1f), new Vector3(W / 2 - 0.8f, H / 2 + 0.08f, L / 2 - 0.8f), new Vector3(1.5f, 0.15f, 1.5f));
                 }
-                else Part(t, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.25f, 0.25f, 0.27f), 0.1f), new Vector3(-0.8f, H + 0.05f, -0.8f), new Vector3(W - 1.4f, 0.12f, L - 1.4f));
+                else RoofPart(Part(t, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.25f, 0.25f, 0.27f), 0.1f), new Vector3(-0.8f, H + 0.05f, -0.8f), new Vector3(W - 1.4f, 0.12f, L - 1.4f)));
                 // a car outside the door once there are cars
                 if (rnd.NextDouble() < 0.7)
                 {
@@ -320,6 +341,90 @@ namespace Evolution.Game
                     Part(t, PrimitiveType.Cube, paint, new Vector3(W / 2 + 3f, 0.75f, -2f), new Vector3(1.8f, 0.7f, 4.4f));
                     Part(t, PrimitiveType.Cube, glass, new Vector3(W / 2 + 3f, 1.35f, -2.2f), new Vector3(1.6f, 0.55f, 2.2f));
                 }
+            }
+        }
+
+        static GameObject RoofPart(GameObject g) { g.name = "Roof"; return g; }
+
+        static void Cutaway(Transform t, float radius) => t.gameObject.AddComponent<RoofCutaway>().radius = radius;
+
+        /// <summary>The rooms of a home: a hearth or stove, a table with stools, beds along the wall and, from the
+        /// modern age, a sofa facing a screen. <paramref name="beds"/> below zero furnishes an upper floor (beds only).</summary>
+        static void Furnish(Transform t, int era, float W, float L, float y, int beds)
+        {
+            var g = new GameObject("Rooms"); g.transform.SetParent(t, false);
+            g.SetActive(false); // shown only when the roof is lifted away (RoofCutaway)
+            var f = g.transform;
+            var wood = era >= 7 ? ArtLibrary.ColorMat(new Color(0.55f, 0.4f, 0.28f), 0.4f) : Planks;
+            var cloth = ArtLibrary.ColorMat(era >= 7 ? new Color(0.35f, 0.45f, 0.6f) : new Color(0.55f, 0.45f, 0.32f), 0f);
+            bool upper = beds < 0; beds = Mathf.Abs(beds);
+            // beds against the back wall: a frame (or a pile of skins and straw early on) and a blanket
+            for (int i = 0; i < beds; i++)
+            {
+                float x = -W / 2 + 1.1f + i * Mathf.Min(1.9f, (W - 2.2f) / Mathf.Max(1, beds - 1));
+                if (x > W / 2 - 0.9f) break;
+                var pos = new Vector3(x, y, -L / 2 + 1.15f);
+                if (era <= 2) Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.45f, 0.36f, 0.24f), 0f), pos + new Vector3(0, 0.12f, 0), new Vector3(0.9f, 0.24f, 1.9f));
+                else
+                {
+                    Part(f, PrimitiveType.Cube, wood, pos + new Vector3(0, 0.25f, 0), new Vector3(0.95f, 0.18f, 2f));
+                    Part(f, PrimitiveType.Cube, wood, pos + new Vector3(0, 0.5f, -0.98f), new Vector3(0.95f, 0.6f, 0.06f));
+                }
+                Part(f, PrimitiveType.Cube, cloth, pos + new Vector3(0, era <= 2 ? 0.27f : 0.38f, 0.2f), new Vector3(0.88f, 0.08f, 1.4f));
+                Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.9f, 0.88f, 0.82f), 0f), pos + new Vector3(0, era <= 2 ? 0.29f : 0.41f, -0.7f), new Vector3(0.55f, 0.1f, 0.3f));
+            }
+            if (upper) return;
+            // fire: an open hearth ringed with stones, later a black iron stove, later still a kitchen counter
+            var fire = new Vector3(W / 2 - 1.1f, y, -L / 2 + 1.3f);
+            if (era <= 3)
+            {
+                for (int k = 0; k < 7; k++) { float a = k * Mathf.PI * 2f / 7f; Part(f, PrimitiveType.Sphere, DryStone, fire + new Vector3(Mathf.Cos(a) * 0.45f, 0.08f, Mathf.Sin(a) * 0.45f), new Vector3(0.25f, 0.16f, 0.25f)); }
+                Part(f, PrimitiveType.Cylinder, ArtLibrary.ColorMat(new Color(1f, 0.45f, 0.1f), 0f), fire + new Vector3(0, 0.05f, 0), new Vector3(0.5f, 0.03f, 0.5f));
+                Glow(f, fire + new Vector3(0, 0.5f, 0), 5f, 0.9f);
+            }
+            else if (era <= 6)
+            {
+                Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.08f, 0.08f, 0.08f), 0.5f), fire + new Vector3(0, 0.45f, 0), new Vector3(0.9f, 0.9f, 0.6f));
+                Part(f, PrimitiveType.Cylinder, ArtLibrary.ColorMat(new Color(0.08f, 0.08f, 0.08f), 0.5f), fire + new Vector3(0, 1.6f, -0.15f), new Vector3(0.15f, 0.7f, 0.15f));
+                Glow(f, fire + new Vector3(0, 0.5f, 0.4f), 4f, 0.5f);
+            }
+            else
+            {
+                Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.9f, 0.9f, 0.88f), 0.5f), fire + new Vector3(0, 0.45f, 0.3f), new Vector3(1.2f, 0.9f, 2.2f));
+                Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.15f, 0.15f, 0.15f), 0.8f), fire + new Vector3(0, 0.91f, 0.3f), new Vector3(1.2f, 0.03f, 2.2f));
+            }
+            // the table in the middle of the room with a stool or chair at each side
+            var tab = new Vector3(0, y, 0.3f);
+            if (era >= 2)
+            {
+                Part(f, PrimitiveType.Cube, wood, tab + new Vector3(0, 0.75f, 0), new Vector3(1.6f, 0.06f, 0.9f));
+                for (int k = 0; k < 4; k++) Part(f, PrimitiveType.Cube, wood, tab + new Vector3((k % 2 == 0 ? -1 : 1) * 0.7f, 0.37f, (k < 2 ? -1 : 1) * 0.35f), new Vector3(0.06f, 0.74f, 0.06f));
+                for (int k = 0; k < 4; k++)
+                {
+                    var sp = tab + new Vector3(k < 2 ? (k == 0 ? -1.1f : 1.1f) : 0f, 0f, k >= 2 ? (k == 2 ? -0.8f : 0.8f) : 0f);
+                    Part(f, PrimitiveType.Cylinder, wood, sp + new Vector3(0, 0.22f, 0), new Vector3(0.35f, 0.22f, 0.35f));
+                }
+                // a jug and bowls
+                Part(f, PrimitiveType.Cylinder, ArtLibrary.ColorMat(new Color(0.7f, 0.42f, 0.28f), 0.2f), tab + new Vector3(0.3f, 0.88f, 0), new Vector3(0.14f, 0.1f, 0.14f));
+                Part(f, PrimitiveType.Sphere, ArtLibrary.ColorMat(new Color(0.85f, 0.8f, 0.7f), 0.3f), tab + new Vector3(-0.35f, 0.8f, 0.1f), new Vector3(0.2f, 0.06f, 0.2f));
+            }
+            else
+            {
+                // early homes: a skin on the floor and a few pots
+                Part(f, PrimitiveType.Cylinder, ArtLibrary.ColorMat(new Color(0.5f, 0.38f, 0.25f), 0f), tab + new Vector3(0, 0.01f, 0), new Vector3(1.6f, 0.01f, 1.1f));
+                for (int k = 0; k < 3; k++) Part(f, PrimitiveType.Sphere, ArtLibrary.ColorMat(new Color(0.6f, 0.4f, 0.28f), 0.1f), new Vector3(-W / 2 + 0.6f, y + 0.2f, L / 2 - 1.5f - k * 0.55f), new Vector3(0.4f, 0.45f, 0.4f));
+            }
+            // modern age: a sofa facing a television on a low cabinet
+            if (era >= 7)
+            {
+                var so = new Vector3(-W / 2 + 0.7f, y, L / 2 - 2.4f);
+                Part(f, PrimitiveType.Cube, cloth, so + new Vector3(0, 0.25f, 0), new Vector3(0.9f, 0.45f, 2.2f));
+                Part(f, PrimitiveType.Cube, cloth, so + new Vector3(-0.35f, 0.6f, 0), new Vector3(0.2f, 0.5f, 2.2f));
+                var tv = new Vector3(W / 2 - 0.4f, y, L / 2 - 2.4f);
+                Part(f, PrimitiveType.Cube, wood, tv + new Vector3(0, 0.25f, 0), new Vector3(0.5f, 0.5f, 1.8f));
+                Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.02f, 0.02f, 0.03f), 0.9f), tv + new Vector3(0, 0.95f, 0), new Vector3(0.06f, 0.75f, 1.3f));
+                var scr = Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.3f, 0.5f, 0.75f), 0.9f), tv + new Vector3(-0.035f, 0.95f, 0), new Vector3(0.01f, 0.65f, 1.2f));
+                scr.name = "Screen";
             }
         }
 

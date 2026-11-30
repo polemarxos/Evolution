@@ -18,6 +18,20 @@ namespace Evolution.Game
         World world;
         readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         AudioSource birds, night, wind, rain, sea, water, fire, music, insects, river;
+        AudioSource traffic, factory, crowd;
+        /// <summary>The player's ambience volume (master × ambience), for sounds that live on moving things.</summary>
+        public float AmbienceLevel => ambienceVolume * master;
+
+        /// <summary>A looping 3D sound on a moving thing (a jet, a train, a rocket); its volume is set by the owner.</summary>
+        public static AudioSource Spatial(GameObject host, AudioClip clip, float minDist, float maxDist)
+        {
+            var a = host.AddComponent<AudioSource>();
+            a.clip = clip; a.loop = true; a.playOnAwake = false; a.volume = 0f;
+            a.spatialBlend = 1f; a.minDistance = minDist; a.maxDistance = maxDist; a.rolloffMode = AudioRolloffMode.Linear; a.dopplerLevel = 0.6f;
+            a.Play();
+            return a;
+        }
+        public static float Level => Instance != null ? Instance.AmbienceLevel * (SpaceView.Active ? 0f : 1f) : 0f;
         readonly List<AudioSource> stepPool = new List<AudioSource>();
         int stepNext; float stepBudget, thunderTimer = 20f, workTimer, gullTimer = 5f;
         readonly List<AudioSource> pool = new List<AudioSource>();
@@ -42,6 +56,8 @@ namespace Evolution.Game
             sea = Loop("amb_sea"); water = Loop("amb_water");
             fire = Loop("fire_loop"); fire.spatialBlend = 1f; fire.minDistance = 3f; fire.maxDistance = 45f; fire.rolloffMode = AudioRolloffMode.Linear;
             insects = gameObject.AddComponent<AudioSource>(); insects.clip = SfxSynth.Insects(); insects.loop = true; insects.volume = 0f; insects.playOnAwake = false; insects.Play();
+            AudioSource Synth(AudioClip c) { var a = gameObject.AddComponent<AudioSource>(); a.clip = c; a.loop = true; a.volume = 0f; a.playOnAwake = false; a.Play(); return a; }
+            traffic = Synth(SfxSynth.Traffic()); factory = Synth(SfxSynth.Factory()); crowd = Synth(SfxSynth.Crowd());
             river = Loop("amb_water"); river.spatialBlend = 0.6f; river.minDistance = 6f; river.maxDistance = 120f; river.rolloffMode = AudioRolloffMode.Linear;
             for (int i = 0; i < 8; i++)
             {
@@ -230,6 +246,25 @@ namespace Evolution.Game
             pondF *= 1f - world.pondIce;
 
             float amb = ambienceVolume * master * paused;
+            // the town: traffic in the motor age, the works while they burn coal, a crowd on the streets by day
+            float townNear = 0f, works = 0f, cars = 0f;
+            var cv = CityView.Instance;
+            if (cv != null)
+                foreach (var t in sim.tribes)
+                {
+                    if (t.extinct || t.townsfolk < 300f || t.era < Era.Industry || !cv.TryCentre(t.id, out var tc)) continue;
+                    float near = Mathf.Clamp01(1f - Vector3.Distance(tc, cp) / (600f + Mathf.Sqrt(t.townsfolk) * 1.5f));
+                    townNear = Mathf.Max(townNear, near);
+                    works = Mathf.Max(works, near * t.dirtyPower * (t.era <= Era.Modern ? 1f : 0.4f));
+                    if (sim.TribeHas(t.id, Idea.Cars)) cars = Mathf.Max(cars, near);
+                }
+            float spaceMute = SpaceView.Active ? 0f : 1f;
+            float streets = hour > 6.5f && hour < 23f ? 1f : 0.25f;
+            Fade(traffic, amb * spaceMute * cars * 0.55f * streets * (1f - altitude * 0.7f));
+            Fade(factory, amb * spaceMute * works * 0.4f * (day > 0.2f ? 1f : 0.5f));
+            Fade(crowd, amb * spaceMute * townNear * 0.35f * day * (1f - altitude));
+            amb *= spaceMute;                    // no birds, wind or surf in space
+            amb *= 1f - townNear * 0.6f;         // the city drowns out the countryside
             Fade(birds, amb * day * greenF * (winter ? 0.25f : 1f) * (world.raining ? 0.2f : 1f) * (1f - altitude) * 0.7f);
             Fade(night, amb * (1f - day) * (winter ? 0.1f : 0.8f) * (1f - altitude) * (world.raining ? 0.3f : 1f));
             Fade(wind, amb * (0.12f + altitude * 0.6f + (world.storm ? 0.5f : 0f) + (snow ? 0.25f : 0f)));

@@ -8,7 +8,7 @@ namespace Evolution.Game
     /// <summary>The observer's screens: time controls, chronicle, person details, family tree, graphs, knowledge map.</summary>
     public partial class ObserverUI : MonoBehaviour
     {
-        enum Window { None, People, FamilyTree, Population, Knowledge, AI, Help, Mind, Tools, Words, Saves, History, Tribes, Beliefs, Timeline, Settings, Photo, Exit }
+        enum Window { None, People, FamilyTree, Population, Knowledge, AI, Help, Mind, Tools, Words, Saves, History, Tribes, Beliefs, Timeline, Settings, Photo, Exit, World }
         Window window = Window.None;
 
         public bool MouseOverUI { get; private set; }
@@ -108,6 +108,7 @@ namespace Evolution.Game
                 case Window.Settings: SettingsWindow(W, H); break;
                 case Window.Exit: ExitWindow(W, H); break;
                 case Window.Photo: PhotoWindow(W, H); break;
+                case Window.World: WorldWindow(W, H); break;
             }
             Hotkeys();
             FinishFrame();
@@ -150,6 +151,9 @@ namespace Evolution.Game
                 case KeyCode.Tab: CycleSelection(); break;
             }
         }
+
+        /// <summary>For the visual test: opens the world graphs.</summary>
+        public void ShowWorld() { window = Window.World; windowScroll = Vector2.zero; }
 
         void Toggle(Window w) { window = window == w ? Window.None : w; windowScroll = Vector2.zero; }
 
@@ -273,6 +277,13 @@ namespace Evolution.Game
             float iq = 0; int n = 0; foreach (var p in Sim.people) if (p.alive && p.AgeYears >= 6) { iq += p.IQ; n++; }
             int tribes = Sim.tribes.Count(t => !t.extinct);
             GUILayout.Label(Loc.T($"<color=#ffd27a>{Ideas.EraNames[(int)Sim.tribes.Max(t => t.era)]}</color> · People {Sim.Population}{(tribes > 1 ? $" in {tribes} tribes" : "")} · Ideas {Sim.everDiscovered.Count}/{(int)Idea.Count} · Words {lex.words.Count} · IQ {(n > 0 ? iq / n : 0):0}"), new GUIStyle(label) { richText = true }, GUILayout.Width(520));
+            // the wider world, once there are towns: how many live in them, how warm it has got, how far the sea has risen
+            float townAll = 0f; foreach (var tt in Sim.tribes) if (!tt.extinct) townAll += tt.townsfolk;
+            if (townAll >= 1f)
+            {
+                string worldLine = Loc.T($"Towns {FormatBig(townAll)}") + (w.carbon > 2f ? Loc.T($" · warming +{w.Warming:0.0}°C") : "") + (w.seaRise > 0.02f ? Loc.T($" · sea +{w.seaRise * 100f:0} cm") : "");
+                if (GUILayout.Button(worldLine, new GUIStyle(label) { normal = { textColor = w.Warming > 1.5f ? new Color(1f, 0.6f, 0.4f) : new Color(0.75f, 0.85f, 1f) } }, GUILayout.Width(300))) Toggle(Window.World);
+            }
             GUILayout.FlexibleSpace();
             for (int i = 0; i < EvolutionGame.SpeedNames.Length; i++)
                 { string sn = Loc.T(EvolutionGame.SpeedNames[i]); if (GUILayout.Button(sn, Game.speedIndex == i ? buttonOn : button, GUILayout.Width(Mathf.Max(i == 0 ? 52 : 72, button.CalcSize(new GUIContent(sn)).x + 10)))) Game.speedIndex = i; }
@@ -284,7 +295,7 @@ namespace Evolution.Game
             void B(string text, Window win, float width) { string tt = Loc.T(text); if (GUILayout.Button(tt, window == win ? buttonOn : button, GUILayout.Width(Mathf.Max(width, button.CalcSize(new GUIContent(tt)).x + 10)))) Toggle(win); }
             B("People", Window.People, 62); B("Family", Window.FamilyTree, 62); B("Graph", Window.Population, 56); B("Knowledge", Window.Knowledge, 80);
             B("Minds", Window.Mind, 56); B("Tools", Window.Tools, 52); B("Words", Window.Words, 56); B("Tribes", Window.Tribes, 58);
-            B("Beliefs", Window.Beliefs, 62); B("History", Window.History, 62); B("Real history", Window.Timeline, 92);
+            B("Beliefs", Window.Beliefs, 62); B("History", Window.History, 62); B("Real history", Window.Timeline, 92); B("World", Window.World, 56);
             GUILayout.FlexibleSpace();
             if (GUILayout.Button(Loc.T("Documentary (N)"), Game.Cam.Director ? buttonOn : button, GUILayout.Width(Loc.W(Loc.T("Documentary (N)"), Game.Cam.Director ? buttonOn : button, 120)))) Game.Cam.SetDirector(!Game.Cam.Director);
             B("Photo", Window.Photo, 56); B("Save", Window.Saves, 50); B("Settings", Window.Settings, 70); B("AI", Window.AI, 36); B("?", Window.Help, 26); B("Exit", Window.Exit, 44);

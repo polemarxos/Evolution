@@ -397,6 +397,13 @@ namespace Evolution.Game
             // keep following even while the body is not drawn (far away, fading into the cave): aim at where the person is
             bool canFollow = following && sel != null && sel.alive;
             if (canFollow && !game.Creatures.HeadPosition(sel, out head)) head = WorldView.ToWorld(world, sel.pos, 1.6f);
+            RoofCutaway.Focus = canFollow ? head : (Vector3?)null;
+            if (canFollow && RoofCutaway.FocusInside && pitch < 55f)
+            {
+                // indoors: tilt to look down over the walls into the opened house
+                pitch = Mathf.MoveTowards(pitch, 55f, dt * 40f);
+                rot = Quaternion.Euler(pitch, yaw, 0);
+            }
             if (canFollow)
             {
                 Vector3 want = head - rot * Vector3.forward * followDistance;

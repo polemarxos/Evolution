@@ -10,6 +10,8 @@ namespace Evolution.Core
         readonly HashSet<(int, int)> alliances = new HashSet<(int, int)>();
         bool alliancesPrimed;      // the first pass after a start or a load only notes who is allied, silently
         readonly HashSet<(int, int)> tradeRoutes = new HashSet<(int, int)>();
+        public IEnumerable<(int, int)> TradeRoutes => tradeRoutes;
+        public IEnumerable<(int, int)> Alliances => alliances;
 
         public float Attitude(int a, int b)
         {
