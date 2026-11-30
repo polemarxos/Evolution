@@ -54,10 +54,12 @@ namespace Evolution.Game
             mat.SetVector("_SunDir", sunDir.normalized);
             mat.SetColor("_SunColor", sunColor);
             mat.SetColor("_FogColor", fogColor);
-            mat.SetVector("_FogParams", new Vector4(fogDensity, fogFalloff, fogBase, fogScatter));
-            mat.SetFloat("_Haze", haze);
+            // in space there is no air between the camera and the planet: no fog, no haze, no light shafts
+            bool space = SpaceView.Active;
+            mat.SetVector("_FogParams", new Vector4(space ? 0f : fogDensity, fogFalloff, fogBase, fogScatter));
+            mat.SetFloat("_Haze", space ? 0f : haze);
             mat.SetVector("_Grade", new Vector4(exposure, contrast, saturation, warmth));
-            mat.SetVector("_Extras", new Vector4(bloom, vignette, grain, shafts));
+            mat.SetVector("_Extras", new Vector4(bloom, vignette, grain, space ? 0f : shafts));
             mat.SetVector("_Threshold", new Vector4(1.0f, 0.5f, 30f, 0));
 
             // Bloom: bright parts, blurred through a pyramid of smaller images and added back.

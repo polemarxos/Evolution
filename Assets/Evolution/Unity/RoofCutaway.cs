@@ -23,7 +23,7 @@ namespace Evolution.Game
             foreach (Transform c in transform)
             {
                 if (c.name == "Roof") roof.AddRange(c.GetComponentsInChildren<Renderer>(true));
-                else if (c.name == "Rooms") rooms.Add(c.gameObject);
+                else if (c.name.StartsWith("Rooms")) rooms.Add(c.gameObject);
             }
             next = Time.unscaledTime + Random.value * 0.3f;
         }

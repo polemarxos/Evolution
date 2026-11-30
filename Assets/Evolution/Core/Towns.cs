@@ -156,7 +156,18 @@ namespace Evolution.Core
                 if (bestScore <= 0f) continue;
                 float settlers = t.townsfolk * 0.18f;
                 t.townsfolk -= settlers;
-                string name = rng.Pick(new[] { "New ", "Far ", "East ", "West ", "South ", "North " }) + t.name.Replace("The ", "");
+                // the colony takes the old name with a new word in front, never one already in use
+                var prefixes = new[] { "New ", "Far ", "East ", "West ", "South ", "North ", "Upper ", "Lower ", "High ", "Port " };
+                string root = t.name.Replace("The ", "");
+                foreach (var pf in prefixes) if (root.StartsWith(pf)) { root = root.Substring(pf.Length); break; }
+                string name = null;
+                int start = rng.Range(0, prefixes.Length);
+                for (int k = 0; k < prefixes.Length && name == null; k++)
+                {
+                    string cand = prefixes[(start + k) % prefixes.Length] + root;
+                    if (!tribes.Any(x => x.name == cand)) name = cand;
+                }
+                if (name == null) name = "New " + root + " " + (tribes.Count + 1);
                 var c = FoundTown(best, name, t.era, settlers);
                 foreach (var k in t.written) c.written.Add(k);
                 c.dirtyPower = t.dirtyPower;

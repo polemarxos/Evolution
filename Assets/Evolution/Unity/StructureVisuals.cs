@@ -358,6 +358,10 @@ namespace Evolution.Game
             var wood = era >= 7 ? ArtLibrary.ColorMat(new Color(0.55f, 0.4f, 0.28f), 0.4f) : Planks;
             var cloth = ArtLibrary.ColorMat(era >= 7 ? new Color(0.35f, 0.45f, 0.6f) : new Color(0.55f, 0.45f, 0.32f), 0f);
             bool upper = beds < 0; beds = Mathf.Abs(beds);
+            if (upper) g.name = "RoomsUpper";
+            // a floor under the rooms, deep enough to cover the slope inside (WorldView lifts the rooms to the highest ground)
+            if (!upper) Part(f, PrimitiveType.Cube, era >= 5 ? Planks : Dirt, new Vector3(0, y - 0.75f, 0), new Vector3(W, 1.6f, L));
+            if (!upper) y += 0.06f;
             // beds against the back wall: a frame (or a pile of skins and straw early on) and a blanket
             for (int i = 0; i < beds; i++)
             {

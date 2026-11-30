@@ -105,7 +105,9 @@ namespace Evolution.Game
             glowMat.EnableKeyword("_EMISSION"); glowMat.SetColor("_EmissionColor", new Color(1f, 0.9f, 0.7f) * 3f);
             glowMat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             // white tint: the colours are all in the painted map (a blue tint had turned land and cloud into plain blue)
-            planetMat = Std("Planet", new Color(0.9f, 0.9f, 0.9f), 0.15f);
+            planetMat = Std("Planet", new Color(0.9f, 0.9f, 0.9f), 0f);
+            planetMat.SetFloat("_SpecularHighlights", 0f); planetMat.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+            planetMat.SetFloat("_GlossyReflections", 0f); planetMat.EnableKeyword("_GLOSSYREFLECTIONS_OFF");
             planetMat.SetTexture("_MainTex", PlanetTexture());
             var atmoShader = Shader.Find("Evolution/Atmosphere");
             if (atmoShader != null)

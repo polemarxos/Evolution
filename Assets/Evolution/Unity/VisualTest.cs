@@ -285,7 +285,7 @@ namespace Evolution.Game
                     }
                     else log.AppendLine("no locomotive (no shore within reach?)");
                     // 17: ruins of a band that died out
-                    var dead = new Tribe { id = sim.tribes.Count, name = "The Old Ones", home = t0.home + new Vec2(70f, -50f), extinct = true };
+                    var dead = new Tribe { id = sim.tribes.Count, name = "The Old Ones", home = FlatSpot(world, FindBiome(world, Biome.Grassland, t0.home + new Vec2(70f, -50f))), extinct = true };
                     sim.tribes.Add(dead);
                     Vec2 rp2 = dead.home;
                     if (world.IsWalkable(rp2))
@@ -321,7 +321,7 @@ namespace Evolution.Game
                         yield return Shot("18_building");
                     }
                     // 30: a finished home opened like a doll's house: the roof lifted off, the rooms inside
-                    Vec2 hp2 = FindBiome(world, Biome.Grassland, t0.home + new Vec2(-60f, 20f));
+                    Vec2 hp2 = FlatSpot(world, FindBiome(world, Biome.Grassland, t0.home + new Vec2(-60f, 20f)));
                     if (world.IsWalkable(hp2))
                     {
                         world.structures.Add(new Structure { id = world.NewId(), kind = StructureKind.StoneHouse, pos = hp2, tribe = t0.id, progress = 1f, condition = 1f });
@@ -485,6 +485,22 @@ namespace Evolution.Game
                     if (w.BiomeAt(p) == b) return p;
                 }
             return near;
+        }
+
+        /// <summary>The flattest walkable ground within 60 m (for set pieces that must not sit on a steep hillside).</summary>
+        static Vec2 FlatSpot(World w, Vec2 near)
+        {
+            Vec2 best = near; float bestSlope = float.MaxValue;
+            for (int i = 0; i < 80; i++)
+            {
+                float a = i * 2.39996f, r = 4f + i * 0.7f;
+                var q = near + new Vec2(Mathf.Cos(a) * r, Mathf.Sin(a) * r);
+                if (!w.IsWalkable(q)) continue;
+                float h = w.HeightAt(q), slope = 0f;
+                for (int k = 0; k < 6; k++) { float b = k * 1.047f; slope = Mathf.Max(slope, Mathf.Abs(w.HeightAt(q + new Vec2(Mathf.Cos(b) * 12f, Mathf.Sin(b) * 12f)) - h)); }
+                if (slope < bestSlope) { bestSlope = slope; best = q; }
+            }
+            return best;
         }
 
         static void Place(Camera cam, World w, Vec2 at, float height, Vec2 lookAt, float lookHeight)

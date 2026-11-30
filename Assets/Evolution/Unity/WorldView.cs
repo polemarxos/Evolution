@@ -650,6 +650,13 @@ namespace Evolution.Game
             RenderSettings.ambientSkyColor = Color.Lerp(new Color(0.06f, 0.07f, 0.12f), zenith * 0.9f + new Color(0.1f, 0.1f, 0.1f), day);
             RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.05f, 0.05f, 0.08f), horizon * 0.7f, day);
             RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.03f, 0.03f, 0.03f), new Color(0.22f, 0.2f, 0.16f), day);
+            // in space the sky is black: almost no fill light and no bright sky mirrored in every surface
+            // (the island's day sky reflected at grazing angles had washed the planet below to plain white)
+            if (SpaceView.Active)
+            {
+                RenderSettings.ambientSkyColor *= 0.12f; RenderSettings.ambientEquatorColor *= 0.12f; RenderSettings.ambientGroundColor *= 0.12f;
+            }
+            RenderSettings.reflectionIntensity = SpaceView.Active ? 0.08f : 1f;
             RenderSettings.fogColor = horizon;
             UpdateAmbientProbe();
             Color ambSky = RenderSettings.ambientSkyColor * 0.9f + RenderSettings.ambientEquatorColor * 0.3f;
@@ -1485,7 +1492,7 @@ namespace Evolution.Game
                     {
                         // Buildings sit on the lowest corner of their footprint so none float above a slope.
                         float r = s.kind == StructureKind.Factory ? 9f : s.kind == StructureKind.Longhouse ? 6.5f : 3.5f;
-                        if (s.kind != StructureKind.Shelter) { decor?.RemoveWithin(s.pos.x, s.pos.y, r + 1f); ground?.RemoveWithin(s.pos.x, s.pos.y, r * 0.8f); }   // nothing grows on a floor
+                        if (s.kind != StructureKind.Shelter) { decor?.RemoveWithin(s.pos.x, s.pos.y, r + 1f); ground?.RemoveWithin(s.pos.x, s.pos.y, r * 1.1f); }   // nothing grows on a floor
                         float low = pos.y + 0.3f;
                         for (int i = 0; i < 8; i++) { float a = i * Mathf.PI / 4; low = Mathf.Min(low, world.HeightAt(s.pos + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * r)); }
                         pos.y = low - 0.1f;
@@ -1496,6 +1503,14 @@ namespace Evolution.Game
                     {
                         var tribe = s.tribe >= 0 && s.tribe < sim.tribes.Count ? sim.tribes[s.tribe] : null;
                         StructureVisuals.Build(go, s, tribe != null ? (int)tribe.era : 0);
+                        // the rooms inside stand on the highest ground of the floor, not under the earth of a slope
+                        foreach (Transform ch in go.transform)
+                            if (ch.name == "Rooms" && ch.localPosition.y < 0.01f)
+                            {
+                                float hi = pos.y;
+                                for (int i = 0; i < 9; i++) { float a = i * Mathf.PI / 4; float rr = i == 8 ? 0f : 2.2f; hi = Mathf.Max(hi, world.HeightAt(s.pos + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * rr)); }
+                                ch.localPosition = new Vector3(0, Mathf.Min(hi - pos.y, 1.2f), 0);
+                            }
                         builtStyle[s.id] = HomeStyle(tribe != null ? (int)tribe.era : 0);
                         if (tribe != null && tribe.extinct) { MakeRuin(go, s); ruined.Add(s.id); }
                     }
