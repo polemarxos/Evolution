@@ -474,7 +474,7 @@ namespace Evolution.Game
                 {
                     var shaft = new GameObject("Shaft"); shaft.transform.SetParent(f, false); shaft.transform.localPosition = new Vector3(x, 5.2f, 0);
                     Part(shaft.transform, PrimitiveType.Cylinder, steel, Vector3.zero, new Vector3(0.12f, L * 0.45f, 0.12f), new Vector3(90, 0, 0));
-                    var sp = shaft.AddComponent<Spinner>(); sp.axis = Vector3.up; sp.degreesPerSecond = 220f;
+                    var sp = shaft.AddComponent<Spinner>(); sp.axis = Vector3.forward; sp.degreesPerSecond = 220f;     // turning about its own length (it lies along z)
                 }
                 for (int i = 0; i < rows; i++)
                 {
@@ -488,7 +488,7 @@ namespace Evolution.Game
                         Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.15f, 0.1f, 0.07f), 0.2f), at + new Vector3(0, 3.2f, -0.6f), new Vector3(0.12f, 4f, 0.03f));
                         var pul = new GameObject("Pulley"); pul.transform.SetParent(f, false); pul.transform.localPosition = at + new Vector3(0, 1.25f, -0.6f);
                         Part(pul.transform, PrimitiveType.Cylinder, steel, Vector3.zero, new Vector3(0.4f, 0.06f, 0.4f), new Vector3(0, 0, 90));
-                        var ps = pul.AddComponent<Spinner>(); ps.axis = Vector3.up; ps.degreesPerSecond = 300f;
+                        var ps = pul.AddComponent<Spinner>(); ps.axis = Vector3.right; ps.degreesPerSecond = 300f;
                     }
                     else
                     {
