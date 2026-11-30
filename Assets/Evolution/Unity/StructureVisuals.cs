@@ -47,8 +47,7 @@ namespace Evolution.Game
             m.SetFloat("_Desat", desat);
             mats[key] = m;
             recipes[m] = (tex, folder);
-            // Make the weathered versions now, with the new surface, not years later when the building ages: the
-            // aged copies made later drew black in every test, while copies made at the same moment looked right.
+            // the weathered versions, made with the surface
             if (!makingAged)
             {
                 makingAged = true;
@@ -65,7 +64,9 @@ namespace Evolution.Game
         {
             float wear = stage / 4f;
             var moss = new Color(0.62f, 0.72f, 0.48f);
-            var a = Color.Lerp(c, new Color(c.r * moss.r, c.g * moss.g, c.b * moss.b, c.a), wear * 0.85f) * Mathf.Lerp(1f, 0.75f, wear);
+            // Gently: the tint is a gamma colour, and Unity squares it (roughly) into linear light, so the old
+            // "85 % moss, 25 % darker" came out three times darker on screen: weathered huts looked black.
+            var a = Color.Lerp(c, new Color(c.r * moss.r, c.g * moss.g, c.b * moss.b, c.a), wear * 0.35f) * Mathf.Lerp(1f, 0.88f, wear);
             a.a = c.a;
             return a;
         }

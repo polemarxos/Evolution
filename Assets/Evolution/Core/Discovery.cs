@@ -100,6 +100,16 @@ namespace Evolution.Core
             int beds = (t.homeStructure?.capacity ?? 0) + huts * 4;
             if (p.Knows(Idea.Shelter) && beds < members.Count && !world.structures.Any(s => s.tribe == t.id && !s.Complete))
                 Craft(Item.None, 0.5f, "Too many of us. We need another dry place.");
+            // a hut or kiln left half-built (the builder got hungry, fell ill or died) is finished by whoever can:
+            // it used to stand unfinished for ever, and as long as it did no new hut was begun and no charcoal made
+            foreach (var half in world.structures)
+            {
+                if (half.tribe != t.id || half.Complete || (half.kind != StructureKind.Hut && half.kind != StructureKind.Kiln)) continue;
+                var hid = half.kind == StructureKind.Kiln ? Idea.Kiln : Idea.Shelter;
+                if (!p.Knows(hid) || Vec2.Dist(half.pos, home) > 200f) continue;
+                add(half.kind == StructureKind.Kiln ? 0.45f : 0.55f, ActionKind.Build, half.pos, $"Finish the {(half.kind == StructureKind.Kiln ? "kiln" : "hut")}.", 360f, null, null, Item.None, hid, null, half, null);
+                break;
+            }
             if (p.Knows(Idea.Kiln) && world.NearestStructure(home, StructureKind.Kiln, 80, t.id) == null)
                 CraftBuild(p, t, StructureKind.Kiln, 0.4f, "A clay oven for a hotter fire.", add);
             if (p.Knows(Idea.Shelter) && beds < members.Count && !world.structures.Any(s => s.tribe == t.id && !s.Complete))
