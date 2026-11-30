@@ -322,7 +322,9 @@ namespace Evolution.Game
                         foreach (var st in world.structures) if (st.kind == StructureKind.Hut && Vec2.Dist(st.pos, bp2) < 15f) log.AppendLine($"hut cond {st.condition:0.00}: " + g.WorldView.DescribeStructure(st.id));
                         // 34: tint test, three blocks: an early surface, a surface first made now, and its weathered copy
                         {
-                            var basePos = WorldView.ToWorld(world, bp2 + new Vec2(0f, -12f), 0f);
+                            Vec2 tp = FlatSpot(world, bp2 + new Vec2(0f, -30f));
+                            g.WorldView.ClearArea(tp, 14f);
+                            var basePos = WorldView.ToWorld(world, tp, 0f);
                             var m0 = StructureVisuals.Mat("rough_wood", 1.5f, new Color(0.8f, 0.68f, 0.55f));
                             var m1 = StructureVisuals.Mat("rough_wood", 1.5f, new Color(0.35f, 0.6f, 0.9f));
                             var m2 = StructureVisuals.Aged(m1, 4) ?? m1;
@@ -336,13 +338,28 @@ namespace Evolution.Game
                             log.AppendLine($"tint test: m2 col {m2.GetColor("_Color")} aged {agedTint} mA {mA.GetColor("_Color")} desat {m2.GetFloat("_Desat")} scale {m2.GetFloat("_Scale")} gloss {m2.GetFloat("_Glossiness")} cav {m2.GetFloat("_Cavity")} spec {m2.GetColor("_SpecColor")} em {m2.GetColor("_Emission")} bump {(m2.GetTexture("_BumpMap") != null ? m2.GetTexture("_BumpMap").name : "none")} main {(m2.mainTexture != null ? m2.mainTexture.name : "none")}");
                             log.AppendLine($"tint test m1: cav {m1.GetFloat("_Cavity")} spec {m1.GetColor("_SpecColor")} em {m1.GetColor("_Emission")} bump {(m1.GetTexture("_BumpMap") != null ? m1.GetTexture("_BumpMap").name : "none")}");
                             var mats3 = new[] { m0, m1, m2, mA, mB, mC, mD };
+                            var tintCubes = new System.Collections.Generic.List<GameObject>();
                             for (int kc = 0; kc < mats3.Length; kc++)
                             {
-                                var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                                var cube = GameObject.CreatePrimitive(PrimitiveType.Cube); tintCubes.Add(cube);
                                 cube.transform.position = basePos + new Vector3((kc - 3) * 2.6f, 1.2f, 0f); cube.transform.localScale = Vector3.one * 2f;
                                 cube.GetComponent<MeshRenderer>().sharedMaterial = mats3[kc];
                             }
-                            Place(cam, world, bp2 + new Vec2(0f, -25f), 4f, bp2 + new Vec2(0f, -12f), 1.2f);
+                            {
+                                var oc3 = cam.GetComponent<ObserverCamera>(); if (oc3 != null) oc3.enabled = false;
+                                // look from the sunny side, slightly above, at the row of blocks
+                                var sunFlat = RenderSettings.sun != null ? -RenderSettings.sun.transform.forward : Vector3.forward; sunFlat.y = 0f;
+                                if (sunFlat.sqrMagnitude < 0.01f) sunFlat = Vector3.forward;
+                                sunFlat.Normalize();
+                                var side = Vector3.Cross(Vector3.up, sunFlat);
+                                var eye = basePos + sunFlat * 15f + Vector3.up * 3.5f;
+                                cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(basePos + Vector3.up * 1.2f - eye));
+                            }
+                            {
+                                var right = cam.transform.right; right.y = 0f; right.Normalize();
+                                int kc2 = 0;
+                                foreach (var go2 in tintCubes) { go2.transform.position = basePos + right * ((kc2 - 3) * 2.2f) + Vector3.up * 1f; go2.transform.localScale = Vector3.one * 1.6f; go2.transform.rotation = Quaternion.LookRotation(-new Vector3(cam.transform.forward.x, 0, cam.transform.forward.z)); kc2++; }
+                            }
                             for (int i = 0; i < 2; i++) yield return null;
                             yield return Shot("34_tint_test");
                         }
