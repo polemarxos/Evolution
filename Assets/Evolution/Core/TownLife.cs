@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Linq;
 
@@ -47,7 +48,14 @@ namespace Evolution.Core
         static readonly (int x, int y)[] civicCells = { (2, -1), (-2, 1), (3, 2) };
         /// <summary>The block where the town's school, clinic or works stands; people go inside it for the day.</summary>
         public (int x, int y) CivicCell(Civic c) => civicCells[(int)c];
-        public Vec2 CivicSpot(Tribe t, Civic c) { var cc = civicCells[(int)c]; return TownCentre(t) + new Vec2(cc.x * CityCell, cc.y * CityCell); }
+        public Vec2 CivicSpot(Tribe t, Civic c)
+        {
+            if (civicOverride.TryGetValue((t.id, c), out var o)) return o;
+            var cc = civicCells[(int)c]; return TownCentre(t) + new Vec2(cc.x * CityCell, cc.y * CityCell);
+        }
+        readonly Dictionary<(int, Civic), Vec2> civicOverride = new Dictionary<(int, Civic), Vec2>();
+        /// <summary>The city view could not use the planned block (a slope, a field) and put the building here instead.</summary>
+        public void SetCivicSpot(Tribe t, Civic c, Vec2 at) => civicOverride[(t.id, c)] = at;
 
         /// <summary>A fixed spot in town for someone (their office, workshop or school), so they go to the same place each day.</summary>
         Vec2 TownSpot(Tribe t, int seed, float radius)

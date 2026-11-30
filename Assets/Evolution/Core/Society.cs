@@ -242,7 +242,7 @@ namespace Evolution.Core
         {
             float speed = a.species == Species.Horse ? 30f : 18f;
             if (a.ownerTribe < 0 && world.minute % 3 == 0)
-                foreach (var p in people)
+                foreach (var p in alivePeople)
                     if (p.alive && p.Stage != LifeStage.Baby && Vec2.SqrDist(p.pos, a.pos) < 30 * 30 && p.action.kind != ActionKind.Hunt)
                     { a.target = a.pos + (a.pos - p.pos).Normalized * 140; a.fleeUntil = (int)world.minute + 10; break; }
             if (world.minute < a.fleeUntil) speed = a.species == Species.Horse ? 140f : 100f;
@@ -254,7 +254,7 @@ namespace Evolution.Core
                 t = MaybeDrink(a, t);
                 if (world.IsWalkable(t)) a.target = t;
             }
-            Vec2 next = Vec2.MoveTowards(a.pos, a.target, world.minute < a.fleeUntil ? speed : speed * 0.3f);
+            Vec2 next = Vec2.MoveTowards(a.pos, a.target, stepMul * (world.minute < a.fleeUntil ? speed : speed * 0.3f));
             if (world.IsWalkable(next)) a.pos = next; else a.target = a.pos + rng.InCircle(40);
         }
     }

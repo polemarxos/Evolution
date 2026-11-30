@@ -21,7 +21,7 @@ namespace Evolution.Core
             if (membersMinute / 60 != world.minute / 60 || membersMinute < 0)
             {
                 tribeMembers.Clear();
-                foreach (var p in people)
+                foreach (var p in alivePeople)
                 {
                     if (!p.alive) continue;
                     if (!tribeMembers.TryGetValue(p.tribe, out var l)) { l = new List<Person>(); tribeMembers[p.tribe] = l; }

@@ -7,6 +7,19 @@ namespace Evolution.Core
     /// <summary>Deer graze and flee; wolves hunt deer and, rarely, a lone human in the dark.</summary>
     public partial class Simulation
     {
+        /// <summary>Where the player's camera is looking (set by the game each frame; null when headless).</summary>
+        public static Vec2? WatchPoint;
+        float stepMul = 1f;
+        public static bool AnimalLod = true;
+
+        bool NobodyNear(Vec2 at, float r)
+        {
+            float r2 = r * r;
+            if (WatchPoint.HasValue && Vec2.SqrDist(WatchPoint.Value, at) < r2) return false;
+            foreach (var p in alivePeople) if (Vec2.SqrDist(p.pos, at) < r2) return false;
+            return true;
+        }
+
         void TickAnimals()
         {
             bool night = world.IsNight;
@@ -16,6 +29,12 @@ namespace Evolution.Core
                 var a = world.animals[i];
                 if (!a.alive) continue;
                 a.ageDays += 1f / World.MinutesPerDay;
+                // Wild animals far from everyone (people and the watching camera) move in three-minute steps: a late
+                // game has hundreds of animals and ticking each every minute was over half of the simulation's time.
+                // (checked on every step it takes, so someone walking up finds it back at full pace within three minutes)
+                if ((a.far && (world.minute + a.id) % 3 == 0) || (world.minute + a.id) % 10 == 0) a.far = AnimalLod && a.ownerTribe < 0 && world.minute >= a.fleeUntil && NobodyNear(a.pos, 900f);
+                if (a.far && (world.minute + a.id) % 3 != 0) continue;
+                stepMul = a.far ? 3f : 1f;
                 if ((world.minute + a.id) % 10 == 0) AnimalFeelings(a);
                 switch (a.species)
                 {
@@ -179,7 +198,7 @@ namespace Evolution.Core
             float speed = 25f;
             // Flee from people walking close (unless very still).
             if (world.minute % 3 == 0)
-                foreach (var p in people)
+                foreach (var p in alivePeople)
                 {
                     if (!p.alive || p.Stage == LifeStage.Baby) continue;
                     float dist2 = Vec2.SqrDist(p.pos, d.pos);
@@ -201,7 +220,7 @@ namespace Evolution.Core
                 t = MaybeDrink(d, t);
                 if (world.IsWalkable(t)) d.target = t;
             }
-            Vec2 next = Vec2.MoveTowards(d.pos, d.target, speed * (world.minute < d.fleeUntil ? 1f : 0.3f));
+            Vec2 next = Vec2.MoveTowards(d.pos, d.target, stepMul * speed * (world.minute < d.fleeUntil ? 1f : 0.3f));
             if (world.IsWalkable(next)) d.pos = next; else d.target = d.pos + rng.InCircle(50);
         }
 
@@ -210,7 +229,7 @@ namespace Evolution.Core
         {
             float speed = 18f;
             if (world.minute % 4 == 0)
-                foreach (var p in people)
+                foreach (var p in alivePeople)
                     if (p.alive && Vec2.SqrDist(p.pos, f.pos) < 40 * 40)
                     {
                         f.target = f.pos + (f.pos - p.pos).Normalized * 120; f.fleeUntil = (int)world.minute + 8; break;
@@ -224,7 +243,7 @@ namespace Evolution.Core
                 Vec2 t = carcass != null ? carcass.pos + rng.InCircle(3) : f.pos + rng.InCircle(150);
                 if (world.IsWalkable(t)) f.target = t;
             }
-            Vec2 next = Vec2.MoveTowards(f.pos, f.target, world.minute < f.fleeUntil ? speed : speed * 0.4f);
+            Vec2 next = Vec2.MoveTowards(f.pos, f.target, stepMul * (world.minute < f.fleeUntil ? speed : speed * 0.4f));
             if (world.IsWalkable(next)) f.pos = next; else f.target = f.pos + rng.InCircle(40);
         }
 
@@ -237,7 +256,7 @@ namespace Evolution.Core
             if (world.Season == Season.Winter && world.DayOfYear > 285) return;      // asleep in the den
             float speed = 14f;
             if (world.minute % 5 == 0)
-                foreach (var p in people)
+                foreach (var p in alivePeople)
                 {
                     if (!p.alive || p.Stage == LifeStage.Baby) continue;
                     float d2 = Vec2.SqrDist(p.pos, b.pos);
@@ -246,7 +265,7 @@ namespace Evolution.Core
                     if (p.fear < 0.6f) { p.fear = Math.Max(p.fear, 0.7f); p.Think(world.minute, "A bear! Big as a rock. Back away slowly...", "bear"); }
                     if (d2 > 10f * 10f) continue;
                     bool torch = p.Count(Item.Torch) > 0 || world.NearestFire(p.pos, 25f) != null;
-                    int company = 0; foreach (var o in people) if (o.alive && o != p && o.IsAdult && Vec2.SqrDist(o.pos, p.pos) < 20f * 20f) company++;
+                    int company = 0; foreach (var o in alivePeople) if (o.alive && o != p && o.IsAdult && Vec2.SqrDist(o.pos, p.pos) < 20f * 20f) company++;
                     if (torch || company >= 2 || world.minute < b.fleeUntil + 60 * 24 * 20 || !rng.Chance(0.08f))
                     {
                         b.target = b.pos + (b.pos - p.pos).Normalized * 200f; b.fleeUntil = (int)world.minute + 20;
@@ -273,7 +292,7 @@ namespace Evolution.Core
                 foreach (var tr in tribes) if (!tr.extinct && Vec2.Dist(t, tr.home) < 250f) t = tr.home + (t - tr.home).Normalized * 250f;
                 if (world.IsWalkable(t)) b.target = t;
             }
-            Vec2 next = Vec2.MoveTowards(b.pos, b.target, world.minute < b.fleeUntil ? speed : speed * 0.4f);
+            Vec2 next = Vec2.MoveTowards(b.pos, b.target, stepMul * (world.minute < b.fleeUntil ? speed : speed * 0.4f));
             if (world.IsWalkable(next)) b.pos = next; else b.target = b.pos + rng.InCircle(60f);
         }
 
@@ -292,7 +311,7 @@ namespace Evolution.Core
                 {
                     // A lone person in the dark, far from home, without fire.
                     Person prey = null;
-                    foreach (var p in people)
+                    foreach (var p in alivePeople)
                     {
                         if (!p.alive || Vec2.SqrDist(p.pos, w.pos) > 120 * 120) continue;
                         if (p.Count(Item.Torch) > 0 || AtHome(p, 120)) continue;
@@ -321,7 +340,7 @@ namespace Evolution.Core
             // Stalking: slow and low while the prey is still unaware, the rush only over the last forty metres.
             float toPrey = Vec2.Dist(w.pos, w.target);
             w.stalking = hunting && toPrey > 40f && toPrey < 260f;
-            Vec2 next = Vec2.MoveTowards(w.pos, w.target, hunting ? 60f : speed);      // (the creeping is shown on screen; in game minutes the approach takes as long as before)
+            Vec2 next = Vec2.MoveTowards(w.pos, w.target, stepMul * (hunting ? 60f : speed));      // (the creeping is shown on screen; in game minutes the approach takes as long as before)
             if (world.IsWalkable(next)) w.pos = next; else w.target = w.pos + rng.InCircle(60);
 
             if (!hunting || world.minute % 5 != 0) return;
@@ -343,7 +362,7 @@ namespace Evolution.Core
             }
 
             // Attack a person
-            foreach (var p in people)
+            foreach (var p in alivePeople)
             {
                 if (!p.alive || Vec2.SqrDist(p.pos, w.pos) > 4 * 4 || w.hunger < 0.9f) continue;
                 // Wolves rarely risk a human: only a lone one, far from home, in the dark, without fire.

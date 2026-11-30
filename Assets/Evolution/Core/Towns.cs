@@ -380,7 +380,7 @@ namespace Evolution.Core
             chronicle.Add(world, EventKind.War, answer
                 ? $"Atomic war. {a.name} and {b.name} burned each other's cities. About {(int)(lostA + lostB):N0} people died in a single day, and smoke hides the sun."
                 : $"{a.name} used the atom against {b.name}. About {(int)lostB:N0} people died in a single day.", null, b.home);
-            foreach (var p in people) if (p.alive) { p.fear = 1f; p.grief = Math.Min(1f, p.grief + 0.5f); p.Think(world.minute, "The sky turned white over the city. Nothing will be the same.", "atom" + world.Year); }
+            foreach (var p in alivePeople) if (p.alive) { p.fear = 1f; p.grief = Math.Min(1f, p.grief + 0.5f); p.Think(world.minute, "The sky turned white over the city. Nothing will be the same.", "atom" + world.Year); }
             OnAtomicWar?.Invoke(a, b);
         }
 

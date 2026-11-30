@@ -366,7 +366,7 @@ namespace Evolution.Core
             else if (world.Day - t.fireLostDay > 3) chronicle.Add(world, EventKind.Info, $"{p.name} {how}. {t.name} have fire again.", p, spot);
             t.fireLitMinute = world.minute;
             string fw = Speak(p, "fire", true);
-            foreach (var o in people)
+            foreach (var o in alivePeople)
                 if (o.alive && o.tribe == t.id && Vec2.Dist(o.pos, spot) < 100)
                     o.Think(world.minute, (fw != null ? $"\"{fw}!\" " : "") + (o == p ? "Our own fire! It must never die. Feed it wood." : $"{p.name} brought fire! Warm light in our home."), "homefire");
         }
@@ -588,7 +588,7 @@ namespace Evolution.Core
 
             var def = Ideas.Get(e.idea);
             float boost = 1f;
-            foreach (var o in people) if (o.alive && o != p && o.action.kind == ActionKind.Experiment && Vec2.SqrDist(o.pos, p.pos) < 100) boost += 0.25f;
+            foreach (var o in alivePeople) if (o.alive && o != p && o.action.kind == ActionKind.Experiment && Vec2.SqrDist(o.pos, p.pos) < 100) boost += 0.25f;
             float ease = 1f - def.difficulty;
             // the metal ages hang on a few hands-on firsts (charcoal, smelting): rare, but not so rare that a people never gets there
             float eraFactor = def.era == 0 ? 1f : def.era == 1 ? 0.12f : 0.09f;
@@ -657,7 +657,7 @@ namespace Evolution.Core
         /// <summary>People nearby who watch someone do a thing may pick it up.</summary>
         void ShowOthers(Person doer, Idea idea)
         {
-            foreach (var o in people)
+            foreach (var o in alivePeople)
             {
                 if (!o.alive || o == doer || o.Knows(idea) || o.AgeYears < 4 || IsAsleep(o)) continue;
                 if (Vec2.SqrDist(o.pos, doer.pos) > 25 * 25) continue;
@@ -708,7 +708,7 @@ namespace Evolution.Core
             foreach (var n in world.NodesNear(p.pos, 7.5f).ToList())
                 if (n.kind == NodeKind.Tree || n.kind == NodeKind.HazelBush || n.kind == NodeKind.BerryBush || n.kind == NodeKind.PoisonBerryBush || n.kind == NodeKind.GrassPatch || n.kind == NodeKind.FiberPlants)
                 { n.alive = false; if (n.kind == NodeKind.Tree) t.Put(Item.Stick, 4); }
-            foreach (var o in people) if (o.alive && o.tribe == t.id) o.knownNodes.Add(field.id);
+            foreach (var o in alivePeople) if (o.alive && o.tribe == t.id) o.knownNodes.Add(field.id);
             p.skills[Idea.Planting] = Math.Min(1f, p.Skill(Idea.Planting) + 0.05f);
             bool first = world.nodes.Count(n => n.kind == NodeKind.Field) == 1;
             chronicle.Add(world, first ? EventKind.Milestone : EventKind.Info, first ? $"{p.name} sowed the first field." : $"{p.name} sowed a field.", p, p.pos);
@@ -797,7 +797,7 @@ namespace Evolution.Core
                 float meat = deer.species == Species.Aurochs ? 60 : deer.species == Species.Horse ? 45 : deer.species == Species.Boar ? 30 : deer.species == Species.Goat ? 14 : deer.species == Species.Alpaca ? 18 : 22;
                 var carcass = world.AddNode(NodeKind.Carcass, Item.RawMeat, deer.pos, meat, 0, Item.Hide, 1);
                 carcass.expiresDay = world.Day + 4;
-                foreach (var o in people) if (o.alive && o.tribe == p.tribe) o.knownNodes.Add(carcass.id);
+                foreach (var o in alivePeople) if (o.alive && o.tribe == p.tribe) o.knownNodes.Add(carcass.id);
                 if (!p.Knows(Idea.Hunting))
                     Discover(p, Idea.Hunting, "The spear flew and the deer fell! Meat for everyone!", "{0} brought down a deer with a spear: the first hunt.");
                 else

@@ -327,14 +327,25 @@ namespace Evolution.Game
             // the school, the clinic and the works on their own blocks (Simulation.CivicSpot sends people there)
             foreach (Simulation.Civic kind in System.Enum.GetValues(typeof(Simulation.Civic)))
             {
-                var cc = sim.CivicCell(kind);
-                Vec2 c = centre + new Vec2(cc.x * cell, cc.y * cell);
-                if (!Buildable(c, 11f, t.home)) continue;
+                // the planned block, or failing that the nearest level, open block (the people are told where it went)
+                var plan = sim.CivicCell(kind);
+                (int x, int y) cc = plan; Vec2 c = default; float lo = 0f, hi = 0f; bool found = false;
+                var tries = new List<(int, int)> { plan };
+                foreach (var cl in cells) if (Mathf.Max(Mathf.Abs(cl.x), Mathf.Abs(cl.y)) <= 6) tries.Add(cl);
+                foreach (var tc in tries)
+                {
+                    if (used.Contains(tc) || (tc.Item1 == 0 && tc.Item2 == 0)) continue;
+                    var q = centre + new Vec2(tc.Item1 * cell, tc.Item2 * cell);
+                    if (!Buildable(q, 11f, t.home)) continue;
+                    float l2 = float.MaxValue, h2 = float.MinValue;
+                    for (int k = 0; k < 9; k++) { float h = world.HeightAt(q + new Vec2((k % 3 - 1) * 7.5f, (k / 3 - 1) * 9.5f)); l2 = Mathf.Min(l2, h); h2 = Mathf.Max(h2, h); }
+                    if (h2 - l2 > 1.6f) continue;      // one storey of rooms needs a level block
+                    cc = tc; c = q; lo = l2; hi = h2; found = true; break;
+                }
+                if (!found) continue;
                 used.Add(cc);
+                sim.SetCivicSpot(t, kind, c);
                 GetComponent<WorldView>()?.ClearArea(c, cell * 0.62f);
-                float lo = float.MaxValue, hi = float.MinValue;
-                for (int k = 0; k < 9; k++) { float h = world.HeightAt(c + new Vec2((k % 3 - 1) * 7.5f, (k / 3 - 1) * 9.5f)); lo = Mathf.Min(lo, h); hi = Mathf.Max(hi, h); }
-                if (hi - lo > 1.6f) { used.Remove(cc); continue; }      // one storey of rooms needs a level block
                 var cv = StructureVisuals.Civic(root.transform, (StructureVisuals.CivicKind)(int)kind, (int)era, new Vector3(c.x, lo, c.y));
                 var rooms = cv.transform.Find("Rooms"); if (rooms != null) rooms.localPosition = new Vector3(0, hi - lo, 0);
             }

@@ -319,6 +319,7 @@ namespace Evolution.Game
                         Place(cam, world, bp2 + new Vec2(-12f, -14f), 22f, bp2 + new Vec2(0f, 2f), 1f);
                         for (int i = 0; i < 2; i++) yield return null;
                         yield return Shot("18_building");
+                        foreach (var st in world.structures) if (st.kind == StructureKind.Hut && Vec2.Dist(st.pos, bp2) < 15f) log.AppendLine($"hut cond {st.condition:0.00}: " + g.WorldView.DescribeStructure(st.id));
                     }
                     // 30: a finished home opened like a doll's house: the roof lifted off, the rooms inside
                     Vec2 hp2 = FlatSpot(world, FindBiome(world, Biome.Grassland, t0.home + new Vec2(-60f, 20f)));

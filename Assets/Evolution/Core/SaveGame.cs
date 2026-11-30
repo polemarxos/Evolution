@@ -241,7 +241,7 @@ namespace Evolution.Core
                     sim.tribes.Add(t);
                 }
 
-                sim.people.Clear(); sim.byId.Clear();
+                sim.people.Clear(); sim.byId.Clear(); sim.InvalidateAlive();
                 int np = r.ReadInt32();
                 var pending = new List<(Person p, int node, int fire, int other, int animal, int structure)>();
                 for (int i = 0; i < np; i++)

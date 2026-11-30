@@ -358,7 +358,7 @@ namespace Evolution.Core
                 float boat = (TribeHas(p, Idea.Sail) ? 90f : 50f) * (world.IsDark ? 0.5f : 1f);
                 p.pos = p.pos + dir * Math.Min(boat, dist);
                 // children and babies ride along with their mother
-                foreach (var c in people) if (c.alive && c.motherId == p.id && c.AgeYears < 12 && Vec2.SqrDist(c.pos, p.pos) < 60 * 60) c.pos = p.pos;
+                foreach (var c in alivePeople) if (c.alive && c.motherId == p.id && c.AgeYears < 12 && Vec2.SqrDist(c.pos, p.pos) < 60 * 60) c.pos = p.pos;
                 return;
             }
             if (p.onBoat && world.IsWalkable(next)) p.onBoat = false;
@@ -594,7 +594,7 @@ namespace Evolution.Core
                     p.Log($"was poisoned by {d.name}");
                     if (sick > 0.6f) chronicle.Add(world, EventKind.Danger, $"{p.name} is very sick after eating {d.name}.", p);
                     // Others who saw it learn too.
-                    foreach (var o in people)
+                    foreach (var o in alivePeople)
                         if (o.alive && o != p && Vec2.SqrDist(o.pos, p.pos) < 400 && o.Belief(food) == FoodBelief.Unknown) o.foodBeliefs[food] = FoodBelief.Harmful;
                 }
                 else
@@ -608,7 +608,7 @@ namespace Evolution.Core
                 p.foodBeliefs[food] = FoodBelief.Safe;
                 p.Think(world.minute, $"The {d.name} are good. My belly is happy.", "goodfood" + food);
                 p.Log($"tried {d.name} for the first time");
-                foreach (var o in people)
+                foreach (var o in alivePeople)
                     if (o.alive && o != p && Vec2.SqrDist(o.pos, p.pos) < 225 && o.Belief(food) == FoodBelief.Unknown && rng.Chance(0.5f)) o.foodBeliefs[food] = FoodBelief.Safe;
             }
             else if (food == Item.CookedMeat || food == Item.Bread)

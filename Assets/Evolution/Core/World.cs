@@ -79,6 +79,8 @@ namespace Evolution.Core
     [Serializable]
     public class Animal
     {
+        /// <summary>No one near (not a person, not the camera): ticks every third minute with triple steps.</summary>
+        [NonSerialized] public bool far;
         public int id;
         public Species species;
         public Vec2 pos, target;

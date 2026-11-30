@@ -1701,6 +1701,19 @@ namespace Evolution.Game
             ground.RemoveWithin(field.pos.x, field.pos.y, 7f);
         }
         /// <summary>Removes scenery (trees, bushes, rocks, grass) from a patch the town builds on.</summary>
+        /// <summary>For the visual test: what each part of a building is drawn with.</summary>
+        public string DescribeStructure(int id)
+        {
+            if (!structureObjects.TryGetValue(id, out var go) || go == null) return "none";
+            var sb = new System.Text.StringBuilder();
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+            {
+                var m = r.sharedMaterial; if (m == null) { sb.Append(r.name + ": null; "); continue; }
+                sb.Append($"{r.name}: {m.name} sh={m.shader.name} col={(m.HasProperty(ColorId) ? m.GetColor(ColorId).ToString() : "-")} tex={(m.mainTexture != null ? m.mainTexture.name : "NONE")} kw=[{string.Join(",", m.shaderKeywords)}] q={m.renderQueue} inst={m.enableInstancing}; ");
+            }
+            return sb.ToString();
+        }
+
         public void ClearArea(Vec2 c, float r) { decor.RemoveWithin(c.x, c.y, r); ground.RemoveWithin(c.x, c.y, r); }
         public void RefreshVillage() { var v = GetComponent<VillageView>(); if (v != null) v.ForceUpdate(); }
         /// <summary>A lightning flash (the thunder sound asks for it).</summary>

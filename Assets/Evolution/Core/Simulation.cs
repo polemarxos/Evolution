@@ -222,7 +222,27 @@ namespace Evolution.Core
         public Person Get(int id) => id >= 0 && byId.TryGetValue(id, out var p) ? p : null;
         public Tribe TribeOf(Person p) => tribes[p.tribe];
         public IEnumerable<Person> Living => people.Where(p => p.alive);
-        public int Population { get { int n = 0; foreach (var p in people) if (p.alive) n++; return n; } }
+        /// <summary>Everyone alive at the start of this minute. The people list keeps all who ever lived (the family tree
+        /// needs them), so per-minute scans go through this instead: a late game has thousands dead to a hundred alive.</summary>
+        List<Person> alivePeople
+        {
+            get
+            {
+                // refreshed once a minute, and whenever someone is born or arrives (the list grew)
+                if (aliveMinute != world.minute || aliveFrom != people.Count)
+                {
+                    // a new list, not a cleared one: a loop further up the stack may still be walking the old one
+                    aliveList = new List<Person>(aliveList.Count + 4);
+                    foreach (var ap in people) if (ap.alive) aliveList.Add(ap);
+                    aliveMinute = world.minute; aliveFrom = people.Count;
+                }
+                return aliveList;
+            }
+        }
+        List<Person> aliveList = new List<Person>();
+        long aliveMinute = -1; int aliveFrom = -1;
+        internal void InvalidateAlive() => aliveMinute = -1;
+        public int Population { get { int n = 0; foreach (var p in alivePeople) if (p.alive) n++; return n; } }
 
         // ================================================================ main loop
 
@@ -279,7 +299,7 @@ namespace Evolution.Core
                 if (b != Biome.Forest && b != Biome.Grassland && b != Biome.Hills) continue;
                 if (world.raining && rng.Chance(0.5f)) return;    // the rain smothers it
                 var f = world.StartFire(FireKind.Wild, p, rng.Range(360f, 900f), -1);
-                foreach (var person in people)
+                foreach (var person in alivePeople)
                 {
                     if (!person.alive || IsAsleep(person)) continue;
                     float d = Vec2.Dist(person.pos, p);
@@ -360,7 +380,7 @@ namespace Evolution.Core
                 world.rockfalls.Add(rf);
                 if (world.rockfalls.Count > 12) world.rockfalls.RemoveAt(0);
                 Person hit = null;
-                foreach (var p in people)
+                foreach (var p in alivePeople)
                 {
                     if (!p.alive) continue;
                     foreach (var q in rf.path)
@@ -372,13 +392,13 @@ namespace Evolution.Core
                             hit = p; break;
                         }
                 }
-                foreach (var p in people)
+                foreach (var p in alivePeople)
                     if (p.alive && p != hit && Vec2.Dist(p.pos, rf.path[rf.path.Count - 1]) < 40f)
                     { p.fear = Math.Max(p.fear, 0.6f); p.Think(world.minute, "Thunder from the hill! Rocks came rolling down.", "rockfall"); }
                 foreach (var st in world.structures)
                     if (st.Complete && (st.kind == StructureKind.Hut || st.kind == StructureKind.Granary))
                         foreach (var q in rf.path) if (Vec2.SqrDist(st.pos, q) < 9f) { st.condition = Math.Max(0f, st.condition - 0.5f * rf.size); break; }
- bool seen = hit != null; foreach (var p in people) if (p.alive && Vec2.Dist(p.pos, rf.path[rf.path.Count - 1]) < 60f) seen = true;
+ bool seen = hit != null; foreach (var p in alivePeople) if (p.alive && Vec2.Dist(p.pos, rf.path[rf.path.Count - 1]) < 60f) seen = true;
                 if (seen) chronicle.Add(world, EventKind.Danger, hit != null ? $"A falling rock struck {hit.name}." : $"Rocks crashed down the slope near {t.name}.", hit, rf.path[rf.path.Count - 1]);
                 return rf;
             }
@@ -391,7 +411,7 @@ namespace Evolution.Core
         /// <summary>Explorers come upon springs of clear water and rock shelters in the hills; the band remembers them.</summary>
         void FindPlaces()
         {
-            foreach (var p in people)
+            foreach (var p in alivePeople)
             {
                 if (!p.alive || p.AgeYears < 10 || world.minute % 60 != 30) continue;
                 foreach (var st in world.structures)
@@ -423,7 +443,7 @@ namespace Evolution.Core
                 bool stone = s.kind == StructureKind.StoneHouse || s.kind == StructureKind.Kiln || s.kind == StructureKind.Forge || s.kind == StructureKind.Mill || s.kind == StructureKind.Factory;
                 s.condition = Math.Max(stone ? 0.02f : 0f, s.condition - (stone ? 0.000025f : 0.0001f));     // timber rots away, stone stays
                 if (s.ruinFound) continue;
-                foreach (var p in people)
+                foreach (var p in alivePeople)
                 {
                     if (!p.alive || p.tribe == s.tribe || p.AgeYears < 8 || Vec2.SqrDist(p.pos, s.pos) > 25f * 25f) continue;
                     s.ruinFound = true;
@@ -432,7 +452,7 @@ namespace Evolution.Core
                     p.Think(world.minute, "Fallen walls and cold old ashes. People lived here once. Where did they go?", "ruins");
                     // what they left behind can teach: a tool, a pot, a mark
                     var known = new List<Idea>();
-                    foreach (var o in people)
+                    foreach (var o in alivePeople)
                         if (!o.alive && o.tribe == s.tribe)
                             foreach (var idea in o.skills.Keys) if (!p.Knows(idea) && !known.Contains(idea) && Ideas.Defs[(int)idea].era <= (int)TribeOf(p).era + 1) known.Add(idea);
                     if (known.Count > 0 && rng.Chance(0.35f))
@@ -512,7 +532,7 @@ namespace Evolution.Core
                             if (world.minute - t.fireLitMinute > World.MinutesPerDay * 3 && world.Day - t.fireLostDay > 3)
                                 chronicle.Add(world, EventKind.Danger, $"The fire of {t.name} has gone out.", null, f.pos);
                             t.fireLostDay = world.Day;
-                            foreach (var p in people) if (p.alive && p.tribe == t.id && Vec2.Dist(p.pos, t.home) < 80) p.Think(world.minute, "The fire is dead. Only grey dust.", "firedied");
+                            foreach (var p in alivePeople) if (p.alive && p.tribe == t.id && Vec2.Dist(p.pos, t.home) < 80) p.Think(world.minute, "The fire is dead. Only grey dust.", "firedied");
                         }
                 }
             }
@@ -563,7 +583,7 @@ namespace Evolution.Core
         int HuddleCount(Person p)
         {
             int n = 0;
-            foreach (var o in people) if (o != p && o.alive && Vec2.SqrDist(o.pos, p.pos) < 9f) n++;
+            foreach (var o in alivePeople) if (o != p && o.alive && Vec2.SqrDist(o.pos, p.pos) < 9f) n++;
             return n;
         }
 
@@ -753,7 +773,7 @@ namespace Evolution.Core
 
         Person FindWetNurse(Person baby)
         {
-            foreach (var w in people)
+            foreach (var w in alivePeople)
                 if (w.alive && w.tribe == baby.tribe && w.sex == Sex.Female && w.IsAdult && world.Day - w.lastBirthDay < 900 && w.id != baby.motherId)
                     return w;
             return null;
@@ -769,7 +789,7 @@ namespace Evolution.Core
             }
             baby.thirst = Math.Max(0, baby.thirst - 0.3f);
             // Someone carries the toddler.
-            foreach (var o in people) if (o.alive && o.tribe == baby.tribe && o.IsAdult) { baby.pos = o.pos + new Vec2(0.4f, 0.2f); break; }
+            foreach (var o in alivePeople) if (o.alive && o.tribe == baby.tribe && o.IsAdult) { baby.pos = o.pos + new Vec2(0.4f, 0.2f); break; }
         }
 
         void SpoilCarried(Person p)
@@ -799,7 +819,7 @@ namespace Evolution.Core
             if (AtHome(p, 60)) foreach (var kv in p.inventory) TribeOf(p).Put(kv.Key, kv.Value);
             p.inventory.Clear();
 
-            foreach (var o in people)
+            foreach (var o in alivePeople)
             {
                 if (!o.alive || o.tribe != p.tribe) continue;
                 float aff = o.Affinity(p.id);
@@ -813,7 +833,7 @@ namespace Evolution.Core
             }
 
             // Grief
-            foreach (var o in people)
+            foreach (var o in alivePeople)
                 if (o.alive && (o.partnerId == p.id || o.motherId == p.id || o.fatherId == p.id || p.motherId == o.id || p.fatherId == o.id)) { o.grief = Math.Min(1f, o.grief + 0.6f); o.React("grief"); }
             OnDeathRituals(p);
             // Knowledge only lives in heads (unless it was written down).
@@ -858,8 +878,17 @@ namespace Evolution.Core
             return 0.5f * (Kinship(m, other, depth + 1) + Kinship(f, other, depth + 1));
         }
 
+        readonly HashSet<int> deadAnimalsSeen = new HashSet<int>();
+
         void Daily()
         {
+            // animals that died before yesterday's tally are only a carcass now: drop them from the list
+            if (world.animals.Count > 0)
+            {
+                world.animals.RemoveAll(a => !a.alive && deadAnimalsSeen.Contains(a.id));
+                deadAnimalsSeen.Clear();
+                foreach (var a in world.animals) if (!a.alive) deadAnimalsSeen.Add(a.id);
+            }
             world.TickDaily(rng);
             var season = world.Season;
             if (world.DayOfYear == 0)
@@ -1030,7 +1059,7 @@ namespace Evolution.Core
             if (father != null && father.alive) Rejoice(father, 0.6f);
             mother.Log($"gave birth to {child.name}");
             if (father != null && father.alive) { father.Think(world.minute, $"A new small one: {child.name}. I must find more food now."); father.Log($"became father of {child.name}"); }
-            foreach (var o in people) if (o.alive && o.tribe == mother.tribe && o != mother) o.AddAffinity(mother.id, 0.05f);
+            foreach (var o in alivePeople) if (o.alive && o.tribe == mother.tribe && o != mother) o.AddAffinity(mother.id, 0.05f);
 
             if (rng.Chance(0.035f + inbreeding * 0.5f + (1f - mother.health) * 0.1f)) Die(child, "a hard birth");
             if (rng.Chance(risk)) Die(mother, "childbirth");
@@ -1098,7 +1127,7 @@ namespace Evolution.Core
             }
 
             // Night: couples sleep together.
-            foreach (var p in people) if (p.alive && p.sex == Sex.Female) TryConceive(p);
+            foreach (var p in alivePeople) if (p.alive && p.sex == Sex.Female) TryConceive(p);
         }
 
         public Item BestStoreFood(Person p, Tribe t)

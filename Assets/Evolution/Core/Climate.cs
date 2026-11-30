@@ -52,15 +52,15 @@ namespace Evolution.Core
             else if (world.Day > epidemicUntil)
             {
                 epidemic = false; feverCrossed.Clear();
-                foreach (var p in people) { if (p.alive && p.contagious) p.immunity = Math.Max(p.immunity, 0.8f); p.contagious = false; }
+                foreach (var p in alivePeople) { if (p.alive && p.contagious) p.immunity = Math.Max(p.immunity, 0.8f); p.contagious = false; }
                 chronicle.Add(world, EventKind.Info, "The fever has passed.");
             }
             if (epidemic)
-                foreach (var p in people)
+                foreach (var p in alivePeople)
                 {
                     if (!p.alive || !p.contagious) continue;
                     // it passes to anyone close by, of any band: met on the trail, at a trade, in a raid
-                    foreach (var o in people)
+                    foreach (var o in alivePeople)
                     {
                         if (!o.alive || o == p || o.contagious || Vec2.SqrDist(o.pos, p.pos) >= 400) continue;
                         float guard = 1f - o.immunity * 0.9f;
@@ -89,7 +89,7 @@ namespace Evolution.Core
                 world.yearTempOffset -= 3f;
                 for (int i = 0; i < 6; i++) world.StartFire(FireKind.Wild, world.volcano + rng.InCircle(400), rng.Range(600f, 2000f), -1);
                 chronicle.Add(world, EventKind.Nature, "The mountain roared and spat fire and smoke. Ash darkens the sky; the summer will be cold.", null, world.volcano);
-                foreach (var p in people) if (p.alive) { p.fear = Math.Max(p.fear, 0.7f); p.Think(world.minute, "The mountain is angry! The sky is black at midday.", "volcano"); }
+                foreach (var p in alivePeople) if (p.alive) { p.fear = Math.Max(p.fear, 0.7f); p.Think(world.minute, "The mountain is angry! The sky is black at midday.", "volcano"); }
             }
             if (world.volcanoDay >= 0 && world.Day - world.volcanoDay > 120) world.volcanoDay = -1;
         }

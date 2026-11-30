@@ -398,6 +398,9 @@ namespace Evolution.Game
             bool canFollow = following && sel != null && sel.alive;
             if (canFollow && !game.Creatures.HeadPosition(sel, out head)) head = WorldView.ToWorld(world, sel.pos, 1.6f);
             RoofCutaway.Focus = canFollow ? head : (Vector3?)null;
+            // animals near what we're looking at always move minute by minute (far ones step every third minute)
+            var lookAt = canFollow ? head : transform.position + transform.forward * Mathf.Clamp(transform.position.y - world.HeightAt(new Vec2(transform.position.x, transform.position.z)), 20f, 250f);
+            Simulation.WatchPoint = new Vec2(lookAt.x, lookAt.z);
             if (canFollow && RoofCutaway.FocusInside && pitch < 55f)
             {
                 // indoors: tilt to look down over the walls into the opened house
