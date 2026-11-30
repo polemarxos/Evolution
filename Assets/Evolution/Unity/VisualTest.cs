@@ -326,14 +326,23 @@ namespace Evolution.Game
                             var m0 = StructureVisuals.Mat("rough_wood", 1.5f, new Color(0.8f, 0.68f, 0.55f));
                             var m1 = StructureVisuals.Mat("rough_wood", 1.5f, new Color(0.35f, 0.6f, 0.9f));
                             var m2 = StructureVisuals.Aged(m1, 4) ?? m1;
-                            var mats3 = new[] { m0, m1, m2 };
-                            for (int kc = 0; kc < 3; kc++)
+                            var agedTint = StructureVisuals.AgedTint(new Color(0.35f, 0.6f, 0.9f), 4);
+                            // A: the aged tint as a fresh surface; B: m2 without instancing; C: m1 copied and given the aged tint;
+                            // D: half of m1's tint
+                            var mA = StructureVisuals.Mat("rough_wood", 1.5f, new Color(agedTint.r, agedTint.g, agedTint.b, 1f), 0.081f);
+                            var mB = new Material(m2) { enableInstancing = false };
+                            var mC = new Material(m1); mC.SetColor("_Color", agedTint);
+                            var mD = StructureVisuals.Mat("rough_wood", 1.5f, new Color(0.175f, 0.3f, 0.45f, 1f), 0.082f);
+                            log.AppendLine($"tint test: m2 col {m2.GetColor("_Color")} aged {agedTint} mA {mA.GetColor("_Color")} desat {m2.GetFloat("_Desat")} scale {m2.GetFloat("_Scale")} gloss {m2.GetFloat("_Glossiness")} cav {m2.GetFloat("_Cavity")} spec {m2.GetColor("_SpecColor")} em {m2.GetColor("_Emission")} bump {(m2.GetTexture("_BumpMap") != null ? m2.GetTexture("_BumpMap").name : "none")} main {(m2.mainTexture != null ? m2.mainTexture.name : "none")}");
+                            log.AppendLine($"tint test m1: cav {m1.GetFloat("_Cavity")} spec {m1.GetColor("_SpecColor")} em {m1.GetColor("_Emission")} bump {(m1.GetTexture("_BumpMap") != null ? m1.GetTexture("_BumpMap").name : "none")}");
+                            var mats3 = new[] { m0, m1, m2, mA, mB, mC, mD };
+                            for (int kc = 0; kc < mats3.Length; kc++)
                             {
                                 var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                                cube.transform.position = basePos + new Vector3((kc - 1) * 3f, 1.5f, 0f); cube.transform.localScale = Vector3.one * 2f;
+                                cube.transform.position = basePos + new Vector3((kc - 3) * 2.6f, 1.2f, 0f); cube.transform.localScale = Vector3.one * 2f;
                                 cube.GetComponent<MeshRenderer>().sharedMaterial = mats3[kc];
                             }
-                            Place(cam, world, bp2 + new Vec2(0f, -21f), 4f, bp2 + new Vec2(0f, -12f), 1.5f);
+                            Place(cam, world, bp2 + new Vec2(0f, -25f), 4f, bp2 + new Vec2(0f, -12f), 1.2f);
                             for (int i = 0; i < 2; i++) yield return null;
                             yield return Shot("34_tint_test");
                         }
@@ -421,7 +430,7 @@ namespace Evolution.Game
                 foreach (var (nm, shot) in new[] { ("School", "32_school_inside"), ("Works", "33_works_inside") })
                 {
                     var b = GameObject.Find(nm);
-                    if (b == null) { log.AppendLine("no " + nm + " in the town"); continue; }
+                    if (b == null) { log.AppendLine("no " + nm + " in the town: " + CityView.CivicLog); continue; }
                     var bp = b.transform.position;
                     var from = bp + new Vector3(-9f, 17f, -13f);
                     var oc2 = cam.GetComponent<ObserverCamera>(); if (oc2 != null) oc2.enabled = false;

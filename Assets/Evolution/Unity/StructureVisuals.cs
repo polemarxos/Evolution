@@ -61,7 +61,7 @@ namespace Evolution.Game
         static bool makingAged;
         static readonly Dictionary<(Material, int), Material> aged = new Dictionary<(Material, int), Material>();
         /// <summary>The same surface after years of weather: darker, and greened by moss and damp (stage 1..4).</summary>
-        static Color AgedTint(Color c, int stage)
+        public static Color AgedTint(Color c, int stage)
         {
             float wear = stage / 4f;
             var moss = new Color(0.62f, 0.72f, 0.48f);

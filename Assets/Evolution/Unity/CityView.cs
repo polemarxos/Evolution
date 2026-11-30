@@ -304,6 +304,9 @@ namespace Evolution.Game
             return best;
         }
 
+        /// <summary>For the visual test: where the last civic building went, or why it found no block.</summary>
+        public static string CivicLog = "";
+
         GameObject BuildCity(Tribe t)
         {
             EnsureMaterials();
@@ -332,16 +335,18 @@ namespace Evolution.Game
                 (int x, int y) cc = plan; Vec2 c = default; float lo = 0f, hi = 0f; bool found = false;
                 var tries = new List<(int, int)> { plan };
                 foreach (var cl in cells) if (Mathf.Max(Mathf.Abs(cl.x), Mathf.Abs(cl.y)) <= 6) tries.Add(cl);
+                int notOpen = 0, steep = 0;
                 foreach (var tc in tries)
                 {
                     if (used.Contains(tc) || (tc.Item1 == 0 && tc.Item2 == 0)) continue;
                     var q = centre + new Vec2(tc.Item1 * cell, tc.Item2 * cell);
-                    if (!Buildable(q, 11f, t.home)) continue;
+                    if (!Buildable(q, 11f, t.home)) { notOpen++; continue; }
                     float l2 = float.MaxValue, h2 = float.MinValue;
                     for (int k = 0; k < 9; k++) { float h = world.HeightAt(q + new Vec2((k % 3 - 1) * 7.5f, (k / 3 - 1) * 9.5f)); l2 = Mathf.Min(l2, h); h2 = Mathf.Max(h2, h); }
-                    if (h2 - l2 > (kind == Simulation.Civic.Works ? 3f : 1.6f)) continue;      // one storey of rooms needs a level block (the works' tall walls hide more)
+                    if (h2 - l2 > (kind == Simulation.Civic.Works ? 3f : 1.6f)) { steep++; continue; }      // one storey of rooms needs a level block (the works' tall walls hide more)
                     cc = tc; c = q; lo = l2; hi = h2; found = true; break;
                 }
+                CivicLog = $"{t.name} {kind}: {(found ? $"at {cc}" : "nowhere")} (tried {tries.Count}, not open {notOpen}, steep {steep}, used {used.Count})";
                 if (!found) continue;
                 used.Add(cc);
                 sim.SetCivicSpot(t, kind, c);
