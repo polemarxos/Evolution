@@ -552,7 +552,7 @@ namespace Evolution.Game
             {
                 var g = new GameObject("Rooms"); g.transform.SetParent(t, false); g.SetActive(false);
                 var f = g.transform;
-                var floor = ArtLibrary.ColorMat(kind == CivicKind.Clinic ? new Color(0.75f, 0.78f, 0.76f) : new Color(0.55f, 0.42f, 0.3f), 0.35f);
+                var floor = ArtLibrary.ColorMat(kind == CivicKind.Clinic ? new Color(0.48f, 0.55f, 0.52f) : new Color(0.55f, 0.42f, 0.3f), 0.2f);
                 Part(f, PrimitiveType.Cube, floor, new Vector3(0, -0.74f, 0), new Vector3(W - 0.4f, 1.6f, L - 0.4f));
                 var wood = era >= 7 ? ArtLibrary.ColorMat(new Color(0.62f, 0.5f, 0.36f), 0.3f) : Planks;
                 if (kind == CivicKind.School)

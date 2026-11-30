@@ -1021,6 +1021,10 @@ namespace Evolution.Core
             if (f.health < 0.5f || f.hunger > 0.75f) return;
             float fert = (f.genes.fertility + m.genes.fertility) * 0.5f;
             float ageFactor = y > 38 ? 0.4f : y > 33 ? 0.75f : 1f;
+            // town families have fewer children (the demographic turn), and the families we follow stay a watchable size:
+            // without it the bands of a modern island grew to hundreds of simulated people
+            var ft = TribeOf(f);
+            if (InTown(ft)) { int mem = Members(ft.id).Count; ageFactor *= mem > 40 ? 0.1f : mem > 28 ? 0.35f : 0.7f; }
             if (rng.Chance(0.014f * (0.4f + fert * 1.2f) * ageFactor))
             {
                 f.pregnant = true;

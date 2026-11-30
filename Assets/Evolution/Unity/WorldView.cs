@@ -1705,6 +1705,15 @@ namespace Evolution.Game
             return sb.ToString();
         }
 
+        /// <summary>Clears a building plot outright: the trees standing on it are felled in the world too (a school or
+        /// works once had two pines growing up through its floor), then the ground cover is cleared.</summary>
+        public void ClearPlot(Vec2 c, float r)
+        {
+            foreach (var n in world.nodes) if (n.alive && n.kind == NodeKind.Tree && Vec2.SqrDist(n.pos, c) < r * r) n.alive = false;
+            simNodes?.RemoveWithin(c.x, c.y, r);
+            ClearArea(c, r);
+        }
+
         public void ClearArea(Vec2 c, float r) { decor.RemoveWithin(c.x, c.y, r); ground.RemoveWithin(c.x, c.y, r); }
         public void RefreshVillage() { var v = GetComponent<VillageView>(); if (v != null) v.ForceUpdate(); }
         /// <summary>A lightning flash (the thunder sound asks for it).</summary>

@@ -350,7 +350,7 @@ namespace Evolution.Game
                 if (!found) continue;
                 used.Add(cc);
                 sim.SetCivicSpot(t, kind, c);
-                GetComponent<WorldView>()?.ClearArea(c, cell * 0.62f);
+                GetComponent<WorldView>()?.ClearPlot(c, 13.5f);
                 // the floor at the top of the slope, on a plinth reaching down past the lowest corner
                 StructureVisuals.Civic(root.transform, (StructureVisuals.CivicKind)(int)kind, (int)era, new Vector3(c.x, hi, c.y), hi - lo + 2f);
             }

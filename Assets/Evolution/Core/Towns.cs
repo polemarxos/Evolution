@@ -247,7 +247,8 @@ namespace Evolution.Core
                 float crowd = (float)Math.Sqrt(Math.Max(0f, NetworkSize(t.id) / (float)Math.Max(2, d.minPeople)));
                 // tuned so the ages after steam take about as long as they did in real history (a century and more for
                 // engines and wires, decades for computers), and then speed up as computers and AI join the thinking
-                float chance = 0.002f * options.discovery * ease * Math.Min(4f, crowd) * InventionBoost(t.id) / (1f + d.era * 0.6f);
+                // (0.006: at 0.002 a steam town often waited 50 years and more for its first idea of the next age)
+                float chance = 0.006f * options.discovery * ease * Math.Min(4f, crowd) * InventionBoost(t.id) / (1f + d.era * 0.6f);
                 // before steam the town is a market town of workshops, scribes and travellers: its crafts and talk carry
                 // the last steps to printing, science and the engine far more than the band's own evening thoughts
                 if (d.era <= 5)
