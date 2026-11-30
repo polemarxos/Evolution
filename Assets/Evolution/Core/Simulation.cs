@@ -1024,7 +1024,12 @@ namespace Evolution.Core
             // town families have fewer children (the demographic turn), and the families we follow stay a watchable size:
             // without it the bands of a modern island grew to hundreds of simulated people
             var ft = TribeOf(f);
-            if (InTown(ft)) { int mem = Members(ft.id).Count; ageFactor *= mem > 40 ? 0.1f : mem > 28 ? 0.35f : 0.7f; }
+            if (InTown(ft))
+            {
+                int mem = Members(ft.id).Count;
+                ageFactor *= mem > 32 ? 0.05f : mem > 22 ? 0.3f : 0.7f;
+                if (alivePeople.Count > 160) ageFactor *= 0.25f;     // the whole island's followed families, kept watchable
+            }
             if (rng.Chance(0.014f * (0.4f + fert * 1.2f) * ageFactor))
             {
                 f.pregnant = true;
