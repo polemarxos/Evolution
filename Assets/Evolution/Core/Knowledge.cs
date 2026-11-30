@@ -113,9 +113,9 @@ namespace Evolution.Core
             // ---- Copper & Bronze
             Add(Idea.Kiln, "Kiln", "A fire closed in by clay walls burns far hotter.", "Hot fires for metal", 0.7f, 2, "≈8,000 years ago", Idea.Pottery);
             Add(Idea.Charcoal, "Charcoal", "Wood smothered in a kiln becomes black fuel that burns hot.", "Fuel for metal", 0.6f, 2, "≈8,000 years ago", Idea.Kiln);
-            Add(Idea.Smelting, "Copper smelting", "Green-streaked rock in a hot kiln bleeds shining copper.", "Metal", 0.85f, 2, "≈7,000 years ago", Idea.Kiln, Idea.Charcoal);
-            Add(Idea.Metalwork, "Copper tools", "Hammer copper into a knife sharper than flint.", "Better tools", 0.6f, 2, "≈7,000 years ago", Idea.Smelting);
-            Add(Idea.Bronze, "Bronze", "Copper melted with grey tin stone becomes hard bronze.", "Strong tools and blades", 0.75f, 2, "≈5,300 years ago", Idea.Metalwork).insight = true;
+            Add(Idea.Smelting, "Copper smelting", "Green-streaked rock in a hot kiln bleeds shining copper.", "Metal", 0.65f, 2, "≈7,000 years ago", Idea.Kiln, Idea.Charcoal).insight = true;
+            Add(Idea.Metalwork, "Copper tools", "Hammer copper into a knife sharper than flint.", "Better tools", 0.6f, 2, "≈7,000 years ago", Idea.Smelting).insight = true;
+            Add(Idea.Bronze, "Bronze", "Copper melted with grey tin stone becomes hard bronze.", "Strong tools and blades", 0.65f, 2, "≈5,300 years ago", Idea.Metalwork).insight = true;
             Add(Idea.Wheel, "The wheel", "A round slice of log turns on a stick: carts carry heavy loads.", "Carry much more", 0.75f, 2, "≈5,500 years ago", Idea.StoneAxe, Idea.Counting).insight = true;
             Add(Idea.Riding, "Riding horses", "A tamed horse carries a person faster than any runner.", "Travel and hunt far", 0.7f, 2, "≈5,500 years ago", Idea.Herding).insight = true;
             Add(Idea.Masonry, "Stone houses", "Cut stones stacked with mud make walls that last forever.", "Warm stone homes", 0.6f, 2, "≈9,000 years ago", Idea.Longhouse).insight = true;
@@ -124,7 +124,7 @@ namespace Evolution.Core
             Add(Idea.Irrigation, "Irrigation", "Ditches lead pond water to the fields in dry summers.", "Harvests even in drought", 0.6f, 2, "≈8,000 years ago", Idea.Planting, Idea.Calendar).insight = true;
             Add(Idea.Plough, "Plough", "An ox drags a sharp wood blade through the earth.", "Much bigger fields", 0.65f, 2, "≈6,000 years ago", Idea.Herding, Idea.Planting).insight = true;
             // ---- Iron Age
-            Add(Idea.Ironworking, "Iron", "Rust-red stone in a very hot furnace gives iron, hammered while glowing.", "Hard, common metal", 0.8f, 3, "≈3,200 years ago", Idea.Bronze, Idea.Charcoal).insight = true;
+            Add(Idea.Ironworking, "Iron", "Rust-red stone in a very hot furnace gives iron, hammered while glowing.", "Hard, common metal", 0.7f, 3, "≈3,200 years ago", Idea.Bronze, Idea.Charcoal).insight = true;
             Add(Idea.Mathematics, "Mathematics", "Numbers follow rules: shapes, areas, how much grain for how many.", "Faster invention", 0.8f, 3, "≈4,000 years ago", Idea.Writing).insight = true;
             Add(Idea.Astronomy, "Astronomy", "The stars wheel in patterns that tell seasons and directions.", "Navigation, calendars", 0.75f, 3, "≈4,000 years ago", Idea.Mathematics, Idea.Calendar).insight = true;
             Add(Idea.Glass, "Glass", "Sand melted very hot becomes clear like water and hard like stone.", "Vessels and lenses", 0.7f, 3, "≈4,500 years ago", Idea.Kiln, Idea.Bronze).insight = true;

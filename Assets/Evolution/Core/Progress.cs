@@ -79,8 +79,13 @@ namespace Evolution.Core
             var t = TribeOf(p);
             switch (i)
             {
-                case Idea.Bronze: return p.knownNodes.Any(id => NodeById(id)?.item == Item.TinOre) || t.Stock(Item.TinOre) > 0;
-                case Idea.Ironworking: return p.knownNodes.Any(id => NodeById(id)?.item == Item.IronOre) || t.Stock(Item.IronOre) > 0;
+                // green rock and a working kiln at hand: a thinker can work out smelting without the lucky accident
+                case Idea.Smelting: return (p.knownNodes.Any(id => NodeById(id)?.item == Item.CopperOre) || t.Stock(Item.CopperOre) > 0) && world.structures.Any(s => s.tribe == t.id && s.kind == StructureKind.Kiln && s.Complete);
+                case Idea.Metalwork: return t.Stock(Item.Copper) > 0 || p.Count(Item.Copper) > 0 || p.Knows(Idea.Smelting);
+                // tin and iron ore can also come by trade: a market town hears of them and sees them (where the island
+                // has none near the camp, a band once stayed in the bronze age for ever)
+                case Idea.Bronze: return p.knownNodes.Any(id => NodeById(id)?.item == Item.TinOre) || t.Stock(Item.TinOre) > 0 || t.townsfolk >= 40f;
+                case Idea.Ironworking: return p.knownNodes.Any(id => NodeById(id)?.item == Item.IronOre) || t.Stock(Item.IronOre) > 0 || t.townsfolk >= 40f;
                 case Idea.Taming: return world.animals.Any(a => a.alive && a.species == Species.Wolf && Vec2.Dist(a.pos, t.home) < 900);
                 case Idea.Herding: return world.animals.Any(a => a.alive && (a.species == Species.Alpaca || a.species == Species.Aurochs) && Vec2.Dist(a.pos, t.home) < 1500);
                 case Idea.Riding: return world.animals.Any(a => a.alive && a.species == Species.Horse && Vec2.Dist(a.pos, t.home) < 1500);
@@ -129,7 +134,7 @@ namespace Evolution.Core
             float ease = 1f - d.difficulty;
             // after steam the ages take about as long as they did in real history: a century for engines and wires,
             // decades for each age after that (computers and AI speed it up through InventionBoost)
-            float eraFactor = d.era switch { 0 => 1f, 1 => 0.35f, 2 => 0.15f, 3 => 0.08f, 4 => 0.05f, 5 => 0.03f, 6 => 0.003f, 7 => 0.006f, 8 => 0.004f, 9 => 0.003f, 10 => 0.002f, _ => 0.0015f };
+            float eraFactor = d.era switch { 0 => 1f, 1 => 0.35f, 2 => 0.3f, 3 => 0.16f, 4 => 0.08f, 5 => 0.03f, 6 => 0.003f, 7 => 0.006f, 8 => 0.004f, 9 => 0.003f, 10 => 0.002f, _ => 0.0015f };
             int members = NetworkSize(p.tribe);
             float crowd = (float)Math.Sqrt(Math.Max(1f, members / (float)Math.Max(2, d.minPeople)));
             if (d.era >= 6) crowd = Math.Min(3f, crowd);     // a city of millions does not think a million times faster

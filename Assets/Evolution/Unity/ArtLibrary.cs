@@ -105,7 +105,7 @@ namespace Evolution.Game
             return m;
         }
 
-        public static Material ColorMat(Color c, float smooth = 0.3f)
+        public static Material ColorMat(Color c, float smooth = 0.12f)
         {
             string key = $"C:{c}:{smooth}";
             if (materials.TryGetValue(key, out var m)) return m;

@@ -22,6 +22,8 @@ public static class ProbeTest
             var now = Enum.GetValues(typeof(Idea)).Cast<Idea>().Where(i => i != Idea.Count && sim.TribeHas(t.id, i)).ToList();
             string fresh = string.Join(",", now.Where(i => !had.Contains(i))); foreach (var i in now) had.Add(i);
             Console.WriteLine($"   new: {fresh}");
+            var thinker = living.Where(p => p.IsAdult).OrderByDescending(p => p.IQ).FirstOrDefault();
+            if (thinker != null) Console.WriteLine($"   cands({thinker.name} IQ {thinker.IQ:0}): {string.Join(",", sim.InsightCandidates(thinker).Select(d => d.id))} | net {sim.NetworkSize(t.id)}");
             Console.WriteLine($"Y{sim.world.Year} pop {living.Count} era {t.era} town {t.townsfolk:0} | {kinds} | {stock} | {know}");
             using var f = File.Create($"/tmp/probe_{seed}_{sim.world.Year}.sav"); SaveGame.Save(sim, f, "probe");
         }

@@ -234,7 +234,7 @@ namespace Evolution.Core
         /// none of the families we follow is the one who has the idea. The credit goes to the band's cleverest adult.</summary>
         void TownInsight(Tribe t)
         {
-            if (t.townsfolk < 200f) return;
+            if (t.townsfolk < 50f) return;
             var thinker = Members(t.id).Where(p => p.IsAdult && p.health > 0.3f).OrderByDescending(p => p.IQ + p.genes.curiosity * 20f).FirstOrDefault();
             if (thinker == null) return;
             var cands = InsightCandidates(thinker).ToList();
@@ -248,6 +248,10 @@ namespace Evolution.Core
                 // tuned so the ages after steam take about as long as they did in real history (a century and more for
                 // engines and wires, decades for computers), and then speed up as computers and AI join the thinking
                 float chance = 0.002f * options.discovery * ease * Math.Min(4f, crowd) * InventionBoost(t.id) / (1f + d.era * 0.6f);
+                // before steam the town is a market town of workshops, scribes and travellers: its crafts and talk carry
+                // the last steps to printing, science and the engine far more than the band's own evening thoughts
+                if (d.era <= 5) chance = 0.4f * options.discovery * ease * Math.Min(4f, crowd) * InventionBoost(t.id) / (1f + d.era * 0.3f);
+                else if (t.townsfolk < 200f) continue;
                 if (!rng.Chance(Math.Min(0.6f, chance))) continue;
                 cands.Remove(d);
                 thinker.Story(d.id, $"{When}: worked on it for years with many others");

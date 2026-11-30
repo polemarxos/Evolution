@@ -25,7 +25,7 @@ namespace Evolution.Game
         {
             if (vcol != null) return vcol;
             vcol = new Material(Shader.Find("Evolution/Lit")) { enableInstancing = true, name = "VillageVC" };
-            vcol.SetFloat("_UseVertexColor", 1f); vcol.SetColor("_Color", Color.white); vcol.SetFloat("_Glossiness", 0.2f);
+            vcol.SetFloat("_UseVertexColor", 1f); vcol.SetColor("_Color", Color.white); vcol.SetFloat("_Glossiness", 0.08f);
             return vcol;
         }
         static Material Wood => StructureVisuals.Mat("rough_wood", 1.5f, new Color(0.72f, 0.6f, 0.47f));
@@ -33,7 +33,7 @@ namespace Evolution.Game
         static Material Soil => StructureVisuals.Mat("dirt", 3f, new Color(0.85f, 0.9f, 0.8f), 0.05f, "Ground");      // the photo is reddish: pull it to a loam brown
         static Material Hide => StructureVisuals.Mat("clay_plaster", 1.2f, new Color(0.75f, 0.58f, 0.4f));
         static Material Flesh => StructureVisuals.Mat("clay_plaster", 0.6f, new Color(0.55f, 0.22f, 0.16f));
-        static Material FishMat => StructureVisuals.Mat("rusty_metal_02", 0.5f, new Color(0.75f, 0.75f, 0.72f), 0.3f);
+        static Material FishMat => StructureVisuals.Mat("rusty_metal_02", 0.5f, new Color(0.75f, 0.75f, 0.72f), 0.1f);
 
         bool TribeKnows(int tribe, Idea idea)
         {

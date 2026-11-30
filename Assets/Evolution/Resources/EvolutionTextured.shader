@@ -8,7 +8,7 @@ Shader "Evolution/Textured"
         _BumpMap ("Normal", 2D) = "bump" {}
         _Color ("Tint", Color) = (1,1,1,1)
         _Glossiness ("Smoothness", Range(0,1)) = 0.15
-        _SpecColor ("Specular colour", Color) = (0.3,0.3,0.3,1)
+        _SpecColor ("Specular colour", Color) = (0.12,0.12,0.12,1)
         _BumpScale ("Normal strength", Float) = 1
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }

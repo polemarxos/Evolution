@@ -9,7 +9,7 @@ Shader "Evolution/Triplanar"
         _Color ("Tint", Color) = (1,1,1,1)
         _Scale ("Metres per tile", Float) = 2
         _Glossiness ("Smoothness", Range(0,1)) = 0.1
-        _SpecColor ("Specular colour", Color) = (0.3,0.3,0.3,1)
+        _SpecColor ("Specular colour", Color) = (0.12,0.12,0.12,1)
         _Cavity ("Crevice shading", Range(0,2)) = 0.8
         _Emission ("Glow", Color) = (0,0,0,0)
         _Desat ("Grey out the photo", Range(0,1)) = 0

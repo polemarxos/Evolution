@@ -656,7 +656,7 @@ namespace Evolution.Game
             {
                 RenderSettings.ambientSkyColor *= 0.12f; RenderSettings.ambientEquatorColor *= 0.12f; RenderSettings.ambientGroundColor *= 0.12f;
             }
-            RenderSettings.reflectionIntensity = SpaceView.Active ? 0.08f : 1f;
+            RenderSettings.reflectionIntensity = SpaceView.Active ? 0.08f : 0.5f;     // the bright default sky mirrored in rock and wood made them look wet and glossy
             RenderSettings.fogColor = horizon;
             UpdateAmbientProbe();
             Color ambSky = RenderSettings.ambientSkyColor * 0.9f + RenderSettings.ambientEquatorColor * 0.3f;

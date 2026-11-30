@@ -60,7 +60,7 @@ namespace Evolution.Game
             mat.SetFloat("_Haze", space ? 0f : haze);
             mat.SetVector("_Grade", new Vector4(exposure, contrast, saturation, warmth));
             mat.SetVector("_Extras", new Vector4(bloom, vignette, grain, space ? 0f : shafts));
-            mat.SetVector("_Threshold", new Vector4(1.0f, 0.5f, 30f, 0));
+            mat.SetVector("_Threshold", new Vector4(1.2f, 0.5f, 4f, 0));      // clamp 4: a single glinting pixel at 30x swelled into a white blob
 
             // Bloom: bright parts, blurred through a pyramid of smaller images and added back.
             int w = src.width / 2, h = src.height / 2, levels = 0;
