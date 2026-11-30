@@ -10,6 +10,7 @@ public static class ProbeTest
     {
         int seed = int.Parse(args[1]), toYear = int.Parse(args[2]);
         Simulation sim = args.Length > 3 ? SaveGame.Load(File.OpenRead(args[3])) : new Simulation(seed);
+        var had = new System.Collections.Generic.HashSet<Idea>();
         while (sim.world.Year < toYear)
         {
             sim.StepMinutes(World.MinutesPerDay * World.DaysPerYear * 5);
@@ -18,6 +19,9 @@ public static class ProbeTest
             string stock = string.Join(" ", new[] { Item.Stick, Item.Clay, Item.Granite, Item.CopperOre, Item.Charcoal, Item.Copper }.Select(i => $"{i}:{t.Stock(i)}"));
             var living = sim.people.Where(p => p.alive && p.tribe == t.id).ToList();
             string know = string.Join(" ", new[] { Idea.Kiln, Idea.Charcoal, Idea.Smelting }.Select(i => $"{i}:{living.Count(p => p.Knows(i))}"));
+            var now = Enum.GetValues(typeof(Idea)).Cast<Idea>().Where(i => i != Idea.Count && sim.TribeHas(t.id, i)).ToList();
+            string fresh = string.Join(",", now.Where(i => !had.Contains(i))); foreach (var i in now) had.Add(i);
+            Console.WriteLine($"   new: {fresh}");
             Console.WriteLine($"Y{sim.world.Year} pop {living.Count} era {t.era} town {t.townsfolk:0} | {kinds} | {stock} | {know}");
             using var f = File.Create($"/tmp/probe_{seed}_{sim.world.Year}.sav"); SaveGame.Save(sim, f, "probe");
         }

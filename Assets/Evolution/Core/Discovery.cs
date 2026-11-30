@@ -171,8 +171,8 @@ namespace Evolution.Core
 
         Item MissingFor(Person p, Tribe t, Recipe r)
         {
-            // sticks brought home go on the woodpile by the fire, so a recipe may take from there too (leaving a night's worth)
-            foreach (var (item, n) in r.inputs) if (p.Count(item) + t.Stock(item) + (item == Item.Stick ? Math.Max(0, t.woodpile - 6) : 0) < n) return item;
+            // sticks brought home go on the woodpile by the fire; charcoal may be made from it (leaving the fire its share)
+            foreach (var (item, n) in r.inputs) if (p.Count(item) + t.Stock(item) + (item == Item.Stick && r.idea == Idea.Charcoal ? Math.Max(0, t.woodpile - 10) : 0) < n) return item;
             foreach (var tool in r.tools)
             {
                 if (tool == Item.Granite && (p.Count(Item.Granite) + t.Stock(Item.Granite) > 0 || p.Count(Item.Flint) + t.Stock(Item.Flint) > 1)) continue;
@@ -185,7 +185,7 @@ namespace Evolution.Core
         {
             if (MissingFor(p, t, r) != Item.None) return false;
             foreach (var (item, n) in r.inputs)
-                for (int i = 0; i < n; i++) if (!p.Remove(item) && !t.Take(item) && item == Item.Stick && t.woodpile > 0) t.woodpile--;
+                for (int i = 0; i < n; i++) if (!p.Remove(item) && !t.Take(item) && item == Item.Stick && r.idea == Idea.Charcoal && t.woodpile > 0) t.woodpile--;
             return true;
         }
 
@@ -391,7 +391,7 @@ namespace Evolution.Core
         static List<Experiment> BuildExperiments()
         {
             bool Near(Simulation s, Person p, float r) => s.world.NearestFire(p.pos, r) != null;
-            bool H(Simulation s, Person p, Item i, int n = 1) => p.Count(i) + s.TribeOf(p).Stock(i) + (i == Item.Stick ? Math.Max(0, s.TribeOf(p).woodpile - 6) : 0) >= n && (s.AtHome(p, 60) || p.Count(i) >= n);
+            bool H(Simulation s, Person p, Item i, int n = 1) => p.Count(i) + s.TribeOf(p).Stock(i) >= n && (s.AtHome(p, 60) || p.Count(i) >= n);
 
             return new List<Experiment>
             {
@@ -518,7 +518,7 @@ namespace Evolution.Core
                 new Experiment
                 {
                     idea = Idea.Charcoal,
-                    possible = (s, p) => p.Knows(Idea.Kiln) && s.world.NearestStructure(p.pos, StructureKind.Kiln, 80) is Structure k && k.Complete && H(s, p, Item.Stick, 4),
+                    possible = (s, p) => p.Knows(Idea.Kiln) && s.world.NearestStructure(p.pos, StructureKind.Kiln, 80) is Structure k && k.Complete && (H(s, p, Item.Stick, 4) || s.TribeOf(p).woodpile >= 14),     // (sticks brought home go on the woodpile)
                     attempt = "Wood in the kiln with little air...",
                     fails = new[] { "All burned to ash." },
                     eureka = "Black light wood that burns without smoke and very hot!",

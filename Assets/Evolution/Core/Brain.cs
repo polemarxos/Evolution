@@ -34,8 +34,7 @@ namespace Evolution.Core
                 if (p.CanWork && n.Has && p.action.kind != ActionKind.Flee && rng.Chance(p.genes.curiosity * 0.06f))
                 {
                     if (n.item == Item.Flint || n.item == Item.Pyrite || n.item == Item.Obsidian || n.item == Item.Clay || n.item == Item.CopperOre || n.item == Item.WillowBark)
-                        // (not when the band's store already holds plenty: thousands of lumps of clay were piling up at home)
-                        if (p.Count(n.item) < 2 && TribeOf(p).Stock(n.item) < 30 && p.Add(n.item)) { n.amount -= 1; p.Log($"picked up {Items.Name(n.item)}"); }
+                        if (p.Count(n.item) < 2 && p.Add(n.item)) { n.amount -= 1; p.Log($"picked up {Items.Name(n.item)}"); }
                 }
             }
             // Wild fires are seen from afar.
