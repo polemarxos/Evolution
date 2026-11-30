@@ -327,7 +327,7 @@ namespace Evolution.Game
                         Part(t, PrimitiveType.Cube, Daub, new Vector3(W / 2 + 0.06f, 0.85f + fl * 2.8f, k * 2.6f), new Vector3(0.1f, 0.12f, 1.1f));
                     }
                 Part(t, PrimitiveType.Cube, Planks, new Vector3(-W / 2 - 0.03f, 1.1f, 0), new Vector3(0.08f, 2.2f, 1.1f));
-                RoofPart(MeshPart(t, Roof(), Mat("clay_roof_tiles", 2.5f, new Color(0.35f, 0.36f, 0.4f)), new Vector3(0, H, 0), new Vector3(W + 0.8f, 2.6f, L + 0.6f)));
+                RoofPart(MeshPart(t, Roof(), Mat("clay_roof_tiles", 2.5f, new Color(0.62f, 0.64f, 0.7f)), new Vector3(0, H, 0), new Vector3(W + 0.8f, 2.6f, L + 0.6f)));
                 RoofPart(Part(t, PrimitiveType.Cube, Brick, new Vector3(0, H + 2.3f, -L / 2 + 0.8f), new Vector3(0.9f, 2.2f, 0.9f)));
                 Cutaway(t, 6f);
                 Smoke(t, new Vector3(0, H + 3.5f, -L / 2 + 0.8f), 0.45f, new Color(0.35f, 0.35f, 0.35f, 0.35f), 2f);
@@ -544,7 +544,7 @@ namespace Evolution.Game
                 for (int side = -1; side <= 1; side += 2)
                     Part(t, PrimitiveType.Cube, glass, new Vector3(side * (W / 2 + 0.02f), H * 0.55f, -L / 2 + 3f + i * 4.3f), new Vector3(0.05f, H * 0.5f, 2.2f));
             Part(t, PrimitiveType.Cube, old ? Planks : glass, new Vector3(0, 1.2f, L / 2 + 0.02f), new Vector3(2.4f, 2.4f, 0.06f));
-            if (old) RoofPart(MeshPart(t, Roof(), Mat("clay_roof_tiles", 2.5f, new Color(0.35f, 0.36f, 0.4f)), new Vector3(0, H, 0), new Vector3(W + 0.8f, 3.2f, L + 0.6f)));
+            if (old) RoofPart(MeshPart(t, Roof(), Mat("clay_roof_tiles", 2.5f, new Color(0.62f, 0.64f, 0.7f)), new Vector3(0, H, 0), new Vector3(W + 0.8f, 3.2f, L + 0.6f)));
             else RoofPart(Part(t, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.3f, 0.3f, 0.32f), 0.1f), new Vector3(0, H + 0.1f, 0), new Vector3(W + 0.4f, 0.25f, L + 0.4f)));
             var occ = go.AddComponent<Occupants>(); occ.era = era;
             if (kind == CivicKind.Works) { WorkFloor(t, W - 1f, L - 1f, era); WorkersAt(occ, W - 1f, L - 1f); }
@@ -552,7 +552,7 @@ namespace Evolution.Game
             {
                 var g = new GameObject("Rooms"); g.transform.SetParent(t, false); g.SetActive(false);
                 var f = g.transform;
-                var floor = ArtLibrary.ColorMat(kind == CivicKind.Clinic ? new Color(0.48f, 0.55f, 0.52f) : new Color(0.55f, 0.42f, 0.3f), 0.2f);
+                var floor = ArtLibrary.ColorMat(kind == CivicKind.Clinic ? new Color(0.4f, 0.45f, 0.43f) : new Color(0.55f, 0.42f, 0.3f), 0.2f);
                 Part(f, PrimitiveType.Cube, floor, new Vector3(0, -0.74f, 0), new Vector3(W - 0.4f, 1.6f, L - 0.4f));
                 var wood = era >= 7 ? ArtLibrary.ColorMat(new Color(0.62f, 0.5f, 0.36f), 0.3f) : Planks;
                 if (kind == CivicKind.School)
@@ -582,7 +582,7 @@ namespace Evolution.Game
                 else
                 {
                     // a ward of beds along both walls with curtains between, a nurses' table and cupboards
-                    var sheet = ArtLibrary.ColorMat(new Color(0.95f, 0.96f, 0.97f), 0.1f);
+                    var sheet = ArtLibrary.ColorMat(new Color(0.8f, 0.81f, 0.82f), 0.05f);
                     var frame = ArtLibrary.ColorMat(new Color(0.75f, 0.77f, 0.8f), 0.6f);
                     var curtain = ArtLibrary.ColorMat(new Color(0.6f, 0.75f, 0.78f), 0f);
                     for (int side = -1; side <= 1; side += 2)
