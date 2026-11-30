@@ -128,7 +128,7 @@ namespace Evolution.Game
             // From orbit only a few percent of the globe is in view, so the map needs detail at small scales too:
             // continents from broad noise, ragged coasts and mountains from fine noise, clouds in small cells.
             const int W = 2048, H = 1024;
-            var tex = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, name = "Planet", anisoLevel = 4 };
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, name = "Planet", anisoLevel = 4, filterMode = FilterMode.Trilinear };
             var px = new Color[W * H];
             System.Threading.Tasks.Parallel.For(0, H, y =>
             {
@@ -141,14 +141,13 @@ namespace Evolution.Game
                     n = (n - 0.5f) * 3f + 0.5f;     // the averaged noise sits close to one half: stretch it
                     float ice = Mathf.Abs(Mathf.Sin(lat));
                     float dry = Mathf.Clamp01(1f - Mathf.Abs(Mathf.Abs(lat) - 0.4f) * 4f);    // deserts near the tropics
-                    Color c;
-                    if (n > 0.52f)
-                    {
-                        float hgt = Mathf.Clamp01((n - 0.52f) * 3f);
-                        c = Color.Lerp(new Color(0.16f, 0.27f, 0.1f), new Color(0.62f, 0.52f, 0.34f), Mathf.Clamp01(dry * 0.8f + Noise(p * 9f) - 0.5f));
-                        c = Color.Lerp(c, new Color(0.45f, 0.4f, 0.35f), hgt * 0.6f);
-                    }
-                    else c = Color.Lerp(new Color(0.01f, 0.05f, 0.16f), new Color(0.06f, 0.24f, 0.38f), Mathf.Clamp01((n - 0.42f) * 10f));   // shelf seas lighter
+                    // land and sea blend across a narrow band, so the coasts are not stair-stepped close up
+                    float hgt = Mathf.Clamp01((n - 0.52f) * 3f);
+                    Color land = Color.Lerp(new Color(0.16f, 0.27f, 0.1f), new Color(0.62f, 0.52f, 0.34f), Mathf.Clamp01(dry * 0.8f + Noise(p * 9f) - 0.5f));
+                    land = Color.Lerp(land, new Color(0.45f, 0.4f, 0.35f), hgt * 0.6f);
+                    Color sea = Color.Lerp(new Color(0.01f, 0.05f, 0.16f), new Color(0.06f, 0.24f, 0.38f), Mathf.Clamp01((n - 0.42f) * 10f));   // shelf seas lighter
+                    float shore = Mathf.Clamp01((n - 0.51f) / 0.02f);
+                    Color c = Color.Lerp(sea, land, shore * shore * (3f - 2f * shore));
                     if (ice > 0.9f) c = Color.Lerp(c, new Color(0.92f, 0.95f, 1f), Mathf.Clamp01((ice - 0.9f) * 15f));
                     float cloud = Mathf.Clamp01((Noise(p * 5f + Vector3.one * 7f) * 0.45f + Noise(p * 17f + Vector3.one * 3f) * 0.35f + Noise(p * 45f) * 0.2f - 0.5f) * 5f);
                     c = Color.Lerp(c, Color.white, cloud * 0.9f);
@@ -194,6 +193,7 @@ namespace Evolution.Game
             var pl = Part(parent, PrimitiveType.Sphere, planetMat, localPos, Vector3.one * radius * 2f);
             pl.GetComponent<MeshFilter>().sharedMesh = FineSphere();      // a smooth limb, not a polygon
             pl.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            pl.GetComponent<MeshRenderer>().receiveShadows = false;     // the real planet is hundreds of km below: no station shadow on it
             // tilt the poles away: the station and the moon look down on the tropics and middle latitudes, not on
             // the north pole (the planet had looked plain white, then plain blue: it was all ice cap and its tint)
             pl.transform.localRotation = Quaternion.Euler(0f, 0f, 68f);
