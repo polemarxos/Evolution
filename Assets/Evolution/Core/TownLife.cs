@@ -41,6 +41,14 @@ namespace Evolution.Core
 
         static bool Weekday(World w) => w.Day % 7 < 5;
 
+        /// <summary>The city is laid out on a grid of 28 m blocks round the town centre (CityView uses the same grid).</summary>
+        public const float CityCell = 28f;
+        public enum Civic { School, Clinic, Works }
+        static readonly (int x, int y)[] civicCells = { (2, -1), (-2, 1), (3, 2) };
+        /// <summary>The block where the town's school, clinic or works stands; people go inside it for the day.</summary>
+        public (int x, int y) CivicCell(Civic c) => civicCells[(int)c];
+        public Vec2 CivicSpot(Tribe t, Civic c) { var cc = civicCells[(int)c]; return TownCentre(t) + new Vec2(cc.x * CityCell, cc.y * CityCell); }
+
         /// <summary>A fixed spot in town for someone (their office, workshop or school), so they go to the same place each day.</summary>
         Vec2 TownSpot(Tribe t, int seed, float radius)
         {
@@ -70,7 +78,14 @@ namespace Evolution.Core
             if (p.IsAdult && p.AgeYears < 66 && weekday && h >= 8f && h < 17f && !p.pregnant)
             {
                 // the job follows the role: farmers in the fields, smiths and builders in the works, healers at the clinic
-                Vec2 job = p.role == Role.Farmer ? t.home + new Vec2(-40f + p.id % 5 * 12f, 30f) : TownSpot(t, p.id, 170f);
+                Vec2 job = p.role switch
+                {
+                    Role.Farmer => t.home + new Vec2(-40f + p.id % 5 * 12f, 30f),
+                    Role.Healer => CivicSpot(t, Civic.Clinic),
+                    Role.Smith or Role.Builder or Role.Toolmaker => CivicSpot(t, Civic.Works),
+                    Role.Elder => CivicSpot(t, Civic.School),
+                    _ => TownSpot(t, p.id, 170f)
+                };
                 string why = p.role switch
                 {
                     Role.Healer => "To the clinic. People are waiting.",
@@ -81,12 +96,12 @@ namespace Evolution.Core
                     _ => rng.Pick(workThoughts)
                 };
                 if (p.Count(Item.Bread) == 0 && t.Take(Item.Bread)) p.Add(Item.Bread, 1);      // a packed lunch
-                add(1.05f, ActionKind.Work, job + rng.InCircle(3f), why, 120f, null, null, Item.None, default, null, null, null);
+                add(1.05f, ActionKind.Work, job + rng.InCircle(p.role == Role.Farmer ? 3f : 4.5f), why, 120f, null, null, Item.None, default, null, null, null);
             }
             else if (p.AgeYears >= 3f && p.AgeYears < 18f && weekday && h >= 8f && h < 14.5f)
             {
-                Vec2 school = TownSpot(t, t.id * 13 + (p.AgeYears < 6 ? 1 : 2), 90f);
-                add(1.1f, ActionKind.School, school + rng.InCircle(6f), p.AgeYears < 6 ? "Kindergarten! We paint and sing." : rng.Pick(schoolThoughts), 120f, null, null, Item.None, default, null, null, null);
+                Vec2 school = CivicSpot(t, Civic.School) + (p.AgeYears < 6 ? new Vec2(-4f, 3f) : new Vec2(1.5f, -1f));
+                add(1.1f, ActionKind.School, school + rng.InCircle(3.5f), p.AgeYears < 6 ? "Kindergarten! We paint and sing." : rng.Pick(schoolThoughts), 120f, null, null, Item.None, default, null, null, null);
             }
             else if (!night)
             {

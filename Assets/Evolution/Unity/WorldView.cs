@@ -1492,7 +1492,9 @@ namespace Evolution.Game
                     {
                         // Buildings sit on the lowest corner of their footprint so none float above a slope.
                         float r = s.kind == StructureKind.Factory ? 9f : s.kind == StructureKind.Longhouse ? 6.5f : 3.5f;
-                        if (s.kind != StructureKind.Shelter) { decor?.RemoveWithin(s.pos.x, s.pos.y, r + 1f); ground?.RemoveWithin(s.pos.x, s.pos.y, r * 1.1f); }   // nothing grows on a floor
+                        // nothing grows on a floor: clear out to the corners of the footprint (ferns once grew in the bedrooms)
+                        float clear = s.kind == StructureKind.Longhouse ? 7.6f : s.kind == StructureKind.StoneHouse ? 5.4f : s.kind == StructureKind.Factory ? 11f : r;
+                        if (s.kind != StructureKind.Shelter) { decor?.RemoveWithin(s.pos.x, s.pos.y, clear + 1f); ground?.RemoveWithin(s.pos.x, s.pos.y, clear); }
                         float low = pos.y + 0.3f;
                         for (int i = 0; i < 8; i++) { float a = i * Mathf.PI / 4; low = Mathf.Min(low, world.HeightAt(s.pos + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * r)); }
                         pos.y = low - 0.1f;
@@ -1587,11 +1589,10 @@ namespace Evolution.Game
 
         static readonly Dictionary<(Material, int), Material> agedMats = new Dictionary<(Material, int), Material>();
         /// <summary>The same surface after years of weather: darker, and greened by moss and damp.</summary>
-        const bool AgeTint = false;
+        const bool AgeTint = true;
         static Material AgedMaterial(Material m, int stage)
         {
-            // Retinted copies of the triplanar building surface still draw black on some GPUs (seen in every test run),
-            // so weathering is switched off until that is understood: an unweathered hut beats a black one.
+            // (Retinted copies once drew black: the triplanar shader's _Color was an instanced property; now a plain uniform.)
             if (!AgeTint) return m;
             if (stage <= 0 || !m.HasProperty(ColorId)) return m;
             if (agedMats.TryGetValue((m, stage), out var a)) return a;

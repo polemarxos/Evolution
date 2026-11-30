@@ -324,9 +324,24 @@ namespace Evolution.Game
             var builders = new Dictionary<Style, Builder>();
             var roof = new Builder();
             float maxR = Mathf.Sqrt(want) * cell * 0.6f + cell;
+            // the school, the clinic and the works on their own blocks (Simulation.CivicSpot sends people there)
+            foreach (Simulation.Civic kind in System.Enum.GetValues(typeof(Simulation.Civic)))
+            {
+                var cc = sim.CivicCell(kind);
+                Vec2 c = centre + new Vec2(cc.x * cell, cc.y * cell);
+                if (!Buildable(c, 11f, t.home)) continue;
+                used.Add(cc);
+                GetComponent<WorldView>()?.ClearArea(c, cell * 0.62f);
+                float lo = float.MaxValue, hi = float.MinValue;
+                for (int k = 0; k < 9; k++) { float h = world.HeightAt(c + new Vec2((k % 3 - 1) * 7.5f, (k / 3 - 1) * 9.5f)); lo = Mathf.Min(lo, h); hi = Mathf.Max(hi, h); }
+                if (hi - lo > 1.6f) { used.Remove(cc); continue; }      // one storey of rooms needs a level block
+                var cv = StructureVisuals.Civic(root.transform, (StructureVisuals.CivicKind)(int)kind, (int)era, new Vector3(c.x, lo, c.y));
+                var rooms = cv.transform.Find("Rooms"); if (rooms != null) rooms.localPosition = new Vector3(0, hi - lo, 0);
+            }
             foreach (var (x, y) in cells)
             {
                 if (used.Count >= want) break;
+                if (used.Contains((x, y))) continue;
                 Vec2 c = centre + new Vec2(x * cell, y * cell);
                 if (!Buildable(c, foot * 0.5f + 1f, t.home)) continue;
                 used.Add((x, y));

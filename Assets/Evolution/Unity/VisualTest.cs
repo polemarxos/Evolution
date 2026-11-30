@@ -399,6 +399,19 @@ namespace Evolution.Game
                     yield return Shot(name);
                 }
                 yield return CityShot("21_industrial_town", Era.EnginesAndWires, 20000f, 0.8f, 11f, 70f, 170f);
+                // 32/33: into the school and the works with the roof lifted off
+                foreach (var (nm, shot) in new[] { ("School", "32_school_inside"), ("Works", "33_works_inside") })
+                {
+                    var b = GameObject.Find(nm);
+                    if (b == null) { log.AppendLine("no " + nm + " in the town"); continue; }
+                    var bp = b.transform.position;
+                    var from = bp + new Vector3(-9f, 17f, -13f);
+                    var oc2 = cam.GetComponent<ObserverCamera>(); if (oc2 != null) oc2.enabled = false;
+                    cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(bp + Vector3.up * 0.5f - from));
+                    yield return new WaitForSecondsRealtime(0.6f);
+                    for (int i = 0; i < 2; i++) yield return null;
+                    yield return Shot(shot);
+                }
                 yield return CityShot("22_modern_city", Era.Modern, 150000f, 0.5f, 15f, 110f, 260f);
                 foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
                 {

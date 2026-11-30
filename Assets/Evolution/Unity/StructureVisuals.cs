@@ -31,9 +31,9 @@ namespace Evolution.Game
         static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
         static Shader tri;
 
-        public static Material Mat(string tex, float metresPerTile, Color tint, float gloss = 0.08f, string folder = "Building")
+        public static Material Mat(string tex, float metresPerTile, Color tint, float gloss = 0.08f, string folder = "Building", float desat = 0f)
         {
-            string key = tex + metresPerTile + tint + gloss;
+            string key = tex + metresPerTile + tint.ToString("F4") + gloss + "/" + desat;
             if (mats.TryGetValue(key, out var m)) return m;
             tri ??= Shader.Find("Evolution/Triplanar") ?? Shader.Find("Standard");
             m = new Material(tri) { enableInstancing = true, name = "Tri_" + tex };
@@ -44,6 +44,7 @@ namespace Evolution.Game
             m.SetFloat("_Scale", metresPerTile);
             m.SetColor("_Color", tint);
             m.SetFloat("_Glossiness", gloss);
+            m.SetFloat("_Desat", desat);
             mats[key] = m;
             recipes[m] = (tex, folder);
             return m;
@@ -54,7 +55,7 @@ namespace Evolution.Game
         public static Material Retint(Material m, Color tint)
         {
             if (m == null || !recipes.TryGetValue(m, out var r)) return null;
-            return Mat(r.tex, m.GetFloat("_Scale"), tint, m.GetFloat("_Glossiness"), r.folder);
+            return Mat(r.tex, m.GetFloat("_Scale"), tint, m.GetFloat("_Glossiness"), r.folder, m.HasProperty("_Desat") ? m.GetFloat("_Desat") : 0f);
         }
 
         static Material Thatch => Mat("thatch_roof_angled", 2.2f, new Color(0.95f, 0.9f, 0.8f));
@@ -62,7 +63,8 @@ namespace Evolution.Game
         static Material Timber => Mat("rough_wood", 1.5f, new Color(0.8f, 0.68f, 0.55f));
         static Material Logs => Mat("wood_trunk_wall", 2.5f, Color.white);
         static Material Planks => Mat("weathered_planks", 2f, new Color(0.85f, 0.75f, 0.65f));
-        static Material DryStone => Mat("stacked_stone_wall", 2.5f, Color.white);
+        // the photo's stones are red-brown; island limestone and granite are grey
+        static Material DryStone => Mat("stacked_stone_wall", 2.5f, new Color(1.25f, 1.22f, 1.15f), 0.08f, "Building", 0.8f);
         static Material Brick => Mat("red_brick", 2.2f, Color.white);
         static Material Tiles => Mat("clay_roof_tiles", 2.5f, Color.white);
         static Material Iron => Mat("rusty_metal_02", 2f, new Color(0.7f, 0.7f, 0.7f), 0.3f);
@@ -432,6 +434,134 @@ namespace Evolution.Game
             }
         }
 
+        /// <summary>The machines inside a works: line shafts turning overhead with belts down to lathes and looms,
+        /// benches with vices, crates of finished goods; a later works has assembly tables and robot arms.</summary>
+        static void WorkFloor(Transform t, float W, float L, int era)
+        {
+            var g = new GameObject("Rooms"); g.transform.SetParent(t, false); g.SetActive(false);
+            var f = g.transform;
+            Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.32f, 0.31f, 0.3f), 0.2f), new Vector3(0, -0.7f, 0), new Vector3(W, 1.6f, L));
+            var steel = ArtLibrary.ColorMat(new Color(0.28f, 0.3f, 0.3f), 0.6f);
+            var green = ArtLibrary.ColorMat(new Color(0.18f, 0.3f, 0.22f), 0.4f);
+            int rows = Mathf.Max(2, Mathf.FloorToInt(L / 3f) - 1);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float x = side * W * 0.27f;
+                if (era < 7)
+                {
+                    var shaft = new GameObject("Shaft"); shaft.transform.SetParent(f, false); shaft.transform.localPosition = new Vector3(x, 5.2f, 0);
+                    Part(shaft.transform, PrimitiveType.Cylinder, steel, Vector3.zero, new Vector3(0.12f, L * 0.45f, 0.12f), new Vector3(90, 0, 0));
+                    var sp = shaft.AddComponent<Spinner>(); sp.axis = Vector3.up; sp.degreesPerSecond = 220f;
+                }
+                for (int i = 0; i < rows; i++)
+                {
+                    float z = -L / 2 + 2f + i * (L - 4f) / Mathf.Max(1, rows - 1);
+                    var at = new Vector3(x, 0, z);
+                    if (era < 7)
+                    {
+                        Part(f, PrimitiveType.Cube, green, at + new Vector3(0, 0.55f, 0), new Vector3(0.7f, 1.1f, 1.8f));
+                        Part(f, PrimitiveType.Cube, steel, at + new Vector3(0, 1.15f, 0.2f), new Vector3(0.3f, 0.2f, 1.2f));
+                        // the belt from the shaft overhead down to the machine's pulley
+                        Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.15f, 0.1f, 0.07f), 0.2f), at + new Vector3(0, 3.2f, -0.6f), new Vector3(0.12f, 4f, 0.03f));
+                        var pul = new GameObject("Pulley"); pul.transform.SetParent(f, false); pul.transform.localPosition = at + new Vector3(0, 1.25f, -0.6f);
+                        Part(pul.transform, PrimitiveType.Cylinder, steel, Vector3.zero, new Vector3(0.4f, 0.06f, 0.4f), new Vector3(0, 0, 90));
+                        var ps = pul.AddComponent<Spinner>(); ps.axis = Vector3.up; ps.degreesPerSecond = 300f;
+                    }
+                    else
+                    {
+                        Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.85f, 0.86f, 0.88f), 0.5f), at + new Vector3(0, 0.45f, 0), new Vector3(1.2f, 0.9f, 2f));
+                        var arm = new GameObject("RobotArm"); arm.transform.SetParent(f, false); arm.transform.localPosition = at + new Vector3(side * -0.9f, 0.9f, 0);
+                        Part(arm.transform, PrimitiveType.Cylinder, ArtLibrary.ColorMat(new Color(0.95f, 0.55f, 0.1f), 0.5f), new Vector3(0, 0.6f, 0), new Vector3(0.18f, 0.6f, 0.18f));
+                        Part(arm.transform, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.95f, 0.55f, 0.1f), 0.5f), new Vector3(0.45f, 1.2f, 0), new Vector3(0.9f, 0.14f, 0.14f));
+                        var rs = arm.AddComponent<Spinner>(); rs.axis = Vector3.up; rs.degreesPerSecond = 45f + i * 7f;
+                    }
+                }
+            }
+            // a gangway down the middle with crates of goods and a foreman's desk
+            for (int i = 0; i < 4; i++) Part(f, PrimitiveType.Cube, Planks, new Vector3(((i * 37) % 5 - 2) * 0.3f, 0.4f, L / 2 - 1.2f - (i % 2) * 0.9f), new Vector3(0.8f, 0.8f, 0.8f), new Vector3(0, i * 23f, 0));
+            Part(f, PrimitiveType.Cube, Timber, new Vector3(0, 0.45f, -L / 2 + 1.2f), new Vector3(1.6f, 0.9f, 0.7f));
+        }
+
+        public enum CivicKind { School, Clinic, Works }
+
+        /// <summary>A town's school, clinic or works on its own city block: one wide storey with tall windows, and inside
+        /// the rooms where the children learn, the sick are nursed and the smiths and fitters work.</summary>
+        public static GameObject Civic(Transform parent, CivicKind kind, int era, Vector3 pos)
+        {
+            var go = new GameObject(kind.ToString());
+            go.transform.SetParent(parent, false);
+            go.transform.position = pos;
+            var t = go.transform;
+            const float W = 15f, L = 19f;
+            float H = kind == CivicKind.Works ? 7f : 4.6f;
+            bool old = era <= 6;
+            var wall = old ? Brick : Mat("clay_plaster", 3f, kind == CivicKind.Clinic ? new Color(0.97f, 0.97f, 0.97f) : new Color(0.93f, 0.9f, 0.84f));
+            var glass = ArtLibrary.ColorMat(new Color(0.12f, 0.16f, 0.2f), 0.9f);
+            Part(t, PrimitiveType.Cube, wall, new Vector3(W / 2 - 0.15f, H / 2, 0), new Vector3(0.3f, H, L));
+            Part(t, PrimitiveType.Cube, wall, new Vector3(-W / 2 + 0.15f, H / 2, 0), new Vector3(0.3f, H, L));
+            Part(t, PrimitiveType.Cube, wall, new Vector3(0, H / 2, L / 2 - 0.15f), new Vector3(W, H, 0.3f));
+            Part(t, PrimitiveType.Cube, wall, new Vector3(0, H / 2, -L / 2 + 0.15f), new Vector3(W, H, 0.3f));
+            // a deep plinth under it so it never floats on the slope
+            Part(t, PrimitiveType.Cube, wall, new Vector3(0, -1.5f, 0), new Vector3(W, 3f, L));
+            for (int i = 0; i < 4; i++)
+                for (int side = -1; side <= 1; side += 2)
+                    Part(t, PrimitiveType.Cube, glass, new Vector3(side * (W / 2 + 0.02f), H * 0.55f, -L / 2 + 3f + i * 4.3f), new Vector3(0.05f, H * 0.5f, 2.2f));
+            Part(t, PrimitiveType.Cube, old ? Planks : glass, new Vector3(0, 1.2f, L / 2 + 0.02f), new Vector3(2.4f, 2.4f, 0.06f));
+            if (old) RoofPart(MeshPart(t, Roof(), Mat("clay_roof_tiles", 2.5f, new Color(0.35f, 0.36f, 0.4f)), new Vector3(0, H, 0), new Vector3(W + 0.8f, 3.2f, L + 0.6f)));
+            else RoofPart(Part(t, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.3f, 0.3f, 0.32f), 0.1f), new Vector3(0, H + 0.1f, 0), new Vector3(W + 0.4f, 0.25f, L + 0.4f)));
+            if (kind == CivicKind.Works) WorkFloor(t, W - 1f, L - 1f, era);
+            else
+            {
+                var g = new GameObject("Rooms"); g.transform.SetParent(t, false); g.SetActive(false);
+                var f = g.transform;
+                var floor = ArtLibrary.ColorMat(kind == CivicKind.Clinic ? new Color(0.75f, 0.78f, 0.76f) : new Color(0.55f, 0.42f, 0.3f), 0.35f);
+                Part(f, PrimitiveType.Cube, floor, new Vector3(0, -0.74f, 0), new Vector3(W - 0.4f, 1.6f, L - 0.4f));
+                var wood = era >= 7 ? ArtLibrary.ColorMat(new Color(0.62f, 0.5f, 0.36f), 0.3f) : Planks;
+                if (kind == CivicKind.School)
+                {
+                    // two classrooms: rows of desks facing a blackboard, a teacher's desk, a partition between
+                    Part(f, PrimitiveType.Cube, wall, new Vector3(0, H / 2, 0), new Vector3(W - 0.4f, H, 0.15f));
+                    for (int room = -1; room <= 1; room += 2)
+                    {
+                        var board = room < 0 ? new Vector3(0, 1.6f, -L / 2 + 0.33f) : new Vector3(0, 1.6f, 0.12f);
+                        Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(era >= 8 ? new Color(0.05f, 0.06f, 0.08f) : new Color(0.1f, 0.2f, 0.15f), 0.3f), board, new Vector3(3.6f, 1.2f, 0.05f));
+                        const float face = -1f;                   // each room's board is on its south wall, the desks face it
+                        float boardZ = room < 0 ? -L / 2 + 0.3f : 0.1f;
+                        Part(f, PrimitiveType.Cube, wood, new Vector3(-2.5f, 0.4f, boardZ - face * 1.3f), new Vector3(1.4f, 0.8f, 0.7f));
+                        for (int r = 0; r < 3; r++)
+                            for (int c = 0; c < 4; c++)
+                            {
+                                var d = new Vector3(-4.5f + c * 3f, 0, boardZ - face * (3f + r * 1.6f));
+                                Part(f, PrimitiveType.Cube, wood, d + new Vector3(0, 0.7f, 0), new Vector3(1.2f, 0.05f, 0.5f));
+                                Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.3f, 0.3f, 0.32f), 0.4f), d + new Vector3(0, 0.35f, 0), new Vector3(1.1f, 0.7f, 0.06f));
+                                Part(f, PrimitiveType.Cube, wood, d + new Vector3(0, 0.42f, -face * 0.55f), new Vector3(0.9f, 0.05f, 0.4f));
+                            }
+                    }
+                }
+                else
+                {
+                    // a ward of beds along both walls with curtains between, a nurses' table and cupboards
+                    var sheet = ArtLibrary.ColorMat(new Color(0.95f, 0.96f, 0.97f), 0.1f);
+                    var frame = ArtLibrary.ColorMat(new Color(0.75f, 0.77f, 0.8f), 0.6f);
+                    var curtain = ArtLibrary.ColorMat(new Color(0.6f, 0.75f, 0.78f), 0f);
+                    for (int side = -1; side <= 1; side += 2)
+                        for (int i = 0; i < 5; i++)
+                        {
+                            var b = new Vector3(side * (W / 2 - 1.5f), 0, -L / 2 + 2.2f + i * 3.4f);
+                            Part(f, PrimitiveType.Cube, frame, b + new Vector3(0, 0.45f, 0), new Vector3(2f, 0.1f, 0.95f));
+                            Part(f, PrimitiveType.Cube, sheet, b + new Vector3(-side * 0.1f, 0.58f, 0), new Vector3(1.8f, 0.16f, 0.9f));
+                            Part(f, PrimitiveType.Cube, sheet, b + new Vector3(side * 0.75f, 0.7f, 0), new Vector3(0.35f, 0.1f, 0.6f));
+                            Part(f, PrimitiveType.Cube, curtain, b + new Vector3(0, 1f, 1.7f), new Vector3(2.2f, 2f, 0.03f));
+                        }
+                    Part(f, PrimitiveType.Cube, wood, new Vector3(0, 0.45f, 0), new Vector3(1.4f, 0.9f, 3f));
+                    Part(f, PrimitiveType.Cube, sheet, new Vector3(0, 1f, -L / 2 + 0.6f), new Vector3(4f, 2f, 0.6f));
+                }
+            }
+            Cutaway(t, 11f);
+            foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
+            return go;
+        }
+
         /// <summary>A raised store: the floor on posts keeps mice and damp from the grain.</summary>
         static void Granary(Transform t)
         {
@@ -459,7 +589,18 @@ namespace Evolution.Game
             Part(t, PrimitiveType.Cylinder, Timber, new Vector3(1.4f, 0.22f, 0.6f), new Vector3(0.45f, 0.22f, 0.45f));
             for (int i = 0; i < 4; i++)
                 Part(t, PrimitiveType.Cylinder, Timber, new Vector3(i < 2 ? -2f : 2.2f, 1.2f, i % 2 == 0 ? -2.2f : 2f), new Vector3(0.18f, 1.2f, 0.18f));
-            MeshPart(t, Roof(), Thatch, new Vector3(0, 2.3f, 0), new Vector3(5f, 1.4f, 5f));
+            RoofPart(MeshPart(t, Roof(), Thatch, new Vector3(0, 2.3f, 0), new Vector3(5f, 1.4f, 5f)));
+            {
+                // under the roof: bellows by the hearth, a quenching tub, tongs and hammers on a rack
+                var g = new GameObject("Rooms"); g.transform.SetParent(t, false); g.SetActive(false);
+                var f = g.transform;
+                Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.35f, 0.25f, 0.16f), 0.2f), new Vector3(-1.5f, 0.6f, -1.1f), new Vector3(0.7f, 0.35f, 1.1f), new Vector3(0, 0, 12));
+                Part(f, PrimitiveType.Cylinder, Timber, new Vector3(-1.4f, 0.35f, 1.3f), new Vector3(0.8f, 0.35f, 0.8f));
+                Part(f, PrimitiveType.Cylinder, ArtLibrary.ColorMat(new Color(0.12f, 0.16f, 0.18f), 0.9f), new Vector3(-1.4f, 0.66f, 1.3f), new Vector3(0.7f, 0.02f, 0.7f));
+                Part(f, PrimitiveType.Cube, Timber, new Vector3(1.9f, 1.2f, -1.9f), new Vector3(1.4f, 0.08f, 0.08f));
+                for (int k = 0; k < 4; k++) Part(f, PrimitiveType.Cube, Iron, new Vector3(1.4f + k * 0.32f, 0.85f, -1.88f), new Vector3(0.05f, 0.7f, 0.05f));
+            }
+            Cutaway(t, 3.5f);
             Glow(t, new Vector3(0, 1.6f, -0.4f), 9f, 2.5f);
             Smoke(t, new Vector3(0, 4.7f, -1.6f), 0.5f, new Color(0.3f, 0.3f, 0.3f, 0.4f), 4f);
         }
@@ -489,8 +630,14 @@ namespace Evolution.Game
         static void Factory(Transform t)
         {
             const float L = 18f, W = 10f, H = 7f;
-            Part(t, PrimitiveType.Cube, Brick, new Vector3(0, H / 2, 0), new Vector3(W, H, L));
-            MeshPart(t, Roof(), Iron, new Vector3(0, H, 0), new Vector3(W + 0.8f, 2.6f, L + 0.6f));
+            Part(t, PrimitiveType.Cube, Brick, new Vector3(W / 2 - 0.2f, H / 2, 0), new Vector3(0.4f, H, L));
+            Part(t, PrimitiveType.Cube, Brick, new Vector3(-W / 2 + 0.2f, H / 2, 0), new Vector3(0.4f, H, L));
+            Part(t, PrimitiveType.Cube, Brick, new Vector3(0, H / 2, L / 2 - 0.2f), new Vector3(W, H, 0.4f));
+            Part(t, PrimitiveType.Cube, Brick, new Vector3(0, H / 2, -L / 2 + 0.2f), new Vector3(W, H, 0.4f));
+            RoofPart(MeshPart(t, Roof(), Iron, new Vector3(0, H, 0), new Vector3(W + 0.8f, 2.6f, L + 0.6f)));
+            RoofPart(Part(t, PrimitiveType.Cube, Planks, new Vector3(0, H - 0.1f, 0), new Vector3(W, 0.2f, L)));
+            WorkFloor(t, W - 1f, L - 1f, 0);
+            Cutaway(t, 11f);
             var winMat = Mat("rough_wood", 1f, new Color(0.08f, 0.06f, 0.04f), 0.7f);
             var lit = new Material(winMat); lit.SetColor("_Emission", new Color(1.1f, 0.65f, 0.25f));
             for (int i = 0; i < 5; i++)
