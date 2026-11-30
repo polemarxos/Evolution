@@ -1,0 +1,95 @@
+# Evolution: a short guide for watchers
+
+You don't play Evolution, you watch it. This page explains what you're looking at, so you know what to keep an
+eye on and where to find it. Keys are in the README.
+
+## The first hours
+
+Four people wake up in a cave. They know nothing: not fire, not tools, not words. Pick one (left click) and read
+their thoughts in the panel on the right. Hunger, thirst, cold, tiredness and loneliness are the bars under their
+name, and those bars decide most of what they do.
+
+Things worth waiting for early on:
+
+- someone keeping a fire alive after lightning, then learning to make one
+- the first sharp stone, the first spear, the first hide worn against the cold
+- the first words (the Words window, V), which come from sounds people keep using for the same thing
+- the first baby
+
+If everyone dies, that's the game. It happens, mostly in a hard first winter. Start a new world and try again.
+
+## The ages
+
+Each band moves through the ages on its own. A band that loses its last smith can fall back.
+
+| Age | What changes |
+|---|---|
+| Old Stone Age | fire, knapping, spears, hides, huts, cave painting, myths, dogs |
+| New Stone Age | planting, pottery, herds, longhouses, boats, counting |
+| Copper & Bronze | metal, the wheel, writing, sails |
+| Iron Age | iron, maths, maps, laws; big towns start sending settlers out |
+| Mills & Print | water and wind mills, paper, printing, science |
+| Industrial | steam, railways, factories, electricity, vaccines |
+| Engines & Wires | steel, telegraph, oil, radio, flight, antibiotics |
+| Modern | cars, plastics, TV, the atom, rockets |
+| Information | computers, the internet, satellites, solar and wind |
+| Near Future | AI, robots, fusion, gene editing |
+| Space Age | space stations, a moon base, a space elevator, starships |
+| Far Beyond | the ending, if they get there |
+
+The early ages are slow, like they were for us. Once a band farms and writes, a town grows next to the camp. Town
+people are counted, not simulated one by one. Country people move in over time, more once there are mills, print
+shops and factories. Later ideas need a lot of people, so a band without a town tops out around the Iron Age.
+
+## Towns and nations
+
+From the Iron Age on, a big town sometimes sends a part of its people off to found a new one further along the
+coast ("New ...", "East ...", "Port ..."). They start out friendly with the old town. Whether they stay that way
+is up to them.
+
+On the map (X) every nation has a coloured ring around it that grows with it. Gold lines are trade roads and blue
+lines are alliances. The Tribes window (B) shows who likes whom.
+
+## Disasters
+
+Every age has its own:
+
+- **Plague** in the old cities, from the Bronze Age until vaccines. It can kill a third of a town.
+- **Works accidents** once there are factories and coal. Watch for the smoke column over the city.
+- **Blackouts** once there's electricity. For one night the city goes dark. They get rare with computers and
+  almost stop with fusion.
+- **Pandemics** once planes fly between big towns. Streets empty for weeks. Vaccines, genetics and gene editing
+  make each one smaller.
+
+There are also floods, rockfalls, wildfires, a volcano, hard winters, droughts and wars, which get worse with each
+age. Two nations that both have the atom can, rarely, destroy each other.
+
+## The world over the centuries
+
+The top bar shows how many people live in towns, how much warmer the world is and how far the sea has risen.
+Click it for the World window: graphs from the first town to now, and which towns burn coal and oil and which
+have switched to clean power.
+
+Warming costs harvests and slowly raises the sea. Low fields by the shore drown and the snow line climbs the
+mountains. Towns that switch to clean power early help everyone.
+
+## Looking inside
+
+Get close to a house and look down, or follow someone home (select them, F), and the roof comes off. You'll see
+how they live: skins and a hearth at first, then beds and a table, an iron stove, and in the end a kitchen and a
+sofa in front of the TV.
+
+In a town the same works for the school, the clinic and the works. On a weekday morning the children are at their
+desks, the healers are on the ward, and the smiths and fitters are at the machines.
+
+## Space
+
+Once a nation has a space station, Z takes the camera up there. Press it again for the moon base, if they've built
+one, and again to come home.
+
+## Good habits for watching
+
+- Bookmark someone interesting (the star in their panel). The bookmark passes to their children when they die.
+- Documentary mode (N) picks its own shots: births, deaths, discoveries, launches. Leave it on and come back later.
+- Big moments slow the game to real time so you don't miss them. You can turn that off in Settings.
+- The Chronicle (J) has everything that happened. The History book can be exported as a web page.

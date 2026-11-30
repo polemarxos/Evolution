@@ -22,6 +22,10 @@ namespace Evolution.Core
 
         void TickAnimals()
         {
+            // only once a band has grown past the iron age: the small early bands live off the wild herds and are
+            // touchy about how they move (in tests the coarse steps cost the first bands a person or two)
+            bool lod = false;
+            if (AnimalLod) foreach (var t in tribes) if (!t.extinct && t.era >= Era.IronAge) { lod = true; break; }
             bool night = world.IsNight;
             int count = world.animals.Count;     // animals born during this tick start moving next tick
             for (int i = 0; i < count; i++)
@@ -32,7 +36,7 @@ namespace Evolution.Core
                 // Wild animals far from everyone (people and the watching camera) move in three-minute steps: a late
                 // game has hundreds of animals and ticking each every minute was over half of the simulation's time.
                 // (checked on every step it takes, so someone walking up finds it back at full pace within three minutes)
-                if ((a.far && (world.minute + a.id) % 3 == 0) || (world.minute + a.id) % 10 == 0) a.far = AnimalLod && a.ownerTribe < 0 && world.minute >= a.fleeUntil && NobodyNear(a.pos, 900f);
+                if ((a.far && (world.minute + a.id) % 3 == 0) || (world.minute + a.id) % 10 == 0) a.far = lod && a.ownerTribe < 0 && world.minute >= a.fleeUntil && NobodyNear(a.pos, 900f);
                 if (a.far && (world.minute + a.id) % 3 != 0) continue;
                 stepMul = a.far ? 3f : 1f;
                 if ((world.minute + a.id) % 10 == 0) AnimalFeelings(a);

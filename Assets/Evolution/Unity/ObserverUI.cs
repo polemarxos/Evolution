@@ -882,6 +882,8 @@ namespace Evolution.Game
                 "<b>Photos</b>: F12 hides the interface, F11 saves a picture. Time-lapse is in the Photo window.\n" +
                 "<b>Map and bookmarks</b>: X shows the island map (click it to fly there). ☆ Bookmark on a person keeps their family line at the top of the screen, passing to their children after they die (right click removes it).\n" +
                 "<b>Space</b>: once they live in space, Z takes the camera to the space station, then to the moon base, then home.\n" +
+                "<b>Inside</b>: come close above a house and look down, or follow someone home, and the roof comes off. Schools, clinics and works open the same way.\n" +
+                "<b>The world</b>: click the town count in the top bar for graphs of towns, warming and the sea over the centuries.\n" +
                 "<b>Big moments</b>: new ages, first flights, launches and wars get a banner; the game slows to real time so you can watch (Settings).\n" +
                 "<b>Saving</b>: F5 quick save, F9 quick load, autosave. \"What if…\" in the save window replays a world with a different future.\n\n" +
                 "<b>How it works</b>: nobody is given recipes. Every material has real properties (hard, sharp, burns, poisonous...). " +

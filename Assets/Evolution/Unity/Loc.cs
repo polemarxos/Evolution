@@ -130,6 +130,16 @@ namespace Evolution.Game
                 for (int i = 0; i < parts.Length; i++) parts[i] = Translate(parts[i], depth + 1);
                 return string.Join(" · ", parts);
             }
+            // lines: a help text or a list is translated line by line (a line's own key may keep its "\n")
+            if (s.IndexOf('\n') >= 0 && s.IndexOf('\n') < s.Length - 1)
+            {
+                var lines = Regex.Split(s, @"(?<=\n)(?=[^\n])");
+                if (lines.Length > 1)
+                {
+                    for (int i = 0; i < lines.Length; i++) lines[i] = Translate(lines[i], depth + 1);
+                    return string.Concat(lines);
+                }
+            }
             var sentences = Regex.Split(s, @"(?<=[.!?…:;])\s+(?=[A-Z""(])");
             if (sentences.Length > 1)
             {

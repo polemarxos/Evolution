@@ -9,6 +9,8 @@ You can't help them. You can only watch.
 Windows builds are on the [Releases](../../releases) page. The game checks for updates on start and
 installs them itself. The interface is in Greek by default; English is in Settings.
 
+New to it? [GUIDE.md](GUIDE.md) explains what to watch for: the ages, towns, disasters and the windows.
+
 ## What happens in a game
 
 Nothing is scripted. People have needs (hunger, thirst, cold, fear, being alone), a personality, genes they

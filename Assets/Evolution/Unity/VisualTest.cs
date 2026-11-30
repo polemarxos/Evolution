@@ -320,6 +320,23 @@ namespace Evolution.Game
                         for (int i = 0; i < 2; i++) yield return null;
                         yield return Shot("18_building");
                         foreach (var st in world.structures) if (st.kind == StructureKind.Hut && Vec2.Dist(st.pos, bp2) < 15f) log.AppendLine($"hut cond {st.condition:0.00}: " + g.WorldView.DescribeStructure(st.id));
+                        // 34: tint test, three blocks: an early surface, a surface first made now, and its weathered copy
+                        {
+                            var basePos = WorldView.ToWorld(world, bp2 + new Vec2(0f, -12f), 0f);
+                            var m0 = StructureVisuals.Mat("rough_wood", 1.5f, new Color(0.8f, 0.68f, 0.55f));
+                            var m1 = StructureVisuals.Mat("rough_wood", 1.5f, new Color(0.35f, 0.6f, 0.9f));
+                            var m2 = StructureVisuals.Aged(m1, 4) ?? m1;
+                            var mats3 = new[] { m0, m1, m2 };
+                            for (int kc = 0; kc < 3; kc++)
+                            {
+                                var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                                cube.transform.position = basePos + new Vector3((kc - 1) * 3f, 1.5f, 0f); cube.transform.localScale = Vector3.one * 2f;
+                                cube.GetComponent<MeshRenderer>().sharedMaterial = mats3[kc];
+                            }
+                            Place(cam, world, bp2 + new Vec2(0f, -21f), 4f, bp2 + new Vec2(0f, -12f), 1.5f);
+                            for (int i = 0; i < 2; i++) yield return null;
+                            yield return Shot("34_tint_test");
+                        }
                     }
                     // 30: a finished home opened like a doll's house: the roof lifted off, the rooms inside
                     Vec2 hp2 = FlatSpot(world, FindBiome(world, Biome.Grassland, t0.home + new Vec2(-60f, 20f)));

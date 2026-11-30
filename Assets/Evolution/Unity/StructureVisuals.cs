@@ -47,8 +47,30 @@ namespace Evolution.Game
             m.SetFloat("_Desat", desat);
             mats[key] = m;
             recipes[m] = (tex, folder);
+            // Make the weathered versions now, with the new surface, not years later when the building ages: the
+            // aged copies made later drew black in every test, while copies made at the same moment looked right.
+            if (!makingAged)
+            {
+                makingAged = true;
+                for (int st = 1; st <= 4; st++) aged[(m, st)] = Mat(tex, metresPerTile, AgedTint(tint, st), gloss, folder, desat);
+                makingAged = false;
+            }
             return m;
         }
+
+        static bool makingAged;
+        static readonly Dictionary<(Material, int), Material> aged = new Dictionary<(Material, int), Material>();
+        /// <summary>The same surface after years of weather: darker, and greened by moss and damp (stage 1..4).</summary>
+        static Color AgedTint(Color c, int stage)
+        {
+            float wear = stage / 4f;
+            var moss = new Color(0.62f, 0.72f, 0.48f);
+            var a = Color.Lerp(c, new Color(c.r * moss.r, c.g * moss.g, c.b * moss.b, c.a), wear * 0.85f) * Mathf.Lerp(1f, 0.75f, wear);
+            a.a = c.a;
+            return a;
+        }
+        /// <summary>The weathered version of a building surface made by <see cref="Mat"/>, or null for other materials.</summary>
+        public static Material Aged(Material m, int stage) => m != null && aged.TryGetValue((m, Mathf.Clamp(stage, 1, 4)), out var a) ? a : null;
 
         static readonly Dictionary<Material, (string tex, string folder)> recipes = new Dictionary<Material, (string, string)>();
         /// <summary>The same surface with another tint, made the same way as the original (a copied material drew black).</summary>

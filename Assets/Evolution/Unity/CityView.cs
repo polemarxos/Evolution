@@ -339,7 +339,7 @@ namespace Evolution.Game
                     if (!Buildable(q, 11f, t.home)) continue;
                     float l2 = float.MaxValue, h2 = float.MinValue;
                     for (int k = 0; k < 9; k++) { float h = world.HeightAt(q + new Vec2((k % 3 - 1) * 7.5f, (k / 3 - 1) * 9.5f)); l2 = Mathf.Min(l2, h); h2 = Mathf.Max(h2, h); }
-                    if (h2 - l2 > 1.6f) continue;      // one storey of rooms needs a level block
+                    if (h2 - l2 > (kind == Simulation.Civic.Works ? 3f : 1.6f)) continue;      // one storey of rooms needs a level block (the works' tall walls hide more)
                     cc = tc; c = q; lo = l2; hi = h2; found = true; break;
                 }
                 if (!found) continue;

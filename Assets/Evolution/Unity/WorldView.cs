@@ -1592,18 +1592,8 @@ namespace Evolution.Game
         const bool AgeTint = true;
         static Material AgedMaterial(Material m, int stage)
         {
-            // (Retinted copies once drew black: the triplanar shader's _Color was an instanced property; now a plain uniform.)
-            if (!AgeTint) return m;
-            if (stage <= 0 || !m.HasProperty(ColorId)) return m;
-            if (agedMats.TryGetValue((m, stage), out var a)) return a;
-            float wear = stage / 4f;
-            var c = m.GetColor(ColorId);
-            var moss = new Color(0.62f, 0.72f, 0.48f);
-            var aged = Color.Lerp(c, new Color(c.r * moss.r, c.g * moss.g, c.b * moss.b, c.a), wear * 0.85f) * Mathf.Lerp(1f, 0.75f, wear);
-            aged.a = c.a;
-            a = StructureVisuals.Retint(m, aged) ?? m;       // only the photo-textured building surfaces age
-            agedMats[(m, stage)] = a;
-            return a;
+            if (!AgeTint || stage <= 0) return m;
+            return StructureVisuals.Aged(m, stage) ?? m;       // only the photo-textured building surfaces age
         }
 
         /// <summary>A building that is destroyed falls in on itself, tilting and sinking, then the wreck stays a while.</summary>
