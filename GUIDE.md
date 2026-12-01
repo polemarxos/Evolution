@@ -16,7 +16,9 @@ Things worth waiting for early on:
 - the first words (the Words window, V), which come from sounds people keep using for the same thing
 - the first baby
 
-If everyone dies, that's the game. It happens, mostly in a hard first winter. Start a new world and try again.
+If everyone dies, that's the game. It happens, mostly in a hard first winter. Hunters sleep under the furs of
+what they kill even before anyone can sew, and in rain or snow people drink where they stand, so it's rarer than it
+was, but it still happens. Start a new world and try again.
 
 ## The ages
 
@@ -93,6 +95,12 @@ chosen by vote every four years, and the chronicle reports the result.
 Animals have their young in spring and bears sleep through the end of winter. Skeins of geese pass over high up,
 heading south in autumn and north in spring. On warm days in spring and summer, get down close to the grass and
 you'll see butterflies.
+
+Winter is the hard part. Once people know how to make clothes they wrap up in a fur before going out, and from the
+age of mills and print in a proper coat. On clear winter nights, look north: one night in three or so the northern
+lights come out. In a thunderstorm, watch the sky for the bolts.
+Fog doesn't sit evenly any more. It comes in banks off the sea and drifts with the wind, and dawn mist lies thicker
+in some valleys than others.
 
 ## Ships
 

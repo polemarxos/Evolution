@@ -62,12 +62,13 @@ Towns get pavements, lawns, street trees and little parks, a market square that 
 on the roofs in winter and strings of lights over the streets in the last weeks of the year.
 There are temples with Sunday services, weddings, and elections once towns have laws and printing. Geese
 fly over in spring and autumn, and butterflies come out on warm days.
-Old people walk with a stick, children play tag, fishing boats go out at dawn. The game keeps a copy of the world
+Old people walk with a stick, children play tag, fishing boats go out at dawn. In winter people go out wrapped in
+furs, and later in coats. Temple bells ring the hours and steamers sound their horns. The game keeps a copy of the world
 every ten years so you can go back, and photo mode has black and white, sepia and film filters.
 
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
-neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog, gales,
-blizzards, rainbows), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.
+neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
+blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.
 
 ## Watching
 
@@ -76,7 +77,8 @@ births, deaths, discoveries, first flights, launches. Click anyone to read their
 know. There's a family tree, a chronicle, a population graph, a "their history vs ours" timeline and an
 HTML history book you can export. Click the town count in the top bar for the world over the centuries:
 people in towns, warming and sea level, graphed year by year. Cities sound like cities: traffic, factories,
-crowds, trains, jets overhead.
+crowds, trains, jets overhead. Sit by a camp fire at night and you'll hear people talking and laughing. The music
+changes with the age, from drums and caves to open fields.
 
 Bookmark a person and the bookmark follows their family line after they die. The map in the corner (X)
 flies you anywhere. Big moments can slow the game to real time so you don't miss them. Once they have a space
