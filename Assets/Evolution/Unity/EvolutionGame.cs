@@ -175,6 +175,46 @@ namespace Evolution.Game
             catch (Exception e) { LastSaveMessage = "Could not save: " + e.Message; UnityEngine.Debug.LogException(e); return false; }
         }
 
+        // ------------------------------------------------------------ going back in time
+
+        /// <summary>Where this world's snapshots are kept: one every ten years, so the watcher can go back.</summary>
+        public string HistoryDir => System.IO.Path.Combine(SaveDir, "History", Sim != null ? Sim.world.seed.ToString() : "0");
+        int lastSnapshotYear = -1;
+
+        void Snapshot()
+        {
+            int y = Sim.world.Year;
+            if (y == lastSnapshotYear || y % 10 != 1 || Sim.Population <= 0) return;
+            lastSnapshotYear = y;
+            try
+            {
+                System.IO.Directory.CreateDirectory(HistoryDir);
+                string path = System.IO.Path.Combine(HistoryDir, $"Y{y:0000}.evo");
+                // (overwrites a snapshot from a future that was abandoned by going back)
+                using (var fs = System.IO.File.Create(path)) SaveGame.Save(Sim, fs, $"Year {y}");
+                // keep the 60 most recent snapshots of this world
+                var files = System.IO.Directory.GetFiles(HistoryDir, "Y*.evo");
+                System.Array.Sort(files);
+                for (int i = 0; i < files.Length - 60; i++) System.IO.File.Delete(files[i]);
+            }
+            catch (Exception e) { UnityEngine.Debug.LogWarning("snapshot: " + e.Message); }
+        }
+
+        /// <summary>The years this world can be rewound to, oldest first.</summary>
+        public System.Collections.Generic.List<(int year, string path)> Snapshots()
+        {
+            var list = new System.Collections.Generic.List<(int, string)>();
+            try
+            {
+                if (!System.IO.Directory.Exists(HistoryDir)) return list;
+                foreach (var f in System.IO.Directory.GetFiles(HistoryDir, "Y*.evo"))
+                    if (int.TryParse(System.IO.Path.GetFileNameWithoutExtension(f).Substring(1), out int y) && y < Sim.world.Year) list.Add((y, f));
+            }
+            catch { }
+            list.Sort((a, b) => a.Item1.CompareTo(b.Item1));
+            return list;
+        }
+
         public bool LoadFrom(string path)
         {
             try
@@ -234,6 +274,7 @@ namespace Evolution.Game
                 Interp = (float)accumulator;
             }
             if (steps > 0) LastStepCost = (float)(sw.Elapsed.TotalMilliseconds / steps);
+            Snapshot();
             autosaveTimer += Time.unscaledDeltaTime;
             if (AutosaveMinutes > 0 && autosaveTimer > AutosaveMinutes * 60f && Sim.Population > 0) { autosaveTimer = 0; SaveTo("Autosave"); }
         }

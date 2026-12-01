@@ -525,9 +525,49 @@ namespace Evolution.Game
                         b.AddComponent<MeshFilter>().sharedMesh = cm;
                         b.AddComponent<MeshRenderer>().sharedMaterial = StructureVisuals.Mat("rough_wood", 1.2f, new Color(0.75f, 0.6f, 0.45f));
                     }
+                    // by day, when the weather allows, some of them are out on the water with a fisher in each
+                    if (fish)
+                    {
+                        var fleet = new GameObject("Fishing boats"); fleet.transform.SetParent(go.transform, false);
+                        fleet.AddComponent<FishingTrip>();
+                        int outCount = Mathf.Min(3, count);
+                        var cv = EvolutionGame.Instance != null ? EvolutionGame.Instance.Creatures : null;
+                        for (int i = 0; i < outCount; i++)
+                        {
+                            Vec2 q = sea + toSea * (50f + i * 35f) + side * ((i - 1) * 40f + rnd.Next(-10, 10));
+                            if (!world.IsWaterAt(q)) continue;
+                            var bt = new GameObject("Fishing dugout"); bt.transform.SetParent(fleet.transform, false);
+                            bt.transform.SetPositionAndRotation(new Vector3(q.x, World.SeaLevel + world.seaRise - 0.05f, q.y), Quaternion.Euler(0, rnd.Next(0, 360), 0));
+                            bt.AddComponent<MeshFilter>().sharedMesh = cm;
+                            bt.AddComponent<MeshRenderer>().sharedMaterial = StructureVisuals.Mat("rough_wood", 1.2f, new Color(0.75f, 0.6f, 0.45f));
+                            bt.AddComponent<Bob>();
+                            var fisher = cv != null ? cv.MakeExtra(t.id * 77 + i, (int)t.era, bt.transform) : null;
+                            if (fisher != null)
+                            {
+                                fisher.transform.localPosition = new Vector3(0, 0.15f, -0.3f);
+                                fisher.transform.localRotation = Quaternion.Euler(0, i % 2 == 0 ? 90f : -90f, 0);
+                                cv.PlayExtra(fisher, "Sitting_Idle_Loop", i * 0.4f);
+                            }
+                        }
+                    }
                 }
             }
             return go;
+        }
+    }
+
+    /// <summary>The village's fishing boats are out from dawn to mid-afternoon, but not in a storm or at night.</summary>
+    public class FishingTrip : MonoBehaviour
+    {
+        float next;
+        void Update()
+        {
+            if (Time.unscaledTime < next) return;
+            next = Time.unscaledTime + 2f;
+            var sim = EvolutionGame.Instance != null ? EvolutionGame.Instance.Sim : null; if (sim == null) return;
+            var w = sim.world; float h = w.HourOfDay;
+            bool outAtSea = h > 5.5f && h < 15f && !w.storm && w.wind < 0.75f;
+            foreach (Transform c in transform) if (c.gameObject.activeSelf != outAtSea) c.gameObject.SetActive(outAtSea);
         }
     }
 

@@ -391,13 +391,19 @@ namespace Evolution.Game
 
         void PhotoWindow(float W, float H)
         {
-            var area = CenterWindow(W, H, 600, 380, "Photo mode and time-lapse");
+            var area = CenterWindow(W, H, 640, 430, "Photo mode and time-lapse");
             GUILayout.BeginArea(area);
             GUILayout.Label(Loc.T("F12 hides everything on screen so you can frame a picture with the camera. F11 takes a photo at any time (the interface is left out)."), label);
             GUILayout.BeginHorizontal();
             if (GUILayout.Button(Loc.T("Hide interface (F12)"), button, GUILayout.Width(Loc.W(Loc.T("Hide interface (F12)"), button, 170)))) { HideUI = true; window = Window.None; }
             if (GUILayout.Button(Loc.T("Take photo (F11)"), button, GUILayout.Width(Loc.W(Loc.T("Take photo (F11)"), button, 150)))) TakePhoto();
             if (GUILayout.Button(Loc.T("Open photos folder"), button, GUILayout.Width(Loc.W(Loc.T("Open photos folder"), button, 160)))) Application.OpenURL("file:///" + PhotoDir.Replace('\\', '/'));
+            GUILayout.EndHorizontal();
+            GUILayout.Space(6);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(Loc.T("Filter:"), bold, GUILayout.Width(60));
+            for (int i = 0; i < PostEffects.FilterNames.Length; i++)
+                if (GUILayout.Button(Loc.T(PostEffects.FilterNames[i]), PostEffects.Filter == i ? buttonOn : button, GUILayout.Width(Loc.W(Loc.T(PostEffects.FilterNames[i]), button, 90)))) PostEffects.Filter = i;
             GUILayout.EndHorizontal();
             GUILayout.Space(10);
             GUILayout.Label(Loc.T("Time-lapse"), header);

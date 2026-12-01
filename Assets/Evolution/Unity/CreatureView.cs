@@ -1001,6 +1001,7 @@ namespace Evolution.Game
                 case "pot": mesh = ToolMeshes.Pot(); break;
                 case "sticks": mesh = ToolMeshes.Sticks(); break;
                 case "stick": mesh = ToolMeshes.Stick(); break;
+                case "cane": mesh = ToolMeshes.Cane(); break;
                 case "knife": mesh = ToolMeshes.CopperKnife(); break;
                 case "food": mesh = ToolMeshes.FoodBundle(); break;
                 case "fish":
@@ -1058,6 +1059,8 @@ namespace Evolution.Game
             if (p.Count(Item.Torch) > 0) left = "torch";
             if (right == null && p.Count(Item.Spear) > 0 && a.kind != ActionKind.Sleep && a.kind != ActionKind.Craft) right = "spear";
             if (p.Count(Item.Fish) > 0 && left == null) left = "fish";
+            // the old lean on a stick when they walk and stand
+            if (right == null && p.AgeYears >= 66 && a.kind != ActionKind.Sleep && !clip.StartsWith("Sitting") && clip != "LayToIdle") right = "cane";
             if (p.Count(Item.Stick) >= 6 && !working) back = "sticks";
             else if (CarriedFood(p) >= 3 && !working && left == null) left = "food";
 
@@ -1112,6 +1115,11 @@ namespace Evolution.Game
                     break;
                 case "fish":
                     rot = face * Quaternion.Euler(90, 0, 0);
+                    break;
+                case "cane":
+                    // from the hand down to the ground a little ahead of the foot
+                    rot = Quaternion.LookRotation(Vector3.down * 0.96f + face * Vector3.forward * 0.2f, face * Vector3.forward);
+                    grip = Vector3.zero;
                     break;
                 default:
                     rot = Quaternion.LookRotation(forearm, face * Vector3.up);

@@ -13,6 +13,9 @@ namespace Evolution.Game
         public static PostEffects Instance { get; private set; }
 
         public bool on = true;
+        /// <summary>0 none, 1 black and white, 2 sepia, 3 faded film, 4 vivid.</summary>
+        public static int Filter;
+        public static readonly string[] FilterNames = { "None", "Black and white", "Sepia", "Faded film", "Vivid" };
         public float bloom = 0.5f, exposure = 1.55f, contrast = 1.1f, saturation = 1.03f, warmth = 0f;
         public bool ambientOcclusion = true;
         public float aoRadius = 0.8f, aoStrength = 0.6f;
@@ -58,8 +61,18 @@ namespace Evolution.Game
             bool space = SpaceView.Active;
             mat.SetVector("_FogParams", new Vector4(space ? 0f : fogDensity, fogFalloff, fogBase, fogScatter));
             mat.SetFloat("_Haze", space ? 0f : haze);
-            mat.SetVector("_Grade", new Vector4(exposure, contrast, saturation, warmth));
-            mat.SetVector("_Extras", new Vector4(bloom, vignette, grain, space ? 0f : shafts));
+            // photo filters (Photo window): toned prints, faded film, vivid colour
+            float con = contrast, sat = saturation, vig = vignette, grn = grain; Vector4 tone = new Vector4(1, 1, 1, 0);
+            switch (Filter)
+            {
+                case 1: tone = new Vector4(1f, 1f, 1f, 1f); con *= 1.08f; grn = Mathf.Max(grn, 0.03f); break;                          // black and white
+                case 2: tone = new Vector4(1.12f, 0.98f, 0.78f, 1f); vig = Mathf.Max(vig, 0.9f); grn = Mathf.Max(grn, 0.04f); break;   // sepia
+                case 3: sat *= 0.7f; con *= 0.86f; tone = new Vector4(1.08f, 1f, 0.86f, 0.25f); grn = Mathf.Max(grn, 0.06f); vig = Mathf.Max(vig, 0.8f); break;   // faded film
+                case 4: sat *= 1.3f; con *= 1.12f; break;                                                                             // vivid
+            }
+            mat.SetVector("_Tone", tone);
+            mat.SetVector("_Grade", new Vector4(exposure, con, sat, warmth));
+            mat.SetVector("_Extras", new Vector4(bloom, vig, grn, space ? 0f : shafts));
             mat.SetVector("_Threshold", new Vector4(1.2f, 0.5f, 4f, 0));      // clamp 4: a single glinting pixel at 30x swelled into a white blob
 
             // Bloom: bright parts, blurred through a pyramid of smaller images and added back.

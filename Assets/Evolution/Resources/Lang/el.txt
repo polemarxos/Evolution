@@ -1703,3 +1703,12 @@ Market day. Fresh bread, fish, and everyone you know.	Μέρα αγοράς. Φ�
 {0} voted. {1} was chosen to lead them.	Η φυλή {0} ψήφισε. Ο/Η {1} επιλέχθηκε να τους ηγηθεί.
 They voted for me. Now I have to keep my promises.	Με ψήφισαν. Τώρα πρέπει να κρατήσω τις υποσχέσεις μου.
 To the temple. Songs, and the old story of {0}.	Στον ναό. Τραγούδια, και η παλιά ιστορία: {0}.
+Go back in time (this world is kept every ten years):	Πίσω στον χρόνο (ο κόσμος κρατιέται κάθε δέκα χρόνια):
+Filter:	Φίλτρο:
+Black and white	Ασπρόμαυρο
+Sepia	Σέπια
+Faded film	Ξεθωριασμένο φιλμ
+Vivid	Ζωντανά χρώματα
+Big	Μεγάλα
+Tag! You're it!	Σε έπιασα! Τώρα κυνηγάς εσύ!
+I'll catch you, {0}!	Θα σε πιάσω, {0}!

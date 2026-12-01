@@ -92,6 +92,17 @@ namespace Evolution.Game
             return stick = b.Build("Stick");
         }
 
+        static Mesh cane;
+        /// <summary>A walking stick: 0.9 m of worn wood, a knob at the top (the grip is at z = 0, the foot at z = 0.9).</summary>
+        public static Mesh Cane()
+        {
+            if (cane != null) return cane;
+            var b = new MeshBuilder(8);
+            b.Cylinder(new Vector3(0, 0, -0.04f), new Vector3(0, 0, 0.9f), 0.016f, 0.013f, 6, Wood);
+            b.Cylinder(new Vector3(0, 0, -0.07f), new Vector3(0, 0, -0.02f), 0.026f, 0.022f, 6, Wood);
+            return cane = b.Build("Cane");
+        }
+
         public static Mesh CopperKnife()
         {
             if (knife != null) return knife;

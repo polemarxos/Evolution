@@ -262,7 +262,13 @@ namespace Evolution.Core
                     if (mom != null && mom.alive && Vec2.Dist(mom.pos, p.pos) > 20f && !IsAsleep(mom))
                         Add((0.9f + (p.AgeYears < 6 ? 0.6f : 0f)) * (1f - Math.Max(p.thirst, p.hunger) * 0.8f), ActionKind.Wander, mom.pos + rng.InCircle(4), p.AgeYears < 6 ? "Mama! Wait for me!" : "I go where mother goes.", 5);
                     else if (distHome < 60 && !world.IsDark)
+                    {
                         Add(idle * 0.7f, ActionKind.Idle, p.pos + rng.InCircle(5), rng.Pick(playThoughts), 20);
+                        // tag: run after another child playing nearby
+                        Person mate = null; float md = 25f * 25f;
+                        foreach (var o in alivePeople) if (o != p && o.tribe == p.tribe && o.AgeYears >= 3f && o.AgeYears < 12f) { float dd = Vec2.SqrDist(o.pos, p.pos); if (dd < md) { md = dd; mate = o; } }
+                        if (mate != null) Add(idle * 0.75f, ActionKind.Wander, mate.pos + rng.InCircle(2f), rng.Chance(0.5f) ? "Tag! You're it!" : $"I'll catch you, {mate.name}!", 3);
+                    }
                 }
                 int knownFood = p.knownNodes.Count;
                 Add(idle * (0.08f + p.genes.curiosity * 0.3f) * (knownFood < 15 ? 2f : 1f) * (kid ? 0.3f : 1f), ActionKind.Explore, ExploreTarget(p, kid ? 250 : 1200), "What is beyond those trees?", 10);

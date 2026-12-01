@@ -114,6 +114,7 @@ namespace Evolution.Core
             {
                 if (d == null || !d.insight || p.Knows(d.id)) continue;
                 if (members < d.minPeople || t.lexicon.stage < d.minSpeech) continue;
+                if (d.era > (int)t.era + 1) continue;          // one age at a time (a colony once leapt to the last age)
                 bool ok = true;
                 foreach (var n in d.needs) if (!p.Knows(n) && !(t.written.Contains(n) && p.AgeYears > 12)) { ok = false; break; }
                 if (!ok || !WorldAllows(p, d.id)) continue;
@@ -184,7 +185,7 @@ namespace Evolution.Core
             RefreshTribeKnowledge(p.tribe);
             if (Ideas.Get(i).era > (int)t.era)
             {
-                t.era = (Era)Ideas.Get(i).era;
+                t.era = (Era)Math.Min(Ideas.Get(i).era, (int)t.era + 1);
                 chronicle.Add(world, EventKind.Milestone, $"{t.name} enter a new age: the {Ideas.EraNames[(int)t.era]}.", p);
             }
         }

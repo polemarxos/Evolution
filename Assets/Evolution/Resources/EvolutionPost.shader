@@ -15,6 +15,7 @@ Shader "Hidden/Evolution/Post"
     float _Haze;
     float4 _FogParams;           // x density, y falloff, z base height, w sun scatter
     float4 _Grade;               // x exposure, y contrast, z saturation, w warmth
+    float4 _Tone;                // photo filter: rgb tint of a toned print, a = how much (0 none)
     float4 _Extras;              // x bloom, y vignette, z grain, w shafts
     float4 _CornerBL, _CornerBR, _CornerTL, _CornerTR;
     float4 _CamPos, _SunDir;
@@ -134,6 +135,7 @@ Shader "Hidden/Evolution/Post"
                 c = lerp(l.xxx, c, _Grade.z);
                 c *= lerp(half3(0.95, 0.985, 1.05), half3(1.01, 1.0, 0.98), saturate(l * 1.8));   // cool shadows, warm light, like film
                 c = saturate((c - 0.5) * _Grade.y + 0.5);
+                c = lerp(c, dot(c, half3(0.2126, 0.7152, 0.0722)) * _Tone.rgb, _Tone.a);
                 if (any(c != c)) c = half3(0.5, 0.5, 0.5);      // never show a NaN pixel as a black dot
 
                 float2 d = i.uv - 0.5;

@@ -355,6 +355,7 @@ namespace Evolution.Game
             GUILayout.FlexibleSpace();
             if (GUILayout.Button(Loc.T("All"), chronicleFilter == null ? buttonOn : button, GUILayout.Width(Loc.W(Loc.T("All"), chronicleFilter == null ? buttonOn : button, 36)))) chronicleFilter = null;
             if (GUILayout.Button(Loc.T("Ideas"), chronicleFilter == EventKind.Discovery ? buttonOn : button, GUILayout.Width(Loc.W(Loc.T("Ideas"), chronicleFilter == EventKind.Discovery ? buttonOn : button, 48)))) chronicleFilter = EventKind.Discovery;
+            if (GUILayout.Button(Loc.T("Big"), chronicleFilter == EventKind.Milestone ? buttonOn : button, GUILayout.Width(Loc.W(Loc.T("Big"), chronicleFilter == EventKind.Milestone ? buttonOn : button, 36)))) chronicleFilter = EventKind.Milestone;
             if (GUILayout.Button(Loc.T("Life"), chronicleFilter == EventKind.Birth ? buttonOn : button, GUILayout.Width(Loc.W(Loc.T("Life"), chronicleFilter == EventKind.Birth ? buttonOn : button, 40)))) chronicleFilter = EventKind.Birth;
             if (GUILayout.Button(Loc.T("Hide"), button, GUILayout.Width(Loc.W(Loc.T("Hide"), button, 42)))) showChronicle = false;
             GUILayout.EndHorizontal();
@@ -363,10 +364,11 @@ namespace Evolution.Game
             if (entries.Count != lastEntryCount) { lastEntryCount = entries.Count; chronicleScroll.y = float.MaxValue; }
             chronicleScroll = GUILayout.BeginScrollView(chronicleScroll);
             int shown = 0;
-            for (int i = Mathf.Max(0, entries.Count - 400); i < entries.Count; i++)
+            for (int i = chronicleFilter == EventKind.Milestone ? 0 : Mathf.Max(0, entries.Count - 400); i < entries.Count; i++)
             {
                 var e = entries[i];
                 if (chronicleFilter == EventKind.Discovery && e.kind != EventKind.Discovery && e.kind != EventKind.Milestone && e.kind != EventKind.Lost) continue;
+                if (chronicleFilter == EventKind.Milestone && e.kind != EventKind.Milestone) continue;      // the big moments only: new ages, firsts, launches
                 if (chronicleFilter == EventKind.Birth && e.kind != EventKind.Birth && e.kind != EventKind.Death && e.kind != EventKind.Bond) continue;
                 if (chronicleFilter == null && e.kind == EventKind.Learned && entries.Count > 60) continue;   // keep it readable
                 var st = new GUIStyle(label) { normal = { textColor = KindColor(e.kind) } };
@@ -838,6 +840,7 @@ namespace Evolution.Game
 
         string saveName = "My world";
         Vector2 saveScroll;
+        Vector2 rewindScroll;
         void SavesWindow(float W, float H)
         {
             var area = CenterWindow(W, H, 720, 520, "Save and load");
@@ -849,6 +852,19 @@ namespace Evolution.Game
             GUILayout.EndHorizontal();
             GUILayout.Label(Loc.T("F5 = quick save, F9 = quick load. The game also autosaves and saves when you quit. \"What if…\" replays a save with a different future."), small);
             if (!string.IsNullOrEmpty(Game.LastSaveMessage)) GUILayout.Label(Loc.T(Game.LastSaveMessage), bold);
+            // going back: the world is snapshotted every ten years
+            var snaps = Game.Snapshots();
+            if (snaps.Count > 0)
+            {
+                GUILayout.Space(4);
+                GUILayout.Label(Loc.T("Go back in time (this world is kept every ten years):"), bold);
+                rewindScroll = GUILayout.BeginScrollView(rewindScroll, GUILayout.Height(42));
+                GUILayout.BeginHorizontal();
+                foreach (var (y, p) in snaps)
+                    if (GUILayout.Button(Loc.T($"Year {y}"), button, GUILayout.Width(Loc.W(Loc.T($"Year {y}"), button, 70)))) { Game.LoadFrom(p); window = Window.None; }
+                GUILayout.EndHorizontal();
+                GUILayout.EndScrollView();
+            }
             GUILayout.Space(6);
             saveScroll = GUILayout.BeginScrollView(saveScroll);
             foreach (var (path, info) in Game.ListSaves())
