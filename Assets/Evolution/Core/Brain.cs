@@ -267,7 +267,7 @@ namespace Evolution.Core
                         // tag: run after another child playing nearby
                         Person mate = null; float md = 25f * 25f;
                         foreach (var o in alivePeople) if (o != p && o.tribe == p.tribe && o.AgeYears >= 3f && o.AgeYears < 12f) { float dd = Vec2.SqrDist(o.pos, p.pos); if (dd < md) { md = dd; mate = o; } }
-                        if (mate != null) Add(idle * 0.75f, ActionKind.Wander, mate.pos + rng.InCircle(2f), rng.Chance(0.5f) ? "Tag! You're it!" : $"I'll catch you, {mate.name}!", 3);
+                        if (mate != null && p.hunger < 0.4f && p.thirst < 0.4f && p.cold < 0.2f && world.Season != Season.Winter) Add(idle * 0.5f, ActionKind.Wander, mate.pos + rng.InCircle(2f), rng.Chance(0.5f) ? "Tag! You're it!" : $"I'll catch you, {mate.name}!", 3);
                     }
                 }
                 int knownFood = p.knownNodes.Count;

@@ -62,6 +62,8 @@ Towns get pavements, lawns, street trees and little parks, a market square that 
 on the roofs in winter and strings of lights over the streets in the last weeks of the year.
 There are temples with Sunday services, weddings, and elections once towns have laws and printing. Geese
 fly over in spring and autumn, and butterflies come out on warm days.
+Old people walk with a stick, children play tag, fishing boats go out at dawn. The game keeps a copy of the world
+every ten years so you can go back, and photo mode has black and white, sepia and film filters.
 
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog, gales,

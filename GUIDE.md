@@ -105,6 +105,17 @@ speed, so a trip round the island takes a while.
 Once a nation has a space station, Z takes the camera up there. Press it again for the moon base, if they've built
 one, and again to come home.
 
+## Going back
+
+The game keeps a copy of your world every ten years. In the save window (F2) you can pick an earlier year and
+watch it again from there; the dice fall the same way unless you use "What if…".
+
+## Photos
+
+The photo window has filters: black and white, sepia, faded film and vivid. They stay on until you switch back to
+"None", so you can also watch a whole age in sepia if you like. The chronicle's "Big" button lists only the big
+moments; click one to fly there.
+
 ## Good habits for watching
 
 - Bookmark someone interesting (the star in their panel). The bookmark passes to their children when they die.
