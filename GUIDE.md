@@ -102,6 +102,13 @@ lights come out. In a thunderstorm, watch the sky for the bolts.
 Fog doesn't sit evenly any more. It comes in banks off the sea and drifts with the wind, and dawn mist lies thicker
 in some valleys than others.
 
+## Up close
+
+Get the camera down low near people and animals; a lot of the detail only shows there. On a hillside people stand
+with one foot higher than the other. On cold mornings you can see everyone's breath. Grazing animals stop eating and
+watch anyone who comes within about 30 metres. Crows and gulls land in groups to feed and go up all at once when
+someone walks towards them. In spring the meadows have daisies, buttercups, poppies and cornflowers in patches.
+
 ## Ships
 
 Once two towns on the coast trade and one of them has sails, ships run between them along the coast: two-masted

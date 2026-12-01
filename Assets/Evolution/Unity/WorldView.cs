@@ -912,11 +912,11 @@ namespace Evolution.Game
                                 else if (roll < 0.4f) ground.Add(bermuda, Ground(p), yaw, sc * 1.6f);
                             }
                             else if (roll < 0.75f) ground.Add(pebbles, Ground(p, 0.02f), yaw, sc);
-                            else if (blooming && roll < 0.83f)
+                            else if (blooming && (roll < 0.79f || (roll < 0.97f && Mathf.PerlinNoise(px * 0.045f + 11.3f, py * 0.045f + 23.9f) > 0.56f)))
                             {
                                 // flowers grow in patches of one kind
                                 int kind = (int)(H01(x / 5, y / 5, 31) * 5) % 5;
-                                ground.Add(Flowers()[kind], Ground(p), yaw, sc);
+                                ground.Add(Flowers()[kind], Ground(p), yaw, sc * 1.35f);
                             }
                             break;
                         case Biome.Forest:

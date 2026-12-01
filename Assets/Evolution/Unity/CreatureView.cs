@@ -852,6 +852,43 @@ namespace Evolution.Game
             body.sharedMesh = m; b.mouth = body; b.mouthShape = first;
         }
 
+        ParticleSystem breath;
+        /// <summary>On cold days each breath shows: a small white cloud from the mouth that drifts and fades, quicker and
+        /// bigger when running.</summary>
+        void Breath(int id, Body b, float t)
+        {
+            if (b.head == null || b.rig.current == null) return;
+            var hp = b.head.position;
+            if (world.TemperatureAt(new Vec2(hp.x, hp.z)) > 4f) return;
+            bool hard = b.rig.current == "Sprint_Loop" || b.rig.current == "Jog_Fwd_Loop" || b.rig.current == "TreeChopping_Loop";
+            float period = hard ? 1.4f : b.rig.current == "LayToIdle" ? 4.8f : 3.4f;
+            float ph = (t + id * 0.913f) % period;
+            if (ph > Time.deltaTime * 1.01f) return;       // once per breath
+            if (breath == null)
+            {
+                breath = new GameObject("Breath").AddComponent<ParticleSystem>();
+                breath.transform.SetParent(transform);
+                var m = breath.main; m.startLifetime = 1.3f; m.startSpeed = 0f; m.startSize = 0.07f; m.gravityModifier = -0.02f;
+                m.startColor = new Color(0.95f, 0.96f, 1f, 0.22f); m.simulationSpace = ParticleSystemSimulationSpace.World; m.maxParticles = 600;
+                var e = breath.emission; e.enabled = false;
+                var sz = breath.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 4f));
+                var col = breath.colorOverLifetime; col.enabled = true;
+                var gr = new Gradient(); gr.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.12f), new GradientAlphaKey(0f, 1f) });
+                col.color = gr;
+                breath.GetComponent<ParticleSystemRenderer>().sharedMaterial = WorldView.SmokeParticleMaterial;
+            }
+            Vector3 fwd = b.head.forward;
+            Vector3 face = b.rig.facing * Vector3.forward;
+            if (Vector3.Dot(fwd, face) < 0.3f) fwd = face;          // bones of this rig may point elsewhere: use the body's facing
+            Vector3 mouth = hp + face * 0.11f * b.rig.scale - Vector3.up * 0.05f * b.rig.scale;
+            int n = hard ? 3 : 2;
+            for (int i = 0; i < n; i++)
+            {
+                var ep = new ParticleSystem.EmitParams { position = mouth, velocity = face * (hard ? 0.7f : 0.45f) + Vector3.up * 0.05f + Random.insideUnitSphere * 0.08f, applyShapeToPosition = false };
+                breath.Emit(ep, 1);
+            }
+        }
+
         ParticleSystem tearDrops;
         /// <summary>Tears: a few bright drops falling from the eyes of someone deep in grief, seen close up.</summary>
         void Tears(Body b, float t)
@@ -1944,7 +1981,7 @@ namespace Evolution.Game
                 b.rig.RestoreScales();
                 if (b.head != null && b.headRest != Vector3.zero) b.head.localScale = b.headRest * b.headScale;
                 var fp = sim.Get(kv.Key);
-                if (fp != null && (b.rig.root.transform.position - camPos).sqrMagnitude < 30f * 30f) UpdateFace(fp, b, t);
+                if (fp != null && (b.rig.root.transform.position - camPos).sqrMagnitude < 30f * 30f) { UpdateFace(fp, b, t); Breath(kv.Key, b, t); }
                 if (b.spine != null)
                 {
                     // Chest rises and falls: slow and deep in sleep, quicker when awake.
@@ -2006,7 +2043,7 @@ namespace Evolution.Game
                 }
                 // a log on the shoulder: the right hand holds it
                 if (b.props.TryGetValue("log", out var lg) && lg.activeSelf && b.babyMode == 0)
-                    TwoBoneIK(b.upperArmR, b.lowerArmR, b.handR, lg.transform.position + f * Vector3.forward * 0.12f * sc + Vector3.up * 0.02f, f * Vector3.right + Vector3.down, 1f);
+                    TwoBoneIK(b.upperArmR, b.lowerArmR, b.handR, lg.transform.position + lg.transform.forward * 0.42f + f * Vector3.right * 0.04f - Vector3.up * 0.07f, f * Vector3.right + Vector3.down, 1f);
                 // old age: a stooped back and a forward-tilted head
                 if (b.spine != null && b.age > 52f) b.spine.rotation = Quaternion.AngleAxis(Mathf.Clamp01((b.age - 52f) / 20f) * 14f, f * Vector3.right) * b.spine.rotation;
                 // grief bows the head; cold makes the body shiver; fear hunches the shoulders

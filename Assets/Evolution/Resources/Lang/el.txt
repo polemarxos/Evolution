@@ -1714,3 +1714,5 @@ Tag! You're it!	Σε έπιασα! Τώρα κυνηγάς εσύ!
 I'll catch you, {0}!	Θα σε πιάσω, {0}!
 Snow in my hands... melt it in the mouth.	Χιόνι στις χούφτες μου... να λιώσει στο στόμα.
 Rain water in the hollow. Drink.	Βρόχινο νερό στη γούβα. Πίνω.
+I help mother. Look how many I found!	Βοηθάω τη μαμά. Κοίτα πόσα βρήκα!
+I pick too. Mine go in the basket.	Μαζεύω κι εγώ. Τα δικά μου πάνε στο καλάθι.

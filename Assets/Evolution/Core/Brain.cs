@@ -124,7 +124,7 @@ namespace Evolution.Core
                 Add(p.thirst * 1.6f, ActionKind.Drink, p.pos, "A glass of water from the tap.", 3, item: Item.FreshWater);
             else if (p.thirst > 0.45f && (world.wet > 0.45f || world.raining || world.snow > 0.3f) && !p.onBoat && world.IsWalkable(p.pos))
                 // rain pools in hollows and on leaves, and snow melts in the mouth: no need to walk to the stream
-                Add(p.thirst * 1.6f + 0.2f, ActionKind.Drink, p.pos, world.snow > 0.3f ? "Snow in my hands... melt it in the mouth." : "Rain water in the hollow. Drink.", 4, item: Item.FreshWater);
+                Add(p.thirst * 1.6f + 0.2f + (p.thirst > 0.7f ? (p.thirst - 0.7f) * 5f : 0f), ActionKind.Drink, p.pos, world.snow > 0.3f ? "Snow in my hands... melt it in the mouth." : "Rain water in the hollow. Drink.", 4, item: Item.FreshWater);
             else if (p.thirst > 0.3f)
             {
                 var water = FindWater(p);
@@ -315,6 +315,7 @@ namespace Evolution.Core
             if (opts.Count == 0) return;
             var best = opts[0];
             foreach (var o in opts) if (o.score > best.score) best = o;
+            if (DebugDeaths && p.thirst > 0.97f && world.minute % 60 == 0) Console.WriteLine($"   OPT {p.name} Y{world.Year} D{world.DayOfYear} h{world.HourOfDay:0}: " + string.Join(" | ", opts.OrderByDescending(o => o.score).Take(5).Select(o => $"{o.act.kind}:{o.score:0.00}")) + $" cur {p.action.kind}");
             var a = best.act;
             // Keep doing the same kind of thing instead of re-targeting every few minutes.
             if (p.action.kind == a.kind && p.action.kind != ActionKind.Idle) return;

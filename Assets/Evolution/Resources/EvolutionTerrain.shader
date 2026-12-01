@@ -121,7 +121,7 @@ Shader "Evolution/Terrain"
             float swash = 0.08 + 0.3 * pow(saturate(sin(swT) * 0.5 + 0.5), 1.6);
             float shoreSand = w.b * saturate((wp.y - _SeaLevel + 0.15) * 6.0) * (1 - snowW);
             float film = saturate((_SeaLevel + swash - wp.y) * 9.0) * shoreSand;
-            float lace = exp(-abs(wp.y - (_SeaLevel + swash)) * 40.0) * saturate(vnoise(wp.xz * 2.7 + _Time.y * 0.1) * 2.2 - 0.6) * shoreSand;
+            float lace = exp(-abs(wp.y - (_SeaLevel + swash)) * 110.0) * saturate(vnoise(wp.xz * 3.3 + _Time.y * 0.1) * vnoise(wp.xz * 0.9 - 3.1) * 4.0 - 0.55) * shoreSand;
             col = lerp(col, col * 0.55 + float3(0.02, 0.04, 0.05), film * 0.7);
             col = lerp(col, float3(0.86, 0.89, 0.9), saturate(lace) * 0.85);
             wet = max(wet, film * 1.6);
