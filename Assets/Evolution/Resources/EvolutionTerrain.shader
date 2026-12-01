@@ -115,6 +115,16 @@ Shader "Evolution/Terrain"
             // Wet sand near the waterline
             float wet = saturate(1 - (wp.y - _SeaLevel) / 1.5) * w.b;
             col *= 1 - wet * 0.35;
+            // The swash: each wave runs up the sand as a thin sheet of water and slides back, leaving a lace of foam
+            // at its edge and the sand it covered dark and shining.
+            float swT = _Time.y * 0.52 + vnoise(wp.xz * 0.025) * 6.0;
+            float swash = 0.08 + 0.3 * pow(saturate(sin(swT) * 0.5 + 0.5), 1.6);
+            float shoreSand = w.b * saturate((wp.y - _SeaLevel + 0.15) * 6.0) * (1 - snowW);
+            float film = saturate((_SeaLevel + swash - wp.y) * 9.0) * shoreSand;
+            float lace = exp(-abs(wp.y - (_SeaLevel + swash)) * 40.0) * saturate(vnoise(wp.xz * 2.7 + _Time.y * 0.1) * 2.2 - 0.6) * shoreSand;
+            col = lerp(col, col * 0.55 + float3(0.02, 0.04, 0.05), film * 0.7);
+            col = lerp(col, float3(0.86, 0.89, 0.9), saturate(lace) * 0.85);
+            wet = max(wet, film * 1.6);
             // Rain soaks the ground: darker and glossy; water stands in puddles on flat, low spots.
             float soak = _EvoWet * (1 - snowW);
             col *= 1 - soak * 0.32;

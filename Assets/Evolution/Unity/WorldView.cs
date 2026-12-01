@@ -904,18 +904,24 @@ namespace Evolution.Game
                         case Biome.Grassland:
                             if (roll < 0.16f) ground.Add(roll < 0.08f ? grassA : grassB, Ground(p), yaw, sc * 1.5f);
                             else if (roll < 0.22f || (roll >= 0.5f && roll < 0.56f)) ground.Add(bermuda, Ground(p), yaw, sc * 1.8f);
-                            else if (roll < 0.74f) ground.Add(weed, Ground(p), yaw, sc);
+                            else if (roll < 0.74f)
+                            {
+                                // weeds grow in drifts, not evenly: thick in some stretches, open grass in between
+                                float drift = Mathf.PerlinNoise(px * 0.028f + 5.3f, py * 0.028f + 9.1f);
+                                if (drift > 0.47f) ground.Add(weed, Ground(p), yaw, sc * (0.8f + drift * 0.6f));
+                                else if (roll < 0.4f) ground.Add(bermuda, Ground(p), yaw, sc * 1.6f);
+                            }
                             else if (roll < 0.75f) ground.Add(pebbles, Ground(p, 0.02f), yaw, sc);
                             else if (blooming && roll < 0.83f)
                             {
                                 // flowers grow in patches of one kind
-                                int kind = (int)(H01(x / 5, y / 5, 31) * 4);
-                                { }   // the scanned flower files are rows of plants with dark, partly wrong alpha (black serrated leaves on screen): not drawn
+                                int kind = (int)(H01(x / 5, y / 5, 31) * 5) % 5;
+                                ground.Add(Flowers()[kind], Ground(p), yaw, sc);
                             }
                             break;
                         case Biome.Forest:
-                            if (roll < 0.18f) ground.Add(fern, Ground(p), yaw, sc);
-                            else if (roll < 0.26f) ground.Add(grassB, Ground(p), yaw, sc);
+                            if (roll < 0.26f && Mathf.PerlinNoise(px * 0.04f + 2.7f, py * 0.04f + 7.7f) > (roll < 0.18f ? 0.38f : 0.62f)) ground.Add(fern, Ground(p), yaw, sc * 1.15f);   // fern beds in the damp hollows
+                            else if (roll < 0.26f) { }
                             else if (roll < 0.3f) ground.Add(shrub, Ground(p), yaw, sc * 1.5f);
                             else if (roll < 0.33f) ground.Add(nettle, Ground(p), yaw, sc);
                             else if (roll < 0.334f) ground.Add(stump, Ground(p, 0.1f), yaw, sc);
@@ -951,6 +957,29 @@ namespace Evolution.Game
 
         // Sim resources: what people actually gather. Mapped to the right model per kind.
         VisualAsset procMushroom, procToadstool, procGrain, procField, procSprout, procClay, procShell, procCarcass;
+        VisualAsset[] procFlowers;
+
+        /// <summary>Wild flowers made in code (the scanned ones had broken alpha): daisies, buttercups, cranesbill, poppies,
+        /// cornflowers.</summary>
+        VisualAsset[] Flowers()
+        {
+            if (procFlowers != null) return procFlowers;
+            var kinds = new (Color petal, Color centre, int petals, float size)[]
+            {
+                (new Color(0.95f, 0.95f, 0.92f), new Color(0.95f, 0.75f, 0.1f), 9, 0.8f),     // daisies
+                (new Color(0.98f, 0.82f, 0.08f), new Color(0.75f, 0.6f, 0.05f), 5, 0.8f),      // buttercups
+                (new Color(0.62f, 0.38f, 0.82f), new Color(0.35f, 0.2f, 0.45f), 5, 1f),        // cranesbill
+                (new Color(0.85f, 0.1f, 0.06f), new Color(0.08f, 0.06f, 0.06f), 4, 1.3f),      // poppies
+                (new Color(0.25f, 0.42f, 0.9f), new Color(0.2f, 0.15f, 0.4f), 7, 1f),          // cornflowers
+            };
+            procFlowers = new VisualAsset[kinds.Length];
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                VisualAsset slot = null;
+                procFlowers[i] = Proc(ref slot, "flowers" + i, ToolMeshes.FlowerClump(kinds[i].petal, kinds[i].centre, 17 + i * 7, kinds[i].petals, kinds[i].size));
+            }
+            return procFlowers;
+        }
 
         VisualAsset Proc(ref VisualAsset slot, string key, Mesh m)
         {

@@ -192,6 +192,14 @@ Shader "Evolution/Water"
                 float foam = crest * shoreD * saturate(foamTex * 2.2 + 0.25) * _Surf;
                 foam += saturate(1 - depthV / 0.35) * saturate(foamTex * 2.5 - 0.3) * 0.8 * _Surf;
                 foam += saturate(slope.x * 0.9 - 0.85) * _EvoWind * 0.8 * (1 - near * 0.5);   // whitecaps in strong wind
+                // white water where a river runs fast: streaks drawn out downstream
+                if (_Flow > 0.5)
+                {
+                    float2 fd = normalize(i.flow.xy + float2(0.0001, 0));
+                    float2 along = float2(dot(i.wp.xz, fd), dot(i.wp.xz, float2(-fd.y, fd.x)));
+                    float streak = vnoise(float2(along.x * 0.35 - t * i.flow.z * 1.6, along.y * 2.4)) * vnoise(float2(along.x * 0.9 - t * i.flow.z * 2.2, along.y * 5.0));
+                    foam += saturate((i.flow.z - 0.9) * 1.1) * saturate(streak * 3.0 - 0.55);
+                }
                 foam = saturate(foam) * (1 - _Ice);
                 col = lerp(col, float3(0.9, 0.93, 0.94) * (ambient + lightCol * saturate(L.y) * 0.9), foam);
                 // soft edge where the water meets the ground

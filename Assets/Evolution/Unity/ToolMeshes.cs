@@ -84,6 +84,52 @@ namespace Evolution.Game
             return sticks = b.Build("Sticks");
         }
 
+        /// <summary>A clump of wild flowers (about 0.8 m across): a few leaves at the foot and 5-8 thin stems, each with a
+        /// ring of petals round a darker centre, facing up a little tilted. Drawn both sides.</summary>
+        public static Mesh FlowerClump(Color petal, Color centre, int seed, int petals = 5, float size = 1f)
+        {
+            var b = new MeshBuilder(seed);
+            var leaf = new Color(0.22f, 0.36f, 0.12f);
+            void Two(Vector3 a, Vector3 c, Vector3 d, Color col) { b.Tri(a, c, d, col); b.Tri(a, d, c, col * 0.85f); }
+            int n = 5 + seed % 4;
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 root = new Vector3(b.R(-0.35f, 0.35f), 0, b.R(-0.35f, 0.35f));
+                for (int k = 0; k < 2; k++) b.Blade(root + new Vector3(b.R(-0.05f, 0.05f), 0, b.R(-0.05f, 0.05f)), b.R(0.08f, 0.16f), 0.025f, 0.08f, leaf * b.R(0.85f, 1.1f));
+                float h = b.R(0.16f, 0.34f) * size;
+                Vector3 top = root + new Vector3(b.R(-0.05f, 0.05f), h, b.R(-0.05f, 0.05f));
+                b.Cylinder(root, top, 0.004f, 0.003f, 3, leaf, false);
+                // the head tips towards the light a little
+                Vector3 up = (Vector3.up + new Vector3(b.R(-0.35f, 0.35f), 0, b.R(-0.35f, 0.35f))).normalized;
+                Vector3 ax = Vector3.Cross(up, Vector3.forward).normalized, ay = Vector3.Cross(up, ax);
+                float pr = b.R(0.018f, 0.03f) * size, rot = b.R(0f, 6.28f);
+                Color pc = petal * b.R(0.9f, 1.08f);
+                for (int k = 0; k < petals; k++)
+                {
+                    float a0 = rot + k * Mathf.PI * 2f / petals, a1 = a0 + Mathf.PI / petals * 0.9f, am = (a0 + a1) * 0.5f;
+                    Vector3 p0 = top + (ax * Mathf.Cos(a0 - 0.25f) + ay * Mathf.Sin(a0 - 0.25f)) * pr * 0.35f;
+                    Vector3 p1 = top + (ax * Mathf.Cos(a1 + 0.25f) + ay * Mathf.Sin(a1 + 0.25f)) * pr * 0.35f;
+                    Vector3 tip = top + (ax * Mathf.Cos(am) + ay * Mathf.Sin(am)) * pr + up * pr * 0.15f;
+                    Two(p0, tip, p1, pc);
+                }
+                b.Cylinder(top - up * 0.003f, top + up * 0.006f, pr * 0.32f, pr * 0.25f, 5, centre);
+            }
+            return b.Build("Flowers" + seed);
+        }
+
+        static Mesh log;
+        /// <summary>A length of firewood trunk for the shoulder: 1.5 m, bark on the outside, pale cut ends (centre at the origin).</summary>
+        public static Mesh Log()
+        {
+            if (log != null) return log;
+            var b = new MeshBuilder(12);
+            b.Cylinder(new Vector3(0, 0, -0.75f), new Vector3(0, 0, 0.75f), 0.085f, 0.075f, 9, DarkWood * 0.9f);
+            b.Cylinder(new Vector3(0, 0, -0.752f), new Vector3(0, 0, -0.74f), 0.08f, 0.08f, 9, new Color(0.75f, 0.62f, 0.42f));
+            b.Cylinder(new Vector3(0, 0, 0.74f), new Vector3(0, 0, 0.752f), 0.07f, 0.07f, 9, new Color(0.75f, 0.62f, 0.42f));
+            b.Cylinder(new Vector3(0.05f, 0, 0.2f), new Vector3(0.16f, 0.05f, 0.32f), 0.02f, 0.012f, 5, DarkWood);      // a lopped branch
+            return log = b.Build("Log");
+        }
+
         public static Mesh Stick()
         {
             if (stick != null) return stick;

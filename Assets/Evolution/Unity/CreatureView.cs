@@ -209,6 +209,8 @@ namespace Evolution.Game
             public string reactClip;
             public float pain, grief, cold, fear, age;
             public float headScale = 1f;
+            public Transform thighL, calfL, footL, thighR, calfR, footR;
+            public float pelvisDrop, lastYaw, yawRate, lean;
         }
 
         static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -605,6 +607,8 @@ namespace Evolution.Game
                 b.lowerArmL = FindDeep(b.rig.model, "lowerarm_l");
                 b.pelvis = FindDeep(b.rig.model, "pelvis");
                 b.neck = FindDeep(b.rig.model, "neck_01");
+                b.thighL = FindDeep(b.rig.model, "thigh_l"); b.calfL = FindDeep(b.rig.model, "calf_l"); b.footL = FindDeep(b.rig.model, "foot_l");
+                b.thighR = FindDeep(b.rig.model, "thigh_r"); b.calfR = FindDeep(b.rig.model, "calf_r"); b.footR = FindDeep(b.rig.model, "foot_r");
                 // Real height from the skeleton (renderer bounds are in the file's centimetres): the head bone sits
                 // about 12 cm below the top of the head.
                 var headBone = FindDeep(b.rig.model, "Head");
@@ -1002,6 +1006,8 @@ namespace Evolution.Game
                 case "pot": mesh = ToolMeshes.Pot(); break;
                 case "sticks": mesh = ToolMeshes.Sticks(); break;
                 case "stick": mesh = ToolMeshes.Stick(); break;
+                case "log": mesh = ToolMeshes.Log(); break;
+                case "waterpot": mesh = ToolMeshes.Pot(); break;
                 case "cane": mesh = ToolMeshes.Cane(); break;
                 case "knife": mesh = ToolMeshes.CopperKnife(); break;
                 case "food": mesh = ToolMeshes.FoodBundle(); break;
@@ -1053,6 +1059,9 @@ namespace Evolution.Game
                 else if (r.idea == Idea.Cooking) right = "stick";
             }
             else if (a.kind == ActionKind.Experiment && working) { right = "hammer"; left = "flake"; }
+            else if ((a.kind == ActionKind.Cook || a.kind == ActionKind.FeedFire) && working) right = "stick";       // turning the meat, poking the embers
+            else if (a.kind == ActionKind.Build && working && !sim.InTown(sim.TribeOf(p))) right = "hammer";           // a stone maul for the posts
+            else if ((a.kind == ActionKind.Plant || (a.kind == ActionKind.Forage && a.node != null && a.node.kind == NodeKind.RootPatch)) && working) right = "stick";   // a digging stick
             else if (a.kind == ActionKind.MakeFire && working)
             {
                 if (p.Knows(Idea.FireBySparks)) { right = "hammer"; left = "flake"; } else right = "stick";
@@ -1062,6 +1071,9 @@ namespace Evolution.Game
             if (p.Count(Item.Fish) > 0 && left == null) left = "fish";
             // the old lean on a stick when they walk and stand
             if (right == null && p.AgeYears >= 66 && a.kind != ActionKind.Sleep && !clip.StartsWith("Sitting") && clip != "LayToIdle") right = "cane";
+            // water fetched from the stream comes home in a pot held against the hip
+            if (left == null && p.Count(Item.FreshWater) > 0 && p.Count(Item.ClayPot) > 0 && a.kind != ActionKind.Drink && !working) left = "waterpot";
+            string shoulder = p.Count(Item.Log) > 0 && !working && p.AgeYears >= 12 ? "log" : null;
             if (p.Count(Item.Stick) >= 6 && !working) back = "sticks";
             else if (CarriedFood(p) >= 3 && !working && left == null) left = "food";
 
@@ -1071,6 +1083,16 @@ namespace Evolution.Game
             Quaternion face = b.rig.root.transform.rotation;
             if (right != null && b.handR != null) PlaceInHand(b, Prop(b, right), b.handR, right, face, clip, true);
             if (left != null && b.handL != null) PlaceInHand(b, Prop(b, left), b.handL, left, face, clip, false);
+            if (shoulder != null && b.upperArmR != null && b.neck != null)
+            {
+                // a trunk over the right shoulder, steadied by the hand
+                var go = Prop(b, shoulder); go.SetActive(true);
+                float sc = b.rig.scale;
+                Vector3 sh = Vector3.Lerp(b.neck.position, b.upperArmR.position, 0.75f) + Vector3.up * 0.07f * sc;
+                go.transform.rotation = face * Quaternion.Euler(-12f, 8f, 0f);
+                go.transform.position = sh + face * Vector3.forward * 0.15f;
+                go.transform.localScale = Vector3.one;
+            }
             if (back != null && b.spine != null)
             {
                 var go = Prop(b, back); go.SetActive(true);
@@ -1161,7 +1183,10 @@ namespace Evolution.Game
             if ((p.pain > 0.5f || p.grief > 0.6f) && (a.kind == ActionKind.Idle || a.kind == ActionKind.WarmUp || a.kind == ActionKind.Socialize)) return "Sitting_Idle_Loop";
             switch (a.kind)
             {
-                case ActionKind.Drink: b.gesture = "drink"; return "Crouch_Idle_Loop";
+                case ActionKind.Drink:
+                    // at the stream, after drinking, grown-ups splash water on their face and arms now and then
+                    b.gesture = p.AgeYears >= 8 && a.workMinutes < 10 && (world.Day + p.id) % 3 == 0 && a.node != null ? "wash" : "drink";
+                    return "Crouch_Idle_Loop";
                 case ActionKind.Eat:
                     // At camp people sit down to eat; out in the open they eat standing, from the hand.
                     if (sim.AtHome(p, 25f) || (a.fire != null)) { b.gesture = "eat"; return "Sitting_Idle_Loop"; }
@@ -1529,7 +1554,11 @@ namespace Evolution.Game
 
         // ------------------------------------------------------------ animals
 
-        class Beast { public Rig rig; public Species species; public bool owned; public float idleSeed; public GameObject prefab; public float diedAt = -1f; public float baseScale; }
+        class Beast
+        {
+            public Rig rig; public Species species; public bool owned; public float idleSeed; public GameObject prefab; public float diedAt = -1f; public float baseScale;
+            public Transform head, neck, tail; public bool bonesFound; public Vector3 watch; public bool watching; public float watchLevel;
+        }
 
         /// <summary>What a standing animal does: grazes and looks up, drinks at the water's edge, rests with its head low at
         /// night, the young leap and play, and in autumn rival stags clash heads.</summary>
@@ -1561,13 +1590,47 @@ namespace Evolution.Game
                 return rig.Has("Gallop_Jump") ? "Gallop_Jump" : rig.Has("Jump_toIdle") ? "Jump_toIdle" : "Idle";
             // night: resting, head low
             if ((hour > 21.5f || hour < 5f) && rig.Has("Idle_Headlow")) return "Idle_Headlow";
-            return ((Time.time * 0.05f + bst.idleSeed) % 3f) < 1.8f ? "Eating" : "Idle";
+            float cyc = (Time.time * 0.05f + bst.idleSeed) % 3f;
+            if (bst.watching) return "Idle";          // head up, watching the people near
+            return cyc < 1.8f ? "Eating" : cyc < 2.5f || !rig.Has("Idle_2") ? "Idle" : "Idle_2";
         }
 
         float IdleSpeed(Animal a)
         {
             float hour = world.HourOfDay;
             return hour > 21.5f || hour < 5f ? 0.45f : 1f;
+        }
+
+        /// <summary>After the clip: the head turns to watch someone near, the tail swishes at summer flies.</summary>
+        void BeastLife(Beast b, float t, Vector3 camPos)
+        {
+            if (b.rig.model == null || (b.rig.root.transform.position - camPos).sqrMagnitude > 60f * 60f) return;
+            if (!b.bonesFound)
+            {
+                b.bonesFound = true;
+                b.head = FindDeep(b.rig.model, "Head"); b.neck = FindDeep(b.rig.model, "Neck2") ?? FindDeep(b.rig.model, "Neck1");
+                b.tail = FindDeep(b.rig.model, "Tail1");
+            }
+            string clip = b.rig.current;
+            bool still = clip == "Idle" || clip == "Idle_2" || clip == "Eating" || clip == "Idle_Headlow";
+            b.watchLevel = Mathf.MoveTowards(b.watchLevel, b.watching && still ? 1f : 0f, Time.deltaTime * 1.5f);
+            if (b.watchLevel > 0.01f && b.head != null)
+            {
+                Vector3 fwd = b.rig.facing * Vector3.forward;
+                Vector3 to = b.watch - b.head.position; to.y *= 0.4f;
+                if (to.sqrMagnitude > 0.1f)
+                {
+                    float ang = Vector3.SignedAngle(new Vector3(fwd.x, 0, fwd.z), new Vector3(to.x, 0, to.z), Vector3.up);
+                    ang = Mathf.Clamp(ang, -80f, 80f) * b.watchLevel;
+                    if (b.neck != null) b.neck.rotation = Quaternion.AngleAxis(ang * 0.55f, Vector3.up) * b.neck.rotation;
+                    b.head.rotation = Quaternion.AngleAxis(ang * 0.45f, Vector3.up) * b.head.rotation;
+                }
+            }
+            if (b.tail != null && world.Season != Season.Winter && (b.species == Species.Horse || b.species == Species.Aurochs || b.species == Species.Deer || b.species == Species.Goat))
+            {
+                float swish = Mathf.PerlinNoise(t * 0.4f, b.idleSeed * 5f);
+                if (swish > 0.6f) b.tail.rotation = Quaternion.AngleAxis(Mathf.Sin(t * 7f + b.idleSeed) * 35f * Mathf.Clamp01((swish - 0.6f) * 5f), b.rig.facing * Vector3.up) * b.tail.rotation;
+            }
         }
 
         static float StrideOr(GameObject prefab, string clip, float fallback)
@@ -1704,7 +1767,20 @@ namespace Evolution.Game
             // Follow the slope a little.
             Vector3 fwd = rig.facing * Vector3.forward;
             float hf = world.HeightAt(new Vec2(pos.x + fwd.x, pos.z + fwd.z)) - world.HeightAt(new Vec2(pos.x - fwd.x, pos.z - fwd.z));
-            Quaternion tilt = Quaternion.Euler(-Mathf.Atan2(hf, 2f) * Mathf.Rad2Deg * 0.7f, 0, 0);
+            Vector3 side = rig.facing * Vector3.right;
+            float hs = world.HeightAt(new Vec2(pos.x + side.x * 0.5f, pos.z + side.z * 0.5f)) - world.HeightAt(new Vec2(pos.x - side.x * 0.5f, pos.z - side.z * 0.5f));
+            Quaternion tilt = Quaternion.Euler(-Mathf.Atan2(hf, 2f) * Mathf.Rad2Deg * 0.7f, 0, -Mathf.Atan2(hs, 1f) * Mathf.Rad2Deg * 0.5f);
+            // who is near: grazing animals lift their heads and watch people who come within 30 m (not their own herders)
+            bst.watching = false;
+            if (a.alive && a.ownerTribe < 0 && a.species != Species.Wolf && (pos - (Camera.main != null ? Camera.main.transform.position : pos)).sqrMagnitude < 70f * 70f)
+            {
+                float best = 30f * 30f;
+                foreach (var op in sim.AliveNow)
+                {
+                    float d = Vec2.SqrDist(op.pos, a.pos);
+                    if (d < best) { best = d; bst.watch = WorldView.ToWorld(world, op.pos, 1.4f); bst.watching = true; }
+                }
+            }
             rig.root.transform.SetPositionAndRotation(pos, rig.facing * tilt);
             ApplyAlpha(rig);
         }
@@ -1903,6 +1979,17 @@ namespace Evolution.Game
                     Vector3 hurt = b.spine.position + f * new Vector3(0.05f, -0.12f, 0.16f) * sc;
                     TwoBoneIK(b.upperArmL, b.lowerArmL, b.handL, hurt, f * Vector3.left + Vector3.down, Mathf.Clamp01((b.pain - 0.35f) * 3f));
                 }
+                else if (b.gesture == "wash" && b.head != null && b.handR != null && b.handL != null)
+                {
+                    // both hands cup water and bring it up to the face
+                    float cyc = (t * 0.45f + kv.Key * 0.37f) % 1f;
+                    float w = Mathf.Clamp01(Mathf.Sin(cyc * Mathf.PI * 2f) * 1.8f);
+                    Vector3 face = b.head.position + f * Vector3.forward * 0.12f * sc - Vector3.up * 0.03f * sc;
+                    Vector3 water = b.rig.root.transform.position + f * Vector3.forward * 0.5f * sc + Vector3.up * 0.05f;
+                    TwoBoneIK(b.upperArmR, b.lowerArmR, b.handR, Vector3.Lerp(water, face, w) + f * Vector3.right * 0.05f * sc, f * Vector3.right + Vector3.down, 1f);
+                    TwoBoneIK(b.upperArmL, b.lowerArmL, b.handL, Vector3.Lerp(water, face, w) + f * Vector3.left * 0.05f * sc, f * Vector3.left + Vector3.down, 1f);
+                    if (b.neck != null) b.neck.rotation = Quaternion.AngleAxis(12f * w, f * Vector3.right) * b.neck.rotation;
+                }
                 else if ((b.gesture == "eat" || b.gesture == "drink") && b.head != null && b.handR != null)
                 {
                     // Every few seconds the hand goes to the mouth (with food, or water scooped from the stream).
@@ -1917,6 +2004,9 @@ namespace Evolution.Game
                     else if (w > 0.01f) TwoBoneIK(b.upperArmR, b.lowerArmR, b.handR, mouth, f * Vector3.right + Vector3.down, w);
                     if (b.gesture == "drink" && b.neck != null) b.neck.rotation = Quaternion.AngleAxis(18f * (1f - w), f * Vector3.right) * b.neck.rotation;
                 }
+                // a log on the shoulder: the right hand holds it
+                if (b.props.TryGetValue("log", out var lg) && lg.activeSelf && b.babyMode == 0)
+                    TwoBoneIK(b.upperArmR, b.lowerArmR, b.handR, lg.transform.position + f * Vector3.forward * 0.12f * sc + Vector3.up * 0.02f, f * Vector3.right + Vector3.down, 1f);
                 // old age: a stooped back and a forward-tilted head
                 if (b.spine != null && b.age > 52f) b.spine.rotation = Quaternion.AngleAxis(Mathf.Clamp01((b.age - 52f) / 20f) * 14f, f * Vector3.right) * b.spine.rotation;
                 // grief bows the head; cold makes the body shiver; fear hunches the shoulders
@@ -1934,10 +2024,90 @@ namespace Evolution.Game
                     }
                 }
             }
+            // 3b. the body on uneven ground: feet planted on the slope, hips lowered to the lower foot, leaning into
+            // hills and turns, idle glances around
+            foreach (var kv in bodies)
+            {
+                var b = kv.Value;
+                if (!b.rig.root.activeSelf || b.carried) continue;
+                if ((b.rig.root.transform.position - camPos).sqrMagnitude > 45f * 45f) continue;
+                GroundBody(kv.Key, b, t);
+            }
             // 4. warm clothes for the cold: a fur cloak over the shoulders in the early ages, a long wool coat in towns
             foreach (var kv in bodies) WinterWrap(kv.Key, kv.Value);
-            foreach (var b in beasts.Values) if (b.rig.root.activeSelf) b.rig.RestoreScales();
+            foreach (var b in beasts.Values) if (b.rig.root.activeSelf) { b.rig.RestoreScales(); BeastLife(b, t, camPos); }
             for (int i = extras.Count - 1; i >= 0; i--) { if (extras[i].root == null) extras.RemoveAt(i); else if (extras[i].root.activeInHierarchy) extras[i].RestoreScales(); }
+        }
+
+        static bool Grounded(string clip) => clip != null && !clip.StartsWith("Sitting") && clip != "LayToIdle" && !clip.StartsWith("Swim")
+            && clip != "Driving_Loop" && clip != "Death01" && clip != "Fixing_Kneeling" && !clip.StartsWith("Crouch") && clip != "Farm_Harvest" && clip != "Farm_PlantSeed";
+
+        void GroundBody(int id, Body b, float t)
+        {
+            var rig = b.rig;
+            float sc = rig.scale;
+            Quaternion f = rig.facing;
+            Vector3 root = rig.root.transform.position;
+            float dt = Mathf.Min(Time.deltaTime, 0.1f);
+            // how fast the body is turning, for leaning into the turn
+            float yaw = f.eulerAngles.y;
+            float dyaw = Mathf.DeltaAngle(b.lastYaw, yaw); b.lastYaw = yaw;
+            b.yawRate = Mathf.Lerp(b.yawRate, dt > 0f ? dyaw / dt : 0f, Mathf.Clamp01(dt * 6f));
+            string clip = rig.current;
+            bool upright = Grounded(clip);
+            bool walking = clip == "Walk_Loop" || clip == "Walk_Carry_Loop" || clip == "Jog_Fwd_Loop" || clip == "Sprint_Loop" || clip == "Walk_Formal_Loop";
+
+            // feet on the slope
+            if (upright && b.pelvis != null && b.footL != null && b.footR != null)
+            {
+                float baseY = root.y;
+                float oL = world.HeightAt(new Vec2(b.footL.position.x, b.footL.position.z)) - baseY;
+                float oR = world.HeightAt(new Vec2(b.footR.position.x, b.footR.position.z)) - baseY;
+                float lim = 0.32f * sc;
+                oL = Mathf.Clamp(oL, -lim, lim); oR = Mathf.Clamp(oR, -lim, lim);
+                float want = Mathf.Min(0f, Mathf.Min(oL, oR));
+                b.pelvisDrop = Mathf.MoveTowards(b.pelvisDrop, want, dt * 0.8f);
+                b.pelvis.position += Vector3.up * b.pelvisDrop;
+                Vector3 knee = f * Vector3.forward;
+                PlantFoot(b.thighL, b.calfL, b.footL, oL - b.pelvisDrop, knee);
+                PlantFoot(b.thighR, b.calfR, b.footR, oR - b.pelvisDrop, knee);
+            }
+            else b.pelvisDrop = Mathf.MoveTowards(b.pelvisDrop, 0f, dt);
+
+            // lean: forward going uphill and when running, back a little going down, into the turn
+            if (b.spine != null && upright)
+            {
+                Vector3 fw = f * Vector3.forward;
+                float slope = (world.HeightAt(new Vec2(root.x + fw.x * 0.7f, root.z + fw.z * 0.7f)) - world.HeightAt(new Vec2(root.x - fw.x * 0.7f, root.z - fw.z * 0.7f))) / 1.4f;
+                float lean = walking ? Mathf.Clamp(slope * 28f, -6f, 12f) : 0f;
+                if (clip == "Sprint_Loop") lean += 9f; else if (clip == "Jog_Fwd_Loop") lean += 4f;
+                b.lean = Mathf.Lerp(b.lean, lean, Mathf.Clamp01(dt * 3f));
+                float roll = walking ? Mathf.Clamp(-b.yawRate * (clip == "Sprint_Loop" ? 0.09f : 0.04f), -10f, 10f) : 0f;
+                b.spine.rotation = Quaternion.AngleAxis(b.lean, f * Vector3.right) * Quaternion.AngleAxis(roll, f * Vector3.forward) * b.spine.rotation;
+            }
+
+            // standing about, people look around now and then
+            if (!b.hasLook && b.head != null && (clip == "Idle_Loop" || clip == "Idle_FoldArms_Loop" || clip == "Idle_Torch_Loop" || clip == "Sitting_Idle_Loop"))
+            {
+                float n = Mathf.PerlinNoise(t * 0.12f, id * 0.731f);
+                float glance = Mathf.Sign(n - 0.5f) * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((Mathf.Abs(n - 0.5f) - 0.12f) * 4f)) * 40f;
+                float nod = (Mathf.PerlinNoise(id * 0.37f, t * 0.09f) - 0.5f) * 14f;
+                b.head.rotation = Quaternion.AngleAxis(glance, Vector3.up) * Quaternion.AngleAxis(nod, f * Vector3.right) * b.head.rotation;
+            }
+        }
+
+        /// <summary>Raises one foot by <paramref name="up"/> metres with the leg bending at the knee, and tips it to lie on the slope.</summary>
+        void PlantFoot(Transform thigh, Transform calf, Transform foot, float up, Vector3 kneeDir)
+        {
+            if (thigh == null || calf == null || foot == null) return;
+            if (up > 0.003f) TwoBoneIK(thigh, calf, foot, foot.position + Vector3.up * up, kneeDir, 1f);
+            // ground normal under the foot
+            Vector3 fp = foot.position;
+            float h0 = world.HeightAt(new Vec2(fp.x - 0.3f, fp.z)), h1 = world.HeightAt(new Vec2(fp.x + 0.3f, fp.z));
+            float h2 = world.HeightAt(new Vec2(fp.x, fp.z - 0.3f)), h3 = world.HeightAt(new Vec2(fp.x, fp.z + 0.3f));
+            Vector3 nrm = new Vector3(h0 - h1, 0.6f, h2 - h3).normalized;
+            float onGround = Mathf.Clamp01(1f - (fp.y - world.HeightAt(new Vec2(fp.x, fp.z))) / 0.15f);    // only while the foot is down
+            if (onGround > 0f) foot.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(Vector3.up, nrm), 0.8f * onGround) * foot.rotation;
         }
 
         static Mesh wrapMesh;

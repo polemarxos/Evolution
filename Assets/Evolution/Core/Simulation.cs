@@ -223,6 +223,8 @@ namespace Evolution.Core
         public Person Get(int id) => id >= 0 && byId.TryGetValue(id, out var p) ? p : null;
         public Tribe TribeOf(Person p) => tribes[p.tribe];
         public IEnumerable<Person> Living => people.Where(p => p.alive);
+        /// <summary>The people alive now (a cached list; do not change it).</summary>
+        public IReadOnlyList<Person> AliveNow => alivePeople;
         /// <summary>Everyone alive at the start of this minute. The people list keeps all who ever lived (the family tree
         /// needs them), so per-minute scans go through this instead: a late game has thousands dead to a hundred alive.</summary>
         List<Person> alivePeople

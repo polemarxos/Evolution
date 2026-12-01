@@ -14,13 +14,15 @@ namespace Evolution.Game
     {
         enum Kind { Gull, Crow, Starling, Eagle, Goose, Butterfly }
 
-        class Bird { public Vector3 pos, vel; public float phase, flapUntil, offset, height; }
+        class Bird { public Vector3 pos, vel, ground; public float phase, flapUntil, offset, height, yaw, peck, hopAt; public bool down; }
 
         class Flock
         {
             public Kind kind;
             public Vector3 anchor;
             public float radius, altitude, speed, nextMove, orbitSpeed;
+            /// <summary>0 in the air, 1 coming down to land, 2 on the ground.</summary>
+            public int state; public float stateUntil, nextLand, alarmCheck; public bool alarmed; public Vector3 landSpot;
             public readonly List<Bird> birds = new List<Bird>();
         }
 
@@ -29,7 +31,7 @@ namespace Evolution.Game
         Mesh[][] meshes;                         // [kind][frame]: wings up, level, down
         Material mat;
         MaterialPropertyBlock props;
-        readonly List<Matrix4x4>[] batch = { new List<Matrix4x4>(), new List<Matrix4x4>(), new List<Matrix4x4>() };
+        readonly List<Matrix4x4>[] batch = { new List<Matrix4x4>(), new List<Matrix4x4>(), new List<Matrix4x4>(), new List<Matrix4x4>() };
         System.Random rnd = new System.Random(1);
 
         /// <summary>How many birds are flying now (for the sound of wings and calls).</summary>
@@ -76,9 +78,9 @@ namespace Evolution.Game
         /// <summary>A bird: a spindle body and two wings in three poses. Two-sided so it looks right from below.</summary>
         static Mesh[] BuildFrames(float halfSpan, float bodyLen, Color body, Color wing, Color tip)
         {
-            var frames = new Mesh[3];
-            float[] angles = { 38f, 4f, -30f };
-            for (int f = 0; f < 3; f++)
+            var frames = new Mesh[4];
+            float[] angles = { 38f, 4f, -30f, -62f };
+            for (int f = 0; f < 4; f++)
             {
                 var v = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>();
                 void Tri(Vector3 a, Vector3 b, Vector3 d, Color ca, Color cb, Color cd)
@@ -96,16 +98,29 @@ namespace Evolution.Game
                 Tri(tail, up, r, body, body, body); Tri(tail, l, up, body, body, body); Tri(tail, r, dn, body, body, body); Tri(tail, dn, l, body, body, body);
                 // tail fan
                 Tri(tail, tail + new Vector3(-w * 1.6f, 0, -L * 0.35f), tail + new Vector3(w * 1.6f, 0, -L * 0.35f), body, wing, wing);
+                float span = f == 3 ? halfSpan * 0.3f : halfSpan;
+                if (f == 3)
+                {
+                    // standing: a raised head and two thin legs
+                    Vector3 hb = nose + new Vector3(0, w * 0.9f, -L * 0.05f), hn = nose + new Vector3(0, w * 1.1f, L * 0.18f);
+                    Tri(nose, hb + new Vector3(w * 0.5f, 0, 0), hn, body, body, tip); Tri(nose, hn, hb - new Vector3(w * 0.5f, 0, 0), body, tip, body);
+                    Tri(hb - new Vector3(w * 0.5f, 0, 0), hn, hb + new Vector3(w * 0.5f, 0, 0), body, tip, body);
+                    for (int lg = -1; lg <= 1; lg += 2)
+                    {
+                        Vector3 top = new Vector3(lg * w * 0.35f, -w * 0.5f, 0), foot = new Vector3(lg * w * 0.4f, -w * 0.5f - bodyLen * 0.55f, L * 0.05f);
+                        Tri(top, foot, top + new Vector3(0, 0, L * 0.06f), tip, tip, tip);
+                    }
+                }
                 for (int side = -1; side <= 1; side += 2)
                 {
                     float a = angles[f] * Mathf.Deg2Rad;
                     Vector3 root0 = new Vector3(side * w * 0.6f, 0, L * 0.18f), root1 = new Vector3(side * w * 0.6f, 0, -L * 0.15f);
                     Vector3 dir = new Vector3(side * Mathf.Cos(a), Mathf.Sin(a), 0);
-                    Vector3 mid0 = root0 + dir * halfSpan * 0.5f + new Vector3(0, 0, L * 0.02f), mid1 = root1 + dir * halfSpan * 0.5f;
+                    Vector3 mid0 = root0 + dir * span * 0.5f + new Vector3(0, 0, L * 0.02f), mid1 = root1 + dir * span * 0.5f;
                     // the hand bends a little further than the arm, and sweeps back
                     float a2 = (angles[f] * 1.4f) * Mathf.Deg2Rad;
                     Vector3 dir2 = new Vector3(side * Mathf.Cos(a2), Mathf.Sin(a2), 0);
-                    Vector3 tipP = mid0 + dir2 * halfSpan * 0.5f + new Vector3(0, 0, -L * 0.25f);
+                    Vector3 tipP = mid0 + dir2 * span * 0.5f + new Vector3(0, 0, -L * 0.25f);
                     Tri(root0, mid0, root1, wing, wing, wing); Tri(root1, mid0, mid1, wing, wing, wing);
                     Tri(mid0, tipP, mid1, wing, tip, wing);
                 }
@@ -175,7 +190,8 @@ namespace Evolution.Game
                         foreach (var b in f.birds)
                             b.pos = f.anchor + new Vector3(Mathf.Cos(b.offset) * f.radius, f.altitude + b.height * 4f, Mathf.Sin(b.offset) * f.radius);
                 }
-                if (grounded) continue;
+                if (grounded) { f.state = 0; foreach (var b in f.birds) b.down = false; continue; }
+                if ((f.kind == Kind.Gull || f.kind == Kind.Crow) && LandAndFeed(f, dt, camPos)) { Draw(f.kind); flying += f.state == 1 ? f.birds.Count : 0; continue; }
                 float time = Time.time;
                 foreach (var b in f.birds)
                 {
@@ -214,6 +230,135 @@ namespace Evolution.Game
             if (!grounded) flying += Migrants(camPos, dt);
             Butterflies(camPos, dt);
             Flying = flying; NearestFlock = nearestPos;
+        }
+
+        // ------------------------------------------------------------ landing
+
+        /// <summary>For the visual test: puts the first flock of gulls (or crows) down on the ground at a spot.</summary>
+        public void TestLand(Vector3 spot, bool gulls)
+        {
+            foreach (var f in flocks)
+            {
+                if (f.kind != (gulls ? Kind.Gull : Kind.Crow)) continue;
+                f.anchor = spot; f.nextMove = Time.time + 600f; f.landSpot = spot; f.state = 2; f.stateUntil = Time.time + 600f; f.nextLand = Time.time + 600f;
+                f.alarmed = false; f.alarmCheck = Time.time + 600f;
+                foreach (var b in f.birds)
+                {
+                    float a = (float)rnd.NextDouble() * Mathf.PI * 2f, r = Mathf.Sqrt((float)rnd.NextDouble()) * 6f;
+                    var q = new Vec2(spot.x + Mathf.Cos(a) * r, spot.z + Mathf.Sin(a) * r);
+                    b.ground = new Vector3(q.x, Mathf.Max(world.HeightAt(q), World.SeaLevel) + LegHeight(f.kind), q.y);
+                    b.pos = b.ground; b.down = true; b.yaw = (float)rnd.NextDouble() * 360f; b.hopAt = Time.time + 600f;
+                }
+                return;
+            }
+        }
+
+        static float LegHeight(Kind k) => (k == Kind.Gull ? 0.16f : 0.15f) * 0.76f;
+
+        /// <summary>Now and then a flock of gulls comes down on the beach, or crows on open grass, to walk about and peck.
+        /// They go up again all together when someone comes near or after a while. Returns false while the flock is in the air.</summary>
+        bool LandAndFeed(Flock f, float dt, Vector3 camPos)
+        {
+            float now = Time.time;
+            if (f.nextLand == 0f) f.nextLand = now + 30f + (float)rnd.NextDouble() * 90f;
+            if (f.state == 0)
+            {
+                if (now < f.nextLand) return false;
+                f.nextLand = now + 70f + (float)rnd.NextDouble() * 120f;
+                if (!FindLandSpot(f, out var spot)) return false;
+                f.landSpot = spot; f.state = 1; f.stateUntil = now + 40f;
+                foreach (var b in f.birds)
+                {
+                    float a = (float)rnd.NextDouble() * Mathf.PI * 2f, r = Mathf.Sqrt((float)rnd.NextDouble()) * (f.kind == Kind.Gull ? 9f : 6f);
+                    var q = new Vec2(spot.x + Mathf.Cos(a) * r, spot.z + Mathf.Sin(a) * r);
+                    b.ground = new Vector3(q.x, Mathf.Max(world.HeightAt(q), World.SeaLevel) + LegHeight(f.kind), q.y);
+                    b.down = false; b.yaw = (float)rnd.NextDouble() * 360f; b.hopAt = now + (float)rnd.NextDouble() * 4f;
+                }
+            }
+            // something comes near: everyone up at once
+            bool alarm = (new Vector2(f.landSpot.x - camPos.x, f.landSpot.z - camPos.z).sqrMagnitude < 9f * 9f && camPos.y - f.landSpot.y < 6f) || f.alarmed;
+            if (now > f.alarmCheck) { f.alarmCheck = now + 0.5f; f.alarmed = PersonNear(f.landSpot, 16f); }
+            if (f.state == 2 && (alarm || now > f.stateUntil) || f.state == 1 && now > f.stateUntil)
+            {
+                f.state = 0;
+                foreach (var b in f.birds)
+                {
+                    b.down = false;
+                    var away = new Vector3((float)rnd.NextDouble() - 0.5f, 0f, (float)rnd.NextDouble() - 0.5f).normalized;
+                    b.vel = away * 3f + Vector3.up * (4f + (float)rnd.NextDouble() * 2f);
+                    b.flapUntil = now + 2.5f + (float)rnd.NextDouble();
+                    b.pos += Vector3.up * 0.05f;
+                }
+                return false;
+            }
+            int downCount = 0;
+            float rate = f.kind == Kind.Gull ? 3.2f : 4f;
+            foreach (var b in f.birds)
+            {
+                if (!b.down)
+                {
+                    // glide in, flap to brake at the end, then fold the wings
+                    Vector3 to = b.ground - b.pos;
+                    float d = to.magnitude;
+                    if (d < 0.6f) { b.down = true; b.pos = b.ground; b.vel = Vector3.zero; if (to.sqrMagnitude > 0.0001f) b.yaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg; }
+                    else
+                    {
+                        float sp = Mathf.Clamp(d * 0.6f, 1.5f, f.speed);
+                        b.vel = Vector3.MoveTowards(b.vel, to / d * sp, 8f * dt);
+                        b.pos += b.vel * dt;
+                        bool flap = d < 8f || b.vel.y > 0.2f;
+                        if (flap) b.phase += dt * rate * 1.4f * Mathf.PI * 2f;
+                        int fr = flap ? (Mathf.Sin(b.phase) > 0.35f ? 0 : Mathf.Sin(b.phase) < -0.35f ? 2 : 1) : 1;
+                        Vector3 fwd = b.vel.sqrMagnitude > 0.01f ? b.vel.normalized : Vector3.forward;
+                        // nose up as it brakes
+                        var rot = Quaternion.LookRotation(new Vector3(fwd.x, Mathf.Max(fwd.y, -0.3f) + (d < 6f ? 0.6f : 0f), fwd.z));
+                        batch[fr].Add(Matrix4x4.TRS(b.pos, rot, Vector3.one));
+                        continue;
+                    }
+                }
+                downCount++;
+                // on the ground: a few steps now and then, head down to peck, a look around
+                if (now > b.hopAt)
+                {
+                    b.hopAt = now + 1.5f + (float)rnd.NextDouble() * 5f;
+                    b.yaw += ((float)rnd.NextDouble() - 0.5f) * 140f;
+                    float y = b.yaw * Mathf.Deg2Rad;
+                    var q = new Vec2(b.ground.x + Mathf.Sin(y) * 0.35f, b.ground.z + Mathf.Cos(y) * 0.35f);
+                    if (!world.IsWaterAt(q) || f.kind == Kind.Gull) b.ground = new Vector3(q.x, Mathf.Max(world.HeightAt(q), World.SeaLevel) + LegHeight(f.kind), q.y);
+                }
+                b.pos = Vector3.MoveTowards(b.pos, b.ground, dt * 0.8f);
+                float pk = Mathf.PerlinNoise(now * 0.9f, b.offset * 3f);
+                float pitch = pk > 0.55f ? 35f * Mathf.Clamp01((pk - 0.55f) * 6f) * (0.5f + 0.5f * Mathf.Sin(now * 14f + b.offset)) : -12f;   // pecking, or upright and alert
+                batch[3].Add(Matrix4x4.TRS(b.pos, Quaternion.Euler(pitch, b.yaw, 0f), Vector3.one));
+            }
+            if (f.state == 1 && downCount == f.birds.Count) { f.state = 2; f.stateUntil = now + 25f + (float)rnd.NextDouble() * 50f; }
+            return true;
+        }
+
+        bool FindLandSpot(Flock f, out Vector3 spot)
+        {
+            spot = default;
+            for (int tries = 0; tries < 24; tries++)
+            {
+                float a = (float)rnd.NextDouble() * Mathf.PI * 2f, d = (float)rnd.NextDouble() * 140f;
+                var q = new Vec2(f.anchor.x + Mathf.Cos(a) * d, f.anchor.z + Mathf.Sin(a) * d);
+                if (world.IsWaterAt(q)) continue;
+                var bio = world.BiomeAt(q);
+                if (f.kind == Kind.Gull ? bio != Biome.Beach : bio != Biome.Grassland && bio != Biome.Hills) continue;
+                if (PersonNear(new Vector3(q.x, 0, q.y), 30f)) continue;
+                spot = new Vector3(q.x, world.HeightAt(q), q.y);
+                return true;
+            }
+            return false;
+        }
+
+        static bool PersonNear(Vector3 at, float r)
+        {
+            var g = EvolutionGame.Instance;
+            if (g == null || g.Sim == null) return false;
+            var c = new Vec2(at.x, at.z);
+            foreach (var p in g.Sim.AliveNow) if (p.alive && Vec2.SqrDist(p.pos, c) < r * r) return true;
+            return false;
         }
 
         // ------------------------------------------------------------ butterflies
@@ -296,7 +441,7 @@ namespace Evolution.Game
         void Draw(Kind k)
         {
             var rp = new RenderParams(mat) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false, matProps = props, worldBounds = new Bounds(Vector3.zero, Vector3.one * 100000f) };
-            for (int fr = 0; fr < 3; fr++)
+            for (int fr = 0; fr < 4; fr++)
             {
                 var list = batch[fr];
                 if (list.Count == 0) continue;

@@ -145,6 +145,38 @@ namespace Evolution.Game
                 Place(cam, world, rp + side * (rv.width[mid] * 0.5f + 10f), 3f, rn, 0f);
                 for (int i = 0; i < 2; i++) yield return null;
                 yield return Shot("06b_river");
+                // 40: the shore up close: the swash running up the sand, gulls down on the beach
+                {
+                    Vec2 bs = FindBiome(world, Biome.Beach, home);
+                    // walk towards the sea until the water's edge
+                    Vec2 sea = bs;
+                    for (int s2 = 0; s2 < 60 && !world.IsWaterAt(sea); s2++)
+                    {
+                        Vec2 best2 = sea; float lo = world.HeightAt(sea);
+                        for (int a2 = 0; a2 < 8; a2++) { var q2 = sea + new Vec2(Mathf.Cos(a2 * 0.785f), Mathf.Sin(a2 * 0.785f)) * 4f; float h2 = world.HeightAt(q2); if (h2 < lo) { lo = h2; best2 = q2; } }
+                        if (best2.x == sea.x && best2.y == sea.y) break;
+                        sea = best2;
+                    }
+                    Vec2 inland = sea + (bs - sea).Normalized * 14f;
+                    var birds = g.WorldView.GetComponent<Birds>();
+                    Vec2 gullAt = inland + (sea - inland) * 0.45f + new Vec2(4f, 3f);
+                    birds?.TestLand(new Vector3(gullAt.x, world.HeightAt(gullAt), gullAt.y), true);
+                    Place(cam, world, inland, 1.6f, sea + (sea - inland).Normalized * 10f, 0f);
+                    for (int i = 0; i < 3; i++) yield return null;
+                    log.AppendLine($"shore shot: sea edge at {sea.x:0},{sea.y:0}");
+                    yield return Shot("40_shore_gulls");
+                }
+                // 41: a spring meadow with wild flowers
+                {
+                    long keep = world.minute;
+                    world.minute = (world.minute / (World.MinutesPerDay * World.DaysPerYear)) * World.MinutesPerDay * World.DaysPerYear + 75L * World.MinutesPerDay + 11 * 60;
+                    Vec2 gm = FindBiome(world, Biome.Grassland, home + new Vec2(120f, -80f));
+                    Place(cam, world, gm, 1.2f, gm + new Vec2(25f, 12f), 0f);
+                    for (int i = 0; i < 4; i++) yield return null;
+                    yield return Shot("41_meadow_flowers");
+                    world.minute = keep;
+                    for (int i = 0; i < 2; i++) yield return null;
+                }
                 // the same river in flood
                 world.flood = 1f;
                 g.WorldView.SnapFlood();
@@ -573,6 +605,18 @@ namespace Evolution.Game
                     Place(cam, world, new Vec2(wp.pos.x + 2.6f, wp.pos.y + 2.2f), 1.6f, wp.pos, 1.1f);
                     for (int i = 0; i < 3; i++) yield return null;
                     yield return Shot("09b_winter_cloak");
+                    // 9d: carrying firewood home: a log over the shoulder, a pot of water at the hip
+                    Person lp = null;
+                    foreach (var o in sim.people) if (o.alive && o.IsAdult && o != wp && world.IsWalkable(o.pos)) { lp = o; break; }
+                    if (lp != null)
+                    {
+                        lp.Add(Item.Log); lp.Add(Item.ClayPot); lp.Add(Item.FreshWater);
+                        lp.action = new PersonAction { kind = ActionKind.GoHome, target = sim.TribeOf(lp).home, reason = null };
+                        g.Creatures.BeforeStep();
+                        Place(cam, world, new Vec2(lp.pos.x + 2.4f, lp.pos.y - 2.0f), 1.5f, lp.pos, 1.2f);
+                        for (int i = 0; i < 3; i++) yield return null;
+                        yield return Shot("09d_carry_log");
+                    }
                 }
             }
 
