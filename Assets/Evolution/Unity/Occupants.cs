@@ -10,7 +10,7 @@ namespace Evolution.Game
     /// </summary>
     public class Occupants : MonoBehaviour
     {
-        public enum When { School, Always, WorkDay }
+        public enum When { School, Always, WorkDay, Market }
         public struct Seat { public Vector3 pos; public float yaw; public string clip; public bool child; public When when; public float speed; }
         public readonly List<Seat> seats = new List<Seat>();
         public int era;
@@ -68,6 +68,7 @@ namespace Evolution.Game
                 {
                     When.School => weekday && h >= 8f && h < 14.5f,
                     When.WorkDay => weekday && h >= 8f && h < 17f,
+                    When.Market => !weekday && h >= 7.5f && h < 13f,
                     _ => true
                 };
                 if (bodies[i].activeSelf != here) bodies[i].SetActive(here);

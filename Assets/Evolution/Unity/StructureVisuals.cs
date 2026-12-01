@@ -519,12 +519,45 @@ namespace Evolution.Game
                 }
         }
 
-        public enum CivicKind { School, Clinic, Works }
+        public enum CivicKind { School, Clinic, Works, Market }
+
+        /// <summary>The market square: stalls under striped awnings round an open square, crates of produce, and on
+        /// market-day mornings the stallholders and their customers.</summary>
+        static GameObject Market(Transform parent, int era, Vector3 pos, float plinth)
+        {
+            var go = new GameObject("Market"); go.transform.SetParent(parent, false); go.transform.position = pos;
+            var t = go.transform;
+            Part(t, PrimitiveType.Cube, Mat("stacked_stone_wall", 1.2f, new Color(1.1f, 1.08f, 1.02f), 0.05f, "Building", 0.9f), new Vector3(0, -plinth / 2f + 0.05f, 0), new Vector3(20f, plinth, 20f));
+            var stripes = new[] { new Color(0.7f, 0.12f, 0.1f), new Color(0.1f, 0.3f, 0.55f), new Color(0.15f, 0.45f, 0.2f), new Color(0.85f, 0.7f, 0.2f) };
+            var produce = new[] { new Color(0.75f, 0.2f, 0.1f), new Color(0.9f, 0.6f, 0.1f), new Color(0.3f, 0.55f, 0.15f), new Color(0.65f, 0.5f, 0.3f) };
+            var occ = go.AddComponent<Occupants>(); occ.era = era;
+            for (int i = 0; i < 10; i++)
+            {
+                // five stalls along each of two sides, facing the middle
+                int side = i < 5 ? -1 : 1; float x = -7.2f + (i % 5) * 3.6f;
+                var s = new GameObject("Stall"); s.transform.SetParent(t, false);
+                s.transform.localPosition = new Vector3(x, 0, side * 6.5f); s.transform.localRotation = Quaternion.Euler(0, side > 0 ? 180f : 0f, 0);
+                var st = s.transform;
+                Part(st, PrimitiveType.Cube, Planks, new Vector3(0, 0.85f, 0), new Vector3(2.8f, 0.08f, 1.1f));
+                Part(st, PrimitiveType.Cube, Planks, new Vector3(0, 0.42f, -0.5f), new Vector3(2.8f, 0.84f, 0.06f));
+                for (int k = 0; k < 4; k++) Part(st, PrimitiveType.Cube, Timber, new Vector3((k % 2 == 0 ? -1.35f : 1.35f), 1.15f, (k < 2 ? -0.5f : 0.5f)), new Vector3(0.07f, 2.3f, 0.07f));
+                Part(st, PrimitiveType.Cube, ArtLibrary.ColorMat(stripes[i % 4], 0.05f), new Vector3(0, 2.35f, 0.15f), new Vector3(3f, 0.05f, 1.6f), new Vector3(-12f, 0, 0));
+                for (int k = 0; k < 4; k++) Part(st, PrimitiveType.Cube, ArtLibrary.ColorMat(produce[(i + k) % 4], 0.1f), new Vector3(-1f + k * 0.65f, 1f, 0.1f), new Vector3(0.5f, 0.22f, 0.45f));
+                occ.Add(new Vector3(x, 0f, side * 7.6f), side > 0 ? 180f : 0f, "Idle_Talking_Loop", false, Occupants.When.Market);
+                if (i % 2 == 0) occ.Add(new Vector3(x + 0.4f, 0f, side * 4.6f), side > 0 ? 0f : 180f, "Idle_Loop", false, Occupants.When.Market);
+            }
+            // a few more strolling in the middle
+            for (int k = 0; k < 4; k++) occ.Add(new Vector3(-4f + k * 2.7f, 0f, (k % 2 == 0 ? -1f : 1.2f)), k * 80f, "Idle_Talking_Loop", false, Occupants.When.Market);
+            occ.SetOpen(true);
+            foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
+            return go;
+        }
 
         /// <summary>A town's school, clinic or works on its own city block: one wide storey with tall windows, and inside
         /// the rooms where the children learn, the sick are nursed and the smiths and fitters work.</summary>
         public static GameObject Civic(Transform parent, CivicKind kind, int era, Vector3 pos, float plinth = 3f)
         {
+            if (kind == CivicKind.Market) return Market(parent, era, pos, plinth);
             var go = new GameObject(kind.ToString());
             go.transform.SetParent(parent, false);
             go.transform.position = pos;

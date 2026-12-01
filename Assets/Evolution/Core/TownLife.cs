@@ -44,8 +44,8 @@ namespace Evolution.Core
 
         /// <summary>The city is laid out on a grid of 28 m blocks round the town centre (CityView uses the same grid).</summary>
         public const float CityCell = 28f;
-        public enum Civic { School, Clinic, Works }
-        static readonly (int x, int y)[] civicCells = { (2, -1), (-2, 1), (3, 2) };
+        public enum Civic { School, Clinic, Works, Market }
+        static readonly (int x, int y)[] civicCells = { (2, -1), (-2, 1), (3, 2), (-1, -2) };
         /// <summary>The block where the town's school, clinic or works stands; people go inside it for the day.</summary>
         public (int x, int y) CivicCell(Civic c) => civicCells[(int)c];
         public Vec2 CivicSpot(Tribe t, Civic c)
@@ -115,7 +115,10 @@ namespace Evolution.Core
             {
                 // free time: the shops, a café, the park, the beach on a summer weekend, or home
                 float idle = 1f - Math.Max(p.hunger, p.thirst);
-                if (p.IsAdult && rng.Chance(0.4f)) add(0.35f * idle, ActionKind.Shop, TownSpot(t, p.id + 101, 60f), "Off to the shops.", 40f, null, null, Item.None, default, null, null, null);
+                bool marketDay = !weekday && h >= 7.5f && h < 13f;
+                if (p.IsAdult && rng.Chance(0.4f))
+                    add(marketDay ? 0.45f * idle : 0.35f * idle, ActionKind.Shop, marketDay ? CivicSpot(t, Civic.Market) + rng.InCircle(7f) : TownSpot(t, p.id + 101, 60f),
+                        marketDay ? "Market day. Fresh bread, fish, and everyone you know." : "Off to the shops.", 40f, null, null, Item.None, default, null, null, null);
                 if (!weekday || h > 15f)
                 {
                     var beach = world.Season == Season.Summer && !world.raining ? NearestBeach(c) : (Vec2?)null;

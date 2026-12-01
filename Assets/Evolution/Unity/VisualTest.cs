@@ -415,6 +415,22 @@ namespace Evolution.Game
                     for (int i = 0; i < 2; i++) yield return null;
                     yield return Shot(shot);
                 }
+                // 38: the market square on a Saturday morning
+                {
+                    world.minute += ((5 - world.Day % 7 + 7) % 7) * (long)World.MinutesPerDay;
+                    world.minute += (long)(((10f - world.HourOfDay) + 24f) % 24f * 60f);
+                    var mk = GameObject.Find("Market");
+                    if (mk != null)
+                    {
+                        var mp = mk.transform.position;
+                        var from = mp + new Vector3(-14f, 13f, -16f);
+                        cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(mp + Vector3.up * 1f - from));
+                        yield return new WaitForSecondsRealtime(1.7f);
+                        for (int i = 0; i < 2; i++) yield return null;
+                        yield return Shot("38_market");
+                    }
+                    else log.AppendLine("no market: " + CityView.CivicLog);
+                }
                 // 36: ships on the trade road to a second town along the coast
                 {
                     Vec2 port = FindBiome(world, Biome.Beach, tA.home + new Vec2(900f, 700f));

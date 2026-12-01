@@ -1724,8 +1724,12 @@ namespace Evolution.Game
         /// <summary>Clears roads: trees on them are felled in the world, and no tree, bush or fern is drawn on the
         /// carriageway (city streets once had pines and ferns standing in the middle of them). One pass over the
         /// world's trees for all the segments together.</summary>
+        readonly HashSet<(int, int, int, int, int)> clearedSegs = new HashSet<(int, int, int, int, int)>();
+        readonly HashSet<(int, int)> clearedLots = new HashSet<(int, int)>();
         public void ClearRoads(List<(Vec2 a, Vec2 b)> segs, float halfWidth)
         {
+            // each street is cleared once (a growing city is rebuilt many times over the years)
+            segs = segs.FindAll(sg => clearedSegs.Add(((int)sg.a.x, (int)sg.a.y, (int)sg.b.x, (int)sg.b.y, (int)(halfWidth * 2f))));
             if (segs.Count == 0) return;
             const float G = 8f;
             var cells = new HashSet<(int, int)>();
@@ -1754,6 +1758,7 @@ namespace Evolution.Game
         /// <summary>Square building lots (centre, half width): their trees are felled and nothing is drawn growing on them.</summary>
         public void ClearLots(List<Vec2> lots, float half)
         {
+            lots = lots.FindAll(c => clearedLots.Add(((int)c.x, (int)c.y)));
             if (lots.Count == 0) return;
             const float G = 8f;
             var cells = new HashSet<(int, int)>();
@@ -1771,8 +1776,10 @@ namespace Evolution.Game
         }
 
         /// <summary>A planted street tree (a young broadleaf, pruned to a clear trunk) on a pavement.</summary>
+        readonly HashSet<(int, int)> streetTrees = new HashSet<(int, int)>();
         public void AddStreetTree(Vec2 at, int v)
         {
+            if (!streetTrees.Add((Mathf.RoundToInt(at.x), Mathf.RoundToInt(at.y)))) return;     // planted already (the city was rebuilt)
             var a = ArtLibrary.Broadleaf(1 + Mathf.Abs(v) % 3);
             decor.Add(a, Ground(at, 0.3f), (v * 47) % 360, 0.55f + (Mathf.Abs(v) % 5) * 0.04f);
         }
