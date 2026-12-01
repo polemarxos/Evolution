@@ -58,6 +58,8 @@ Schools, clinics, works and the windmill open the same way, with kids at their d
 at the machines during the day.
 
 Towns that trade by sea send ships along the coast: sailing traders at first, then steamers, then container ships.
+Towns get pavements, lawns, street trees and little parks, a market square that fills up on weekend mornings, snow
+on the roofs in winter and strings of lights over the streets in the last weeks of the year.
 
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog, gales,
