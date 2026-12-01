@@ -468,7 +468,7 @@ namespace Evolution.Game
                     log.AppendLine(CityView.Instance.FestiveInfo);
                     if (CityView.Instance.FestiveCentre(out var fc))
                     {
-                        var from = fc + new Vector3(-18f, 6f, -22f);
+                        var from = fc + new Vector3(-16f, 30f, -16f);
                         cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(fc - from));
                         for (int i = 0; i < 2; i++) yield return null;
                         yield return Shot("37b_festive_street");

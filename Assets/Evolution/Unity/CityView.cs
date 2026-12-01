@@ -481,7 +481,8 @@ namespace Evolution.Game
                 foreach (var (x, y) in cells)
                 {
                     if (used.Contains((x, y))) continue;
-                    if (!(edges.Contains((x, y, 0)) && edges.Contains((x, y + 1, 0)) && edges.Contains((x, y, 1)) && edges.Contains((x + 1, y, 1)))) continue;
+                    int sides = (edges.Contains((x, y, 0)) ? 1 : 0) + (edges.Contains((x, y + 1, 0)) ? 1 : 0) + (edges.Contains((x, y, 1)) ? 1 : 0) + (edges.Contains((x + 1, y, 1)) ? 1 : 0);
+                    if (sides < 2) continue;                    // inside the town: streets on at least two sides
                     Vec2 pc = centre + new Vec2(x * cell, y * cell);
                     if (Vec2.Dist(pc, t.home) < 40f) continue;
                     parks.Add(pc);
