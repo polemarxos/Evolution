@@ -101,8 +101,7 @@ namespace Evolution.Game
             goldMat = Std("Foil", new Color(0.85f, 0.65f, 0.25f), 0.8f, 0.9f);
             // grey dust: the triplanar building shader has no shiny grazing reflections (the Standard one made the far plain glow)
             regolithMat = StructureVisuals.Mat("gravel", 4f, new Color(0.55f, 0.55f, 0.56f), 0.02f, "Ground");
-            glowMat = new Material(Shader.Find("Standard")) { name = "SpaceLights", color = Color.black };
-            glowMat.EnableKeyword("_EMISSION"); glowMat.SetColor("_EmissionColor", new Color(1f, 0.9f, 0.7f) * 3f);
+            glowMat = CityView.Glow(new Color(1f, 0.9f, 0.7f) * 3f); glowMat.name = "SpaceLights";
             glowMat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             // white tint: the colours are all in the painted map (a blue tint had turned land and cloud into plain blue)
             planetMat = Std("Planet", new Color(0.9f, 0.9f, 0.9f), 0f);

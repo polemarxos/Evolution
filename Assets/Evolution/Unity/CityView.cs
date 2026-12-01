@@ -165,11 +165,18 @@ namespace Evolution.Game
             return m;
         }
 
-        static Material Glow(Color c)
+        /// <summary>A small thing giving off light (unlit, HDR): bulbs, rings, beams.</summary>
+        public static Material Glow(Color c)
         {
-            var m = new Material(Shader.Find("Standard")) { name = "CityGlow", color = Color.black };
-            m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-            m.SetColor("_EmissionColor", c);
+            var sh = Shader.Find("Evolution/Glow");
+            if (sh == null)
+            {
+                var std = new Material(Shader.Find("Standard")) { name = "CityGlow", color = Color.black };
+                std.EnableKeyword("_EMISSION"); std.SetColor("_EmissionColor", c);
+                return std;
+            }
+            var m = new Material(sh) { name = "CityGlow", enableInstancing = true };
+            m.SetColor("_Color", new Color(c.r, c.g, c.b, 1f)); m.SetFloat("_Intensity", 1f);
             return m;
         }
 
@@ -183,9 +190,8 @@ namespace Evolution.Game
             panelMat = Plain("SolarPanel", new Color(0.06f, 0.09f, 0.18f), 0.9f, 0.5f);
             whiteMat = Plain("WhitePaint", new Color(0.92f, 0.92f, 0.9f), 0.5f);
             darkMetal = Plain("DarkMetal", new Color(0.18f, 0.18f, 0.2f), 0.5f, 0.6f);
-            glowMat = new Material(Shader.Find("Standard")) { name = "StreetLamp", color = new Color(0.9f, 0.88f, 0.8f) };
-            glowMat.EnableKeyword("_EMISSION"); glowMat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-            nightMaterials.Add(glowMat);
+            glowMat = Glow(new Color(0.9f, 0.88f, 0.8f));      // a pale glass shade by day, alight at night (LateUpdate)
+            glowMat.name = "StreetLamp";
         }
 
         /// <summary>Windows and lamps glow from dusk to dawn.</summary>
@@ -210,7 +216,7 @@ namespace Evolution.Game
                 roadNew.color = Color.Lerp(new Color(0.11f, 0.11f, 0.12f), new Color(0.5f, 0.51f, 0.53f), snow * 0.45f);
             }
             // the festive lights strung over the streets in the darkest weeks of the year
-            bool festive = night > 0.1f && (world.DayOfYear >= World.DaysPerYear - 20 || world.DayOfYear < 6);
+            bool festive = night > 0.1f && !dark && (world.DayOfYear >= World.DaysPerYear - 20 || world.DayOfYear < 6);
             festiveLights.RemoveAll(f => f == null);
             foreach (var f in festiveLights) if (f.activeSelf != festive) f.SetActive(festive);
             if (Mathf.Abs(night - lastNight) < 0.01f) return;
@@ -219,7 +225,8 @@ namespace Evolution.Game
             foreach (var g in townGlows) { g.light.intensity = g.strength * night; g.light.enabled = night > 0.02f; }
             Shader.SetGlobalFloat("_EvoCityGlow", night * Mathf.Clamp01(cities.Count * 0.6f));
             foreach (var m in nightMaterials)
-                if (m != null) m.SetColor("_EmissionColor", (m == glowMat ? new Color(1f, 0.85f, 0.6f) * 3f : Color.white * 1.2f) * night);
+                if (m != null) m.SetColor("_EmissionColor", Color.white * 1.2f * night);
+            if (glowMat != null) glowMat.SetColor("_Color", Color.Lerp(new Color(0.75f, 0.74f, 0.7f), new Color(1f, 0.85f, 0.6f) * 3f, night));
         }
         float lastNight = -1f, lastSnow = -1f;
         readonly List<GameObject> festiveLights = new List<GameObject>();
