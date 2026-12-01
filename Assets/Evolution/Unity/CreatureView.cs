@@ -83,6 +83,8 @@ namespace Evolution.Game
             var rig = MakeRig(female ? femalePrefab : malePrefab, parent, "Passer-by");
             if (rig.model == null) { Destroy(rig.root); return null; }
             AddExtraClips(rig);
+            // passers-by and people in the rooms only animate while they can be seen (a city has dozens)
+            if (rig.anim != null) rig.anim.cullingType = AnimationCullingType.BasedOnRenderers;
             int tone = rnd.Next(3);
             Color[] pal = era <= 6
                 ? new[] { new Color(0.12f, 0.12f, 0.14f), new Color(0.25f, 0.24f, 0.26f), new Color(0.16f, 0.2f, 0.32f), new Color(0.32f, 0.24f, 0.17f), new Color(0.82f, 0.8f, 0.74f) }

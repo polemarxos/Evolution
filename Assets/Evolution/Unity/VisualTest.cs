@@ -393,7 +393,7 @@ namespace Evolution.Game
                         Vector3 from = c + new Vector3(-back, height, -back * 0.7f);
                         float gy = world.HeightAt(new Vec2(from.x, from.z)) + 5f; if (from.y < gy) from.y = gy;
                         cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(c + Vector3.up * 10f - from));
-                        log.AppendLine($"{name}: city centre {c}, townsfolk {tA.townsfolk:0}");
+                        log.AppendLine($"{name}: city centre {c}, townsfolk {tA.townsfolk:0}, renderers {Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Length}, lights {Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Length}, animations {Object.FindObjectsByType<Animation>(FindObjectsSortMode.None).Length}");
                     }
                     else log.AppendLine($"{name}: no city");
                     for (int i = 0; i < 2; i++) yield return null;
@@ -443,6 +443,13 @@ namespace Evolution.Game
                     if (above > 25f && r.bounds.size.magnitude > 1f) log.AppendLine($"floating: {r.GetType().Name} {r.gameObject.name} (parent {(r.transform.parent != null ? r.transform.parent.name : "-")}, root {r.transform.root.name}) at {bc} size {r.bounds.size} above {above:0} mat {(r.sharedMaterial != null ? r.sharedMaterial.name : "-")}");
                 }
                 yield return CityShot("23_city_night", Era.Information, 400000f, 0.2f, 21.5f, 140f, 300f);
+                // 37: a winter evening in the festive weeks: lights over the streets, snow on the roofs
+                {
+                    int doy = world.DayOfYear;
+                    world.minute += (long)(((352 - doy) + World.DaysPerYear) % World.DaysPerYear) * World.MinutesPerDay;
+                    for (int i = 0; i < 3; i++) yield return null;
+                    yield return CityShot("37_festive_winter", Era.Information, 400000f, 0.2f, 19.5f, 45f, 110f);
+                }
                 yield return CityShot("24_future_city", Era.SpaceAge, 2000000f, 0f, 10f, 140f, 320f);
                 // a launch, 12 seconds after lift-off, seen from the ground
                 if (CityView.Instance.Launchpad(tA.id, out var pad, out var rocket))

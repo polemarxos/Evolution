@@ -152,9 +152,15 @@ namespace Evolution.Game
             return m;
         }
 
+        static readonly Dictionary<string, Material> plainCache = new Dictionary<string, Material>();
+        /// <summary>A plain coloured surface, shared by everything of the same colour (sixty cars each with their own
+        /// paint and glass materials could not be drawn together).</summary>
         static Material Plain(string name, Color c, float gloss = 0.1f, float metal = 0f)
         {
+            string key = $"{name}|{c}|{gloss}|{metal}";
+            if (plainCache.TryGetValue(key, out var cached) && cached != null) return cached;
             var m = new Material(Shader.Find("Standard")) { name = name, color = c, enableInstancing = true };
+            plainCache[key] = m;
             m.SetFloat("_Glossiness", gloss); m.SetFloat("_Metallic", metal);
             return m;
         }
@@ -194,6 +200,19 @@ namespace Evolution.Game
             foreach (var c in crowds) if (c.activeSelf != streetsBusy) c.SetActive(streetsBusy);
             float night = Mathf.Clamp01(Mathf.Max(Mathf.InverseLerp(18.3f, 20f, h), Mathf.InverseLerp(6.5f, 5f, h)));
             if (dark) night *= 0.03f;                                    // a blackout: the windows and street lamps go out
+            // winter: snow settles on the roofs and, trodden and ploughed, greys the streets
+            float snow = Shader.GetGlobalFloat("_EvoSnow");
+            if (roofMat != null && Mathf.Abs(snow - lastSnow) > 0.02f)
+            {
+                lastSnow = snow;
+                roofMat.color = Color.Lerp(new Color(0.3f, 0.3f, 0.31f), new Color(0.86f, 0.88f, 0.92f), snow * 0.9f);
+                roadOld.color = Color.Lerp(new Color(0.34f, 0.31f, 0.28f), new Color(0.62f, 0.62f, 0.64f), snow * 0.6f);
+                roadNew.color = Color.Lerp(new Color(0.11f, 0.11f, 0.12f), new Color(0.5f, 0.51f, 0.53f), snow * 0.45f);
+            }
+            // the festive lights strung over the streets in the darkest weeks of the year
+            bool festive = night > 0.1f && (world.DayOfYear >= World.DaysPerYear - 20 || world.DayOfYear < 6);
+            festiveLights.RemoveAll(f => f == null);
+            foreach (var f in festiveLights) if (f.activeSelf != festive) f.SetActive(festive);
             if (Mathf.Abs(night - lastNight) < 0.01f) return;
             lastNight = night;
             townGlows.RemoveAll(g => g.light == null);
@@ -202,7 +221,8 @@ namespace Evolution.Game
             foreach (var m in nightMaterials)
                 if (m != null) m.SetColor("_EmissionColor", (m == glowMat ? new Color(1f, 0.85f, 0.6f) * 3f : Color.white * 1.2f) * night);
         }
-        float lastNight = -1f;
+        float lastNight = -1f, lastSnow = -1f;
+        readonly List<GameObject> festiveLights = new List<GameObject>();
         readonly List<(Light light, float strength)> townGlows = new List<(Light, float)>();
 
         // ------------------------------------------------------------------ building the town
@@ -428,6 +448,73 @@ namespace Evolution.Game
                     segs.Add((a, a + (dir == 0 ? new Vec2(cell, 0) : new Vec2(0, cell))));
                 }
                 GetComponent<WorldView>()?.ClearRoads(segs, rw * 0.5f + 1.5f);
+                // pavements with a kerb along both sides of every street, lawns (or cobbled yards in the old towns)
+                // on the lots, and from the age of engines a row of street trees
+                var pave = new Builder(); var lawn = new Builder();
+                float pw = era >= Era.EnginesAndWires ? 2.2f : 1.5f;
+                foreach (var (sa, sb) in segs)
+                {
+                    Vec2 d = (sb - sa) * (1f / Mathf.Max(0.1f, Vec2.Dist(sa, sb))), n = new Vec2(-d.y, d.x);
+                    foreach (float sideSign in new[] { -1f, 1f })
+                    {
+                        Vec2 off = n * (sideSign * (rw * 0.5f + pw * 0.5f));
+                        RoadStrip(pave, sa + off, sb + off, pw, 0.16f);
+                    }
+                }
+                foreach (var c in lots) Plate(lawn, c, cell * 0.5f - rw * 0.5f - pw + 0.05f, 0.12f);
+                Holder(root.transform, "Pavements", pave.Make("Pavements"), StructureVisuals.Mat("clay_plaster", 1.6f, era >= Era.Modern ? new Color(0.78f, 0.77f, 0.74f) : new Color(0.66f, 0.63f, 0.58f), 0.05f), false);
+                Holder(root.transform, "Lawns", lawn.Make("Lawns"), era >= Era.EnginesAndWires
+                    ? StructureVisuals.Mat("grass2", 3f, new Color(0.55f, 0.66f, 0.45f), 0.04f, "Ground")
+                    : StructureVisuals.Mat("gravel", 2.5f, new Color(0.78f, 0.74f, 0.66f), 0.04f, "Ground"), false);
+                if (era >= Era.EnginesAndWires)
+                {
+                    // strings of coloured bulbs across the central streets, sagging between the lamp posts
+                    var bulbs = new[] { new Builder(), new Builder(), new Builder(), new Builder() };
+                    int nb = 0;
+                    foreach (var (sa, sb) in segs)
+                    {
+                        if (Vec2.Dist((sa + sb) * 0.5f, centre) > maxR * 0.55f || nb > 5000) continue;
+                        Vec2 d = (sb - sa) * (1f / Mathf.Max(0.1f, Vec2.Dist(sa, sb))), n = new Vec2(-d.y, d.x);
+                        // across the street from kerb to kerb, every 14 m
+                        for (float f = 0f; f < 1f; f += 0.5f)
+                        {
+                            Vec2 mid = sa + (sb - sa) * f;
+                            Vec2 l = mid - n * (rw * 0.5f + pw * 0.5f), r = mid + n * (rw * 0.5f + pw * 0.5f);
+                            int count = Mathf.CeilToInt(Vec2.Dist(l, r) / 0.9f);
+                            for (int kb = 0; kb <= count; kb++)
+                            {
+                                float u = kb / (float)count;
+                                Vec2 q = l + (r - l) * u;
+                                float y = 6.2f - Mathf.Sin(u * Mathf.PI) * 1.1f;
+                                var p = Ground(q, y);
+                                bulbs[(kb + (int)(f * 2)) % 4].Box(p, 0.14f, 0.14f, 0.14f, 0f, 3f, null);
+                                nb++;
+                            }
+                        }
+                    }
+                    if (nb > 0)
+                    {
+                        var fl = new GameObject("Festive lights"); fl.transform.SetParent(root.transform, false);
+                        var cols = new[] { new Color(1f, 0.78f, 0.45f), new Color(1f, 0.15f, 0.1f), new Color(0.2f, 1f, 0.35f), new Color(1f, 0.85f, 0.2f) };
+                        for (int kc = 0; kc < 4; kc++) Holder(fl.transform, "Bulbs", bulbs[kc].Make("Bulbs"), Glow(cols[kc] * 4f), false);
+                        fl.SetActive(false);
+                        festiveLights.Add(fl);
+                    }
+                    var wv = GetComponent<WorldView>();
+                    int k = 0;
+                    foreach (var (sa, sb) in segs)
+                    {
+                        Vec2 d = (sb - sa) * (1f / Mathf.Max(0.1f, Vec2.Dist(sa, sb))), n = new Vec2(-d.y, d.x);
+                        for (float f = 0.25f; f < 1f; f += 0.5f)
+                        {
+                            k++;
+                            if ((k * 7 + t.id) % 3 == 0) continue;
+                            float sideSign = (k & 1) == 0 ? 1f : -1f;
+                            Vec2 q = sa + (sb - sa) * f + n * (sideSign * (rw * 0.5f + pw * 0.7f));
+                            wv?.AddStreetTree(q, k);
+                        }
+                    }
+                }
             }
             // long straight streets for traffic
             for (int k = -12; k <= 12; k++)
@@ -544,7 +631,20 @@ namespace Evolution.Game
             return root;
         }
 
-        void RoadStrip(Builder b, Vec2 a, Vec2 c, float width)
+        /// <summary>A square of ground following the terrain (a lawn or yard on a city lot).</summary>
+        void Plate(Builder b, Vec2 c, float half, float lift)
+        {
+            const int N = 4;
+            for (int i = 0; i < N; i++)
+                for (int j = 0; j < N; j++)
+                {
+                    float x0 = -half + 2f * half * i / N, x1 = -half + 2f * half * (i + 1) / N, z0 = -half + 2f * half * j / N, z1 = -half + 2f * half * (j + 1) / N;
+                    Vector3 A = Ground(c + new Vec2(x0, z0), lift), B = Ground(c + new Vec2(x1, z0), lift), C = Ground(c + new Vec2(x1, z1), lift), D = Ground(c + new Vec2(x0, z1), lift);
+                    b.Quad(A, D, C, B, Vector2.zero, Vector2.up, Vector2.one, Vector2.right);
+                }
+        }
+
+        void RoadStrip(Builder b, Vec2 a, Vec2 c, float width, float lift = 0.07f)
         {
             float len = Vec2.Dist(a, c); if (len < 0.1f) return;
             Vec2 dir = (c - a) * (1f / len), side = new Vec2(-dir.y, dir.x) * (width * 0.5f);
@@ -552,7 +652,7 @@ namespace Evolution.Game
             for (int i = 0; i < segs; i++)
             {
                 Vec2 p0 = a + dir * (len * i / segs), p1 = a + dir * (len * (i + 1) / segs);
-                Vector3 A = Ground(p0 - side, 0.07f), B = Ground(p0 + side, 0.07f), C = Ground(p1 + side, 0.07f), D = Ground(p1 - side, 0.07f);
+                Vector3 A = Ground(p0 - side, lift), B = Ground(p0 + side, lift), C = Ground(p1 + side, lift), D = Ground(p1 - side, lift);
                 b.Quad(A, D, C, B, new Vector2(0, i), new Vector2(0, i + 1), new Vector2(1, i + 1), new Vector2(1, i));
             }
         }

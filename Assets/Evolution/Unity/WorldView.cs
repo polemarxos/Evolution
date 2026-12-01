@@ -1770,6 +1770,13 @@ namespace Evolution.Game
             }
         }
 
+        /// <summary>A planted street tree (a young broadleaf, pruned to a clear trunk) on a pavement.</summary>
+        public void AddStreetTree(Vec2 at, int v)
+        {
+            var a = ArtLibrary.Broadleaf(1 + Mathf.Abs(v) % 3);
+            decor.Add(a, Ground(at, 0.3f), (v * 47) % 360, 0.55f + (Mathf.Abs(v) % 5) * 0.04f);
+        }
+
         static float SegDist2(Vec2 p, Vec2 a, Vec2 b)
         {
             var ab = b - a; float l2 = ab.x * ab.x + ab.y * ab.y;
