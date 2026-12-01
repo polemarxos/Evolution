@@ -120,6 +120,8 @@ namespace Evolution.Core
             if (Vec2.SqrDist(rt.target, target) > 25f || rt.points == null) { if (rt.points != null || world.minute - rt.made > 240) routes.Remove(p.id); return target; }
             while (rt.index < rt.points.Count - 1 && Vec2.SqrDist(p.pos, rt.points[rt.index]) < 7f * 7f) rt.index++;
             routes[p.id] = rt;
+            // the last stretch (and anything close) is walked straight at the target itself
+            if (rt.index >= rt.points.Count - 1 || Vec2.SqrDist(p.pos, target) < 12f * 12f) return target;
             return rt.points[rt.index];
         }
 
@@ -127,6 +129,7 @@ namespace Evolution.Core
         /// True if a route is now being followed.</summary>
         bool PlanRoute(Person p, Vec2 target)
         {
+            if (Vec2.SqrDist(p.pos, target) < 40f * 40f) return false;
             if (routes.TryGetValue(p.id, out var rt) && Vec2.SqrDist(rt.target, target) <= 25f)
             {
                 if (rt.points != null) return true;
