@@ -11,7 +11,7 @@ namespace Evolution.Game
     public class SkyExtras : MonoBehaviour
     {
         World world;
-        GameObject bolt; MeshFilter boltMesh; float boltUntil; float lastFlash;
+        GameObject bolt; MeshFilter boltMesh; float boltUntil; int boltFrames, lastStrikes; float lastFlash;
         GameObject aurora; Material auroraMat;
         System.Random rnd = new System.Random(3);
 
@@ -30,7 +30,8 @@ namespace Evolution.Game
         void Lightning(Vector3 cam)
         {
             float f = WorldView.FlashLevel;
-            if (f > 0.95f && lastFlash < 0.95f && world.storm && !SpaceView.Active)
+            bool struck = WorldView.Strikes != lastStrikes; lastStrikes = WorldView.Strikes;
+            if (struck && world.storm && !SpaceView.Active)
             {
                 if (bolt == null)
                 {
@@ -47,10 +48,10 @@ namespace Evolution.Game
                 float gy = Mathf.Max(world.HeightAt(ground), World.SeaLevel);
                 boltMesh.sharedMesh = BuildBolt(new Vector3(ground.x, gy, ground.y), 420f + (float)rnd.NextDouble() * 200f, cam);
                 bolt.SetActive(true);
-                boltUntil = Time.unscaledTime + 0.18f;
+                boltUntil = Time.unscaledTime + 0.18f; boltFrames = 4;
             }
             lastFlash = f;
-            if (bolt != null && bolt.activeSelf && Time.unscaledTime > boltUntil) bolt.SetActive(false);
+            if (bolt != null && bolt.activeSelf && --boltFrames < 0 && Time.unscaledTime > boltUntil) bolt.SetActive(false);
         }
 
         /// <summary>A jagged channel of camera-facing segments from the cloud base down to the strike point, with two forks.</summary>

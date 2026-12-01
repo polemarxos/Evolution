@@ -1951,7 +1951,7 @@ namespace Evolution.Game
             if (wrapMesh != null) return wrapMesh;
             var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
             // rings: (height, half width, half depth)
-            var rings = new (float y, float w, float d)[] { (0.02f, 0.07f, 0.06f), (-0.06f, 0.17f, 0.11f), (-0.13f, 0.225f, 0.135f), (-0.35f, 0.235f, 0.145f), (-0.62f, 0.26f, 0.17f), (-0.9f, 0.3f, 0.2f) };
+            var rings = new (float y, float w, float d)[] { (0.03f, 0.075f, 0.065f), (-0.05f, 0.2f, 0.12f), (-0.12f, 0.275f, 0.155f), (-0.35f, 0.285f, 0.17f), (-0.62f, 0.3f, 0.19f), (-0.92f, 0.33f, 0.22f) };
             const int SEG = 20;
             for (int side = 0; side < 2; side++)
             {

@@ -691,9 +691,11 @@ namespace Evolution.Core
             if (thought != null) p.Think(world.minute, thought, key);
         }
 
+        string FindWaterDbg(Person p) { var t = TribeOf(p); return $"stock {t.Stock(Item.FreshWater)} carry {p.Count(Item.FreshWater)} pots {p.Count(Item.ClayPot)}"; }
         public static bool DebugDeaths = Environment.GetEnvironmentVariable("EVO_DBG") == "1";
         void TickPerson(Person p)
         {
+            if (DebugDeaths && world.minute % 30 == 0 && p.thirst > 0.9f) Console.WriteLine($"   STK Y{world.Year} D{world.DayOfYear} h{world.HourOfDay:0.0} {p.name} pos {p.pos.x:0.0},{p.pos.y:0.0} b {world.BiomeAt(p.pos)} h {world.HeightAt(p.pos):0.0} walk {world.IsWalkable(p.pos)} act {p.action.kind} arr {p.action.arrived} tgt {p.action.target.x:0},{p.action.target.y:0} tb {world.BiomeAt(p.action.target)}");
             p.ageDays += 1f / World.MinutesPerDay;
             bool asleep = IsAsleep(p);
             float kid = p.AgeYears < 10 ? 0.65f : 1f;
@@ -811,7 +813,7 @@ namespace Evolution.Core
 
         public void Die(Person p, string cause)
         {
-            if (DebugDeaths && cause == "cold") { var t = TribeOf(p); var f = world.NearestFire(p.pos, 300); Console.WriteLine($"   DBG cold Y{world.Year} D{world.DayOfYear} h{world.HourOfDay:0} {p.name} age {p.AgeYears:0.0} air {world.TemperatureAt(p.pos):0} felt {FeltTemperature(p):0} asleep {IsAsleep(p)} act {p.action?.kind} {p.action?.reason} thought:{p.lastThoughtKey} thome {Vec2.Dist(p.pos, t.home):0} tgt {(p.action != null ? Vec2.Dist(p.pos, p.action.target) : -1):0} home {(t.homeStructure != null ? Vec2.Dist(p.pos, t.homeStructure.pos) : -1):0} fire {(f != null ? Vec2.Dist(p.pos, f.pos) : -1):0} fires {world.fires.Count(x => x.alive)} clothes {p.wearsClothes} hunger {p.hunger:0.00}"); }
+            if (DebugDeaths && (cause == "cold" || cause == "thirst")) { var t = TribeOf(p); var f = world.NearestFire(p.pos, 300); Console.WriteLine($"   DBG {cause} Y{world.Year} D{world.DayOfYear} h{world.HourOfDay:0} {p.name} age {p.AgeYears:0.0} air {world.TemperatureAt(p.pos):0} felt {FeltTemperature(p):0} asleep {IsAsleep(p)} act {p.action?.kind} {p.action?.reason} thought:{p.lastThoughtKey} thome {Vec2.Dist(p.pos, t.home):0} tgt {(p.action != null ? Vec2.Dist(p.pos, p.action.target) : -1):0} home {(t.homeStructure != null ? Vec2.Dist(p.pos, t.homeStructure.pos) : -1):0} fire {(f != null ? Vec2.Dist(p.pos, f.pos) : -1):0} fires {world.fires.Count(x => x.alive)} clothes {p.wearsClothes} hunger {p.hunger:0.00} thirst {p.thirst:0.00} water {(FindWaterDbg(p))}"); }
             if (!p.alive) return;
             p.alive = false;
             p.causeOfDeath = cause;

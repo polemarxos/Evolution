@@ -740,7 +740,7 @@ namespace Evolution.Game
                 fx.saturation = Mathf.Lerp(0.8f, 1.03f, day) - cloud * 0.1f;
             }
 
-            if (world.storm && Random.value < 0.004f) flash = 1f;
+            if (world.storm && Random.value < 0.004f) { flash = 1f; Strikes++; }
             flash = Mathf.Max(0, flash - Time.unscaledDeltaTime * 4f);
         }
 
@@ -1687,7 +1687,7 @@ namespace Evolution.Game
             UpdateRockfalls();
         }
 
-        public void ShowLightning() { flash = 1f; }
+        public void ShowLightning() { flash = 1f; Strikes++; }
         static WorldView current;
         /// <summary>Rebuild the village dressing now (for the screenshot test).</summary>
         readonly HashSet<int> clearedFields = new HashSet<int>();
@@ -1812,7 +1812,9 @@ namespace Evolution.Game
         }
         public void RefreshVillage() { var v = GetComponent<VillageView>(); if (v != null) v.ForceUpdate(); }
         /// <summary>A lightning flash (the thunder sound asks for it).</summary>
-        public static void Lightning() { if (current != null) current.flash = 1f; }
+        public static void Lightning() { if (current != null) { current.flash = 1f; Strikes++; } }
+        /// <summary>Counts flashes, so the sky can draw a bolt for each even when a slow frame swallows the flash.</summary>
+        public static int Strikes;
         public static float FlashLevel => current != null ? current.flash : 0f;
 
         /// <summary>What is being drawn this frame (for the automatic visual test).</summary>

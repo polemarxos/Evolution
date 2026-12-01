@@ -122,6 +122,9 @@ namespace Evolution.Core
             bool town = InTown(tribe);
             if (p.thirst > 0.3f && town)
                 Add(p.thirst * 1.6f, ActionKind.Drink, p.pos, "A glass of water from the tap.", 3, item: Item.FreshWater);
+            else if (p.thirst > 0.45f && (world.wet > 0.45f || world.raining || world.snow > 0.3f) && !p.onBoat && world.IsWalkable(p.pos))
+                // rain pools in hollows and on leaves, and snow melts in the mouth: no need to walk to the stream
+                Add(p.thirst * 1.6f + 0.2f, ActionKind.Drink, p.pos, world.snow > 0.3f ? "Snow in my hands... melt it in the mouth." : "Rain water in the hollow. Drink.", 4, item: Item.FreshWater);
             else if (p.thirst > 0.3f)
             {
                 var water = FindWater(p);
@@ -347,6 +350,7 @@ namespace Evolution.Core
 
         [NonSerialized] readonly Dictionary<int, int> detourSide = new Dictionary<int, int>();
         [NonSerialized] readonly Dictionary<int, long> detourUntil = new Dictionary<int, long>();
+        [NonSerialized] readonly Dictionary<int, (float best, long since, long last)> progress = new Dictionary<int, (float, long, long)>();
 
         void Walk(Person p, Vec2 target)
         {
@@ -376,6 +380,17 @@ namespace Evolution.Core
             var ak = p.action.kind;
             if ((ak == ActionKind.Drink || ak == ActionKind.Fish) && dist < 70f) { p.action.arrived = true; p.action.workMinutes = Math.Max(p.action.workMinutes, 5); return; }
             if (dist < 60f && world.BiomeAt(next) != Biome.DeepSea) { p.pos = next; return; }
+            // Hemmed in on a spit or a pocket beach, going back and forth along the shore without getting any closer:
+            // wade across the shallows instead.
+            if (!progress.TryGetValue(p.id, out var pr) || dist < pr.best - 3f || dist > pr.best + 60f || world.minute - pr.last > 30)
+                pr = (dist, world.minute, world.minute);
+            pr.last = world.minute;
+            progress[p.id] = pr;
+            if (world.minute - pr.since > 90 && world.BiomeAt(next) != Biome.DeepSea)
+            {
+                p.pos = p.pos + dir * Math.Min(step * 0.4f, dist);
+                return;
+            }
             // Steer around water. Once someone has picked a side of a bay or lake, they keep to it and follow the shore
             // round, as people do, instead of turning back and forth at the water's edge.
             detourSide.TryGetValue(p.id, out int side);
