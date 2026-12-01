@@ -197,7 +197,7 @@ namespace Evolution.Game
             // 12b: the bolt itself
             {
                 SkyExtras.AimAhead = true;
-                Place(cam, world, gl, 4f, gl + new Vec2(30, 10), 60f);
+                Place(cam, world, gl, 4f, gl + new Vec2(300, 100), 110f);
                 yield return null;
                 WorldView.Lightning();
                 yield return null;
@@ -561,6 +561,21 @@ namespace Evolution.Game
             Place(cam, world, f2, 2f, f2 + new Vec2(30, 20), 2f);
             for (int i = 0; i < 5; i++) yield return null;
             yield return Shot("09_winter");
+            // 9b: someone out in the winter cold, wrapped in a fur cloak
+            {
+                Person wp = null;
+                foreach (var o in sim.people) if (o.alive && o.IsAdult && world.IsWalkable(o.pos)) { wp = o; break; }
+                if (wp != null)
+                {
+                    world.minute += (long)(((12f - world.HourOfDay) + 24f) % 24f * 60f);     // midday, to see the fur
+                    wp.wearsClothes = true;
+                    g.Creatures.BeforeStep();
+                    Place(cam, world, new Vec2(wp.pos.x + 2.6f, wp.pos.y + 2.2f), 1.6f, wp.pos, 1.1f);
+                    for (int i = 0; i < 3; i++) yield return null;
+                    yield return Shot("09b_winter_cloak");
+                }
+            }
+
             // 9c: northern lights on a clear winter night, looking north
             {
                 world.raining = false; world.storm = false; world.fog = 0f;
@@ -573,20 +588,6 @@ namespace Evolution.Game
                 for (int i = 0; i < 2; i++) yield return null;
                 yield return Shot("09c_aurora");
             }
-            // 9b: someone out in the winter cold, wrapped in a fur cloak
-            {
-                Person wp = null;
-                foreach (var o in sim.people) if (o.alive && o.IsAdult && world.IsWalkable(o.pos)) { wp = o; break; }
-                if (wp != null)
-                {
-                    wp.wearsClothes = true;
-                    g.Creatures.BeforeStep();
-                    Place(cam, world, new Vec2(wp.pos.x + 2.6f, wp.pos.y + 2.2f), 1.6f, wp.pos, 1.1f);
-                    for (int i = 0; i < 3; i++) yield return null;
-                    yield return Shot("09b_winter_cloak");
-                }
-            }
-
             Report(g);
             File.WriteAllText(Path.Combine(dir, "report.txt"), log.ToString());
             Application.Quit(0);

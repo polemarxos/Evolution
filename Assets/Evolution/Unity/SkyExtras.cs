@@ -37,7 +37,9 @@ namespace Evolution.Game
                     bolt = new GameObject("Lightning bolt"); bolt.transform.SetParent(transform, false);
                     boltMesh = bolt.AddComponent<MeshFilter>();
                     var r = bolt.AddComponent<MeshRenderer>();
-                    r.sharedMaterial = CityView.Glow(new Color(2.6f, 2.7f, 3.2f)); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    var bsh = Shader.Find("Evolution/Bolt");
+                    if (bsh != null) { var bm = new Material(bsh); bm.SetColor("_Color", new Color(5f, 5.2f, 6.5f)); r.sharedMaterial = bm; }
+                    else r.sharedMaterial = CityView.Glow(new Color(2.6f, 2.7f, 3.2f)); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
                 float a = (float)rnd.NextDouble() * Mathf.PI * 2f, d = 350f + (float)rnd.NextDouble() * 900f;
                 if (AimAhead) { var fw = Camera.main.transform.forward; a = Mathf.Atan2(fw.z, fw.x); d = 500f; }

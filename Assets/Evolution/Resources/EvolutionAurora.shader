@@ -15,6 +15,8 @@ Shader "Evolution/Aurora"
             #pragma fragment frag
             #include "UnityCG.cginc"
             float _Intensity;
+            float hash1(float x) { return frac(sin(x * 127.1) * 43758.5453); }
+            float vnoise(float x) { float i = floor(x), f = frac(x); f = f * f * (3 - 2 * f); return lerp(hash1(i), hash1(i + 1), f); }
             struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
             v2f vert (appdata_base v)
             {
@@ -30,8 +32,11 @@ Shader "Evolution/Aurora"
             {
                 float u = i.uv.x, h = i.uv.y;
                 // vertical rays that drift, strongest low down, fading out at the top and the ends
-                float rays = 0.55 + 0.45 * sin(u * 220.0 + _Time.y * 0.6) * sin(u * 37.0 - _Time.y * 0.2);
-                float foot = saturate(h * 8.0) * pow(1.0 - h, 1.6);
+                float t = _Time.y;
+                float rays = 0.5 + 0.5 * vnoise(u * 160.0 + t * 0.35) * (0.6 + 0.4 * vnoise(u * 23.0 - t * 0.1));
+                rays *= 0.35 + 0.65 * smoothstep(0.15, 0.7, vnoise(u * 6.0 + t * 0.03));        // brighter folds and dim gaps
+                float edge = 0.08 + 0.07 * vnoise(u * 40.0 + t * 0.2);                            // the ragged lower hem
+                float foot = smoothstep(edge - 0.05, edge + 0.04, h) * pow(1.0 - h, 1.6) * (0.75 + 0.5 * vnoise(u * 9.0 + h * 3.0 - t * 0.05));
                 float ends = saturate(u * 6.0) * saturate((1.0 - u) * 6.0);
                 float3 col = lerp(float3(0.15, 1.0, 0.45), float3(0.55, 0.25, 0.9), saturate(h * 1.4 - 0.2));
                 return half4(col * rays * foot * ends * _Intensity, 1);

@@ -345,8 +345,12 @@ namespace Evolution.Core
         };
         static readonly string[] NumberTopics = { "one", "two", "three", "many", "hand of", "season", "year" };
 
+        [NonSerialized] readonly Dictionary<int, int> detourSide = new Dictionary<int, int>();
+        [NonSerialized] readonly Dictionary<int, long> detourUntil = new Dictionary<int, long>();
+
         void Walk(Person p, Vec2 target)
         {
+            if (detourUntil.TryGetValue(p.id, out long du) && world.minute > du) { detourUntil.Remove(p.id); detourSide.Remove(p.id); }
             float step = TownTravelSpeed(p, Vec2.Dist(p.pos, target));
             if (world.IsDark && p.Count(Item.Torch) == 0 && !p.driving && !InTown(TribeOf(p))) step *= 0.5f;     // towns have street lights
             float dist = Vec2.Dist(p.pos, target);
@@ -372,15 +376,20 @@ namespace Evolution.Core
             var ak = p.action.kind;
             if ((ak == ActionKind.Drink || ak == ActionKind.Fish) && dist < 70f) { p.action.arrived = true; p.action.workMinutes = Math.Max(p.action.workMinutes, 5); return; }
             if (dist < 60f && world.BiomeAt(next) != Biome.DeepSea) { p.pos = next; return; }
-            // Steer around water.
-            for (int i = 1; i <= 8; i++)
+            // Steer around water. Once someone has picked a side of a bay or lake, they keep to it and follow the shore
+            // round, as people do, instead of turning back and forth at the water's edge.
+            detourSide.TryGetValue(p.id, out int side);
+            for (int i = 1; i <= 30; i++)
             {
-                float ang = ((i + 1) / 2) * 0.4f * (i % 2 == 0 ? 1 : -1);
+                int sign = side != 0 ? side : (i % 2 == 0 ? 1 : -1);
+                float ang = (side != 0 ? i : (i + 1) / 2) * 0.2f * sign;
+                if (Math.Abs(ang) > 3f) break;
                 float c = (float)Math.Cos(ang), s = (float)Math.Sin(ang);
                 Vec2 d2 = new Vec2(dir.x * c - dir.y * s, dir.x * s + dir.y * c);
                 Vec2 n2 = p.pos + d2 * step;
-                if (world.IsWalkable(n2)) { p.pos = n2; return; }
+                if (world.IsWalkable(n2)) { p.pos = n2; detourSide[p.id] = sign; detourUntil[p.id] = world.minute + 240; return; }
             }
+            detourSide.Remove(p.id);
             // Wade through shallow water; never into the deep sea.
             if (world.BiomeAt(next) != Biome.DeepSea) p.pos = p.pos + dir * Math.Min(step * 0.4f, dist);
             else p.action.arrived = true;

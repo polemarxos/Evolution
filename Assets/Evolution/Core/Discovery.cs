@@ -121,6 +121,8 @@ namespace Evolution.Core
             {
                 float meatNeed = MathUtil.Clamp01(1f - (Owned(Item.RawMeat) + Owned(Item.CookedMeat)) / (float)(members.Count * 2));
                 var deer = NearestPrey(p.pos, p.Knows(Idea.Hunting) ? 1500 : 600);
+                // a day's hunt goes out from the camp and comes back: no chasing a herd for days across the island
+                if (deer != null && Vec2.Dist(deer.pos, home) > (p.Knows(Idea.Hunting) ? 1400f : 600f) && !InTown(t)) deer = null;
                 if (deer != null)
                 {
                     float s = p.Knows(Idea.Hunting) ? 0.3f + meatNeed * 0.4f : 0.15f + p.genes.curiosity * 0.25f;

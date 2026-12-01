@@ -572,6 +572,8 @@ namespace Evolution.Core
                 if (d < 8) t += heat; else t += heat * (1f - (d - 8f) / 22f);
             }
             if (p.wearsClothes) t += 10f + (TribeHas(p, Idea.BoneNeedles) ? 5f : 0f) + (p.clothesCloth ? 2f : 0f);
+            // before anyone can make clothes, hunters still sleep under the raw furs of what they killed
+            else if (IsAsleep(p) && TribeHas(p, Idea.Hunting)) t += 5f;
             if (p.Count(Item.Torch) > 0) t += 3f;
             if (p.action.kind != ActionKind.Sleep && p.action.kind != ActionKind.Idle && p.action.kind != ActionKind.Socialize) t += 3f;
             if (p.Stage == LifeStage.Baby) t = Math.Max(t, FeltTemperatureOf(Get(p.motherId)) + (p.AgeYears < 1.5f ? 8f : 4f));   // carried skin to skin, wrapped in the mother's arms and furs
@@ -689,6 +691,7 @@ namespace Evolution.Core
             if (thought != null) p.Think(world.minute, thought, key);
         }
 
+        public static bool DebugDeaths = Environment.GetEnvironmentVariable("EVO_DBG") == "1";
         void TickPerson(Person p)
         {
             p.ageDays += 1f / World.MinutesPerDay;
@@ -808,6 +811,7 @@ namespace Evolution.Core
 
         public void Die(Person p, string cause)
         {
+            if (DebugDeaths && cause == "cold") { var t = TribeOf(p); var f = world.NearestFire(p.pos, 300); Console.WriteLine($"   DBG cold Y{world.Year} D{world.DayOfYear} h{world.HourOfDay:0} {p.name} age {p.AgeYears:0.0} air {world.TemperatureAt(p.pos):0} felt {FeltTemperature(p):0} asleep {IsAsleep(p)} act {p.action?.kind} {p.action?.reason} thought:{p.lastThoughtKey} thome {Vec2.Dist(p.pos, t.home):0} tgt {(p.action != null ? Vec2.Dist(p.pos, p.action.target) : -1):0} home {(t.homeStructure != null ? Vec2.Dist(p.pos, t.homeStructure.pos) : -1):0} fire {(f != null ? Vec2.Dist(p.pos, f.pos) : -1):0} fires {world.fires.Count(x => x.alive)} clothes {p.wearsClothes} hunger {p.hunger:0.00}"); }
             if (!p.alive) return;
             p.alive = false;
             p.causeOfDeath = cause;
