@@ -535,7 +535,7 @@ namespace Evolution.Game
                     {
                         var fl = new GameObject("Festive lights"); fl.transform.SetParent(root.transform, false);
                         var cols = new[] { new Color(1f, 0.78f, 0.45f), new Color(1f, 0.15f, 0.1f), new Color(0.2f, 1f, 0.35f), new Color(1f, 0.85f, 0.2f) };
-                        for (int kc = 0; kc < 4; kc++) Holder(fl.transform, "Bulbs", bulbs[kc].Make("Bulbs"), Glow(cols[kc] * 4f), false);
+                        for (int kc = 0; kc < 4; kc++) Holder(fl.transform, "Bulbs", bulbs[kc].Make("Bulbs"), Glow(cols[kc] * 1.6f), false);
                         fl.SetActive(false);
                         festiveLights.Add(fl);
                     }
@@ -679,7 +679,7 @@ namespace Evolution.Game
                 {
                     float x0 = -half + 2f * half * i / N, x1 = -half + 2f * half * (i + 1) / N, z0 = -half + 2f * half * j / N, z1 = -half + 2f * half * (j + 1) / N;
                     Vector3 A = Ground(c + new Vec2(x0, z0), lift), B = Ground(c + new Vec2(x1, z0), lift), C = Ground(c + new Vec2(x1, z1), lift), D = Ground(c + new Vec2(x0, z1), lift);
-                    b.Quad(A, D, C, B, Vector2.zero, Vector2.up, Vector2.one, Vector2.right);
+                    b.Quad(A, B, C, D, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);      // facing up (the other order faced down)
                 }
         }
 
