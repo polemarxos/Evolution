@@ -177,6 +177,7 @@ namespace Evolution.Game
         class Body
         {
             public Rig rig;
+            public GameObject wrap; public int wrapMode;
             public Transform handR, handL, lowerArmR, spine, head;
             public Transform upperArmR, upperArmL, lowerArmL, pelvis, neck;
             public Vector3 seat;              // carried babies: where the bottom should sit
@@ -1933,8 +1934,99 @@ namespace Evolution.Game
                     }
                 }
             }
+            // 4. warm clothes for the cold: a fur cloak over the shoulders in the early ages, a long wool coat in towns
+            foreach (var kv in bodies) WinterWrap(kv.Key, kv.Value);
             foreach (var b in beasts.Values) if (b.rig.root.activeSelf) b.rig.RestoreScales();
             for (int i = extras.Count - 1; i >= 0; i--) { if (extras[i].root == null) extras.RemoveAt(i); else if (extras[i].root.activeInHierarchy) extras[i].RestoreScales(); }
+        }
+
+        static Mesh wrapMesh;
+        static Material coatMat;
+        readonly MaterialPropertyBlock wrapProps = new MaterialPropertyBlock();
+
+        /// <summary>A cloak shape hanging from the neck: narrow at the collar, over the shoulders (an oval, wider than
+        /// deep) and flaring to the knees; both sides drawn. Origin at the neck, hanging down -y, front +z.</summary>
+        static Mesh WrapMesh()
+        {
+            if (wrapMesh != null) return wrapMesh;
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
+            // rings: (height, half width, half depth)
+            var rings = new (float y, float w, float d)[] { (0.02f, 0.07f, 0.06f), (-0.06f, 0.17f, 0.11f), (-0.13f, 0.225f, 0.135f), (-0.35f, 0.235f, 0.145f), (-0.62f, 0.26f, 0.17f), (-0.9f, 0.3f, 0.2f) };
+            const int SEG = 20;
+            for (int side = 0; side < 2; side++)
+            {
+                int start = v.Count;
+                for (int r = 0; r < rings.Length; r++)
+                    for (int i = 0; i <= SEG; i++)
+                    {
+                        // leave the front open a little below the collar (a cloak, not a sack)
+                        float a = Mathf.Lerp(0.28f, Mathf.PI * 2f - 0.28f, i / (float)SEG) + Mathf.PI * 0.5f;
+                        var pnt = new Vector3(Mathf.Cos(a) * rings[r].w, rings[r].y, Mathf.Sin(a) * rings[r].d);
+                        v.Add(pnt);
+                        var nn = new Vector3(Mathf.Cos(a) / rings[r].w, 0.25f, Mathf.Sin(a) / rings[r].d).normalized;
+                        n.Add(side == 0 ? nn : -nn);
+                        uv.Add(new Vector2(i / (float)SEG * 2f, r / (float)(rings.Length - 1) * 1.5f));
+                    }
+                for (int r = 0; r < rings.Length - 1; r++)
+                    for (int i = 0; i < SEG; i++)
+                    {
+                        int a0 = start + r * (SEG + 1) + i, b0 = a0 + SEG + 1;
+                        if (side == 0) { tri.Add(a0); tri.Add(a0 + 1); tri.Add(b0); tri.Add(a0 + 1); tri.Add(b0 + 1); tri.Add(b0); }
+                        else { tri.Add(a0); tri.Add(b0); tri.Add(a0 + 1); tri.Add(a0 + 1); tri.Add(b0); tri.Add(b0 + 1); }
+                    }
+            }
+            wrapMesh = new Mesh { name = "Wrap" };
+            wrapMesh.SetVertices(v); wrapMesh.SetNormals(n); wrapMesh.SetUVs(0, uv); wrapMesh.SetTriangles(tri, 0);
+            wrapMesh.RecalculateBounds(); wrapMesh.RecalculateTangents();
+            return wrapMesh;
+        }
+
+        /// <summary>Puts a warm wrap on someone outdoors in the cold (below 6 °C, or in winter) once their band makes
+        /// clothes: hide and fur before the age of mills, a dark wool coat after. It hangs from the neck and turns with
+        /// the body; off when lying down, sitting by the fire, or for babies.</summary>
+        void WinterWrap(int id, Body b)
+        {
+            var p = sim.Get(id);
+            int mode = 0;
+            if (p != null && b.rig.root.activeSelf && b.neck != null && p.wearsClothes && p.Stage != LifeStage.Baby && !b.carried
+                && b.rig.current != "LayToIdle" && !(b.rig.current ?? "").StartsWith("Sitting"))
+            {
+                bool cold = world.Season == Season.Winter || world.TemperatureAt(p.pos) < 6f;
+                if (cold)
+                {
+                    var tr = sim.TribeOf(p);
+                    mode = tr != null && tr.era >= Era.MillsAndPrint ? 2 : 1;
+                }
+            }
+            if (mode == 0) { if (b.wrap != null && b.wrap.activeSelf) b.wrap.SetActive(false); return; }
+            if (b.wrap == null)
+            {
+                b.wrap = new GameObject("Wrap");
+                b.wrap.transform.SetParent(b.rig.root.transform, true);
+                b.wrap.AddComponent<MeshFilter>().sharedMesh = WrapMesh();
+                b.wrap.AddComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                b.wrapMode = -1;
+            }
+            if (b.wrapMode != mode)
+            {
+                b.wrapMode = mode;
+                var r = b.wrap.GetComponent<MeshRenderer>();
+                if (mode == 1) r.sharedMaterial = HideMaterial();
+                else
+                {
+                    if (coatMat == null) { coatMat = new Material(Shader.Find("Standard")) { name = "Coat" }; coatMat.SetFloat("_Glossiness", 0.08f); }
+                    r.sharedMaterial = coatMat;
+                }
+                wrapProps.Clear();
+                Color[] coats = { new Color(0.12f, 0.12f, 0.14f), new Color(0.24f, 0.18f, 0.13f), new Color(0.16f, 0.19f, 0.28f), new Color(0.32f, 0.3f, 0.28f), new Color(0.35f, 0.12f, 0.1f) };
+                wrapProps.SetColor(ColorId, mode == 1 ? new Color(0.62f, 0.5f, 0.38f) * (0.8f + (id % 4) * 0.08f) : coats[id % coats.Length]);
+                r.SetPropertyBlock(wrapProps);
+            }
+            if (!b.wrap.activeSelf) b.wrap.SetActive(true);
+            float h = b.rig.scale * humanBaseHeight / 1.75f;
+            var f = b.rig.facing;
+            b.wrap.transform.SetPositionAndRotation(b.neck.position - Vector3.up * 0.02f * h - f * Vector3.forward * 0.015f * h, Quaternion.Euler(0, f.eulerAngles.y, 0));
+            b.wrap.transform.localScale = Vector3.one * h * (p.AgeYears < 14 ? 0.9f : 1f);
         }
 
         /// <summary>

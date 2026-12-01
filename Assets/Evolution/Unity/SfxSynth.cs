@@ -154,6 +154,36 @@ namespace Evolution.Game
             }, 800);
         }
 
+        /// <summary>A church bell struck once: the strike, hum and partials of a bronze bell (tuned to about A3), ringing
+        /// out over six seconds.</summary>
+        public static AudioClip Bell()
+        {
+            const float len = 6f, f0 = 220f;
+            // bell partials relative to the strike note: hum, prime, tierce (minor third), quint, nominal, and a few above
+            var parts = new (float ratio, float amp, float decay)[] { (0.5f, 0.5f, 0.35f), (1f, 0.8f, 0.6f), (1.2f, 0.55f, 0.8f), (1.5f, 0.35f, 1.0f), (2f, 0.6f, 1.1f), (2.5f, 0.25f, 1.6f), (2.67f, 0.2f, 1.8f), (3f, 0.18f, 2.2f), (4.07f, 0.12f, 3f) };
+            return Make("bell", len, (i, r) =>
+            {
+                float t = i / (float)Rate, s = 0f;
+                foreach (var (ratio, amp, decay) in parts) s += Mathf.Sin(2f * Mathf.PI * f0 * ratio * t + ratio) * amp * Mathf.Exp(-t * decay);
+                s += Noise(r) * Mathf.Exp(-t * 60f) * 0.6f;      // the clapper's knock
+                return s;
+            }, 900);
+        }
+
+        /// <summary>A ship's horn: two low notes together, a deep steady blast of four seconds.</summary>
+        public static AudioClip ShipHorn()
+        {
+            const float len = 4.5f;
+            return Make("shiphorn", len, (i, r) =>
+            {
+                float t = i / (float)Rate;
+                float env = Mathf.Clamp01(t * 6f) * Mathf.Clamp01((len - t) * 3f);
+                float s = 0f;
+                for (int h = 1; h <= 6; h++) s += Mathf.Sin(2f * Mathf.PI * 110f * h * t) / h + Mathf.Sin(2f * Mathf.PI * 138.6f * h * t) / (h * 1.3f);
+                return s * env * (1f + Noise(r) * 0.03f);
+            }, 901);
+        }
+
         /// <summary>The works: a steady machine hum with a heavy rhythmic clank.</summary>
         public static AudioClip Factory()
         {

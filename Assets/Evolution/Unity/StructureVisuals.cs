@@ -547,6 +547,8 @@ namespace Evolution.Game
             Part(t, PrimitiveType.Cube, wall, new Vector3(0, H + 4f, L / 2 - 1.6f), new Vector3(3.2f, 8f, 3.2f));
             Part(t, PrimitiveType.Cube, Dark, new Vector3(0, H + 6.5f, L / 2 - 0.0f), new Vector3(1.2f, 1.8f, 0.05f));
             MeshPart(t, Cone(), Mat("clay_roof_tiles", 2.5f, new Color(0.62f, 0.64f, 0.7f)), new Vector3(0, H + 8f, L / 2 - 1.6f), new Vector3(1.9f, 4.5f, 1.9f));
+            var bell = new GameObject("Bell"); bell.transform.SetParent(t, false); bell.transform.localPosition = new Vector3(0, H + 6.5f, L / 2 - 1.6f);
+            bell.AddComponent<Bells>();
             var g = new GameObject("Rooms"); g.transform.SetParent(t, false); g.SetActive(false);
             var f = g.transform;
             Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.5f, 0.48f, 0.45f), 0.15f), new Vector3(0, -0.74f, 0), new Vector3(W - 1f, 1.6f, L - 1f));

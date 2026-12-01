@@ -128,6 +128,7 @@ namespace Evolution.Game
                 var v = ship.AddComponent<Voyage>();
                 v.path = i == 0 ? there : back; v.speed = speed; v.offset = i * 0.45f;
                 foreach (var r in ship.GetComponentsInChildren<MeshRenderer>()) r.shadowCastingMode = ShadowCastingMode.On;
+                if (kind != "sail") ship.AddComponent<Horn>();
                 list.Add(ship);
             }
             return list;
@@ -206,6 +207,20 @@ namespace Evolution.Game
                         P(t, PrimitiveType.Cube, boxes[rnd.Next(boxes.Length)], new Vector3(row * 4.9f, 7.8f + k * 2.6f, -50f + bay * 12.6f), new Vector3(4.7f, 2.55f, 12.1f));
                 }
             return g;
+        }
+    }
+
+    /// <summary>A steamer or container ship sounds its horn now and then, heard a long way over the water.</summary>
+    public class Horn : MonoBehaviour
+    {
+        AudioSource src; float next;
+        void Start() { src = AudioManager.Spatial(gameObject, SfxSynth.ShipHorn(), 60f, 2500f); if (src != null) { src.loop = false; src.Stop(); } next = Time.unscaledTime + Random.Range(20f, 120f); }
+        void Update()
+        {
+            if (src == null || Time.unscaledTime < next) return;
+            next = Time.unscaledTime + Random.Range(90f, 240f);
+            src.volume = AudioManager.Level;
+            src.PlayOneShot(src.clip);
         }
     }
 

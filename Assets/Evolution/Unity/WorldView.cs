@@ -103,6 +103,7 @@ namespace Evolution.Game
             gameObject.AddComponent<VillageView>().Init(sim);
             gameObject.AddComponent<CityView>().Init(sim);
             gameObject.AddComponent<SeaTrade>().Init(sim);
+            gameObject.AddComponent<SkyExtras>().Init(world);
             if (GetComponent<SpaceView>() == null) gameObject.AddComponent<SpaceView>();
         }
 
@@ -1807,6 +1808,7 @@ namespace Evolution.Game
         public void RefreshVillage() { var v = GetComponent<VillageView>(); if (v != null) v.ForceUpdate(); }
         /// <summary>A lightning flash (the thunder sound asks for it).</summary>
         public static void Lightning() { if (current != null) current.flash = 1f; }
+        public static float FlashLevel => current != null ? current.flash : 0f;
 
         /// <summary>What is being drawn this frame (for the automatic visual test).</summary>
         public string DebugInfo()
