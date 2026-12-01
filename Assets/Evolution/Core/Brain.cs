@@ -334,7 +334,7 @@ namespace Evolution.Core
             if (!a.arrived)
             {
                 if (a.kind == ActionKind.Hunt && a.animal != null && a.animal.alive) a.target = a.animal.pos;
-                float reach = a.kind == ActionKind.Hunt ? 20f : a.kind == ActionKind.Drink || a.kind == ActionKind.Fish ? 3f : 2f;
+                float reach = a.kind == ActionKind.Hunt ? 20f : a.kind == ActionKind.Drink && a.node == null ? 60f : a.kind == ActionKind.Drink || a.kind == ActionKind.Fish ? 3f : 2f;   // rain, snow or a tap: right here
                 if (Vec2.Dist(p.pos, a.target) <= reach) { a.arrived = true; p.driving = false; return OnArrive(p); }
                 Walk(p, a.target);
                 return false;
@@ -362,8 +362,11 @@ namespace Evolution.Core
             if (detourUntil.TryGetValue(p.id, out long du) && world.minute > du) { detourUntil.Remove(p.id); detourSide.Remove(p.id); }
             float step = TownTravelSpeed(p, Vec2.Dist(p.pos, target));
             if (world.IsDark && p.Count(Item.Torch) == 0 && !p.driving && !InTown(TribeOf(p))) step *= 0.5f;     // towns have street lights
-            float dist = Vec2.Dist(p.pos, target);
-            Vec2 dir = (target - p.pos).Normalized;
+            float fullDist = Vec2.Dist(p.pos, target);
+            // round the water by a way worked out earlier, if there is one
+            Vec2 aim = p.onBoat ? target : RouteAim(p, target);
+            float dist = Vec2.Dist(p.pos, aim);
+            Vec2 dir = (aim - p.pos).Normalized;
             if (!p.onBoat) step *= world.WalkFactor(p.pos, dir);        // uphill is slow, steep downhill too
             Vec2 next = p.pos + dir * Math.Min(step, dist);
             if (!p.onBoat) next = SkirtFires(p.pos, next);
@@ -383,8 +386,11 @@ namespace Evolution.Core
             if (p.onBoat && world.IsWalkable(next)) p.onBoat = false;
             if (world.IsWalkable(next)) { p.pos = next; if (p.AgeYears >= 3f) world.Tread(next); return; }
             var ak = p.action.kind;
-            if ((ak == ActionKind.Drink || ak == ActionKind.Fish) && dist < 70f) { p.action.arrived = true; p.action.workMinutes = Math.Max(p.action.workMinutes, 5); return; }
-            if (dist < 60f && world.BiomeAt(next) != Biome.DeepSea) { p.pos = next; return; }
+            if ((ak == ActionKind.Drink || ak == ActionKind.Fish) && fullDist < 70f) { p.action.arrived = true; p.action.workMinutes = Math.Max(p.action.workMinutes, 5); return; }
+            if (fullDist < 60f && world.BiomeAt(next) != Biome.DeepSea) { p.pos = next; return; }
+            // on a planned way, the shallows on it are meant to be waded
+            if (!p.onBoat && OnRoute(p, target) && world.BiomeAt(next) != Biome.DeepSea) { p.pos = p.pos + dir * Math.Min(step * 0.5f, dist); return; }
+            if (!p.onBoat && PlanRoute(p, target)) return;
             // Hemmed in on a spit or a pocket beach, going back and forth along the shore without getting any closer:
             // wade across the shallows instead.
             if (!progress.TryGetValue(p.id, out var pr) || dist < pr.best - 3f || dist > pr.best + 60f || world.minute - pr.last > 30)

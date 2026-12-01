@@ -171,8 +171,9 @@ namespace Evolution.Game
                     long keep = world.minute;
                     world.minute = (world.minute / (World.MinutesPerDay * World.DaysPerYear)) * World.MinutesPerDay * World.DaysPerYear + 75L * World.MinutesPerDay + 11 * 60;
                     Vec2 gm = FindBiome(world, Biome.Grassland, home + new Vec2(120f, -80f));
-                    Place(cam, world, gm, 1.2f, gm + new Vec2(25f, 12f), 0f);
+                    Place(cam, world, gm, 1.1f, gm + new Vec2(9f, 4f), -0.2f);
                     for (int i = 0; i < 4; i++) yield return null;
+                    log.AppendLine($"meadow: day of year {world.DayOfYear}, biome {world.BiomeAt(gm)}, {g.WorldView.GroundInfo()}");
                     yield return Shot("41_meadow_flowers");
                     world.minute = keep;
                     for (int i = 0; i < 2; i++) yield return null;

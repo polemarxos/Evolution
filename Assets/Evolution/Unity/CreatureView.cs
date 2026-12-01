@@ -2043,7 +2043,7 @@ namespace Evolution.Game
                 }
                 // a log on the shoulder: the right hand holds it
                 if (b.props.TryGetValue("log", out var lg) && lg.activeSelf && b.babyMode == 0)
-                    TwoBoneIK(b.upperArmR, b.lowerArmR, b.handR, lg.transform.position + lg.transform.forward * 0.42f + f * Vector3.right * 0.04f - Vector3.up * 0.07f, f * Vector3.right + Vector3.down, 1f);
+                    TwoBoneIK(b.upperArmR, b.lowerArmR, b.handR, lg.transform.position + lg.transform.forward * 0.2f + f * Vector3.right * 0.02f - Vector3.up * 0.06f, f * Vector3.right + Vector3.down, 1f);
                 // old age: a stooped back and a forward-tilted head
                 if (b.spine != null && b.age > 52f) b.spine.rotation = Quaternion.AngleAxis(Mathf.Clamp01((b.age - 52f) / 20f) * 14f, f * Vector3.right) * b.spine.rotation;
                 // grief bows the head; cold makes the body shiver; fear hunches the shoulders

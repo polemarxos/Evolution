@@ -117,6 +117,13 @@ namespace Evolution.Game
             return removed;
         }
 
+        public int CountOf(VisualAsset a)
+        {
+            int c = 0;
+            foreach (var d in chunks) if (d != null && d.TryGetValue(a, out var l)) c += l.Count;
+            return c;
+        }
+
         public void Add(VisualAsset a, Vector3 pos, float yaw, float scale, float tilt = 0f)
         {
             if (a == null || a.lods[0] == null) return;

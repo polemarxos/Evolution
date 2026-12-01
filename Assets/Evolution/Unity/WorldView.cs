@@ -1492,6 +1492,7 @@ namespace Evolution.Game
         }
 
         public void ForceSync() { SyncStructures(); }
+        public string GroundInfo() { int fl = 0; if (procFlowers != null) foreach (var f in procFlowers) fl += ground.CountOf(f); return $"blooming {groundSeason}, flower clumps {fl}"; }
         readonly Dictionary<int, int> builtStyle = new Dictionary<int, int>();
         static int HomeStyle(int era) => era < 5 ? (era >= 3 ? 1 : 0) : era <= 6 ? 2 : era <= 8 ? 3 : 4;
         public void TestRainbow() { rainbow = 1f; }

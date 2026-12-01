@@ -96,13 +96,13 @@ namespace Evolution.Game
             {
                 Vector3 root = new Vector3(b.R(-0.35f, 0.35f), 0, b.R(-0.35f, 0.35f));
                 for (int k = 0; k < 2; k++) b.Blade(root + new Vector3(b.R(-0.05f, 0.05f), 0, b.R(-0.05f, 0.05f)), b.R(0.08f, 0.16f), 0.025f, 0.08f, leaf * b.R(0.85f, 1.1f));
-                float h = b.R(0.16f, 0.34f) * size;
+                float h = b.R(0.3f, 0.55f) * size;
                 Vector3 top = root + new Vector3(b.R(-0.05f, 0.05f), h, b.R(-0.05f, 0.05f));
                 b.Cylinder(root, top, 0.004f, 0.003f, 3, leaf, false);
                 // the head tips towards the light a little
                 Vector3 up = (Vector3.up + new Vector3(b.R(-0.35f, 0.35f), 0, b.R(-0.35f, 0.35f))).normalized;
                 Vector3 ax = Vector3.Cross(up, Vector3.forward).normalized, ay = Vector3.Cross(up, ax);
-                float pr = b.R(0.018f, 0.03f) * size, rot = b.R(0f, 6.28f);
+                float pr = b.R(0.026f, 0.04f) * size, rot = b.R(0f, 6.28f);
                 Color pc = petal * b.R(0.9f, 1.08f);
                 for (int k = 0; k < petals; k++)
                 {
