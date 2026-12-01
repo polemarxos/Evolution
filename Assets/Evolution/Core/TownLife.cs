@@ -20,19 +20,28 @@ namespace Evolution.Core
         {
             if (t.townCentreSet) return t.townCentre;
             Vec2 best = t.home; float bestScore = float.MaxValue;
-            for (int i = 0; i < 16; i++)
+            // Towns grow on wide, gentle, low ground (a valley floor, a coastal plain), not on a hilltop: judge each
+            // spot by the steepness between neighbouring points over 280 m, how much of it is dry land, and its height.
+            for (int i = 0; i < 24; i++)
             {
-                float a = i / 16f * (float)Math.PI * 2f;
-                for (float d = 110f; d <= 330f; d += 110f)
+                float a = i / 24f * (float)Math.PI * 2f;
+                for (float d = 110f; d <= 550f; d += 110f)
                 {
                     Vec2 c = t.home + new Vec2((float)Math.Cos(a), (float)Math.Sin(a)) * d;
-                    int ok = 0; float rough = 0f;
-                    for (int k = 0; k < 25; k++)
+                    int ok = 0; float steep = 0f;
+                    var hs = new float[49];
+                    for (int k = 0; k < 49; k++)
                     {
-                        Vec2 q = c + new Vec2((k % 5 - 2) * 40f, (k / 5 - 2) * 40f);
-                        if (world.IsWalkable(q) && !world.IsWaterAt(q)) { ok++; rough += Math.Abs(world.HeightAt(q) - world.HeightAt(c)); }
+                        Vec2 q = c + new Vec2((k % 7 - 3) * 40f, (k / 7 - 3) * 40f);
+                        hs[k] = world.HeightAt(q);
+                        if (world.IsWalkable(q) && !world.IsWaterAt(q)) ok++;
                     }
-                    float score = (25 - ok) * 50f + rough / Math.Max(1, ok) + d * 0.05f;
+                    for (int k = 0; k < 49; k++)
+                    {
+                        if (k % 7 < 6) steep += Math.Abs(hs[k + 1] - hs[k]);
+                        if (k / 7 < 6) steep += Math.Abs(hs[k + 7] - hs[k]);
+                    }
+                    float score = (49 - ok) * 40f + steep / 84f * 12f + (world.HeightAt(c) - World.SeaLevel) * 0.08f + d * 0.04f;
                     if (score < bestScore) { bestScore = score; best = c; }
                 }
             }
