@@ -223,6 +223,8 @@ namespace Evolution.Game
         }
         float lastNight = -1f, lastSnow = -1f;
         readonly List<GameObject> festiveLights = new List<GameObject>();
+        /// <summary>For the visual test: festive light strings made / lit.</summary>
+        public string FestiveInfo => $"festive {festiveLights.Count(f => f != null)} made, {festiveLights.Count(f => f != null && f.activeSelf)} lit, day {world.DayOfYear}";
         readonly List<(Light light, float strength)> townGlows = new List<(Light, float)>();
 
         // ------------------------------------------------------------------ building the town
@@ -462,6 +464,23 @@ namespace Evolution.Game
                     }
                 }
                 foreach (var c in lots) Plate(lawn, c, cell * 0.5f - rw * 0.5f - pw + 0.05f, 0.12f);
+                // blocks left between the streets with no building (too steep, or by the old camp) become small parks
+                var parks = new List<Vec2>();
+                foreach (var (x, y) in cells)
+                {
+                    if (used.Contains((x, y))) continue;
+                    if (!(edges.Contains((x, y, 0)) && edges.Contains((x, y + 1, 0)) && edges.Contains((x, y, 1)) && edges.Contains((x + 1, y, 1)))) continue;
+                    Vec2 pc = centre + new Vec2(x * cell, y * cell);
+                    if (Vec2.Dist(pc, t.home) < 40f) continue;
+                    parks.Add(pc);
+                    Plate(lawn, pc, cell * 0.5f - rw * 0.5f - pw + 0.05f, 0.12f);
+                }
+                if (era >= Era.EnginesAndWires)
+                {
+                    var wvp = GetComponent<WorldView>();
+                    int pk = 0;
+                    foreach (var pc in parks) for (int k = 0; k < 3; k++) wvp?.AddStreetTree(pc + new Vec2(Mathf.Cos(k * 2.1f + pk) * 4.5f, Mathf.Sin(k * 2.1f + pk) * 4.5f), pk++ * 5 + k);
+                }
                 Holder(root.transform, "Pavements", pave.Make("Pavements"), StructureVisuals.Mat("clay_plaster", 1.6f, era >= Era.Modern ? new Color(0.78f, 0.77f, 0.74f) : new Color(0.66f, 0.63f, 0.58f), 0.05f), false);
                 Holder(root.transform, "Lawns", lawn.Make("Lawns"), era >= Era.EnginesAndWires
                     ? StructureVisuals.Mat("grass2", 3f, new Color(0.55f, 0.66f, 0.45f), 0.04f, "Ground")

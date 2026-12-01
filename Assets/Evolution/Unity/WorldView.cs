@@ -1716,6 +1716,7 @@ namespace Evolution.Game
             foreach (var n in world.nodes) if (n.alive && n.kind == NodeKind.Tree && Vec2.SqrDist(n.pos, c) < r * r) n.alive = false;
             simNodes?.RemoveWithin(c.x, c.y, r);
             GrassField.Pave(c.x, c.y, r);
+            plots.Add((c, r));
             ClearArea(c, r);
         }
 
@@ -1777,8 +1778,10 @@ namespace Evolution.Game
 
         /// <summary>A planted street tree (a young broadleaf, pruned to a clear trunk) on a pavement.</summary>
         readonly HashSet<(int, int)> streetTrees = new HashSet<(int, int)>();
+        readonly List<(Vec2 c, float r)> plots = new List<(Vec2, float)>();
         public void AddStreetTree(Vec2 at, int v)
         {
+            foreach (var (c, r) in plots) if (Vec2.SqrDist(c, at) < (r + 3f) * (r + 3f)) return;     // not over a school or the market
             if (!streetTrees.Add((Mathf.RoundToInt(at.x), Mathf.RoundToInt(at.y)))) return;     // planted already (the city was rebuilt)
             var a = ArtLibrary.Broadleaf(1 + Mathf.Abs(v) % 3);
             decor.Add(a, Ground(at, 0.3f), (v * 47) % 360, 0.55f + (Mathf.Abs(v) % 5) * 0.04f);

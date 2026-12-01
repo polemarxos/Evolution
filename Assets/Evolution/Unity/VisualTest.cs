@@ -464,7 +464,8 @@ namespace Evolution.Game
                     int doy = world.DayOfYear;
                     world.minute += (long)(((352 - doy) + World.DaysPerYear) % World.DaysPerYear) * World.MinutesPerDay;
                     for (int i = 0; i < 3; i++) yield return null;
-                    yield return CityShot("37_festive_winter", Era.Information, 400000f, 0.2f, 19.5f, 45f, 110f);
+                    yield return CityShot("37_festive_winter", Era.Information, 400000f, 0.2f, 19.5f, 75f, 70f);
+                    log.AppendLine(CityView.Instance.FestiveInfo);
                 }
                 yield return CityShot("24_future_city", Era.SpaceAge, 2000000f, 0f, 10f, 140f, 320f);
                 // a launch, 12 seconds after lift-off, seen from the ground
