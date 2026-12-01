@@ -264,7 +264,7 @@ namespace Evolution.Core
                     var mom = Get(p.motherId);
                     if (mom != null && mom.alive && Vec2.Dist(mom.pos, p.pos) > 20f && !IsAsleep(mom))
                         Add((0.9f + (p.AgeYears < 6 ? 0.6f : 0f)) * (1f - Math.Max(p.thirst, p.hunger) * 0.8f), ActionKind.Wander, mom.pos + rng.InCircle(4), p.AgeYears < 6 ? "Mama! Wait for me!" : "I go where mother goes.", 5);
-                    else if (mom != null && mom.alive && p.AgeYears >= 5f && mom.action.arrived && mom.action.node != null && mom.action.node.alive
+                    else if (!NoHelpTest && mom != null && mom.alive && p.AgeYears >= 5f && mom.action.arrived && mom.action.node != null && mom.action.node.alive
                              && (mom.action.kind == ActionKind.Forage || (mom.action.kind == ActionKind.Gather && mom.action.item != Item.Log)) && p.hunger < 0.6f && p.thirst < 0.6f)
                         // older children help: picking beside their mother, carrying what they can
                         Add(0.8f, mom.action.kind, mom.action.node.pos + rng.InCircle(1.5f), rng.Chance(0.5f) ? "I help mother. Look how many I found!" : "I pick too. Mine go in the basket.", 30, node: mom.action.node, item: mom.action.item);
@@ -353,6 +353,7 @@ namespace Evolution.Core
         };
         static readonly string[] NumberTopics = { "one", "two", "three", "many", "hand of", "season", "year" };
 
+        public static bool NoHelpTest = Environment.GetEnvironmentVariable("EVO_NOHELP") == "1";
         [NonSerialized] readonly Dictionary<int, int> detourSide = new Dictionary<int, int>();
         [NonSerialized] readonly Dictionary<int, long> detourUntil = new Dictionary<int, long>();
         [NonSerialized] readonly Dictionary<int, (float best, long since, long last)> progress = new Dictionary<int, (float, long, long)>();

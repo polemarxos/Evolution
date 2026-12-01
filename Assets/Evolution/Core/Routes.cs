@@ -58,7 +58,15 @@ namespace Evolution.Core
 
         /// <summary>A way over land from one point to another, as a list of points about every 8-30 m; null if there is none
         /// within a reasonable search (or the target is out at sea).</summary>
+        public static long RouteTicks, RouteCalls;
         List<Vec2> FindRoute(Vec2 from, Vec2 to)
+        {
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); RouteCalls++;
+            try { return FindRouteInner(from, to); }
+            finally { RouteTicks += System.Diagnostics.Stopwatch.GetTimestamp() - t0; }
+        }
+
+        List<Vec2> FindRouteInner(Vec2 from, Vec2 to)
         {
             int n = World.Grid * World.Grid;
             if (rCost == null) { rCost = new float[n]; rFrom = new int[n]; rStamp = new int[n]; heapItem = new int[4096]; heapKey = new float[4096]; }

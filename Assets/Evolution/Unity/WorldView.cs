@@ -939,6 +939,25 @@ namespace Evolution.Game
                             break;
                     }
                 }
+            // Spring flowers in drifts on the open grass near the camera: denser than the general cover, in patches of one kind
+            if (blooming)
+            {
+                const float fstep = 1.1f; int fr = (int)(45f / fstep);
+                int fx0 = (int)(cam.x / fstep), fy0 = (int)(cam.z / fstep);
+                for (int x = fx0 - fr; x <= fx0 + fr; x++)
+                    for (int y = fy0 - fr; y <= fy0 + fr; y++)
+                    {
+                        float px = (x + H01(x, y, 41)) * fstep, py = (y + H01(x, y, 42)) * fstep;
+                        float dx = px - cam.x, dy = py - cam.z;
+                        if (dx * dx + dy * dy > 45f * 45f) continue;
+                        float drift = Mathf.PerlinNoise(px * 0.06f + 31.7f, py * 0.06f + 4.3f);
+                        if (drift < 0.5f || H01(x, y, 43) > (drift - 0.5f) * 2.2f * grassDensity) continue;
+                        Vec2 q = new Vec2(px, py);
+                        if (world.BiomeAt(q) != Biome.Grassland || AtCave(q, 10f) || Slope(q) > 0.6f) continue;
+                        int kind = (int)(Mathf.PerlinNoise(px * 0.03f + 9.1f, py * 0.03f + 1.7f) * 7f) % 5;
+                        ground.Add(Flowers()[kind], Ground(q), H01(x, y, 44) * 360f, 0.9f + H01(x, y, 45) * 0.6f);
+                    }
+            }
             // Reeds around ponds
             foreach (var pd in world.ponds)
             {
