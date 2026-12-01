@@ -54,6 +54,10 @@ electricity, and pandemics that travel by plane. Medicine and better tech make t
 
 Get close to a house and look down, or follow someone home, and the roof comes off so you can see the rooms:
 skins and a hearth early on, then beds and a table, an iron stove, and eventually a sofa in front of the TV.
+Schools, clinics, works and the windmill open the same way, with kids at their desks, patients in bed and people
+at the machines during the day.
+
+Towns that trade by sea send ships along the coast: sailing traders at first, then steamers, then container ships.
 
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog, gales,

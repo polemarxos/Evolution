@@ -79,8 +79,14 @@ Get close to a house and look down, or follow someone home (select them, F), and
 how they live: skins and a hearth at first, then beds and a table, an iron stove, and in the end a kitchen and a
 sofa in front of the TV.
 
-In a town the same works for the school, the clinic and the works. On a weekday morning the children are at their
-desks, the healers are on the ward, and the smiths and fitters are at the machines.
+In a town the same works for the school, the clinic and the works, and for the windmill. On a weekday morning the
+children are at their desks, the healers are on the ward, and the smiths and fitters are at the machines.
+
+## Ships
+
+Once two towns on the coast trade and one of them has sails, ships run between them along the coast: two-masted
+traders, then coal steamers after the Industrial Age, then container ships in the Modern Age. They sail at real
+speed, so a trip round the island takes a while.
 
 ## Space
 
