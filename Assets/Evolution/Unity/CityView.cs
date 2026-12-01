@@ -224,6 +224,18 @@ namespace Evolution.Game
         float lastNight = -1f, lastSnow = -1f;
         readonly List<GameObject> festiveLights = new List<GameObject>();
         /// <summary>For the visual test: festive light strings made / lit.</summary>
+        public bool FestiveCentre(out Vector3 c)
+        {
+            c = default;
+            foreach (var f in festiveLights)
+            {
+                if (f == null) continue;
+                var r = f.GetComponentInChildren<MeshRenderer>(true); if (r == null) continue;
+                var m = r.GetComponent<MeshFilter>().sharedMesh; if (m == null || m.vertexCount == 0) continue;
+                c = r.transform.TransformPoint(m.vertices[m.vertexCount / 2]); return true;
+            }
+            return false;
+        }
         public string FestiveInfo => $"festive {festiveLights.Count(f => f != null)} made, {festiveLights.Count(f => f != null && f.activeSelf)} lit, day {world.DayOfYear}";
         readonly List<(Light light, float strength)> townGlows = new List<(Light, float)>();
 
@@ -506,7 +518,7 @@ namespace Evolution.Game
                                 Vec2 q = l + (r - l) * u;
                                 float y = 6.2f - Mathf.Sin(u * Mathf.PI) * 1.1f;
                                 var p = Ground(q, y);
-                                bulbs[(kb + (int)(f * 2)) % 4].Box(p, 0.14f, 0.14f, 0.14f, 0f, 3f, null);
+                                bulbs[(kb + (int)(f * 2)) % 4].Box(p, 0.2f, 0.2f, 0.2f, 0f, 3f, null);
                                 nb++;
                             }
                         }

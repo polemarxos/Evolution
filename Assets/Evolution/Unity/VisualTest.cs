@@ -466,6 +466,13 @@ namespace Evolution.Game
                     for (int i = 0; i < 3; i++) yield return null;
                     yield return CityShot("37_festive_winter", Era.Information, 400000f, 0.2f, 19.5f, 75f, 70f);
                     log.AppendLine(CityView.Instance.FestiveInfo);
+                    if (CityView.Instance.FestiveCentre(out var fc))
+                    {
+                        var from = fc + new Vector3(-18f, 6f, -22f);
+                        cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(fc - from));
+                        for (int i = 0; i < 2; i++) yield return null;
+                        yield return Shot("37b_festive_street");
+                    }
                 }
                 yield return CityShot("24_future_city", Era.SpaceAge, 2000000f, 0f, 10f, 140f, 320f);
                 // a launch, 12 seconds after lift-off, seen from the ground
