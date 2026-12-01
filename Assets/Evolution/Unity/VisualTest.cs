@@ -159,7 +159,7 @@ namespace Evolution.Game
                     }
                     Vec2 inland = sea + (bs - sea).Normalized * 14f;
                     var birds = g.WorldView.GetComponent<Birds>();
-                    Vec2 gullAt = inland + (sea - inland) * 0.45f + new Vec2(4f, 3f);
+                    Vec2 toSea = (sea - inland).Normalized; Vec2 gullAt = inland + toSea * 12f + new Vec2(-toSea.y, toSea.x) * 4f;     // far enough that the camera does not put them up
                     birds?.TestLand(new Vector3(gullAt.x, world.HeightAt(gullAt), gullAt.y), true);
                     Place(cam, world, inland, 1.6f, sea + (sea - inland).Normalized * 10f, 0f);
                     for (int i = 0; i < 3; i++) yield return null;
