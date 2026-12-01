@@ -466,6 +466,7 @@ namespace Evolution.Game
                     for (int i = 0; i < 3; i++) yield return null;
                     yield return CityShot("37_festive_winter", Era.Information, 400000f, 0.2f, 19.5f, 75f, 70f);
                     log.AppendLine(CityView.Instance.FestiveInfo);
+                    { var lw = GameObject.Find("Lawns"); var lm = lw != null ? lw.GetComponent<MeshRenderer>().sharedMaterial : null; log.AppendLine("lawns: " + (lm == null ? "none" : $"{lm.name} tex={(lm.mainTexture != null ? lm.mainTexture.name : "NONE")} col={lm.GetColor("_Color")}")); }
                     if (CityView.Instance.FestiveCentre(out var fc))
                     {
                         var from = fc + new Vector3(-16f, 30f, -16f);
