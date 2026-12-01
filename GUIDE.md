@@ -82,6 +82,18 @@ sofa in front of the TV.
 In a town the same works for the school, the clinic and the works, and for the windmill. On a weekday morning the
 children are at their desks, the healers are on the ward, and the smiths and fitters are at the machines.
 
+## Town life
+
+Towns have a temple with a bell tower. On the morning of the day of rest most people go, and you can look in and
+see them on the benches. Weddings bring the whole band together. Once a town has laws and printing, its leader is
+chosen by vote every four years, and the chronicle reports the result.
+
+## Nature through the year
+
+Animals have their young in spring and bears sleep through the end of winter. Skeins of geese pass over high up,
+heading south in autumn and north in spring. On warm days in spring and summer, get down close to the grass and
+you'll see butterflies.
+
 ## Ships
 
 Once two towns on the coast trade and one of them has sails, ships run between them along the coast: two-masted

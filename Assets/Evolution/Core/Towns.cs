@@ -260,7 +260,7 @@ namespace Evolution.Core
                 else if (t.townsfolk < 200f) continue;
                 // every town has its own temper: some are restless and inventive, some slow and careful (colonies
                 // of one mother town had moved into each new age in the same year)
-                chance *= 0.45f + ((t.id * 2654435761u) % 1000u) / 1000f * 1.3f;
+                chance *= t.id == 0 ? 1f : 0.7f + (((t.id + 7) * 2654435761u) % 1000u) / 1000f * 0.6f;     // the first town keeps the usual pace
                 if (!rng.Chance(Math.Min(0.6f, chance))) continue;
                 cands.Remove(d);
                 if (d.era <= 5) t.lastCraftInsight = world.Year;

@@ -212,7 +212,7 @@ namespace Evolution.Game
             {
                 lastSnow = snow;
                 roofMat.color = Color.Lerp(new Color(0.3f, 0.3f, 0.31f), new Color(0.86f, 0.88f, 0.92f), snow * 0.9f);
-                foreach (var (nm, col, gl) in new[] { ("ClayRoof", new Color(0.52f, 0.28f, 0.2f), 0.08f), ("FeltRoof", new Color(0.22f, 0.21f, 0.2f), 0.05f) })
+                foreach (var (nm, col, gl) in new[] { ("ClayRoof", new Color(0.4f, 0.22f, 0.17f), 0.08f), ("FeltRoof", new Color(0.22f, 0.21f, 0.2f), 0.05f) })
                     Plain(nm, col, gl).color = Color.Lerp(col, new Color(0.86f, 0.88f, 0.92f), snow * 0.9f);
                 roadOld.color = Color.Lerp(new Color(0.34f, 0.31f, 0.28f), new Color(0.62f, 0.62f, 0.64f), snow * 0.6f);
                 roadNew.color = Color.Lerp(new Color(0.11f, 0.11f, 0.12f), new Color(0.5f, 0.51f, 0.53f), snow * 0.45f);
@@ -448,7 +448,7 @@ namespace Evolution.Game
             GetComponent<WorldView>()?.ClearLots(lots, foot * 0.5f + 1f);
             foreach (var kv in builders) Holder(root.transform, "Buildings " + kv.Key, kv.Value.Make("City" + kv.Key), Facade(kv.Key));
             Holder(root.transform, "Roofs", roof.Make("Roofs"), roofMat);
-            Holder(root.transform, "Roofs clay", oldRoofs[1].Make("RoofsClay"), Plain("ClayRoof", new Color(0.52f, 0.28f, 0.2f), 0.08f));
+            Holder(root.transform, "Roofs clay", oldRoofs[1].Make("RoofsClay"), Plain("ClayRoof", new Color(0.4f, 0.22f, 0.17f), 0.08f));
             Holder(root.transform, "Roofs felt", oldRoofs[2].Make("RoofsFelt"), Plain("FeltRoof", new Color(0.22f, 0.21f, 0.2f), 0.05f));
 
             // roads along the edges of the used cells
