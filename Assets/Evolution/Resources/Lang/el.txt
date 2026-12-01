@@ -1696,3 +1696,10 @@ Schools, clinics and works open the same way.\n	Τα σχολεία, τα ιατ
 Finish the kiln.	Να τελειώσουμε το καμίνι.
 Finish the hut.	Να τελειώσουμε την καλύβα.
 Market day. Fresh bread, fish, and everyone you know.	Μέρα αγοράς. Φρέσκο ψωμί, ψάρια, και όλοι οι γνωστοί.
+{0} and {1} were married. Family and friends filled the hall; there was dancing until late.	{0} και {1} παντρεύτηκαν. Συγγενείς και φίλοι γέμισαν την αίθουσα· χόρευαν ως αργά.
+{0} and {1} were joined before the fire. The whole band feasted and sang for them.	{0} και {1} ενώθηκαν μπροστά στη φωτιά. Όλη η ομάδα έφαγε και τραγούδησε γι' αυτούς.
+{0} and {1} are together now. A good day.	{0} και {1} είναι μαζί πια. Καλή μέρα.
+{0} voted. {1} won with {2}% against {3}.	Η φυλή {0} ψήφισε. Κέρδισε ο/η {1} με {2}% απέναντι στον/στην {3}.
+{0} voted. {1} was chosen to lead them.	Η φυλή {0} ψήφισε. Ο/Η {1} επιλέχθηκε να τους ηγηθεί.
+They voted for me. Now I have to keep my promises.	Με ψήφισαν. Τώρα πρέπει να κρατήσω τις υποσχέσεις μου.
+To the temple. Songs, and the old story of {0}.	Στον ναό. Τραγούδια, και η παλιά ιστορία: {0}.

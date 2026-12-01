@@ -47,5 +47,15 @@ static class FutureTest
         }
         if (Simulation.Profiling) for (int i = 0; i < Simulation.Prof.Length; i++) Console.WriteLine($"  {Simulation.ProfNames[i]}: {Simulation.Prof[i] / (double)System.Diagnostics.Stopwatch.Frequency:0.0}s");
         Console.WriteLine($"end Y{sim.world.Year}: transcended {sim.transcended} ({sim.transcendedYear}), ideas {sim.everDiscovered.Count}");
+        {
+            // a long game must save and load whole
+            var sw2 = System.Diagnostics.Stopwatch.StartNew();
+            var ms = new System.IO.MemoryStream(); SaveGame.Save(sim, ms, "future");
+            long size = ms.Length; ms.Position = 0;
+            var back = SaveGame.Load(ms);
+            Console.WriteLine($"save {size / 1024} KB in {sw2.ElapsedMilliseconds} ms; loaded: year {back.world.Year}, pop {back.Population} (was {sim.Population}), towns {back.tribes.Count(t => !t.extinct)} (was {sim.tribes.Count(t => !t.extinct)}), townsfolk {back.tribes.Sum(t => t.townsfolk):0} (was {sim.tribes.Sum(t => t.townsfolk):0}), history {back.worldHistory.Count}, ideas {back.everDiscovered.Count}");
+            back.StepMinutes(World.MinutesPerDay * 30);
+            Console.WriteLine($"a month after loading: pop {back.Population}");
+        }
     }
 }

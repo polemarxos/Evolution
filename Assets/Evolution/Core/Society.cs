@@ -64,6 +64,20 @@ namespace Evolution.Core
                 if (p.id == t.leaderId) respect += 0.5f;      // a leader keeps the role unless someone clearly stands out
                 if (respect > bestScore) { bestScore = respect; best = p; }
             }
+            // once a town has laws, printing and a parliament of sorts, the leader is chosen by vote every four years
+            if (best != null && InTown(t) && TribeHas(t.id, Idea.Laws) && TribeHas(t.id, Idea.Printing))
+            {
+                if (world.Year % 4 != 0) return;
+                var rival = members.Where(p => p != best && p.IsAdult).OrderByDescending(p => p.genes.sociability + p.IQ * 0.01f).FirstOrDefault();
+                float share = 50f + rng.Range(-12f, 18f);
+                if (rival != null && rng.Chance(0.4f)) { var tmp = best; best = rival; rival = tmp; }
+                chronicle.Add(world, EventKind.Tribe, rival != null
+                    ? $"{t.name} voted. {best.name} won with {share:0}% against {rival.name}."
+                    : $"{t.name} voted. {best.name} was chosen to lead them.", best);
+                if (best.id != t.leaderId) best.Think(world.minute, "They voted for me. Now I have to keep my promises.", "elected");
+                t.leaderId = best.id;
+                return;
+            }
             if (best != null && best.id != t.leaderId)
             {
                 var old = Get(t.leaderId);

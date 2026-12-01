@@ -861,7 +861,16 @@ namespace Evolution.Core
             a.AddAffinity(b.id, 0.6f); b.AddAffinity(a.id, 0.6f);
             if (announce)
             {
-                chronicle.Add(world, EventKind.Bond, $"{a.name} and {b.name} became a couple.", a);
+                var bt = TribeOf(a);
+                if (bt.era >= Era.NewStoneAge && TribeHas(bt.id, Idea.Myths))
+                {
+                    // a wedding: the band gathers, eats and sings for the new couple
+                    chronicle.Add(world, EventKind.Bond, bt.era >= Era.Industry
+                        ? $"{a.name} and {b.name} were married. Family and friends filled the hall; there was dancing until late."
+                        : $"{a.name} and {b.name} were joined before the fire. The whole band feasted and sang for them.", a);
+                    foreach (var o in Members(bt.id)) if (o != a && o != b && Vec2.Dist(o.pos, a.pos) < 200f) Rejoice(o, 0.2f, $"{a.name} and {b.name} are together now. A good day.", "wedding" + a.id);
+                }
+                else chronicle.Add(world, EventKind.Bond, $"{a.name} and {b.name} became a couple.", a);
                 a.Think(world.minute, $"I want to stay near {b.name}. Always.");
                 b.Think(world.minute, $"{a.name} sleeps beside me now.");
             }

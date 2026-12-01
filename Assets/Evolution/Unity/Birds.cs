@@ -12,7 +12,7 @@ namespace Evolution.Game
     /// </summary>
     public class Birds : MonoBehaviour
     {
-        enum Kind { Gull, Crow, Starling, Eagle }
+        enum Kind { Gull, Crow, Starling, Eagle, Goose, Butterfly }
 
         class Bird { public Vector3 pos, vel; public float phase, flapUntil, offset, height; }
 
@@ -40,10 +40,12 @@ namespace Evolution.Game
         {
             world = w;
             rnd = new System.Random(w.seed);
-            meshes = new Mesh[4][];
+            meshes = new Mesh[6][];
             meshes[(int)Kind.Gull] = BuildFrames(0.62f, 0.16f, new Color(0.92f, 0.93f, 0.95f), new Color(0.62f, 0.66f, 0.7f), new Color(0.12f, 0.12f, 0.13f));
             meshes[(int)Kind.Crow] = BuildFrames(0.46f, 0.15f, new Color(0.08f, 0.08f, 0.09f), new Color(0.06f, 0.06f, 0.07f), new Color(0.04f, 0.04f, 0.05f));
             meshes[(int)Kind.Starling] = BuildFrames(0.19f, 0.07f, new Color(0.16f, 0.14f, 0.15f), new Color(0.12f, 0.11f, 0.12f), new Color(0.1f, 0.09f, 0.1f));
+            meshes[(int)Kind.Butterfly] = BuildFrames(0.035f, 0.008f, new Color(0.15f, 0.1f, 0.05f), new Color(0.95f, 0.55f, 0.12f), new Color(0.1f, 0.08f, 0.06f));
+            meshes[(int)Kind.Goose] = BuildFrames(0.8f, 0.26f, new Color(0.45f, 0.42f, 0.38f), new Color(0.38f, 0.35f, 0.32f), new Color(0.1f, 0.1f, 0.1f));
             meshes[(int)Kind.Eagle] = BuildFrames(1.05f, 0.3f, new Color(0.3f, 0.22f, 0.14f), new Color(0.24f, 0.17f, 0.1f), new Color(0.08f, 0.07f, 0.06f));
             mat = new Material(Shader.Find("Evolution/Lit")) { enableInstancing = true, name = "Birds" };
             mat.SetFloat("_UseVertexColor", 1f);
@@ -209,7 +211,86 @@ namespace Evolution.Game
                 }
                 Draw(f.kind);
             }
+            if (!grounded) flying += Migrants(camPos, dt);
+            Butterflies(camPos, dt);
             Flying = flying; NearestFlock = nearestPos;
+        }
+
+        // ------------------------------------------------------------ butterflies
+
+        readonly Vector3[] flyPos = new Vector3[24], flyVel = new Vector3[24];
+        readonly float[] flyPhase = new float[24];
+        bool fliesPlaced;
+
+        /// <summary>On warm, dry days in spring and summer butterflies flit over the grass near the watcher (when the
+        /// camera is low enough to see something so small).</summary>
+        void Butterflies(Vector3 cam, float dt)
+        {
+            var season = world.Season;
+            float h = world.HourOfDay;
+            float groundY = world.HeightAt(new Vec2(cam.x, cam.z));
+            bool on = (season == Season.Summer || season == Season.Spring) && h > 9f && h < 18f && !world.raining && cam.y - groundY < 25f;
+            if (!on) { fliesPlaced = false; return; }
+            for (int i = 0; i < flyPos.Length; i++)
+            {
+                bool far = (new Vector2(flyPos[i].x - cam.x, flyPos[i].z - cam.z)).sqrMagnitude > 45f * 45f;
+                if (!fliesPlaced || far)
+                {
+                    float a = (float)rnd.NextDouble() * 6.283f, d = 6f + (float)rnd.NextDouble() * 34f;
+                    var q = new Vec2(cam.x + Mathf.Cos(a) * d, cam.z + Mathf.Sin(a) * d);
+                    var b = world.BiomeAt(q);
+                    if (world.IsWaterAt(q) || (b != Biome.Grassland && b != Biome.Hills)) { flyPos[i] = new Vector3(q.x, -999f, q.y); continue; }
+                    flyPos[i] = new Vector3(q.x, world.HeightAt(q) + 0.5f + (float)rnd.NextDouble() * 0.8f, q.y);
+                }
+                if (flyPos[i].y < -900f) continue;
+                // an erratic, fluttering path a little above the grass
+                flyVel[i] = Vector3.Lerp(flyVel[i], new Vector3((float)rnd.NextDouble() * 2f - 1f, (float)rnd.NextDouble() * 1.4f - 0.7f, (float)rnd.NextDouble() * 2f - 1f) * 1.6f, dt * 2f);
+                flyPos[i] += flyVel[i] * dt;
+                float gy = world.HeightAt(new Vec2(flyPos[i].x, flyPos[i].z));
+                flyPos[i].y = Mathf.Clamp(flyPos[i].y, gy + 0.25f, gy + 2.2f);
+                flyPhase[i] += dt * 9f * Mathf.PI * 2f;
+                float sn = Mathf.Sin(flyPhase[i]);
+                var fwd = flyVel[i].sqrMagnitude > 0.001f ? flyVel[i].normalized : Vector3.forward;
+                batch[sn > 0.2f ? 0 : sn < -0.2f ? 2 : 1].Add(Matrix4x4.TRS(flyPos[i], Quaternion.LookRotation(fwd), Vector3.one * 1.4f));
+            }
+            fliesPlaced = true;
+            Draw(Kind.Butterfly);
+        }
+
+        // ------------------------------------------------------------ geese on passage
+
+        Vector3 skeinPos, skeinDir; float nextSkein; bool skeinOn;
+        float[] wingPhase = new float[17];
+
+        /// <summary>In autumn skeins of geese pass over high in a V, heading south; in spring they come back north.
+        /// One every few minutes of watching, at about 18 m/s and 90 m up.</summary>
+        int Migrants(Vector3 cam, float dt)
+        {
+            var season = world.Season;
+            bool passage = season == Season.Autumn || season == Season.Spring;
+            if (!skeinOn)
+            {
+                if (!passage || Time.time < nextSkein) return 0;
+                skeinOn = true;
+                skeinDir = season == Season.Autumn ? new Vector3(0.25f, 0, -1f).normalized : new Vector3(-0.2f, 0, 1f).normalized;
+                var side = Vector3.Cross(Vector3.up, skeinDir);
+                skeinPos = cam - skeinDir * 700f + side * ((float)rnd.NextDouble() * 300f - 150f);
+                skeinPos.y = Mathf.Max(world.HeightAt(new Vec2(cam.x, cam.z)), World.SeaLevel) + 90f;
+            }
+            skeinPos += skeinDir * 18f * dt;
+            if (Vector3.Dot(skeinPos - cam, skeinDir) > 800f) { skeinOn = false; nextSkein = Time.time + 150f + (float)rnd.NextDouble() * 200f; return 0; }
+            var right = Vector3.Cross(Vector3.up, skeinDir);
+            var rot = Quaternion.LookRotation(skeinDir);
+            for (int i = 0; i < 17; i++)
+            {
+                int rank = (i + 1) / 2; float sideSign = i == 0 ? 0f : (i % 2 == 0 ? 1f : -1f);
+                var p = skeinPos - skeinDir * rank * 3.2f + right * sideSign * rank * 2.6f + Vector3.up * Mathf.Sin(Time.time * 0.7f + i) * 0.4f;
+                wingPhase[i] += dt * 2.6f * Mathf.PI * 2f;
+                float sn = Mathf.Sin(wingPhase[i] + i * 0.4f);
+                batch[sn > 0.35f ? 0 : sn < -0.35f ? 2 : 1].Add(Matrix4x4.TRS(p, rot, Vector3.one));
+            }
+            Draw(Kind.Goose);
+            return 17;
         }
 
         void Draw(Kind k)

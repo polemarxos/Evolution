@@ -53,8 +53,8 @@ namespace Evolution.Core
 
         /// <summary>The city is laid out on a grid of 28 m blocks round the town centre (CityView uses the same grid).</summary>
         public const float CityCell = 28f;
-        public enum Civic { School, Clinic, Works, Market }
-        static readonly (int x, int y)[] civicCells = { (2, -1), (-2, 1), (3, 2), (-1, -2) };
+        public enum Civic { School, Clinic, Works, Market, Temple }
+        static readonly (int x, int y)[] civicCells = { (2, -1), (-2, 1), (3, 2), (-1, -2), (1, 3) };
         /// <summary>The block where the town's school, clinic or works stands; people go inside it for the day.</summary>
         public (int x, int y) CivicCell(Civic c) => civicCells[(int)c];
         public Vec2 CivicSpot(Tribe t, Civic c)
@@ -135,6 +135,9 @@ namespace Evolution.Core
                     add(0.3f * idle, ActionKind.Leisure, TownSpot(t, p.id + 307, 220f), p.AgeYears < 14 ? "To the park! The swings!" : "A walk in the park.", 60f, null, null, Item.None, default, null, null, null);
                 }
             }
+            // the day of rest: a morning service at the temple for those who keep the old faith
+            if (world.Day % 7 == 6 && h >= 9f && h < 11.5f && t.myths.Count > 0 && (p.id * 7 + world.Day) % 3 != 0)
+                add(0.6f, ActionKind.Socialize, CivicSpot(t, Civic.Temple) + rng.InCircle(4f), "To the temple. Songs, and the old story of " + t.myths[0].title + ".", 120f, null, null, Item.None, default, null, null, null);
             // evenings at home
             if (h >= 18f && h < 23f)
                 add(0.45f, ActionKind.Socialize, t.home + rng.InCircle(8f), t.era >= Era.Modern && rng.Chance(0.4f) ? "We watch the television together." : rng.Pick(eveningThoughts), 60f, null, null, Item.None, default, null, null, null);

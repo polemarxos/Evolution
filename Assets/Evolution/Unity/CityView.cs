@@ -212,6 +212,8 @@ namespace Evolution.Game
             {
                 lastSnow = snow;
                 roofMat.color = Color.Lerp(new Color(0.3f, 0.3f, 0.31f), new Color(0.86f, 0.88f, 0.92f), snow * 0.9f);
+                foreach (var (nm, col, gl) in new[] { ("ClayRoof", new Color(0.52f, 0.28f, 0.2f), 0.08f), ("FeltRoof", new Color(0.22f, 0.21f, 0.2f), 0.05f) })
+                    Plain(nm, col, gl).color = Color.Lerp(col, new Color(0.86f, 0.88f, 0.92f), snow * 0.9f);
                 roadOld.color = Color.Lerp(new Color(0.34f, 0.31f, 0.28f), new Color(0.62f, 0.62f, 0.64f), snow * 0.6f);
                 roadNew.color = Color.Lerp(new Color(0.11f, 0.11f, 0.12f), new Color(0.5f, 0.51f, 0.53f), snow * 0.45f);
             }
@@ -306,7 +308,7 @@ namespace Evolution.Game
             return go;
         }
 
-        bool Buildable(Vec2 c, float half, Vec2 home)
+        bool Buildable(Vec2 c, float half, Vec2 home, float maxRise = -1f)
         {
             if (Vec2.Dist(c, home) < 55f) return false;        // the old camp stays as it is
             float lo = float.MaxValue, hi = float.MinValue;
@@ -316,7 +318,7 @@ namespace Evolution.Game
                 if (!world.IsWalkable(q) || world.IsWaterAt(q) || world.InCave(q)) return false;
                 float y = world.HeightAt(q); lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y);
             }
-            if (hi - lo > half * 0.6f) return false;
+            if (hi - lo > (maxRise >= 0f ? maxRise : half * 0.6f)) return false;
             foreach (var s in world.structures) if (Vec2.SqrDist(s.pos, c) < (half + 9f) * (half + 9f)) return false;
             foreach (var n in world.nodes) if (n.alive && n.kind == NodeKind.Field && Vec2.SqrDist(n.pos, c) < (half + 8f) * (half + 8f)) return false;
             return true;
@@ -368,6 +370,7 @@ namespace Evolution.Game
             var lots = new List<Vec2>();
             var builders = new Dictionary<Style, Builder>();
             var roof = new Builder();
+            var oldRoofs = new[] { roof, new Builder(), new Builder() };
             float maxR = Mathf.Sqrt(want) * cell * 0.6f + cell;
             // the school, the clinic and the works on their own blocks (Simulation.CivicSpot sends people there)
             foreach (Simulation.Civic kind in System.Enum.GetValues(typeof(Simulation.Civic)))
@@ -376,13 +379,13 @@ namespace Evolution.Game
                 var plan = sim.CivicCell(kind);
                 (int x, int y) cc = plan; Vec2 c = default; float lo = 0f, hi = 0f; bool found = false;
                 var tries = new List<(int, int)> { plan };
-                foreach (var cl in cells) if (Mathf.Max(Mathf.Abs(cl.x), Mathf.Abs(cl.y)) <= 6) tries.Add(cl);
+                foreach (var cl in cells) if (Mathf.Max(Mathf.Abs(cl.x), Mathf.Abs(cl.y)) <= 9) tries.Add(cl);
                 int notOpen = 0, steep = 0;
                 foreach (var tc in tries)
                 {
                     if (used.Contains(tc) || (tc.Item1 == 0 && tc.Item2 == 0)) continue;
                     var q = centre + new Vec2(tc.Item1 * cell, tc.Item2 * cell);
-                    if (!Buildable(q, 11f, t.home)) { notOpen++; continue; }
+                    if (!Buildable(q, kind == Simulation.Civic.Market ? 9f : 11f, t.home, 8f)) { notOpen++; continue; }
                     float l2 = float.MaxValue, h2 = float.MinValue;
                     for (int k = 0; k < 9; k++) { float h = world.HeightAt(q + new Vec2((k % 3 - 1) * 7.5f, (k / 3 - 1) * 9.5f)); l2 = Mathf.Min(l2, h); h2 = Mathf.Max(h2, h); }
                     if (h2 - l2 > 4f) { steep++; continue; }      // a deep plinth takes up a slope of up to 4 m
@@ -429,7 +432,8 @@ namespace Evolution.Game
                     {
                         float pw = w / parts, fl = Mathf.Max(2, floors + rnd.Next(-1, 2));
                         var bc = new Vector3(c.x - w * 0.5f + pw * (k + 0.5f), lo - 3f, c.y);
-                        b.Box(bc, pw - 0.2f, d, fl * storey + 3f, 0f, storey, roof);
+                        // each house in the terrace has its own roof: slate, old red clay or tarred felt
+                        b.Box(bc, pw - 0.2f, d, fl * storey + 3f, 0f, storey, oldRoofs[(int)((c.x * 7f + c.y * 13f + k * 5f) % 3f + 3f) % 3]);
                         // chimney pots
                         roof.Box(bc + new Vector3(pw * 0.25f, fl * storey + 3f, d * 0.3f), 0.8f, 1.6f, 1.6f, 0f, storey, null);
                     }
@@ -444,6 +448,8 @@ namespace Evolution.Game
             GetComponent<WorldView>()?.ClearLots(lots, foot * 0.5f + 1f);
             foreach (var kv in builders) Holder(root.transform, "Buildings " + kv.Key, kv.Value.Make("City" + kv.Key), Facade(kv.Key));
             Holder(root.transform, "Roofs", roof.Make("Roofs"), roofMat);
+            Holder(root.transform, "Roofs clay", oldRoofs[1].Make("RoofsClay"), Plain("ClayRoof", new Color(0.52f, 0.28f, 0.2f), 0.08f));
+            Holder(root.transform, "Roofs felt", oldRoofs[2].Make("RoofsFelt"), Plain("FeltRoof", new Color(0.22f, 0.21f, 0.2f), 0.05f));
 
             // roads along the edges of the used cells
             var road = new Builder();

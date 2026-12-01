@@ -519,7 +519,57 @@ namespace Evolution.Game
                 }
         }
 
-        public enum CivicKind { School, Clinic, Works, Market }
+        public enum CivicKind { School, Clinic, Works, Market, Temple }
+
+        /// <summary>The town's temple: a tall stone hall with a steep roof and a bell tower at the door; inside, rows of
+        /// benches facing a raised altar with candles, filled on the morning of the day of rest.</summary>
+        static GameObject Temple(Transform parent, int era, Vector3 pos, float plinth)
+        {
+            var go = new GameObject("Temple"); go.transform.SetParent(parent, false); go.transform.position = pos;
+            var t = go.transform;
+            const float W = 11f, L = 20f, H = 7.5f;
+            var wall = era <= 7 ? DryStone : Mat("clay_plaster", 3f, new Color(0.95f, 0.94f, 0.9f));
+            Part(t, PrimitiveType.Cube, wall, new Vector3(0, -plinth / 2f, 0), new Vector3(W, plinth, L));
+            Part(t, PrimitiveType.Cube, wall, new Vector3(W / 2 - 0.3f, H / 2, 0), new Vector3(0.6f, H, L));
+            Part(t, PrimitiveType.Cube, wall, new Vector3(-W / 2 + 0.3f, H / 2, 0), new Vector3(0.6f, H, L));
+            Part(t, PrimitiveType.Cube, wall, new Vector3(0, H / 2, -L / 2 + 0.3f), new Vector3(W, H, 0.6f));
+            Part(t, PrimitiveType.Cube, wall, new Vector3(-3.4f, H / 2, L / 2 - 0.3f), new Vector3(4.2f, H, 0.6f));
+            Part(t, PrimitiveType.Cube, wall, new Vector3(3.4f, H / 2, L / 2 - 0.3f), new Vector3(4.2f, H, 0.6f));
+            Part(t, PrimitiveType.Cube, wall, new Vector3(0, H - 1.4f, L / 2 - 0.3f), new Vector3(2.6f, 2.8f, 0.6f));
+            Part(t, PrimitiveType.Cube, Planks, new Vector3(0, 2.2f, L / 2 - 0.05f), new Vector3(2.4f, 4.4f, 0.1f));
+            // tall narrow windows of coloured glass
+            var glassCol = ArtLibrary.ColorMat(new Color(0.25f, 0.3f, 0.5f), 0.6f);
+            for (int i = 0; i < 4; i++)
+                for (int side = -1; side <= 1; side += 2)
+                    Part(t, PrimitiveType.Cube, glassCol, new Vector3(side * (W / 2 + 0.01f), 4.2f, -L / 2 + 3.5f + i * 4.3f), new Vector3(0.05f, 3.6f, 1.1f));
+            RoofPart(MeshPart(t, Roof(), Mat("clay_roof_tiles", 2.5f, new Color(0.62f, 0.64f, 0.7f)), new Vector3(0, H, 0), new Vector3(W + 0.8f, 5.5f, L + 0.6f)));
+            // the bell tower over the door, with its pointed cap
+            Part(t, PrimitiveType.Cube, wall, new Vector3(0, H + 4f, L / 2 - 1.6f), new Vector3(3.2f, 8f, 3.2f));
+            Part(t, PrimitiveType.Cube, Dark, new Vector3(0, H + 6.5f, L / 2 - 0.0f), new Vector3(1.2f, 1.8f, 0.05f));
+            MeshPart(t, Cone(), Mat("clay_roof_tiles", 2.5f, new Color(0.62f, 0.64f, 0.7f)), new Vector3(0, H + 8f, L / 2 - 1.6f), new Vector3(1.9f, 4.5f, 1.9f));
+            var g = new GameObject("Rooms"); g.transform.SetParent(t, false); g.SetActive(false);
+            var f = g.transform;
+            Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.5f, 0.48f, 0.45f), 0.15f), new Vector3(0, -0.74f, 0), new Vector3(W - 1f, 1.6f, L - 1f));
+            Part(f, PrimitiveType.Cube, DryStone, new Vector3(0, 0.25f, -L / 2 + 2.2f), new Vector3(W - 2f, 0.5f, 3f));            // the raised end
+            Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.85f, 0.83f, 0.78f), 0.1f), new Vector3(0, 1.0f, -L / 2 + 1.6f), new Vector3(2.4f, 1f, 1f));   // the altar
+            for (int k = -1; k <= 1; k += 2) Part(f, PrimitiveType.Cylinder, ArtLibrary.ColorMat(new Color(0.95f, 0.92f, 0.8f), 0.1f), new Vector3(k * 0.9f, 1.75f, -L / 2 + 1.6f), new Vector3(0.08f, 0.25f, 0.08f));
+            var occ = go.AddComponent<Occupants>(); occ.era = era;
+            occ.Add(new Vector3(0f, 0.5f, -L / 2 + 2.8f), 0f, "Idle_Talking_Loop", false, Occupants.When.Service);
+            var wood = Planks;
+            for (int r = 0; r < 7; r++)
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    var bp = new Vector3(side * 2.4f, 0, -L / 2 + 5.5f + r * 1.7f);
+                    Part(f, PrimitiveType.Cube, wood, bp + new Vector3(0, 0.45f, 0), new Vector3(3.4f, 0.08f, 0.45f));
+                    Part(f, PrimitiveType.Cube, wood, bp + new Vector3(0, 0.75f, 0.24f), new Vector3(3.4f, 0.6f, 0.06f));
+                    for (int s = 0; s < 3; s++)
+                        if ((r * 3 + s + side) % 4 != 0)
+                            occ.Add(bp + new Vector3(-1.1f + s * 1.1f, 0.1f, 0.05f), 180f, "Sitting_Idle_Loop", r % 3 == 2 && s == 1, Occupants.When.Service);
+                }
+            Cutaway(t, 10f);
+            foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
+            return go;
+        }
 
         /// <summary>The market square: stalls under striped awnings round an open square, crates of produce, and on
         /// market-day mornings the stallholders and their customers.</summary>
@@ -558,6 +608,7 @@ namespace Evolution.Game
         public static GameObject Civic(Transform parent, CivicKind kind, int era, Vector3 pos, float plinth = 3f)
         {
             if (kind == CivicKind.Market) return Market(parent, era, pos, plinth);
+            if (kind == CivicKind.Temple) return Temple(parent, era, pos, plinth);
             var go = new GameObject(kind.ToString());
             go.transform.SetParent(parent, false);
             go.transform.position = pos;

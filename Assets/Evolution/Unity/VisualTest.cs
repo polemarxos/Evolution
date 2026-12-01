@@ -431,6 +431,22 @@ namespace Evolution.Game
                     }
                     else log.AppendLine("no market: " + CityView.CivicLog);
                 }
+                // 39: the temple on the morning of the day of rest, roof off
+                {
+                    world.minute += ((6 - world.Day % 7 + 7) % 7) * (long)World.MinutesPerDay;
+                    world.minute += (long)(((10f - world.HourOfDay) + 24f) % 24f * 60f);
+                    var tp = GameObject.Find("Temple");
+                    if (tp != null)
+                    {
+                        var pp = tp.transform.position;
+                        var from = pp + new Vector3(-10f, 20f, -16f);
+                        cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(pp - from));
+                        yield return new WaitForSecondsRealtime(1.7f);
+                        for (int i = 0; i < 2; i++) yield return null;
+                        yield return Shot("39_temple");
+                    }
+                    else log.AppendLine("no temple: " + CityView.CivicLog);
+                }
                 // 36: ships on the trade road to a second town along the coast
                 {
                     Vec2 port = FindBiome(world, Biome.Beach, tA.home + new Vec2(900f, 700f));
