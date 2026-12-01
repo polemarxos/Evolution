@@ -110,6 +110,11 @@ Shader "Evolution/Sky"
                     float silver = pow(s, 6) * 0.8;
                     fixed3 lit = _CloudLight.rgb * (0.55 + 0.45 * shade) + _SunColor.rgb * silver;
                     cloudCol = lerp(lit, lit * 0.35, _CloudDark);
+                    // high thin cirrus streaks in fair weather, drawn out by the upper wind
+                    float2 cu = d.xz / (h + 0.05) * float2(0.35, 2.2) + _Time.y * float2(0.006, 0.0);
+                    float ci = smoothstep(0.55, 0.85, fbm(cu) * 0.8 + fbm(cu * 3.1 + 1.7) * 0.3) * 0.38 * (1 - _Cloud) * (1 - _CloudDark);
+                    cloudCol = lerp(cloudCol, _CloudLight.rgb * 1.05 + _SunColor.rgb * silver * 0.6, saturate(ci * (1 - cloudA) * 2));
+                    cloudA = max(cloudA, ci);
                     cloudA *= saturate(h * 8);           // fade towards the horizon
                     cloudA = saturate(cloudA + _Cloud * _CloudDark * 0.8 * saturate(h * 5));
                 }

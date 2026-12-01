@@ -717,6 +717,11 @@ namespace Evolution.Game
                 bool blizzard = world.storm && rainIsSnow;
                 fx.fogDensity = Mathf.Lerp(0.00016f, 0.0016f, mist) + world.ash * 0.002f + bank * 0.006f + (blizzard ? 0.008f : 0f);
                 fx.fogFalloff = Mathf.Lerp(Mathf.Lerp(0.012f, 0.045f, mist), 0.02f, Mathf.Max(bank, blizzard ? 1f : 0f));
+                // sea fog and dawn mist come in banks that roll with the wind, not as an even grey
+                fx.fogBanks = Mathf.Clamp01(Mathf.Max(bank, mist * 0.8f)) * (blizzard ? 0f : 1f);
+                float drift = Time.unscaledDeltaTime * Mathf.Min(EvolutionGame.Instance != null ? EvolutionGame.Instance.CurrentSpeed() : 1f, 60f) * (1.2f + world.wind * 5f);
+                fx.fogDrift += new Vector2(-0.8f, -0.6f) * drift;
+                if (fx.fogDrift.sqrMagnitude > 1e8f) fx.fogDrift = Vector2.zero;
                 if (SpaceView.Active) { fx.fogDensity = 0f; fx.haze = 0f; }        // no air in space
                 // coal smoke over an industrial town: a brown pall, thickest near the town
                 float smog = CityView.Smog;

@@ -62,6 +62,19 @@ Shader "Hidden/Evolution/Post"
         return saturate((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14));
     }
     float hash(float2 p) { return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453); }
+    float4 _FogBanks;            // x how patchy (0 even fog), yz drift with the wind (m)
+    float vnoise(float2 p)
+    {
+        float2 i = floor(p), f = frac(p); f = f * f * (3 - 2 * f);
+        return lerp(lerp(hash(i), hash(i + float2(1, 0)), f.x), lerp(hash(i + float2(0, 1)), hash(i + 1), f.x), f.y);
+    }
+    // Banks of fog a few hundred metres across, rolling slowly with the wind: thick in some places, thin in others.
+    float FogPatch(float2 xz)
+    {
+        float2 p = (xz + _FogBanks.yz) / 260.0;
+        float n = vnoise(p) * 0.65 + vnoise(p * 2.3 + 7.1) * 0.35;
+        return smoothstep(0.32, 0.68, n);
+    }
     ENDCG
 
     SubShader
@@ -119,6 +132,13 @@ Shader "Hidden/Evolution/Post"
                 float k = _FogParams.y;
                 float camH = _CamPos.y - _FogParams.z;
                 float integ = _FogParams.x * exp(-k * camH) * dist * (abs(k * dy) > 0.001 ? (1 - exp(-k * dy)) / (k * dy) : 1);
+                if (_FogBanks.x > 0.01)
+                {
+                    float reach = min(dist, 900);
+                    float2 o = _CamPos.xz, dxz = dir.xz * reach;
+                    float patch = (FogPatch(o + dxz * 0.15) + FogPatch(o + dxz * 0.4) + FogPatch(o + dxz * 0.75) + FogPatch(o + dxz)) * 0.25;
+                    integ *= lerp(1, 0.15 + patch * 2.1, _FogBanks.x);
+                }
                 float fog = 1 - exp(-max(integ, 0));
                 if (far01 > 0.995) fog *= saturate(1 - dir.y * 6) * 0.7;           // sky: only haze at the horizon
                 float sunAmt = pow(saturate(dot(dir, _SunDir.xyz)), 8);

@@ -21,6 +21,7 @@ namespace Evolution.Game
         public float aoRadius = 0.8f, aoStrength = 0.6f;
         public float vignette = 0.55f, grain = 0.01f, shafts = 0.9f;
         public float haze;
+        public float fogBanks; public Vector2 fogDrift;
         public float fogDensity = 0.00018f, fogFalloff = 0.012f, fogBase = 0f, fogScatter = 0.6f;
         public Color fogColor = new Color(0.7f, 0.78f, 0.85f), sunColor = Color.white;
         public Vector3 sunDir = Vector3.up;
@@ -61,6 +62,7 @@ namespace Evolution.Game
             bool space = SpaceView.Active;
             mat.SetVector("_FogParams", new Vector4(space ? 0f : fogDensity, fogFalloff, fogBase, fogScatter));
             mat.SetFloat("_Haze", space ? 0f : haze);
+            mat.SetVector("_FogBanks", new Vector4(space ? 0f : fogBanks, fogDrift.x, fogDrift.y, 0f));
             // photo filters (Photo window): toned prints, faded film, vivid colour
             float con = contrast, sat = saturation, vig = vignette, grn = grain; Vector4 tone = new Vector4(1, 1, 1, 0);
             switch (Filter)

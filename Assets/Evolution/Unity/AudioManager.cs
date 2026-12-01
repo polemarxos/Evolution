@@ -35,7 +35,7 @@ namespace Evolution.Game
         readonly List<AudioSource> stepPool = new List<AudioSource>();
         int stepNext; float stepBudget, thunderTimer = 20f, workTimer, gullTimer = 5f;
         readonly List<AudioSource> pool = new List<AudioSource>();
-        float oneShotTimer = 3f, musicGap = 8f, eventCheck;
+        float fireTalk = 5f, oneShotTimer = 3f, musicGap = 8f, eventCheck;
         string nextMood;
 
         static readonly string[] Music = { "music_forest", "music_meadow", "music_contemplation", "music_cave", "music_krakatoa" };
@@ -339,6 +339,34 @@ namespace Evolution.Game
             if (nearest != null) { fire.transform.position = WorldView.ToWorld(world, nearest.pos, 0.5f); Fade(fire, amb * (nearest.kind == FireKind.Wild ? 1f : 0.8f)); }
             else Fade(fire, 0f);
 
+            // talk and laughter round the evening fire
+            fireTalk -= Time.unscaledDeltaTime;
+            if (fireTalk <= 0f && nearest != null && nearest.kind != FireKind.Wild && best < 30f * 30f && paused > 0.9f)
+            {
+                fireTalk = Random.Range(3f, 9f);
+                Person who = null; int n = 0;
+                foreach (var p in sim.people)
+                {
+                    if (!p.alive || p.Stage == LifeStage.Baby || sim.IsAsleep(p) || (p.pos - nearest.pos).Length > 5f) continue;
+                    n++;
+                    if (Random.Range(0, n) == 0) who = p;
+                }
+                if (who != null && n >= 2)
+                {
+                    int voice = who.AgeYears < 12 ? 2 : who.sex == Sex.Female ? 1 : 0;
+                    string[] laughs = { "hahaha", "hahah", "hehehe", "haha" };
+                    var c = Random.value < 0.45f ? VoiceSynth.Word(laughs[Random.Range(0, laughs.Length)], voice, who.id % 5) : null;
+                    if (c != null) PlaySynth(c, WorldView.ToWorld(world, who.pos, 1.5f), 0.7f * voiceVolume / Mathf.Max(0.01f, ambienceVolume), Random.Range(0.95f, 1.1f), 35f);
+                    else
+                    {
+                        string w = null; int k = 0;
+                        foreach (var wd in sim.TribeOf(who).lexicon.words.Values) { k++; if (Random.Range(0, k) == 0) w = wd.sound; }
+                        lastSpoke.Remove(who.id);
+                        OnSpeech(who, w);
+                    }
+                }
+            }
+
             // Occasional calls
             oneShotTimer -= Time.unscaledDeltaTime;
             if (oneShotTimer <= 0 && paused > 0.9f)
@@ -377,9 +405,13 @@ namespace Evolution.Game
             string pick = nextMood;
             if (pick == null)
             {
+                // the age sets the mood: drums and caves early on, open fields later
+                Era top = Era.OldStoneAge;
+                foreach (var t in sim.tribes) if (!t.extinct && t.era > top) top = t.era;
                 if (day < 0.3f) pick = "music_contemplation";
-                else pick = Random.value < 0.5f ? "music_forest" : "music_meadow";
-                if (Random.value < 0.15f) pick = "music_cave";
+                else if (top <= Era.NewStoneAge) pick = Random.value < 0.35f ? "music_cave" : Random.value < 0.5f ? "music_forest" : "music_meadow";
+                else if (top <= Era.IronAge) pick = Random.value < 0.6f ? "music_forest" : "music_meadow";
+                else pick = Random.value < 0.75f ? "music_meadow" : "music_contemplation";
             }
             nextMood = null;
             music.clip = Clip(pick);
