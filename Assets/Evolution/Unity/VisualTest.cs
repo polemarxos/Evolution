@@ -188,7 +188,8 @@ namespace Evolution.Game
                     yield return Shot("41_meadow_flowers");
                     // 42/43: a field of the band's at harvest time, ripe and then reaped with stooks
                     {
-                        Vec2 fp = FindBiome(world, Biome.Grassland, home + new Vec2(60f, 40f));
+                        Vec2 fp = FlatSpot(world, FindBiome(world, Biome.Grassland, home + new Vec2(60f, 40f)));
+                        log.AppendLine($"field at {fp.x:0},{fp.y:0}, ground {world.HeightAt(fp):0.0}");
                         var field = world.AddNode(NodeKind.Field, Item.WildGrain, fp, 30, 0);
                         field.amount = 30; field.plantedByTribe = 0;
                         long yearStart = (world.minute / (World.MinutesPerDay * World.DaysPerYear)) * World.MinutesPerDay * World.DaysPerYear;
@@ -202,6 +203,7 @@ namespace Evolution.Game
                         field.amount = 0;
                         world.minute = yearStart + 230L * World.MinutesPerDay + 10 * 60;
                         g.WorldView.ForceNodes();
+                        Place(cam, world, fp + new Vec2(-7f, -4.5f), 1.5f, fp, 0.3f);
                         for (int i = 0; i < 3; i++) yield return null;
                         yield return Shot("43_field_stubble");
                         // 44: a market day between two villages
@@ -219,6 +221,54 @@ namespace Evolution.Game
                         yield return Shot("45_now_window");
                         g.UI.CloseWindow();
                         g.UI.SetHidden(true);
+
+                        // 46-50: crafts up close: knapping, copper on the anvil stone, a loom, a hide on its frame, a pot
+                        var crafters = new List<Person>();
+                        foreach (var o in sim.people) if (o.alive && o.AgeYears >= 14 && crafters.Count < 4) crafters.Add(o);
+                        Vec2 cs = FlatSpot(world, home + new Vec2(-30f, 25f));
+                        var crafts = new[] { Item.SharpFlake, Item.CopperKnife, Item.Cloth, Item.HideClothes };
+                        var offs = new[] { new Vec2(0, 0), new Vec2(4f, 0), new Vec2(0, 5f), new Vec2(4.5f, 5f) };
+                        for (int i = 0; i < crafters.Count; i++)
+                        {
+                            var cp2 = crafters[i]; cp2.pos = cs + offs[i];
+                            var rec = Simulation.RecipeFor(crafts[i]);
+                            cp2.action = new PersonAction { kind = ActionKind.Craft, target = cp2.pos, item = crafts[i], idea = rec.idea, arrived = true, workMinutes = rec.minutes * 0.45f };
+                        }
+                        g.Creatures.BeforeStep();
+                        for (int i = 0; i < 2; i++) yield return null;
+                        string[] craftShots = { "46_craft_knap", "47_craft_copper", "48_craft_loom", "49_craft_hide" };
+                        for (int i = 0; i < crafters.Count; i++)
+                        {
+                            var cp2 = crafters[i];
+                            Vec2 look = cp2.pos + (i == 2 ? new Vec2(0, 0.6f) : new Vec2(0, 0));
+                            Place(cam, world, cp2.pos + new Vec2(2.0f, -1.6f) * (i == 2 ? 1.4f : 1f), i == 2 ? 1.5f : 1.1f, look, i == 2 ? 1.0f : 0.5f);
+                            for (int kf = 0; kf < 2; kf++) yield return null;
+                            g.Creatures.TestCraftBurst();
+                            yield return null;
+                            log.AppendLine($"{craftShots[i]}: {cp2.name} {Simulation.RecipeFor(cp2.action.item)?.doing} sites {g.Creatures.CraftSites}");
+                            yield return Shot(craftShots[i]);
+                        }
+                        if (crafters.Count > 0)
+                        {
+                            var pp = crafters[0]; var rec = Simulation.RecipeFor(Item.ClayPot);
+                            pp.action = new PersonAction { kind = ActionKind.Craft, target = pp.pos, item = Item.ClayPot, idea = rec.idea, arrived = true, workMinutes = rec.minutes * 0.3f };
+                            g.Creatures.BeforeStep();
+                            Place(cam, world, pp.pos + new Vec2(1.6f, -1.3f), 1.0f, pp.pos, 0.3f);
+                            for (int kf = 0; kf < 3; kf++) yield return null;
+                            yield return Shot("49b_craft_pot");
+                            foreach (var c3 in crafters) c3.action = new PersonAction { kind = ActionKind.Idle, target = c3.pos, workMinutes = 30 };
+                        }
+                        // 50: a life story in the person panel
+                        Person storied = null;
+                        foreach (var o in sim.people) if (storied == null || o.life.Count > storied.life.Count) storied = o;
+                        if (storied != null)
+                        {
+                            log.AppendLine($"life story: {storied.name} {storied.life.Count} entries, epithet {storied.epithet}");
+                            g.UI.SetHidden(false); g.Selected = storied;
+                            for (int i = 0; i < 3; i++) yield return null;
+                            yield return Shot("50_life_story");
+                            g.Selected = null; g.UI.SetHidden(true);
+                        }
                     }
                     world.minute = keep;
                     for (int i = 0; i < 2; i++) yield return null;

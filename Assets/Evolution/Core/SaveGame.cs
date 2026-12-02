@@ -12,7 +12,7 @@ namespace Evolution.Core
     public static class SaveGame
     {
         const int Magic = 0x45564F31;   // "EVO1"
-        const int Version = 10;
+        const int Version = 11;
 
         public class Info
         {
@@ -116,6 +116,8 @@ namespace Evolution.Core
             w.Write(p.genes.eyeColor); w.Write(p.genes.build); w.Write(p.scars);
             w.Write(p.immunity);
             w.Write(p.offences); w.Write(p.exiledUntil);
+            w.Write(p.kills); w.Write(p.bigKills); w.Write(p.heals); w.Write(p.taught); w.Write(p.epithet ?? "");
+            w.Write(p.life.Count); foreach (var e in p.life) { w.Write(e.year); w.Write(e.age); w.Write(e.text); }
             WriteDict(w, p.inventory, k => w.Write((int)k), v => w.Write(v));
             WriteDict(w, p.skills, k => w.Write((int)k), v => w.Write(v));
             WriteDict(w, p.foodBeliefs, k => w.Write((int)k), v => w.Write((byte)v));
@@ -283,6 +285,7 @@ namespace Evolution.Core
                 if (version >= 8) { world.carbon = r.ReadSingle(); sim.transcended = r.ReadBoolean(); sim.transcendedYear = r.ReadInt32(); }
                 if (version >= 9) world.seaRise = r.ReadSingle();
                 if (version >= 10) { int nh = r.ReadInt32(); for (int i = 0; i < nh; i++) sim.worldHistory.Add((r.ReadInt32(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadInt32())); }
+                if (version < 11) sim.RebuildLives();
                 return sim;
             }
         }
@@ -320,6 +323,12 @@ namespace Evolution.Core
             }
             if (version >= 6) p.immunity = r.ReadSingle();
             if (version >= 7) { p.offences = r.ReadInt32(); p.exiledUntil = r.ReadInt32(); }
+            if (version >= 11)
+            {
+                p.kills = r.ReadInt32(); p.bigKills = r.ReadInt32(); p.heals = r.ReadInt32(); p.taught = r.ReadInt32();
+                p.epithet = r.ReadString(); if (p.epithet == "") p.epithet = null;
+                int nlife = r.ReadInt32(); for (int i = 0; i < nlife; i++) p.life.Add(new LifeEntry { year = r.ReadInt32(), age = r.ReadInt32(), text = r.ReadString() });
+            }
             p.lastInjury = p.injury;
             ReadDict(r, p.inventory, () => (Item)r.ReadInt32(), () => r.ReadInt32());
             ReadDict(r, p.skills, () => (Idea)r.ReadInt32(), () => r.ReadSingle());

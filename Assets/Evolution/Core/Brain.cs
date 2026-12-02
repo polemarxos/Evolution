@@ -610,6 +610,7 @@ namespace Evolution.Core
                             sick.sickness = Math.Max(0, sick.sickness - 0.3f * (0.6f + skill));
                             sick.injury = Math.Max(0, sick.injury - 0.12f * (0.5f + skill));
                             sick.AddAffinity(p.id, 0.15f);
+                            p.heals++;
                             sick.Think(world.minute, $"{p.name} sat with me and gave me the bitter bark.", "tended");
                             p.skills[Idea.Medicine] = Math.Min(1f, p.Skill(Idea.Medicine) + 0.04f);
                             if (sick.contagious && rng.Chance(0.08f * (1f - p.immunity))) { p.sickness = Math.Min(1f, p.sickness + 0.4f); p.contagious = true; }

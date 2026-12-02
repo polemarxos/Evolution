@@ -45,6 +45,7 @@ namespace Evolution.Core
             new Recipe { idea = Idea.Baking, inputs = new[] { (Item.WildGrain, 2) }, output = Item.Bread, needsFire = true, minutes = 30, doing = "baking bread" },
             new Recipe { idea = Idea.Charcoal, inputs = new[] { (Item.Stick, 6) }, output = Item.Charcoal, outCount = 2, needsKiln = true, minutes = 120, doing = "making charcoal" },
             new Recipe { idea = Idea.Smelting, inputs = new[] { (Item.CopperOre, 2), (Item.Charcoal, 2) }, output = Item.Copper, needsKiln = true, minutes = 180, doing = "smelting copper" },
+            new Recipe { idea = Idea.Weaving, inputs = new[] { (Item.PlantFiber, 3) }, output = Item.Cloth, minutes = 110, doing = "weaving cloth" },
             new Recipe { idea = Idea.Metalwork, inputs = new[] { (Item.Copper, 1) }, tools = new[] { Item.Granite }, output = Item.CopperKnife, minutes = 120, doing = "hammering a copper knife" },
             new Recipe { idea = Idea.Shelter, inputs = new[] { (Item.Stick, 14), (Item.PlantFiber, 4) }, output = Item.None, minutes = 300, builds = StructureKind.Hut, doing = "building a hut" },
             new Recipe { idea = Idea.Kiln, inputs = new[] { (Item.Clay, 8), (Item.Granite, 3) }, output = Item.None, minutes = 360, builds = StructureKind.Kiln, doing = "building a kiln" },
@@ -94,6 +95,7 @@ namespace Evolution.Core
             if (p.Knows(Idea.Baking) && Owned(Item.WildGrain) >= 2) Craft(Item.Bread, 0.35f, "Grain on the hot stone becomes bread.");
             if (p.Knows(Idea.Charcoal) && Owned(Item.Charcoal) < 6) Craft(Item.Charcoal, 0.3f, "Black wood that burns hotter.");
             if (p.Knows(Idea.Smelting) && Owned(Item.Copper) < 3) Craft(Item.Copper, 0.4f, "Feed the green rock to the kiln.");
+            if (p.Knows(Idea.Weaving) && !world.IsNight && !InTown(t) && Owned(Item.Cloth) < members.Count / 2 + 1 && Owned(Item.PlantFiber) >= 3) Craft(Item.Cloth, 0.28f, "Over, under, over, under. The cloth grows a finger at a time.");
             if (p.Knows(Idea.Metalwork) && Owned(Item.Copper) > 0 && Owned(Item.CopperKnife) < adults / 2 + 1) Craft(Item.CopperKnife, 0.4f, "Beat the shining stone into a blade.");
 
             int huts = world.structures.Count(s => s.kind == StructureKind.Hut && s.tribe == t.id);
@@ -820,6 +822,8 @@ namespace Evolution.Core
                     p.Think(world.minute, (dw != null ? $"\"{dw}!\" " : "") + "The deer is down. Call the others to carry the meat.", "kill");
                 }
                 p.Log("killed a deer");
+                p.kills++;
+                if (deer.species == Species.Aurochs || deer.species == Species.Boar) { p.bigKills++; BigKill(p, deer.species); }
                 ShowOthers(p, Idea.Hunting);
                 p.action = new PersonAction { kind = ActionKind.Forage, target = carcass.pos, node = carcass, workMinutes = 120 };
                 return false;

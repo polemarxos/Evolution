@@ -68,6 +68,47 @@ namespace Evolution.Game
             return Make("knap" + variant, 0.18f, (i, r) => { float t = i / (float)Rate; float e = Mathf.Exp(-t * 70f); float n = Noise(r) * Mathf.Exp(-t * 400f); return a.Run(n) * e * 3f + b.Run(n) * e * 2f + n * 0.3f; }, 200 + variant);
         }
 
+        /// <summary>A hammer on copper over a stone anvil: a bright clink with metal partials ringing out.</summary>
+        public static AudioClip Anvil(int variant)
+        {
+            float f0 = 1180f + variant * 140f;
+            return Make("anvil" + variant, 0.55f, (i, r) =>
+            {
+                float t = i / (float)Rate;
+                float ring = Mathf.Sin(2 * Mathf.PI * f0 * t) * Mathf.Exp(-t * 9f) + 0.6f * Mathf.Sin(2 * Mathf.PI * f0 * 2.76f * t) * Mathf.Exp(-t * 14f)
+                    + 0.35f * Mathf.Sin(2 * Mathf.PI * f0 * 5.4f * t) * Mathf.Exp(-t * 22f);
+                return ring + Noise(r) * Mathf.Exp(-t * 300f) * 1.5f;
+            }, 330 + variant);
+        }
+
+        /// <summary>A flint scraper drawn over a stretched hide: a dry rasp.</summary>
+        public static AudioClip Scrape(int variant)
+        {
+            var a = new Filter(1900f + variant * 250f, 1400f);
+            return Make("scrape" + variant, 0.5f, (i, r) => { float t = i / (float)Rate; float env = Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.5f)); return a.Run(Noise(r)) * env * (0.7f + 0.3f * Mathf.Sin(t * 180f)); }, 360 + variant);
+        }
+
+        /// <summary>Wet clay pressed and patted between the hands.</summary>
+        public static AudioClip Pat(int variant)
+        {
+            var a = new Filter(260f + variant * 40f, 220f);
+            return Make("pat" + variant, 0.16f, (i, r) => { float t = i / (float)Rate; return a.Run(Noise(r)) * Mathf.Exp(-t * 45f) * 3f; }, 380 + variant);
+        }
+
+        /// <summary>Bellows or a blowpipe on the kiln: a breathy whoosh that rises and falls.</summary>
+        public static AudioClip Whoosh(int variant)
+        {
+            var a = new Filter(420f + variant * 60f, 600f);
+            return Make("whoosh" + variant, 0.9f, (i, r) => { float t = i / (float)Rate; float env = Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.9f)); return a.Run(Noise(r)) * env * env; }, 400 + variant);
+        }
+
+        /// <summary>The weaving sword beating the weft up on a loom: a soft wooden knock.</summary>
+        public static AudioClip Beat(int variant)
+        {
+            var a = new Filter(620f + variant * 70f, 260f);
+            return Make("beat" + variant, 0.2f, (i, r) => { float t = i / (float)Rate; return a.Run(Noise(r)) * Mathf.Exp(-t * 35f) * 2.5f; }, 420 + variant);
+        }
+
         /// <summary>An axe or adze biting into wood: a dull knock with a hollow tone.</summary>
         public static AudioClip Chop(int variant)
         {

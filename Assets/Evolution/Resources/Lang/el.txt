@@ -1761,3 +1761,76 @@ Market day at the meeting place. News, and maybe a bargain.	Μέρα παζαρ�
 {0} and {1} will meet tomorrow for a market day halfway between their homes.	Οι {0} και οι {1} θα συναντηθούν αύριο για παζάρι στα μισά του δρόμου.
 The harvest is in. {0} feasted and danced around the fire late into the night.	Ο θερισμός τελείωσε. Οι {0} γλέντησαν και χόρεψαν γύρω από τη φωτιά ως αργά τη νύχτα.
 The harvest is in. {0} feasted and danced around the fire to drums and flutes late into the night.	Ο θερισμός τελείωσε. Οι {0} γλέντησαν και χόρεψαν γύρω από τη φωτιά με τύμπανα και αυλούς ως αργά τη νύχτα.
+People call him {0} the Hunter now.	Τον λένε πια {0} τον Κυνηγό.
+People call her {0} the Huntress now.	Τη λένε πια {0} την Κυνηγό.
+People call him {0} the Healer now.	Τον λένε πια {0} τον Θεραπευτή.
+People call her {0} the Healer now.	Τη λένε πια {0} τη Θεραπεύτρια.
+People call him {0} the Wise now.	Τον λένε πια {0} τον Σοφό.
+People call her {0} the Wise now.	Τη λένε πια {0} τη Σοφή.
+People call him {0} the Fearless now.	Τον λένε πια {0} τον Άφοβο.
+People call her {0} the Fearless now.	Τη λένε πια {0} την Άφοβη.
+People call him {0} the Teacher now.	Τον λένε πια {0} τον Δάσκαλο.
+People call her {0} the Teacher now.	Τη λένε πια {0} τη Δασκάλα.
+People call him {0} Father of Many now.	Τον λένε πια {0} τον Πολύτεκνο.
+People call her {0} Mother of Many now.	Τη λένε πια {0} την Πολύτεκνη.
+People call him {0} the Scarred now.	Τον λένε πια {0} τον Σημαδεμένο.
+People call her {0} the Scarred now.	Τη λένε πια {0} τη Σημαδεμένη.
+People call him {0} the Old now.	Τον λένε πια {0} τον Γέρο.
+People call her {0} the Old now.	Τη λένε πια {0} τη Γριά.
+the Hunter	ο Κυνηγός
+the Huntress|f	η Κυνηγός
+the Healer	ο Θεραπευτής
+the Healer|f	η Θεραπεύτρια
+the Wise	ο Σοφός
+the Wise|f	η Σοφή
+the Fearless	ο Άφοβος
+the Fearless|f	η Άφοβη
+the Teacher	ο Δάσκαλος
+the Teacher|f	η Δασκάλα
+Father of Many	ο Πολύτεκνος
+Mother of Many|f	η Πολύτεκνη
+the Scarred	ο Σημαδεμένος
+the Scarred|f	η Σημαδεμένη
+the Old	ο Γέρος
+the Old|f	η Γριά
+{0} and {1} made peace after a long quarrel.	Ο/Η {0} και ο/η {1} τα βρήκαν ύστερα από μακρύ καβγά.
+{0} brought down a great aurochs bull. There is meat for days.	Ο/Η {0} έριξε έναν μεγάλο ταύρο ούρο. Υπάρχει κρέας για μέρες.
+{0} killed a wild boar with the spear.	Ο/Η {0} σκότωσε ένα αγριογούρουνο με το ακόντιο.
+{0} will be remembered. {1} children and {2} grandchildren live on.	Ο/Η {0} θα μείνει στη μνήμη τους. Ζουν {1} παιδιά και {2} εγγόνια.
+{0} will be remembered. {1} children live on.	Ο/Η {0} θα μείνει στη μνήμη τους. Ζουν {1} παιδιά.
+{0} will be remembered.	Ο/Η {0} θα μείνει στη μνήμη τους.
+{0} carries the name of her grandmother.	Η {0} παίρνει το όνομα της γιαγιάς της.
+{0} carries the name of his grandfather.	Ο {0} παίρνει το όνομα του παππού του.
+{0} carries the name of a woman the band still talks about.	Η {0} παίρνει το όνομα μιας γυναίκας που η ομάδα θυμάται ακόμα.
+{0} carries the name of a man the band still talks about.	Ο {0} παίρνει το όνομα ενός άντρα που η ομάδα θυμάται ακόμα.
+They have a name for me now. I did not ask for it, but I like it.	Τώρα έχουν ένα όνομα για μένα. Δεν το ζήτησα, αλλά μου αρέσει.
+The young ones call me old. They are right, and they still come to me.	Οι νέοι με λένε γέρο. Έχουν δίκιο, κι όμως ακόμα έρχονται σε μένα.
+{0} and I sat by the fire and shared the meat. Enough of the old anger.	Ο/Η {0} κι εγώ καθίσαμε στη φωτιά και μοιραστήκαμε το κρέας. Φτάνει πια ο παλιός θυμός.
+{0} held out the meat to me. I took it.	Ο/Η {0} μου άπλωσε το κρέας. Το πήρα.
+I will tell the little ones about {0}. They should know.	Θα πω στα μικρά για τον/την {0}. Πρέπει να ξέρουν.
+Over, under, over, under. The cloth grows a finger at a time.	Από πάνω, από κάτω, από πάνω, από κάτω. Το πανί μεγαλώνει ένα δάχτυλο τη φορά.
+weaving cloth	υφαίνει πανί
+Character: {0}	Χαρακτήρας: {0}
+curious|f	περίεργη
+set in their ways	αμετακίνητος στις συνήθειές του
+set in their ways|f	αμετακίνητη στις συνήθειές της
+bold	τολμηρός
+bold|f	τολμηρή
+careful	προσεκτικός
+careful|f	προσεκτική
+warm	καλόκαρδος
+warm|f	καλόκαρδη
+quiet	λιγομίλητος
+quiet|f	λιγομίλητη
+strong|f	δυνατή
+quick-witted	εύστροφος
+quick-witted|f	εύστροφη
+angry|f	θυμωμένη
+easy-going	ήπιος
+easy-going|f	ήπια
+Life story	Η ιστορία της ζωής
+Animals brought down: {0} · sick tended: {1} · lessons given: {2}	Ζώα που έριξε: {0} · άρρωστοι που φρόντισε: {1} · μαθήματα που έδωσε: {2}
+Animals brought down: {0}	Ζώα που έριξε: {0}
+sick tended: {0}	άρρωστοι που φρόντισε: {0}
+lessons given: {0}	μαθήματα που έδωσε: {0}
+Year {0}, age {1}	Έτος {0}, ηλικία {1}

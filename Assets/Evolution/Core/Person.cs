@@ -86,6 +86,9 @@ namespace Evolution.Core
     }
 
     [Serializable]
+    public struct LifeEntry { public int year; public int age; public string text; }
+
+    [Serializable]
     public class PersonAction
     {
         public ActionKind kind;
@@ -159,6 +162,12 @@ namespace Evolution.Core
         public readonly Dictionary<Idea, string> learnedFrom = new Dictionary<Idea, string>();
         public int discoveries;
         public int wordsCoined;
+        /// <summary>Deeds the band talks about: animals brought down, the big and dangerous ones, the sick tended, lessons given.</summary>
+        public int kills, bigKills, heals, taught;
+        /// <summary>The name the band gives for those deeds ("Hunter", "Healer", ...), or null.</summary>
+        public string epithet;
+        /// <summary>The story of a life as it happened: the chronicle lines about this person, with year and age.</summary>
+        public readonly List<LifeEntry> life = new List<LifeEntry>();
         /// <summary>What growing up among skilled, talking people added to the mind (0-15).</summary>
         public float nurture;
         /// <summary>How each idea took shape in this mind: what was seen, tried, failed and finally understood.</summary>
@@ -285,6 +294,13 @@ namespace Evolution.Core
             if (line.Contains("tried —") && list.Count > 0 && list[list.Count - 1].Contains("tried —") && line.Split(':')[0] == list[list.Count - 1].Split(':')[0]) return;
             list.Add(line);
             if (list.Count > 12) list.RemoveAt(1);   // keep the first memory
+        }
+
+        public void AddLife(int year, string text)
+        {
+            if (life.Count > 0 && life[life.Count - 1].text == text) return;
+            life.Add(new LifeEntry { year = year, age = (int)AgeYears, text = text });
+            if (life.Count > 48) life.RemoveAt(3);    // keep the beginning of the story
         }
 
         public void Log(string line)

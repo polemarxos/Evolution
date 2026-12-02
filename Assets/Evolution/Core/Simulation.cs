@@ -131,6 +131,7 @@ namespace Evolution.Core
             world.baseTempOffset = options.climate * -3.5f;
             rng = new Rng(seed * 7919 + 13);
             world.minute = 50 * World.MinutesPerDay + 7 * 60;   // late spring, early morning
+            chronicle.OnEntry += RecordLife;
             if (forLoad) return;
 
             var t = new Tribe { id = 0, name = "The Cave People", home = world.caveEntrance, homeStructure = world.cave, foundedDay = world.Day };
@@ -854,6 +855,7 @@ namespace Evolution.Core
             deaths++;
             string age = p.AgeYears < 1 ? $"{(int)(p.ageDays)} days old" : $"aged {(int)p.AgeYears}";
             chronicle.Add(world, EventKind.Death, $"{p.name} died of {cause}, {age}.", p);
+            Remember(p);
             if (p.partnerId >= 0) { var partner = Get(p.partnerId); if (partner != null && partner.partnerId == p.id) partner.partnerId = -1; }
             // Drop what they carried at home if close, otherwise it lies where they fell.
             if (AtHome(p, 60)) foreach (var kv in p.inventory) TribeOf(p).Put(kv.Key, kv.Value);
@@ -968,6 +970,7 @@ namespace Evolution.Core
             DailyFirsts();
             DailyTribeRelations();
             DailyStories();
+            DailyCharacters();
 
             foreach (var p in people.ToList())
             {
@@ -1149,8 +1152,13 @@ namespace Evolution.Core
             child.immunity = mother.immunity * 0.5f;      // carried over in her milk for the first years
             births++;
 
+            var namesake = NamedAfter(child, mother, father);
             string parents = father != null ? $"{mother.name} and {father.name}" : mother.name;
             chronicle.Add(world, EventKind.Birth, $"{child.name} is born to {parents}." + (child.nameMeaning != null ? $" The name means \"{child.nameMeaning}\"." : "") + (inbreeding >= 0.06f ? " (close kin parents)" : ""), child);
+            if (namesake != null)
+                chronicle.Add(world, EventKind.Birth, namesake.Value.grand
+                    ? (child.sex == Sex.Female ? $"{child.name} carries the name of her grandmother." : $"{child.name} carries the name of his grandfather.")
+                    : (child.sex == Sex.Female ? $"{child.name} carries the name of a woman the band still talks about." : $"{child.name} carries the name of a man the band still talks about."), child);
             mother.Think(world.minute, $"Pain... then a small crying one. {child.name}. Mine.");
             Rejoice(mother, 0.7f);
             if (father != null && father.alive) Rejoice(father, 0.6f);
@@ -1265,7 +1273,7 @@ namespace Evolution.Core
                         Learn(l, idea, 0.08f + teacher.Skill(idea) * 0.15f, $"taught by {teacher.name}");
                         l.Story(idea, $"{When}: {teacher.name} showed me" + (word != null ? $", saying \"{word}\"" : " with hands and grunts"));
                         if (word != null) l.Think(world.minute, $"\"{word}\"... {teacher.name} says it and shows me. Now I understand.", "taughtword" + idea);
-                        teacher.AddAffinity(l.id, 0.03f); l.AddAffinity(teacher.id, 0.05f);
+                        teacher.AddAffinity(l.id, 0.03f); l.AddAffinity(teacher.id, 0.05f); teacher.taught++;
                         teacher.Log($"showed {l.name} how to do {Ideas.Name(idea).ToLower()}");
                     }
                     else if (teacher.skills.ContainsKey(idea) && l.skills.ContainsKey(idea) == false)

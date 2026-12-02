@@ -434,7 +434,7 @@ namespace Evolution.Game
             var r = Panel(new Rect(W - 398, Top, 390, H - Top - 8));
             GUILayout.BeginArea(new Rect(r.x + 10, r.y + 8, r.width - 20, r.height - 16));
             GUILayout.BeginHorizontal();
-            GUILayout.Label(Loc.T(p.name), title);
+            GUILayout.Label(Loc.T(p.name) + (p.epithet != null ? " " + Epithet(p) : ""), title);
             GUILayout.FlexibleSpace();
             if (GUILayout.Button(Loc.T(Game.Cam.Following ? "Stop follow" : "Follow (F)"), button, GUILayout.Width(Loc.W(Loc.T(Game.Cam.Following ? "Stop follow" : "Follow (F)"), button, 96)))) Game.Cam.Follow(!Game.Cam.Following);
             { string bm = Loc.T(IsBookmarked(p) ? "★ Bookmarked" : "☆ Bookmark"); if (GUILayout.Button(bm, IsBookmarked(p) ? buttonOn : button, GUILayout.Width(Loc.W(bm, button, 96)))) ToggleBookmark(p); }
@@ -447,6 +447,7 @@ namespace Evolution.Game
             var tribe = Sim.TribeOf(p);
             string roleText = tribe.leaderId == p.id ? "Leader" : p.role.ToString();
             GUILayout.Label(Loc.T($"Role: <b>{roleText}</b> · {Looks(p)}" + (p.onBoat ? " · <color=#9cf>at sea in a canoe</color>" : "")), new GUIStyle(label) { richText = true });
+            GUILayout.Label(Loc.T("Character: " + Character(p)), small);
             if (!string.IsNullOrEmpty(p.nameMeaning)) GUILayout.Label(Loc.T($"In their tongue, \"{p.name}\" means \"{p.nameMeaning}\"."), small);
             GUILayout.Label(Loc.T($"Mother: {NameLink(p.motherId)} · Father: {NameLink(p.fatherId)} · Mate: {NameLink(p.partnerId)}"), small);
             var kids = Sim.people.Where(o => o.motherId == p.id || o.fatherId == p.id).ToList();
@@ -491,6 +492,15 @@ namespace Evolution.Game
                 GUILayout.Label((t.fromAI ? "✦ " : "") + $"\"{Loc.T(t.text)}\"  <size=10><color=#888>{Loc.T(when)}</color></size>", new GUIStyle(t.fromAI ? aiThought : thought) { richText = true });
             }
 
+            if (p.life.Count > 0)
+            {
+                GUILayout.Space(6);
+                GUILayout.Label(Loc.T("Life story"), header);
+                if (p.kills + p.heals + p.taught > 0)
+                    GUILayout.Label(Loc.T($"Animals brought down: {p.kills} · sick tended: {p.heals} · lessons given: {p.taught}"), small);
+                foreach (var e in p.life)
+                    GUILayout.Label($"<color=#9a9>{Loc.T($"Year {e.year}, age {e.age}")}</color>  {Loc.T(e.text)}", new GUIStyle(small) { richText = true, wordWrap = true });
+            }
             GUILayout.Space(6);
             GUILayout.Label(Loc.T("Knows"), header);
             if (p.skills.Count == 0) GUILayout.Label(Loc.T("Nothing yet."), small);
@@ -539,6 +549,31 @@ namespace Evolution.Game
             if (friends.Any()) GUILayout.Label(Loc.T("Closest to: " + string.Join(", ", friends)), small);
             GUILayout.EndScrollView();
             GUILayout.EndArea();
+        }
+
+        /// <summary>The name the band calls someone by, in the right gender for Greek.</summary>
+        public static string Epithet(Person p)
+        {
+            bool f = p.sex == Sex.Female;
+            string en = Simulation.EpithetText(p.epithet, f);
+            return Loc.T(f && Loc.Greek ? en + "|f" : en);
+        }
+
+        /// <summary>A few words on temperament, from the inherited traits.</summary>
+        static string Character(Person p)
+        {
+            var g = p.genes;
+            bool fem = p.sex == Sex.Female && Loc.Greek;
+            string F(string k) => fem ? k + "|f" : k;
+            var w = new List<string>();
+            if (g.curiosity > 0.68f) w.Add(F("curious")); else if (g.curiosity < 0.25f) w.Add(F("set in their ways"));
+            if (g.caution < 0.3f) w.Add(F("bold")); else if (g.caution > 0.72f) w.Add(F("careful"));
+            if (g.sociability > 0.7f) w.Add(F("warm")); else if (g.sociability < 0.3f) w.Add(F("quiet"));
+            if (g.strength > 0.75f) w.Add(F("strong"));
+            if (g.intelligence > 0.75f) w.Add(F("quick-witted"));
+            if (p.anger > 0.5f) w.Add(F("angry"));
+            if (w.Count == 0) w.Add(F("easy-going"));
+            return string.Join(", ", w.Select(x => Loc.T(x)));
         }
 
         static string Looks(Person p)

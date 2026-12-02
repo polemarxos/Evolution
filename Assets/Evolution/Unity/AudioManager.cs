@@ -227,6 +227,14 @@ namespace Evolution.Game
             src.Play();
         }
 
+        /// <summary>A synthesised work sound at a place (crafts seen up close).</summary>
+        public void PlayWork(AudioClip c, Vector3 pos, float volume, float pitch = 1f, float maxDist = 30f)
+        {
+            var g = EvolutionGame.Instance;
+            if (g == null || g.speedIndex == 0 || g.speedIndex > 3) return;
+            PlaySynth(c, pos, volume, pitch, maxDist);
+        }
+
         /// <summary>A one-off sound at a place in the world (a scream, a howl, an animal).</summary>
         public void PlayAt(string clip, Vector3 pos, float volume = 1f, float pitch = 1f, float maxDist = 60f)
         {
@@ -364,7 +372,6 @@ namespace Evolution.Game
                     Vector3 at = WorldView.ToWorld(world, p.pos, 1f);
                     if ((at - cp).sqrMagnitude > 28f * 28f) continue;
                     var k = p.action.kind;
-                    if (k == ActionKind.Craft || k == ActionKind.Experiment) { PlaySynth(SfxSynth.Knap(Random.Range(0, 3)), at, 0.55f, Random.Range(0.9f, 1.1f), 30f); break; }
                     if (k == ActionKind.Build || (k == ActionKind.Gather && p.action.node != null && p.action.node.kind == NodeKind.Tree)) { PlaySynth(SfxSynth.Chop(Random.Range(0, 3)), at, 0.6f, Random.Range(0.9f, 1.1f), 40f); break; }
                 }
             }

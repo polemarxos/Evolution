@@ -14,7 +14,7 @@ namespace Evolution.Game
     /// (Quaternius Universal Animation Library and Ultimate Animated Animals, CC0), chosen from what the
     /// simulation says they are doing. People hold the actual tools they made.
     /// </summary>
-    public class CreatureView : MonoBehaviour
+    public partial class CreatureView : MonoBehaviour
     {
         Simulation sim;
         World world;
@@ -1091,7 +1091,6 @@ namespace Evolution.Game
                 else if (r.idea == Idea.Hafting) { right = "flake"; left = "stick"; }
                 else if (r.idea == Idea.StoneAxe) { right = "hammer"; left = "axe"; }
                 else if (r.idea == Idea.Metalwork) { right = "hammer"; left = "knife"; }
-                else if (r.idea == Idea.Pottery) left = "pot";
                 else if (r.idea == Idea.Clothing) right = "flake";
                 else if (r.idea == Idea.Cooking) right = "stick";
             }
@@ -1237,6 +1236,7 @@ namespace Evolution.Game
                     if (a.item == Item.Clay || a.item == Item.DryGrass || a.item == Item.PlantFiber || a.item == Item.Reed) return "Farm_Harvest";
                     return "Farm_Harvest";
                 case ActionKind.Craft: case ActionKind.Experiment: case ActionKind.MakeFire: case ActionKind.Cook: case ActionKind.Heal:
+                    if (a.kind == ActionKind.Craft && a.arrived && a.item == Item.Cloth) return "Interact";     // standing at the loom
                     return "Fixing_Kneeling";
                 case ActionKind.Build: return (Time.time + p.id) % 8f < 4f ? "Push_Loop" : "Fixing_Kneeling";
                 case ActionKind.Plant: return b.rig.Has("Farm_Watering") && (Time.time * 0.1f + p.id) % 3f > 2f ? "Farm_Watering" : "Farm_PlantSeed";
@@ -1982,7 +1982,7 @@ namespace Evolution.Game
                 b.rig.RestoreScales();
                 if (b.head != null && b.headRest != Vector3.zero) b.head.localScale = b.headRest * b.headScale;
                 var fp = sim.Get(kv.Key);
-                if (fp != null && (b.rig.root.transform.position - camPos).sqrMagnitude < 30f * 30f) { UpdateFace(fp, b, t); Breath(kv.Key, b, t); }
+                if (fp != null && (b.rig.root.transform.position - camPos).sqrMagnitude < 30f * 30f) { UpdateFace(fp, b, t); Breath(kv.Key, b, t); if (fp.alive) CraftWork(fp, b, t); }
                 if (b.spine != null)
                 {
                     // Chest rises and falls: slow and deep in sleep, quicker when awake.
@@ -1991,6 +1991,7 @@ namespace Evolution.Game
                     b.spine.rotation = Quaternion.AngleAxis(br, b.rig.facing * Vector3.right) * b.spine.rotation;
                 }
             }
+            SweepSites();
             // 2. carried babies sit exactly where the mother holds them (whatever the sitting clip does with the hips)
             foreach (var b in bodies.Values)
             {

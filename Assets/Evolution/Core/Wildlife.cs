@@ -431,6 +431,7 @@ namespace Evolution.Core
                     chronicle.Add(world, EventKind.Danger, $"{p.name} fought off a wolf and killed it with a spear.", p);
                     p.Think(world.minute, "The grey hunter jumped at me... my spear was faster.", "killwolf");
                     p.Log("killed a wolf that attacked");
+                    p.kills++; p.bigKills++;
                 }
                 else
                 {
