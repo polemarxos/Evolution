@@ -225,7 +225,8 @@ namespace Evolution.Game
                         // 46-50: crafts up close: knapping, copper on the anvil stone, a loom, a hide on its frame, a pot
                         var crafters = new List<Person>();
                         foreach (var o in sim.people) if (o.alive && o.AgeYears >= 14 && crafters.Count < 4) crafters.Add(o);
-                        Vec2 cs = FlatSpot(world, home + new Vec2(-30f, 25f));
+                        Vec2 cs = FlatSpot(world, FindBiome(world, Biome.Grassland, home + new Vec2(-30f, 25f)));
+                        g.WorldView.ClearArea(cs + new Vec2(2f, 2.5f), 14f);
                         var crafts = new[] { Item.SharpFlake, Item.CopperKnife, Item.Cloth, Item.HideClothes };
                         var offs = new[] { new Vec2(0, 0), new Vec2(4f, 0), new Vec2(0, 5f), new Vec2(4.5f, 5f) };
                         for (int i = 0; i < crafters.Count; i++)
@@ -240,8 +241,17 @@ namespace Evolution.Game
                         for (int i = 0; i < crafters.Count; i++)
                         {
                             var cp2 = crafters[i];
-                            Vec2 look = cp2.pos + (i == 2 ? new Vec2(0, 0.6f) : new Vec2(0, 0));
-                            Place(cam, world, cp2.pos + new Vec2(2.0f, -1.6f) * (i == 2 ? 1.4f : 1f), i == 2 ? 1.5f : 1.1f, look, i == 2 ? 1.0f : 0.5f);
+                            // from the side, between the worker and the work place
+                            var site = g.Creatures.SiteOf(cp2.id);
+                            Vec2 look = cp2.pos; Vec2 from = cp2.pos + new Vec2(2.0f, -1.6f);
+                            if (site != null)
+                            {
+                                Vec2 sp = new Vec2(site.position.x, site.position.z);
+                                look = (sp + cp2.pos) * 0.5f;
+                                Vec2 right = new Vec2(site.right.x, site.right.z).Normalized, back = new Vec2(site.forward.x, site.forward.z).Normalized;
+                                from = look + right * (i == 2 ? 2.6f : 1.9f) + back * 0.9f;
+                            }
+                            Place(cam, world, from, i == 2 ? 1.4f : 1.1f, look, i == 2 ? 0.9f : 0.4f);
                             for (int kf = 0; kf < 2; kf++) yield return null;
                             g.Creatures.TestCraftBurst();        // strikes in this frame's LateUpdate, before the shot is read back
                             log.AppendLine($"{craftShots[i]}: {cp2.name} {Simulation.RecipeFor(cp2.action.item)?.doing} sites {g.Creatures.CraftSites}");

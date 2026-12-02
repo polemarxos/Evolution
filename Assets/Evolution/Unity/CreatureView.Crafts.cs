@@ -120,6 +120,7 @@ namespace Evolution.Game
         /// <summary>Test helper: every crafter strikes on the next frame.</summary>
         public void TestCraftBurst() { var keys = new List<int>(nextStrike.Keys); foreach (var k in keys) nextStrike[k] = 0f; }
         public int CraftSites => sites.Count;
+        public Transform SiteOf(int id) => sites.TryGetValue(id, out var s) ? s.go.transform : null;
 
         /// <summary>Work places of people who stopped are taken away.</summary>
         void SweepSites()
@@ -178,7 +179,7 @@ namespace Evolution.Game
         }
 
         // Evolution/Lit takes vertex colours as linear values: these are written as gamma colours and converted
-        static readonly Color Wood = new Color(0.42f, 0.3f, 0.2f).linear, StoneGrey = new Color(0.5f, 0.49f, 0.47f).linear, Flax = new Color(0.74f, 0.66f, 0.5f).linear;
+        static readonly Color Wood = new Color(0.62f, 0.5f, 0.38f).linear, StoneGrey = new Color(0.46f, 0.43f, 0.4f).linear, Flax = new Color(0.74f, 0.66f, 0.5f).linear;
         static Color G(float r, float g, float b) => new Color(r, g, b).linear;
 
         static Mesh Debris()
@@ -204,8 +205,7 @@ namespace Evolution.Game
             var b = new MeshBuilder(52);
             // a flat-topped boulder for an anvil, half sunk in the ground
             b.Blob(new Vector3(0, 0.08f, 0), new Vector3(0.26f, 0.14f, 0.2f), StoneGrey, 0.12f, 4, 9);
-            b.Box(new Vector3(0, 0.205f, 0), new Vector3(0.3f, 0.03f, 0.2f), StoneGrey * 0.92f);
-            b.Box(new Vector3(0.02f, 0.232f, 0), new Vector3(0.15f, 0.018f, 0.035f), G(0.78f, 0.45f, 0.24f));   // the copper being beaten
+            b.Box(new Vector3(0.02f, 0.215f, 0), new Vector3(0.15f, 0.018f, 0.035f), G(0.78f, 0.45f, 0.24f));   // the copper being beaten
             b.Blob(new Vector3(-0.34f, 0.03f, 0.1f), new Vector3(0.1f, 0.05f, 0.08f), G(0.12f, 0.1f, 0.09f), 0.3f, 3, 6); // charcoal heap
             return anvilMesh = b.Build("AnvilStone");
         }
@@ -219,7 +219,7 @@ namespace Evolution.Game
             b.Box(new Vector3(0, 1.22f, 0), new Vector3(1.3f, 0.045f, 0.045f), Wood);
             b.Box(new Vector3(0, 0.22f, 0), new Vector3(1.3f, 0.045f, 0.045f), Wood);
             // the hide, laced to the frame, a little uneven at the edges
-            var hide = G(0.66f, 0.5f, 0.36f);
+            var hide = G(0.8f, 0.66f, 0.5f);
             Vector3 front = new Vector3(0, 0.7f, 2f);
             Vector3 tl = new Vector3(-0.5f, 1.15f, 0.02f), tr = new Vector3(0.52f, 1.13f, 0.02f), br = new Vector3(0.48f, 0.3f, 0.02f), bl = new Vector3(-0.53f, 0.28f, 0.02f);
             Vector3 mid = new Vector3(0, 0.72f, 0.04f);
@@ -303,7 +303,7 @@ namespace Evolution.Game
                            new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.6f), new GradientAlphaKey(0f, 1f) });
                 col.color = gr;
                 var r = sparks.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = WorldView.FireParticleMaterial;
-                r.renderMode = ParticleSystemRenderMode.Stretch; r.velocityScale = 0.04f; r.lengthScale = 1.5f;
+                r.renderMode = ParticleSystemRenderMode.Stretch; r.velocityScale = 0.05f; r.lengthScale = 2.5f;
             }
             for (int i = 0; i < n; i++)
             {
@@ -312,7 +312,7 @@ namespace Evolution.Game
                 var ep = new ParticleSystem.EmitParams
                 {
                     position = at, velocity = v, startLifetime = rising ? Random.Range(0.8f, 1.6f) : Random.Range(0.25f, 0.55f),
-                    startSize = Random.Range(0.02f, 0.04f), applyShapeToPosition = false
+                    startSize = Random.Range(0.03f, 0.05f), applyShapeToPosition = false
                 };
                 sparks.Emit(ep, 1);
             }

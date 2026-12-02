@@ -434,13 +434,14 @@ namespace Evolution.Game
             var r = Panel(new Rect(W - 398, Top, 390, H - Top - 8));
             GUILayout.BeginArea(new Rect(r.x + 10, r.y + 8, r.width - 20, r.height - 16));
             GUILayout.BeginHorizontal();
-            GUILayout.Label(Loc.T(p.name) + (p.epithet != null ? " " + Epithet(p) : ""), title);
+            GUILayout.Label(Loc.T(p.name), title);
             GUILayout.FlexibleSpace();
             if (GUILayout.Button(Loc.T(Game.Cam.Following ? "Stop follow" : "Follow (F)"), button, GUILayout.Width(Loc.W(Loc.T(Game.Cam.Following ? "Stop follow" : "Follow (F)"), button, 96)))) Game.Cam.Follow(!Game.Cam.Following);
             { string bm = Loc.T(IsBookmarked(p) ? "★ Bookmarked" : "☆ Bookmark"); if (GUILayout.Button(bm, IsBookmarked(p) ? buttonOn : button, GUILayout.Width(Loc.W(bm, button, 96)))) ToggleBookmark(p); }
             if (GUILayout.Button(Loc.T("X"), button, GUILayout.Width(Loc.W(Loc.T("X"), button, 26)))) Game.Selected = null;
             GUILayout.EndHorizontal();
 
+            if (p.epithet != null) GUILayout.Label("<i>" + Loc.T(p.name) + " " + Epithet(p) + "</i>", new GUIStyle(bold) { richText = true, normal = { textColor = new Color(1f, 0.82f, 0.45f) } });
             string age = p.AgeYears < 1 ? $"{(int)p.ageDays} days" : $"{(int)p.AgeYears} years";
             string status = p.alive ? $"{p.Stage}, {age}" : $"Died of {p.causeOfDeath}, {age}";
             GUILayout.Label(Loc.T($"{(p.sex == Sex.Female ? "Woman" : "Man")} · {status} · generation {p.generation + 1} · {Sim.TribeOf(p).name}"), label);
