@@ -97,15 +97,16 @@ namespace Evolution.Game
             var go = new GameObject("MarketDay");
             go.transform.SetParent(transform, false);
             var rnd = new System.Random(f.a * 31 + f.b * 7 + (int)(f.start % 1000));
-            var potMat = StructureVisuals.Mat("clay_plaster", 0.8f, new Color(0.7f, 0.42f, 0.26f));
-            var foodMat = StructureVisuals.Mat("clay_plaster", 0.6f, new Color(0.62f, 0.55f, 0.28f));
+            var potMat = StructureVisuals.Mat("clay_plaster", 0.8f, new Color(0.86f, 0.62f, 0.45f));
+            var foodMat = StructureVisuals.Mat("clay_plaster", 0.6f, new Color(0.85f, 0.78f, 0.45f));
+            var hideMat = StructureVisuals.Mat("clay_plaster", 1.2f, new Color(0.86f, 0.76f, 0.6f));
             for (int i = 0; i < 6; i++)
             {
-                float ang = i / 6f * Mathf.PI * 2f + (float)rnd.NextDouble() * 0.3f, r = 5f + (float)rnd.NextDouble() * 2f;
+                float ang = i / 6f * Mathf.PI * 2f + (float)rnd.NextDouble() * 0.3f, r = 3.4f + (float)rnd.NextDouble() * 1f;
                 var q = f.spot + new Vec2(Mathf.Cos(ang), Mathf.Sin(ang)) * r;
                 if (!world.IsWalkable(q)) continue;
                 var rot = Quaternion.Euler(0, ang * Mathf.Rad2Deg + 90f, 0);
-                Part(go.transform, PrimitiveType.Cube, Hide, Ground(q, 0.02f), new Vector3(1.6f, 0.03f, 1.1f), rot);
+                Part(go.transform, PrimitiveType.Cube, hideMat, Ground(q, 0.03f), new Vector3(1.6f, 0.05f, 1.1f), rot);
                 for (int k = 0; k < 3; k++)
                 {
                     var o = q + new Vec2((float)rnd.NextDouble() - 0.5f, (float)rnd.NextDouble() - 0.5f) * 0.9f;
@@ -119,7 +120,7 @@ namespace Evolution.Game
             var w0 = f.spot + new Vec2(-1.5f, 2f); var w1 = f.spot + new Vec2(1.5f, 2.4f);
             foreach (var w in new[] { w0, w1 }) Part(go.transform, PrimitiveType.Cylinder, Wood, Ground(w, 0.9f), new Vector3(0.08f, 0.9f, 0.08f), Quaternion.identity);
             var mid = (w0 + w1) * 0.5f;
-            Part(go.transform, PrimitiveType.Cube, Hide, Ground(mid, 1.1f), new Vector3(3f, 1.1f, 0.03f), Quaternion.Euler(0, -Mathf.Atan2(w1.y - w0.y, w1.x - w0.x) * Mathf.Rad2Deg, 0));
+            Part(go.transform, PrimitiveType.Cube, hideMat, Ground(mid, 1.1f), new Vector3(3f, 1.1f, 0.08f), Quaternion.Euler(0, -Mathf.Atan2(w1.y - w0.y, w1.x - w0.x) * Mathf.Rad2Deg, 0));
             return go;
         }
 

@@ -977,7 +977,7 @@ namespace Evolution.Game
         // Sim resources: what people actually gather. Mapped to the right model per kind.
         VisualAsset procMushroom, procToadstool, procGrain, procField, procSprout, procClay, procShell, procCarcass;
         VisualAsset[] procFlowers;
-        VisualAsset procStubble, procShoots, procGreenCrop;
+        VisualAsset procStubble, procShoots, procGreenCrop, procRipeCrop;
 
         /// <summary>Wild flowers made in code (the scanned ones had broken alpha): daisies, buttercups, cranesbill, poppies,
         /// cornflowers.</summary>
@@ -1174,11 +1174,11 @@ namespace Evolution.Game
                         // summer that turn gold, reaped stubble with stooks of sheaves once the grain is taken
                         int doy = world.DayOfYear; var season = world.Season;
                         VisualAsset crop = null;
-                        if (season == Season.Winter) crop = doy < 300 ? Proc(ref procStubble, "stubble", MeshFactory.Stubble(8, 4.6f)) : null;      // then bare tilled earth until spring
-                        else if (n.amount < 5) crop = season == Season.Autumn || doy > 200 ? Proc(ref procStubble, "stubble", MeshFactory.Stubble(8, 4.6f)) : Proc(ref procSprout, "sprout", MeshFactory.GrassTuft(5, new Color(0.4f, 0.6f, 0.25f), 60, 0.3f));
-                        else if (season == Season.Spring) crop = Proc(ref procShoots, "shoots", MeshFactory.GrainCrop(6, 4.8f, new Color(0.36f, 0.58f, 0.2f), 0.4f, false));
-                        else if (season == Season.Summer && doy < 160) crop = Proc(ref procGreenCrop, "greencrop", MeshFactory.GrainCrop(7, 4.8f, new Color(0.45f, 0.62f, 0.24f), 0.9f, true));
-                        else crop = Proc(ref procField, "field5", MeshFactory.GrainPatch(4, 4.8f));
+                        if (season == Season.Winter) crop = doy < 300 ? Proc(ref procStubble, "stubble", MeshFactory.Stubble(8, 4.9f)) : null;      // then bare tilled earth until spring
+                        else if (n.amount < 5) crop = season == Season.Autumn || doy > 200 ? Proc(ref procStubble, "stubble", MeshFactory.Stubble(8, 4.9f)) : Proc(ref procSprout, "sprout", MeshFactory.GrassTuft(5, new Color(0.4f, 0.6f, 0.25f), 60, 0.3f));
+                        else if (season == Season.Spring) crop = Proc(ref procShoots, "shoots", MeshFactory.GrainCrop(6, 4.9f, new Color(0.3f, 0.5f, 0.16f), 0.4f, false));
+                        else if (season == Season.Summer && doy < 160) crop = Proc(ref procGreenCrop, "greencrop", MeshFactory.GrainCrop(7, 4.9f, new Color(0.36f, 0.52f, 0.18f), 0.9f, true));
+                        else crop = Proc(ref procRipeCrop, "ripecrop", MeshFactory.GrainCrop(9, 4.9f, new Color(0.62f, 0.48f, 0.2f), 0.95f, true));
                         if (crop != null) simNodes.Add(crop, Ground(p, 0f), yaw, 1f);
                         break;     // fills the tilled plot (VillageView)
                     }

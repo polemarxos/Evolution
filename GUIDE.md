@@ -48,6 +48,20 @@ The early ages are slow, like they were for us. Once a band farms and writes, a 
 people are counted, not simulated one by one. Country people move in over time, more once there are mills, print
 shops and factories. Later ideas need a lot of people, so a band without a town tops out around the Iron Age.
 
+## Village life
+
+Once there are fields you can follow the farming year. Green shoots in spring, tall green grain in early summer
+that turns gold, then from late summer everyone goes out to cut it. The older kids help. The reaped field is left
+as stubble with stooks of sheaves drying, and in winter it's bare earth again. When the last field is in, the band
+has a harvest feast and dances round the fire.
+
+A band with a herd sends its oldest child (8 to 15) out with the animals every morning from spring to autumn. They
+graze on open grass a couple of hundred metres from home and come back to the pen at dusk. In winter and in storms
+they stay penned.
+
+Neighbouring villages that trade now and then hold a market day halfway between them. A few people from each walk
+over in the morning, spread their goods on hides, swap news and come home in the afternoon. Press I to catch one.
+
 ## Towns and nations
 
 From the Iron Age on, a big town sometimes sends a part of its people off to found a new one further along the

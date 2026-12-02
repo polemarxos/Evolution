@@ -79,7 +79,10 @@ blizzards, thunderstorms with real bolts, rainbows, northern lights on clear win
 
 The camera is free (WASD + right mouse), or press N for documentary mode, where it picks its own shots:
 births, deaths, discoveries, first flights, launches. Click anyone to read their thoughts and see what they
-know. There's a family tree, a chronicle, a population graph, a "their history vs ours" timeline and an
+know. Press I for what's happening right now (a birth coming, a sick child, a hunt, boats out, a market day)
+with a button to go and watch each one, or to watch the biggest town grow from high above while the years go by.
+The family tree shows the selected person's own family by default, since after a few generations the whole thing
+gets huge. There's also a chronicle, a population graph, a "their history vs ours" timeline and an
 HTML history book you can export. Click the town count in the top bar for the world over the centuries:
 people in towns, warming and sea level, graphed year by year. Cities sound like cities: traffic, factories,
 crowds, trains, jets overhead. Sit by a camp fire at night and you'll hear people talking and laughing. The music
@@ -104,6 +107,7 @@ download.
 | F / Tab | follow / next person |
 | Space, 1-8 | pause, speed |
 | N | documentary mode |
+| I | what's happening now, watch the town grow |
 | X | island map |
 | Z | space station / moon base / back home |
 | P T G K J L | people, family tree, graph, knowledge, chronicle, names |

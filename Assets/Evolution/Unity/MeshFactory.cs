@@ -218,7 +218,7 @@ namespace Evolution.Game
         public static Mesh GrainCrop(int seed, float size, Color col, float height, bool ears)
         {
             var b = new MeshBuilder(seed);
-            int n = (int)(34 * size * size);
+            int n = (int)(52 * size * size);       // sown thick
             for (int i = 0; i < n; i++)
             {
                 Vector3 r = new Vector3(b.R(-size, size), 0, b.R(-size, size));
@@ -233,7 +233,7 @@ namespace Evolution.Game
         public static Mesh Stubble(int seed, float size)
         {
             var b = new MeshBuilder(seed);
-            var straw = new Color(0.78f, 0.7f, 0.45f);
+            var straw = new Color(0.55f, 0.45f, 0.26f);
             int n = (int)(40 * size * size);
             for (int i = 0; i < n; i++) b.Blade(new Vector3(b.R(-size, size), 0, b.R(-size, size)), b.R(0.08f, 0.16f), 0.02f, 0.05f, straw * b.R(0.85f, 1.1f));
             for (int k = 0; k < 3; k++)
