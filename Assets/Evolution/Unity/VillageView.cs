@@ -88,6 +88,8 @@ namespace Evolution.Game
             foreach (var id in gone) plots.Remove(id);
         }
 
+        static Vec2 RotV(Quaternion r, float along) { var v = r * Vector3.right * along; return new Vec2(v.x, v.z); }
+
         readonly Dictionary<Simulation.Fair, GameObject> fairGos = new Dictionary<Simulation.Fair, GameObject>();
 
         /// <summary>A market day: six hides on the grass, each with a little heap of goods (pots, bundles of sticks,
@@ -106,14 +108,19 @@ namespace Evolution.Game
                 var q = f.spot + new Vec2(Mathf.Cos(ang), Mathf.Sin(ang)) * r;
                 if (!world.IsWalkable(q)) continue;
                 var rot = Quaternion.Euler(0, ang * Mathf.Rad2Deg + 90f, 0);
-                Part(go.transform, PrimitiveType.Cube, hideMat, Ground(q, 0.03f), new Vector3(1.6f, 0.05f, 1.1f), rot);
+                // a trestle board above the grass, a hide thrown over it
+                Part(go.transform, PrimitiveType.Cube, Planks, Ground(q, 0.62f), new Vector3(1.7f, 0.06f, 0.8f), rot);
+                Part(go.transform, PrimitiveType.Cube, hideMat, Ground(q, 0.66f), new Vector3(1.5f, 0.03f, 0.9f), rot);
+                for (int lg = -1; lg <= 1; lg += 2) Part(go.transform, PrimitiveType.Cube, Wood, Ground(q + new Vec2(Mathf.Cos(ang), Mathf.Sin(ang)) * 0f + RotV(rot, lg * 0.7f), 0.3f), new Vector3(0.06f, 0.6f, 0.7f), rot);
                 for (int k = 0; k < 3; k++)
                 {
                     var o = q + new Vec2((float)rnd.NextDouble() - 0.5f, (float)rnd.NextDouble() - 0.5f) * 0.9f;
                     int kind = (i + k) % 3;
-                    if (kind == 0) Part(go.transform, PrimitiveType.Sphere, potMat, Ground(o, 0.2f), new Vector3(0.32f, 0.38f, 0.32f), rot);
-                    else if (kind == 1) Part(go.transform, PrimitiveType.Cylinder, foodMat, Ground(o, 0.1f), new Vector3(0.4f, 0.1f, 0.4f), rot);
-                    else Part(go.transform, PrimitiveType.Cylinder, Wood, Ground(o, 0.12f), new Vector3(0.12f, 0.45f, 0.12f), rot * Quaternion.Euler(0, 0, 90));
+                    o = q + RotV(rot, ((float)rnd.NextDouble() - 0.5f) * 1.2f);
+                    float top = world.HeightAt(q) + 0.68f;
+                    if (kind == 0) Part(go.transform, PrimitiveType.Sphere, potMat, new Vector3(o.x, top + 0.17f, o.y), new Vector3(0.3f, 0.34f, 0.3f), rot);
+                    else if (kind == 1) Part(go.transform, PrimitiveType.Cylinder, foodMat, new Vector3(o.x, top + 0.05f, o.y), new Vector3(0.36f, 0.05f, 0.36f), rot);
+                    else Part(go.transform, PrimitiveType.Cylinder, Wood, new Vector3(o.x, top + 0.07f, o.y), new Vector3(0.1f, 0.3f, 0.1f), rot * Quaternion.Euler(0, 0, 90));
                 }
             }
             // a hide windbreak on two stakes

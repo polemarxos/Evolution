@@ -224,21 +224,21 @@ namespace Evolution.Game
                 Vector3 r = new Vector3(b.R(-size, size), 0, b.R(-size, size));
                 float h = height * b.R(0.8f, 1.1f);
                 b.Blade(r, h, 0.03f, 0.1f, col * b.R(0.88f, 1.1f));
-                if (ears) b.Blob(r + new Vector3(0, h * 0.95f, 0), new Vector3(0.05f, 0.14f, 0.05f), col * 1.12f, 0f, 2, 4, 0.05f);
+                if (ears) { b.Blade(r + new Vector3(0, h * 0.88f, 0), 0.17f, 0.045f, 0.06f, col * 0.95f); b.Blade(r + new Vector3(0.01f, h * 0.9f, 0.01f), 0.15f, 0.04f, 0.06f, col * 0.85f); }   // the ear, flat-sided like the stalk so it takes the light the same way
             }
             return b.Build("Crop");
         }
 
         /// <summary>A reaped field: short pale stubble, and a few stooks of sheaves leaning together to dry.</summary>
-        public static Mesh Stubble(int seed, float size)
+        public static Mesh Stubble(int seed, float size, bool stook = true)
         {
             var b = new MeshBuilder(seed);
-            var straw = new Color(0.55f, 0.45f, 0.26f);
+            var straw = new Color(0.68f, 0.56f, 0.32f);
             int n = (int)(40 * size * size);
             for (int i = 0; i < n; i++) b.Blade(new Vector3(b.R(-size, size), 0, b.R(-size, size)), b.R(0.08f, 0.16f), 0.02f, 0.05f, straw * b.R(0.85f, 1.1f));
-            for (int k = 0; k < 3; k++)
+            for (int k = 0; k < (stook ? 1 : 0); k++)
             {
-                Vector3 c = new Vector3(b.R(-size * 0.7f, size * 0.7f), 0, b.R(-size * 0.7f, size * 0.7f));
+                Vector3 c = Vector3.zero;
                 for (int s = 0; s < 6; s++)
                 {
                     float a = s * Mathf.PI / 3f + b.R(-0.2f, 0.2f);

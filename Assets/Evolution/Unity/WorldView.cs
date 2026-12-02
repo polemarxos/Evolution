@@ -977,7 +977,7 @@ namespace Evolution.Game
         // Sim resources: what people actually gather. Mapped to the right model per kind.
         VisualAsset procMushroom, procToadstool, procGrain, procField, procSprout, procClay, procShell, procCarcass;
         VisualAsset[] procFlowers;
-        VisualAsset procStubble, procShoots, procGreenCrop, procRipeCrop;
+        VisualAsset procStubble, procShoots, procGreenCrop, procRipeCrop, procBareStubble;
 
         /// <summary>Wild flowers made in code (the scanned ones had broken alpha): daisies, buttercups, cranesbill, poppies,
         /// cornflowers.</summary>
@@ -1174,12 +1174,25 @@ namespace Evolution.Game
                         // summer that turn gold, reaped stubble with stooks of sheaves once the grain is taken
                         int doy = world.DayOfYear; var season = world.Season;
                         VisualAsset crop = null;
-                        if (season == Season.Winter) crop = doy < 300 ? Proc(ref procStubble, "stubble", MeshFactory.Stubble(8, 4.9f)) : null;      // then bare tilled earth until spring
-                        else if (n.amount < 5) crop = season == Season.Autumn || doy > 200 ? Proc(ref procStubble, "stubble", MeshFactory.Stubble(8, 4.9f)) : Proc(ref procSprout, "sprout", MeshFactory.GrassTuft(5, new Color(0.4f, 0.6f, 0.25f), 60, 0.3f));
-                        else if (season == Season.Spring) crop = Proc(ref procShoots, "shoots", MeshFactory.GrainCrop(6, 4.9f, new Color(0.3f, 0.5f, 0.16f), 0.4f, false));
-                        else if (season == Season.Summer && doy < 160) crop = Proc(ref procGreenCrop, "greencrop", MeshFactory.GrainCrop(7, 4.9f, new Color(0.36f, 0.52f, 0.18f), 0.9f, true));
-                        else crop = Proc(ref procRipeCrop, "ripecrop", MeshFactory.GrainCrop(9, 4.9f, new Color(0.62f, 0.48f, 0.2f), 0.95f, true));
-                        if (crop != null) simNodes.Add(crop, Ground(p, 0f), yaw, 1f);
+                        if (season == Season.Winter) crop = doy < 300 ? Proc(ref procStubble, "stubble", MeshFactory.Stubble(8, 1.05f)) : null;      // then bare tilled earth until spring
+                        else if (n.amount < 5) crop = season == Season.Autumn || doy > 200 ? Proc(ref procStubble, "stubble", MeshFactory.Stubble(8, 1.05f)) : Proc(ref procSprout, "sprout", MeshFactory.GrassTuft(5, new Color(0.4f, 0.6f, 0.25f), 60, 0.3f));
+                        else if (season == Season.Spring) crop = Proc(ref procShoots, "shoots", MeshFactory.GrainCrop(6, 1.05f, new Color(0.3f, 0.5f, 0.16f), 0.4f, false));
+                        else if (season == Season.Summer && doy < 160) crop = Proc(ref procGreenCrop, "greencrop", MeshFactory.GrainCrop(7, 1.05f, new Color(0.36f, 0.52f, 0.18f), 0.9f, true));
+                        else crop = Proc(ref procRipeCrop, "ripecrop", MeshFactory.GrainCrop(9, 1.05f, new Color(0.62f, 0.48f, 0.2f), 0.95f, true));
+                        if (crop != null)
+                        {
+                            // in 5 x 5 clumps lined up with the tilled plot, each on the ground under it, so a field on a slope
+                            // is not half buried
+                            float fy = -yaw * Mathf.Deg2Rad;
+                            Vec2 ax = new Vec2(Mathf.Cos(fy), Mathf.Sin(fy)), ay = new Vec2(-ax.y, ax.x);
+                            bool stooks = crop == procStubble;
+                            for (int fi = -2; fi <= 2; fi++)
+                                for (int fj = -2; fj <= 2; fj++)
+                                {
+                                    if (stooks && ((fi + fj * 3 + n.id) % 4 != 0)) { simNodes.Add(Proc(ref procBareStubble, "barestubble", MeshFactory.Stubble(11, 1.05f, false)), Ground(p + ax * (fi * 2.1f) + ay * (fj * 1.9f), 0f), yaw + fi * 7f, 1f); continue; }
+                                    simNodes.Add(crop, Ground(p + ax * (fi * 2.1f) + ay * (fj * 1.9f), 0f), yaw + (fi * 31 + fj * 17) % 360, 1f);
+                                }
+                        }
                         break;     // fills the tilled plot (VillageView)
                     }
                     case NodeKind.FlintRocks: simNodes.Add(ArtLibrary.Rock("rock_07", new Color(0.55f, 0.52f, 0.5f), "_flint"), Ground(p, 0.02f), yaw, 3f); break;
