@@ -216,16 +216,63 @@ namespace Evolution.Core
                     }
                 }
             if (world.minute < d.fleeUntil) speed = 110f;
-            else if (Vec2.SqrDist(d.pos, d.target) < 9 || world.minute % 240 == d.id % 240)
+            else if (Vec2.SqrDist(d.pos, d.target) < 9 || world.minute % 240 == d.id % 240 || (d.ownerTribe >= 0 && (world.minute % 1440 == 390 + d.id % 20 || world.minute % 1440 == 1170 + d.id % 20)))
             {
-                // Graze near the herd.
-                Vec2 t = d.ownerTribe >= 0 ? HerdCenter(d.herd, d.pos) + rng.InCircle(60) : WildGrazeTarget(d, 60f);
+                // Graze near the herd; a tame herd goes out to its pasture in the morning and comes back to the pen at dusk
+                Vec2 t = d.ownerTribe >= 0 ? TameGrazeTarget(d) : WildGrazeTarget(d, 60f);
                 t = YoungFollow(d, t);
                 t = MaybeDrink(d, t);
                 if (world.IsWalkable(t)) d.target = t;
             }
             Vec2 next = Vec2.MoveTowards(d.pos, d.target, stepMul * speed * (world.minute < d.fleeUntil ? 1f : 0.3f));
             if (world.IsWalkable(next)) d.pos = next; else d.target = d.pos + rng.InCircle(50);
+        }
+
+        [NonSerialized] readonly Dictionary<int, Vec2> tamePastures = new Dictionary<int, Vec2>();
+
+        /// <summary>Where a tribe's herd grazes by day: open grass 110-260 m from home, on the same land.</summary>
+        public Vec2 PastureOf(Tribe t)
+        {
+            if (tamePastures.TryGetValue(t.id, out var v) && Vec2.SqrDist(v, t.home) < 400f * 400f) return v;
+            Vec2 best = t.home + new Vec2(40, 25); float bs = -1f;
+            var r = new Rng(t.id * 7919 + 13);
+            for (int i = 0; i < 40; i++)
+            {
+                float a = r.Value() * 6.283f, dd = 110f + r.Value() * 150f;
+                var q = t.home + new Vec2((float)Math.Cos(a), (float)Math.Sin(a)) * dd;
+                if (!world.IsWalkable(q) || !OnSameLand(q, t.home)) continue;
+                var b = world.BiomeAt(q);
+                float sc = b == Biome.Grassland ? 2f : b == Biome.Hills ? 1.2f : b == Biome.Forest ? 0.3f : 0f;
+                if (sc <= 0f) continue;
+                foreach (var n in world.NodesNear(q, 40f)) if (n.alive && n.kind == NodeKind.Field) { sc *= 0.2f; break; }      // not in the crops
+                sc += r.Value() * 0.3f;
+                if (sc > bs) { bs = sc; best = q; }
+            }
+            tamePastures[t.id] = best;
+            return best;
+        }
+
+        public Vec2 PenOf(Tribe t) => t.home + new Vec2(40, 25);
+
+        /// <summary>Out to the pasture from early morning until dusk in the warm months; in the pen at night, in winter
+        /// and in storms.</summary>
+        Vec2 TameGrazeTarget(Animal d)
+        {
+            if (d.ownerTribe >= tribes.Count) return HerdCenter(d.herd, d.pos) + rng.InCircle(60);
+            var t = tribes[d.ownerTribe];
+            float h = world.HourOfDay;
+            bool outside = h >= 6.5f && h < 19.5f && world.Season != Season.Winter && !world.storm && !InTown(t);
+            if (outside) return PastureOf(t) + rng.InCircle(35f);
+            return PenOf(t) + rng.InCircle(9f);
+        }
+
+        /// <summary>The child (8-15) who takes the herd out, if the band has one.</summary>
+        public Person HerderOf(int tribe)
+        {
+            Person best = null;
+            foreach (var p in alivePeople)
+                if (p.alive && p.tribe == tribe && p.AgeYears >= 8f && p.AgeYears < 16f && (best == null || p.ageDays > best.ageDays)) best = p;
+            return best;
         }
 
         /// <summary>Foxes roam alone, nose around for mice and carrion, and slip away from people and wolves.</summary>

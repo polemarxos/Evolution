@@ -232,12 +232,14 @@ namespace Evolution.Core
 
         /// <summary>A town is full of minds: universities, workshops and laboratories understand new things even if
         /// none of the families we follow is the one who has the idea. The credit goes to the band's cleverest adult.</summary>
+        public static bool InsightDebug = Environment.GetEnvironmentVariable("EVO_INS") == "1";
         void TownInsight(Tribe t)
         {
             if (t.townsfolk < 50f) return;
             var thinker = Members(t.id).Where(p => p.IsAdult && p.health > 0.3f).OrderByDescending(p => p.IQ + p.genes.curiosity * 20f).FirstOrDefault();
             if (thinker == null) return;
             var cands = InsightCandidates(thinker).ToList();
+            if (InsightDebug && world.Year % 5 == 0) Console.WriteLine($"   INS Y{world.Year} {t.name} era {t.era} town {t.townsfolk:0} net {NetworkSize(t.id)} boost {InventionBoost(t.id):0.00}: " + string.Join(", ", cands.Select(c => $"{c.name}(e{c.era},d{c.difficulty:0.00},min{c.minPeople})")));
             if (cands.Count == 0) return;
             int tries = 1 + (int)Math.Log10(t.townsfolk);
             for (int i = 0; i < tries && cands.Count > 0; i++)
@@ -258,6 +260,10 @@ namespace Evolution.Core
                     chance = 0.4f * options.discovery * ease * Math.Min(4f, crowd) * InventionBoost(t.id) / (1f + d.era * 0.3f);
                 }
                 else if (t.townsfolk < 200f) continue;
+                // the mid-century: cars, plastics, television, the atom, rockets, then the first computers came within a
+                // few decades of each other; at the plain rate a modern town waited 30-40 years for each of them
+                else if (d.era == 7) chance *= 4f;
+                else if (d.era == 8) chance *= 1.8f;
                 // every town has its own temper: some are restless and inventive, some slow and careful (colonies
                 // of one mother town had moved into each new age in the same year)
                 chance *= t.id == 0 ? 1f : 0.7f + (((t.id + 7) * 2654435761u) % 1000u) / 1000f * 0.6f;     // the first town keeps the usual pace

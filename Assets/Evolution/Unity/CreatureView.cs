@@ -1096,6 +1096,7 @@ namespace Evolution.Game
                 else if (r.idea == Idea.Cooking) right = "stick";
             }
             else if (a.kind == ActionKind.Experiment && working) { right = "hammer"; left = "flake"; }
+            else if (a.kind == ActionKind.Wander && a.reason != null && (a.reason.StartsWith("I take the herd") || a.reason.StartsWith("Keep together"))) right = "stick";   // the herd child's staff
             else if ((a.kind == ActionKind.Cook || a.kind == ActionKind.FeedFire) && working) right = "stick";       // turning the meat, poking the embers
             else if (a.kind == ActionKind.Build && working && !sim.InTown(sim.TribeOf(p))) right = "hammer";           // a stone maul for the posts
             else if ((a.kind == ActionKind.Plant || (a.kind == ActionKind.Forage && a.node != null && a.node.kind == NodeKind.RootPatch)) && working) right = "stick";   // a digging stick

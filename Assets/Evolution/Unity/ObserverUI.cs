@@ -8,7 +8,7 @@ namespace Evolution.Game
     /// <summary>The observer's screens: time controls, chronicle, person details, family tree, graphs, knowledge map.</summary>
     public partial class ObserverUI : MonoBehaviour
     {
-        enum Window { None, People, FamilyTree, Population, Knowledge, AI, Help, Mind, Tools, Words, Saves, History, Tribes, Beliefs, Timeline, Settings, Photo, Exit, World }
+        enum Window { None, People, FamilyTree, Population, Knowledge, AI, Help, Mind, Tools, Words, Saves, History, Tribes, Beliefs, Timeline, Settings, Photo, Exit, World, Now }
         Window window = Window.None;
 
         public bool MouseOverUI { get; private set; }
@@ -83,6 +83,7 @@ namespace Evolution.Game
             if (!Game.started) { StartScreen(W, H); FinishFrame(); return; }
 
             TopBar(W);
+            TownWatchOverlay(W, H);
             if (Game.Cam.Director) { Subtitles(W, H); Hotkeys(); FinishFrame(); return; }
             if (showChronicle) Chronicle(H);
             FutureOverlay(W, H);
@@ -109,6 +110,7 @@ namespace Evolution.Game
                 case Window.Exit: ExitWindow(W, H); break;
                 case Window.Photo: PhotoWindow(W, H); break;
                 case Window.World: WorldWindow(W, H); break;
+                case Window.Now: NowWindow(W, H); break;
             }
             Hotkeys();
             FinishFrame();
@@ -142,6 +144,7 @@ namespace Evolution.Game
                 case KeyCode.B: Toggle(Window.Tribes); break;
                 case KeyCode.U: Toggle(Window.Beliefs); break;
                 case KeyCode.R: Toggle(Window.Timeline); break;
+                case KeyCode.I: Toggle(Window.Now); break;
                 case KeyCode.N: Game.Cam.SetDirector(!Game.Cam.Director); break;
                 case KeyCode.L: showLabels = !showLabels; break;
                 case KeyCode.X: ShowMap = !ShowMap; break;
@@ -154,6 +157,8 @@ namespace Evolution.Game
 
         /// <summary>For the visual test: opens the world graphs.</summary>
         public void ShowWorld() { window = Window.World; windowScroll = Vector2.zero; }
+        public void ShowNow() { window = Window.Now; windowScroll = Vector2.zero; nowRefresh = 0f; }
+        public void CloseWindow() { window = Window.None; }
 
         void Toggle(Window w) { window = window == w ? Window.None : w; windowScroll = Vector2.zero; }
 
@@ -293,7 +298,7 @@ namespace Evolution.Game
             GUILayout.BeginArea(new Rect(8, 36, W - 16, 26));
             GUILayout.BeginHorizontal();
             void B(string text, Window win, float width) { string tt = Loc.T(text); if (GUILayout.Button(tt, window == win ? buttonOn : button, GUILayout.Width(Mathf.Max(width, button.CalcSize(new GUIContent(tt)).x + 10)))) Toggle(win); }
-            B("People", Window.People, 62); B("Family", Window.FamilyTree, 62); B("Graph", Window.Population, 56); B("Knowledge", Window.Knowledge, 80);
+            B("Now", Window.Now, 50); B("People", Window.People, 62); B("Family", Window.FamilyTree, 62); B("Graph", Window.Population, 56); B("Knowledge", Window.Knowledge, 80);
             B("Minds", Window.Mind, 56); B("Tools", Window.Tools, 52); B("Words", Window.Words, 56); B("Tribes", Window.Tribes, 58);
             B("Beliefs", Window.Beliefs, 62); B("History", Window.History, 62); B("Real history", Window.Timeline, 92); B("World", Window.World, 56);
             GUILayout.FlexibleSpace();
@@ -657,7 +662,16 @@ namespace Evolution.Game
         void FamilyTreeWindow(float W, float H)
         {
             var area = CenterWindow(W, H, Mathf.Min(W - 40, 1300), H - 100, "Family tree (click a name to select)");
-            var gens = Sim.people.GroupBy(p => p.generation).OrderBy(g => g.Key).ToList();
+            // after a few generations the whole tree is hundreds wide: by default show the selected person's own family
+            var sel = Game.Selected;
+            if (GUI.Button(new Rect(area.x, area.y, 260, 24), Loc.T(familyAround && sel != null ? "Showing: the selected person's family" : "Showing: everyone"), button)) familyAround = !familyAround;
+            if (sel != null && GUI.Button(new Rect(area.x + 270, area.y, 150, 24), Loc.T("Watch them"), button)) { Game.Cam.Follow(true); window = Window.None; }
+            area = new Rect(area.x, area.y + 30, area.width, area.height - 30);
+            IEnumerable<Person> pool = Sim.people;
+            if (familyAround && sel != null) pool = FamilyAround(sel);
+            var poolList = pool.ToList();
+            var gens = poolList.GroupBy(p => p.generation).OrderBy(g => g.Key).ToList();
+            if (gens.Count == 0) return;
             float boxW = 92, boxH = 30, gapX = 8, gapY = 52;
             float contentW = Mathf.Max(area.width - 20, gens.Max(g => g.Count()) * (boxW + gapX) + 20);
             float contentH = gens.Count * (boxH + gapY) + 20;
@@ -672,13 +686,13 @@ namespace Evolution.Game
                 foreach (var p in row) { posOf[p.id] = new Vector2(x + boxW / 2, yy); x += boxW + gapX; }
                 yy += boxH + gapY;
             }
-            foreach (var p in Sim.people)
+            foreach (var p in poolList)
             {
                 var c = posOf[p.id];
                 foreach (int parent in new[] { p.motherId, p.fatherId })
                     if (posOf.TryGetValue(parent, out var pp)) Line(new Vector2(pp.x, pp.y + boxH), new Vector2(c.x, c.y), new Color(0.6f, 0.6f, 0.55f, 0.5f), 1.5f);
             }
-            foreach (var p in Sim.people)
+            foreach (var p in poolList)
             {
                 var c = posOf[p.id];
                 var r = new Rect(c.x - boxW / 2, c.y, boxW, boxH);
@@ -693,6 +707,34 @@ namespace Evolution.Game
                     Line(new Vector2(c.x + boxW / 2, c.y + boxH / 2), new Vector2(pp2.x - boxW / 2, pp2.y + boxH / 2), new Color(0.95f, 0.65f, 0.8f, 0.7f), 2f);
             }
             GUI.EndScrollView();
+        }
+
+        bool familyAround = true;
+
+        /// <summary>A person's family: parents and grandparents (up to great-grandparents), brothers and sisters,
+        /// partner, children, grandchildren and great-grandchildren.</summary>
+        IEnumerable<Person> FamilyAround(Person sel)
+        {
+            var set = new HashSet<int> { sel.id };
+            var up = new List<Person> { sel };
+            for (int g = 0; g < 3; g++)
+            {
+                var next = new List<Person>();
+                foreach (var p in up) foreach (int pid in new[] { p.motherId, p.fatherId }) { var q = Sim.Get(pid); if (q != null && set.Add(q.id)) next.Add(q); }
+                up = next;
+            }
+            foreach (var o in Sim.people)
+                if (o != sel && ((o.motherId >= 0 && o.motherId == sel.motherId) || (o.fatherId >= 0 && o.fatherId == sel.fatherId))) set.Add(o.id);
+            var partner = Sim.Get(sel.partnerId); if (partner != null) set.Add(partner.id);
+            var down = new HashSet<int> { sel.id };
+            if (partner != null) down.Add(partner.id);
+            for (int g = 0; g < 3; g++)
+            {
+                var next = new HashSet<int>();
+                foreach (var o in Sim.people) if (down.Contains(o.motherId) || down.Contains(o.fatherId)) { if (set.Add(o.id) || true) next.Add(o.id); }
+                down = next;
+            }
+            return Sim.people.Where(p => set.Contains(p.id));
         }
 
         void PopulationWindow(float W, float H)

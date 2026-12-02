@@ -99,6 +99,7 @@ namespace Evolution.Core
             foreach (var w in a.lexicon.words.Values.ToList()) if (!b.lexicon.words.ContainsKey(w.concept) && rng.Chance(0.05f)) b.lexicon.words[w.concept] = new Word { concept = w.concept, sound = w.sound, coinedBy = w.coinedBy, coinedDay = world.Day, uses = 1 };
             ChangeAttitude(a.id, b.id, 0.08f);
             MaybeMarryAcross(a, b);
+            MaybeHoldFair(a, b, ga, gb);
             // regular traders wear a road between the two camps
             float dist = Vec2.Dist(a.home, b.home);
             if (dist > 300f && (TribeHas(a.id, Idea.Wheel) || TribeHas(b.id, Idea.Wheel) || TribeHas(a.id, Idea.Boats)))
@@ -114,6 +115,42 @@ namespace Evolution.Core
             pa.Think(world.minute, $"People from {b.name} came. We gave and they gave. They are not so strange.", "trade" + b.id);
             if (goods.Length > 0 || idea != null)
                 chronicle.Add(world, EventKind.Tribe, $"{a.name} and {b.name} met and traded" + (goods.Length > 0 ? $" ({goods})" : "") + (idea != null ? $"; the knowledge of {idea} passed between them" : "") + ".", pa);
+        }
+
+        // ------------------------------------------------------------ market days between villages
+
+        /// <summary>A market day at a meeting place between two villages: a few people from each walk there with
+        /// what they have to spare, spread it on hides and spend the morning bartering and talking.</summary>
+        public class Fair { public Vec2 spot; public long start, end; public int a, b; public readonly HashSet<int> goers = new HashSet<int>(); public Item goodsA, goodsB; }
+        [NonSerialized] public readonly List<Fair> fairs = new List<Fair>();
+        [NonSerialized] readonly Dictionary<(int, int), int> lastFair = new Dictionary<(int, int), int>();
+
+        void MaybeHoldFair(Tribe a, Tribe b, Item ga, Item gb)
+        {
+            if (a.townsfolk >= 50f || b.townsfolk >= 50f) return;           // towns have their market squares
+            float dist = Vec2.Dist(a.home, b.home);
+            if (dist > 2500f || !OnSameLand(a.home, b.home)) return;
+            var key = a.id < b.id ? (a.id, b.id) : (b.id, a.id);
+            if (lastFair.TryGetValue(key, out int last) && world.Day - last < 25) return;
+            // the meeting place: halfway, on open dry ground
+            Vec2 mid = (a.home + b.home) * 0.5f, spot = mid; bool ok = false;
+            for (int i = 0; i < 20 && !ok; i++) { var q = mid + rng.InCircle(60f); if (world.IsWalkable(q) && !world.IsWaterAt(q) && OnSameLand(q, a.home)) { spot = q; ok = true; } }
+            if (!ok) return;
+            lastFair[key] = world.Day;
+            long dayStart = (world.minute / World.MinutesPerDay + 1) * World.MinutesPerDay;
+            var f = new Fair { spot = spot, start = dayStart + 9 * 60, end = dayStart + 15 * 60, a = a.id, b = b.id, goodsA = ga, goodsB = gb };
+            foreach (var t in new[] { a, b })
+                foreach (var p in Members(t.id).Where(p => p.IsAdult && p.health > 0.5f).OrderBy(_ => rng.Value()).Take(2 + rng.Range(0, 3))) f.goers.Add(p.id);
+            fairs.Add(f);
+            fairs.RemoveAll(x => world.minute > x.end + World.MinutesPerDay);
+            chronicle.Add(world, EventKind.Tribe, $"{a.name} and {b.name} will meet tomorrow for a market day halfway between their homes.", null, spot);
+        }
+
+        /// <summary>The market day this person is going to now, if any.</summary>
+        public Fair FairFor(Person p)
+        {
+            foreach (var f in fairs) if (world.minute >= f.start - 150 && world.minute < f.end && f.goers.Contains(p.id)) return f;
+            return null;
         }
 
         readonly Dictionary<(int, int), int> lastWar = new Dictionary<(int, int), int>();

@@ -195,6 +195,37 @@ namespace Evolution.Core
                 }
             }
 
+            // ---- market day: walk to the meeting place with the goods and spend the morning there
+            {
+                var fair = FairFor(p);
+                if (fair != null && p.hunger < 0.8f && p.thirst < 0.8f && p.sickness < 0.4f)
+                {
+                    var mine = p.tribe == fair.a ? fair.goodsA : fair.goodsB;
+                    Add(1.05f, ActionKind.Socialize, fair.spot + rng.InCircle(7f), mine != Item.None ? $"Market day. I bring our {Items.Name(mine)} to trade." : "Market day at the meeting place. News, and maybe a bargain.", 45);
+                }
+            }
+
+            // ---- harvest: from late summer the ripe grain is cut and carried home, before the autumn rains spoil it
+            if (p.IsAdult && world.DayOfYear >= 165 && world.DayOfYear < 260 && !night && p.hunger < 0.7f && p.thirst < 0.6f && p.sickness < 0.3f && TribeHas(p, Idea.Planting) && !InTown(tribe)
+                && p.CarriedKg < p.CarryLimitKg * 0.6f)
+            {
+                ResourceNode ripe = null; float rb = 450f * 450f;
+                foreach (var n in world.NodesNear(tribe.home, 450f))
+                    if (n.alive && n.kind == NodeKind.Field && n.plantedByTribe == p.tribe && n.amount >= 8f) { float d = Vec2.SqrDist(n.pos, p.pos); if (d < rb) { rb = d; ripe = n; } }
+                if (ripe != null)
+                    Add(0.82f, ActionKind.Gather, ripe.pos + rng.InCircle(3f), rng.Chance(0.5f) ? "Harvest! Cut the grain while the weather holds." : "The ears are heavy and gold. Everyone to the field.", 60, node: ripe, item: Item.WildGrain);
+            }
+
+            // ---- the herd child: out to the pasture with the animals in the morning, back with them at dusk
+            if (!night && world.Season != Season.Winter && !world.storm && p.AgeYears >= 8f && p.AgeYears < 16f && p.hunger < 0.6f && p.thirst < 0.6f && p.sickness < 0.3f
+                && (TribeHas(p, Idea.Herding) || TribeHas(p, Idea.Taming)) && !InTown(tribe) && HerderOf(p.tribe) == p)
+            {
+                Vec2 hc = default; int hn = 0;
+                foreach (var a in world.animals) if (a.alive && a.ownerTribe == p.tribe && a.species != Species.Dog) { hc = hc + a.pos; hn++; }
+                if (hn > 0)
+                    Add(0.75f, ActionKind.Wander, hc * (1f / hn) + rng.InCircle(8f), rng.Chance(0.5f) ? "I take the herd out to graze. I have my stick." : "Keep together! Don't stray into the crops.", 60);
+            }
+
             if (night && distHome > 60 && !dark)
                 Add(0.9f, ActionKind.GoHome, tribe.home, "The sun goes down. Home.");
             if (dark && distHome > 60)

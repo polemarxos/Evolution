@@ -1018,6 +1018,7 @@ namespace Evolution.Core
                         break;
                     case NodeKind.Field:
                         if (season == Season.Summer || (season == Season.Autumn && DayOfYear < 210)) n.amount = Math.Min(n.max, n.amount + 2.5f);
+                        else if (season == Season.Winter) n.amount = Math.Max(0, n.amount - 1.5f);      // grain left standing shatters and rots
                         break;
                     case NodeKind.RootPatch:
                         if (season != Season.Winter) n.amount = Math.Min(n.max, n.amount + n.regrowPerDay);

@@ -213,6 +213,44 @@ namespace Evolution.Game
             return b.Build("Grain");
         }
 
+        /// <summary>A crop at one stage of its year: young green blades, then tall stalks, green or ripe gold, with ears
+        /// once it has headed.</summary>
+        public static Mesh GrainCrop(int seed, float size, Color col, float height, bool ears)
+        {
+            var b = new MeshBuilder(seed);
+            int n = (int)(34 * size * size);
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 r = new Vector3(b.R(-size, size), 0, b.R(-size, size));
+                float h = height * b.R(0.8f, 1.1f);
+                b.Blade(r, h, 0.03f, 0.1f, col * b.R(0.88f, 1.1f));
+                if (ears) b.Blob(r + new Vector3(0, h * 0.95f, 0), new Vector3(0.05f, 0.14f, 0.05f), col * 1.12f, 0f, 2, 4, 0.05f);
+            }
+            return b.Build("Crop");
+        }
+
+        /// <summary>A reaped field: short pale stubble, and a few stooks of sheaves leaning together to dry.</summary>
+        public static Mesh Stubble(int seed, float size)
+        {
+            var b = new MeshBuilder(seed);
+            var straw = new Color(0.78f, 0.7f, 0.45f);
+            int n = (int)(40 * size * size);
+            for (int i = 0; i < n; i++) b.Blade(new Vector3(b.R(-size, size), 0, b.R(-size, size)), b.R(0.08f, 0.16f), 0.02f, 0.05f, straw * b.R(0.85f, 1.1f));
+            for (int k = 0; k < 3; k++)
+            {
+                Vector3 c = new Vector3(b.R(-size * 0.7f, size * 0.7f), 0, b.R(-size * 0.7f, size * 0.7f));
+                for (int s = 0; s < 6; s++)
+                {
+                    float a = s * Mathf.PI / 3f + b.R(-0.2f, 0.2f);
+                    Vector3 foot = c + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 0.32f;
+                    Vector3 top = c + Vector3.up * 0.95f + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 0.08f;
+                    b.Cylinder(foot, top, 0.11f, 0.06f, 5, straw * b.R(0.85f, 1.05f));
+                    b.Blob(top + Vector3.up * 0.08f, new Vector3(0.08f, 0.14f, 0.08f), straw * 1.1f, 0f, 2, 4, 0.05f);
+                }
+            }
+            return b.Build("Stubble");
+        }
+
         public static Mesh Rocks(int seed, Color col, int count, float size)
         {
             var b = new MeshBuilder(seed);

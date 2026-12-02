@@ -381,6 +381,7 @@ namespace Evolution.Game
 
         void Update()
         {
+            TownWatchCamera();
             if (!timelapse || Game == null || Sim == null) return;
             timelapseTimer += Time.unscaledDeltaTime;
             if (timelapseTimer < timelapseInterval) return;

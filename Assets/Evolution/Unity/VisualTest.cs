@@ -186,6 +186,40 @@ namespace Evolution.Game
                     for (int i = 0; i < 4; i++) yield return null;
                     log.AppendLine($"meadow: day of year {world.DayOfYear}, biome {world.BiomeAt(gm)}, {g.WorldView.GroundInfo()}");
                     yield return Shot("41_meadow_flowers");
+                    // 42/43: a field of the band's at harvest time, ripe and then reaped with stooks
+                    {
+                        Vec2 fp = FindBiome(world, Biome.Grassland, home + new Vec2(60f, 40f));
+                        var field = world.AddNode(NodeKind.Field, Item.WildGrain, fp, 30, 0);
+                        field.amount = 30; field.plantedByTribe = 0;
+                        long yearStart = (world.minute / (World.MinutesPerDay * World.DaysPerYear)) * World.MinutesPerDay * World.DaysPerYear;
+                        world.minute = yearStart + 172L * World.MinutesPerDay + 10 * 60;
+                        g.GetComponentInChildren<VillageView>(true)?.ForceUpdate();
+                        if (g.WorldView.GetComponent<VillageView>() != null) g.WorldView.GetComponent<VillageView>().ForceUpdate();
+                        g.WorldView.ForceNodes();
+                        Place(cam, world, fp + new Vec2(-9f, -6f), 1.7f, fp, 0f);
+                        for (int i = 0; i < 3; i++) yield return null;
+                        yield return Shot("42_field_ripe");
+                        field.amount = 0;
+                        world.minute = yearStart + 230L * World.MinutesPerDay + 10 * 60;
+                        g.WorldView.ForceNodes();
+                        for (int i = 0; i < 3; i++) yield return null;
+                        yield return Shot("43_field_stubble");
+                        // 44: a market day between two villages
+                        var fair = new Simulation.Fair { spot = fp + new Vec2(25f, 0f), start = world.minute - 60, end = world.minute + 600, a = 0, b = 0 };
+                        sim.fairs.Add(fair);
+                        g.WorldView.GetComponent<VillageView>()?.ForceUpdate();
+                        Place(cam, world, fair.spot + new Vec2(-7f, -5f), 1.8f, fair.spot, 0f);
+                        for (int i = 0; i < 3; i++) yield return null;
+                        yield return Shot("44_market_day");
+                        sim.fairs.Remove(fair);
+                        // 45: the "happening now" list
+                        g.UI.SetHidden(false);
+                        g.UI.ShowNow();
+                        for (int i = 0; i < 3; i++) yield return null;
+                        yield return Shot("45_now_window");
+                        g.UI.CloseWindow();
+                        g.UI.SetHidden(true);
+                    }
                     world.minute = keep;
                     for (int i = 0; i < 2; i++) yield return null;
                 }

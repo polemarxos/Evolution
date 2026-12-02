@@ -1723,3 +1723,41 @@ The fever has left {0}. Cool again, and hungry.	Ο πυρετός έφυγε α�
 Drink, little one. Just a little.	Πιες, μικρό μου. Λίγο μόνο.
 {0} is here. The cool water is good.	Ο/Η {0} είναι εδώ. Το δροσερό νερό κάνει καλό.
 They came back for me in the boat!	Γύρισαν να με πάρουν με τη βάρκα!
+{0} will give birth any day now	Η {0} θα γεννήσει από μέρα σε μέρα
+Little {0} has a fever	Το μικρό {0} έχει πυρετό
+{0} is very sick	Ο/Η {0} είναι πολύ άρρωστος/η
+{0} is badly hurt	Ο/Η {0} είναι βαριά τραυματισμένος/η
+{0} is hunting	Ο/Η {0} κυνηγάει
+{0} is caring for {1}	Ο/Η {0} φροντίζει τον/την {1}
+{0} is trying something new	Ο/Η {0} δοκιμάζει κάτι καινούργιο
+{0} is teaching {1}	Ο/Η {0} μαθαίνει στον/στην {1}
+{0} is building	Ο/Η {0} χτίζει
+{0} is dancing	Ο/Η {0} χορεύει
+{0} is burying the dead	Ο/Η {0} θάβει τον νεκρό
+{0} is at sea	Ο/Η {0} είναι στη θάλασσα
+{0} is running for their life	Ο/Η {0} τρέχει να σωθεί
+{0} is fishing	Ο/Η {0} ψαρεύει
+{0} is working in the fields	Ο/Η {0} δουλεύει στα χωράφια
+{0} is out in a boat	Ο/Η {0} είναι έξω με βάρκα
+A wildfire is burning	Καίει άγρια φωτιά
+The river is in flood	Το ποτάμι έχει πλημμυρίσει
+What's happening now (I)	Τι συμβαίνει τώρα (I)
+Watch the town grow (years fly by)	Δες την πόλη να μεγαλώνει (τα χρόνια περνούν γρήγορα)
+Stop watching the town grow	Σταμάτα την παρακολούθηση της πόλης
+All is quiet. Everyone is going about their day.	Όλα ήσυχα. Ο καθένας κάνει τη δουλειά του.
+Watch	Δες
+Now	Τώρα
+Esc or right-click to stop	Esc ή δεξί κλικ για διακοπή
+{0}: {1} people	{0}: {1} άνθρωποι
+Showing: the selected person's family	Εμφάνιση: η οικογένεια του επιλεγμένου
+Showing: everyone	Εμφάνιση: όλοι
+Watch them	Παρακολούθησέ τον/την
+I take the herd out to graze. I have my stick.	Βγάζω το κοπάδι να βοσκήσει. Έχω το ραβδί μου.
+Keep together! Don't stray into the crops.	Μαζί! Μην μπείτε στα σπαρτά.
+Harvest! Cut the grain while the weather holds.	Θερισμός! Κόψτε το σιτάρι όσο κρατάει ο καιρός.
+The ears are heavy and gold. Everyone to the field.	Τα στάχυα είναι βαριά και χρυσά. Όλοι στο χωράφι.
+Market day. I bring our {0} to trade.	Μέρα παζαριού. Φέρνω τα {0} μας για ανταλλαγή.
+Market day at the meeting place. News, and maybe a bargain.	Μέρα παζαριού στον τόπο συνάντησης. Νέα, και ίσως καμιά ευκαιρία.
+{0} and {1} will meet tomorrow for a market day halfway between their homes.	Οι {0} και οι {1} θα συναντηθούν αύριο για παζάρι στα μισά του δρόμου.
+The harvest is in. {0} feasted and danced around the fire late into the night.	Ο θερισμός τελείωσε. Οι {0} γλέντησαν και χόρεψαν γύρω από τη φωτιά ως αργά τη νύχτα.
+The harvest is in. {0} feasted and danced around the fire to drums and flutes late into the night.	Ο θερισμός τελείωσε. Οι {0} γλέντησαν και χόρεψαν γύρω από τη φωτιά με τύμπανα και αυλούς ως αργά τη νύχτα.

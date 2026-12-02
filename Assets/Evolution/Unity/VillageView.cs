@@ -67,6 +67,14 @@ namespace Evolution.Game
                 Batch(camp);
                 camps[t.id] = (key, camp);
             }
+            // market days: hides spread on the ground with what each village brought
+            var fairsNow = new HashSet<Simulation.Fair>();
+            foreach (var f in sim.fairs)
+                if (world.minute >= f.start - 90 && world.minute <= f.end + 60) fairsNow.Add(f);
+            foreach (var f in fairsNow) if (!fairGos.ContainsKey(f)) fairGos[f] = BuildFair(f);
+            var over = new List<Simulation.Fair>();
+            foreach (var kv in fairGos) if (!fairsNow.Contains(kv.Key)) { Destroy(kv.Value); over.Add(kv.Key); }
+            foreach (var f in over) fairGos.Remove(f);
             // tilled plots and fences under every field
             var alive = new HashSet<int>();
             foreach (var node in world.nodes)
@@ -78,6 +86,41 @@ namespace Evolution.Game
             var gone = new List<int>();
             foreach (var kv in plots) if (!alive.Contains(kv.Key)) { Destroy(kv.Value); gone.Add(kv.Key); }
             foreach (var id in gone) plots.Remove(id);
+        }
+
+        readonly Dictionary<Simulation.Fair, GameObject> fairGos = new Dictionary<Simulation.Fair, GameObject>();
+
+        /// <summary>A market day: six hides on the grass, each with a little heap of goods (pots, bundles of sticks,
+        /// baskets of food), and a couple of stakes with a hide hung up as a windbreak.</summary>
+        GameObject BuildFair(Simulation.Fair f)
+        {
+            var go = new GameObject("MarketDay");
+            go.transform.SetParent(transform, false);
+            var rnd = new System.Random(f.a * 31 + f.b * 7 + (int)(f.start % 1000));
+            var potMat = StructureVisuals.Mat("clay_plaster", 0.8f, new Color(0.7f, 0.42f, 0.26f));
+            var foodMat = StructureVisuals.Mat("clay_plaster", 0.6f, new Color(0.62f, 0.55f, 0.28f));
+            for (int i = 0; i < 6; i++)
+            {
+                float ang = i / 6f * Mathf.PI * 2f + (float)rnd.NextDouble() * 0.3f, r = 5f + (float)rnd.NextDouble() * 2f;
+                var q = f.spot + new Vec2(Mathf.Cos(ang), Mathf.Sin(ang)) * r;
+                if (!world.IsWalkable(q)) continue;
+                var rot = Quaternion.Euler(0, ang * Mathf.Rad2Deg + 90f, 0);
+                Part(go.transform, PrimitiveType.Cube, Hide, Ground(q, 0.02f), new Vector3(1.6f, 0.03f, 1.1f), rot);
+                for (int k = 0; k < 3; k++)
+                {
+                    var o = q + new Vec2((float)rnd.NextDouble() - 0.5f, (float)rnd.NextDouble() - 0.5f) * 0.9f;
+                    int kind = (i + k) % 3;
+                    if (kind == 0) Part(go.transform, PrimitiveType.Sphere, potMat, Ground(o, 0.2f), new Vector3(0.32f, 0.38f, 0.32f), rot);
+                    else if (kind == 1) Part(go.transform, PrimitiveType.Cylinder, foodMat, Ground(o, 0.1f), new Vector3(0.4f, 0.1f, 0.4f), rot);
+                    else Part(go.transform, PrimitiveType.Cylinder, Wood, Ground(o, 0.12f), new Vector3(0.12f, 0.45f, 0.12f), rot * Quaternion.Euler(0, 0, 90));
+                }
+            }
+            // a hide windbreak on two stakes
+            var w0 = f.spot + new Vec2(-1.5f, 2f); var w1 = f.spot + new Vec2(1.5f, 2.4f);
+            foreach (var w in new[] { w0, w1 }) Part(go.transform, PrimitiveType.Cylinder, Wood, Ground(w, 0.9f), new Vector3(0.08f, 0.9f, 0.08f), Quaternion.identity);
+            var mid = (w0 + w1) * 0.5f;
+            Part(go.transform, PrimitiveType.Cube, Hide, Ground(mid, 1.1f), new Vector3(3f, 1.1f, 0.03f), Quaternion.Euler(0, -Mathf.Atan2(w1.y - w0.y, w1.x - w0.x) * Mathf.Rad2Deg, 0));
+            return go;
         }
 
         /// <summary>Hundreds of posts, rails and jars become a few combined meshes (one draw per material), leaving out

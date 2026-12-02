@@ -150,7 +150,16 @@ namespace Evolution.Core
         {
             bool music = TribeHas(t.id, Idea.Music), ale = t.Stock(Item.Ale) > 0;
             bool special = world.DayOfYear == 135 || world.DayOfYear == 315 || world.DayOfYear == 45 || world.DayOfYear == 225;
-            if (!(music && (special || rng.Chance(0.05f))) && !(ale && rng.Chance(0.1f))) return;
+            // when the last field is reaped, the harvest home: everyone eats their fill, sings and dances, with or without drums
+            bool harvestHome = world.DayOfYear == 262 && TribeHas(t.id, Idea.Planting) && world.nodes.Any(n => n.alive && n.kind == NodeKind.Field && n.plantedByTribe == t.id);
+            if (harvestHome)
+            {
+                foreach (var p in here)
+                    foreach (var it in new[] { Item.Bread, Item.CookedMeat, Item.CookedFish, Item.Apples, Item.WildGrain })
+                        if (t.Take(it)) { p.hunger = Math.Max(0, p.hunger - Items.Get(it).kcal / 2000f); break; }
+                special = true;
+            }
+            if (!harvestHome && !(music && (special || rng.Chance(0.05f))) && !(ale && rng.Chance(0.1f))) return;
             foreach (var p in here)
             {
                 p.mood = Math.Min(1f, p.mood + 0.3f);
@@ -159,7 +168,8 @@ namespace Evolution.Core
                 if (ale && t.Take(Item.Ale)) p.hunger = Math.Max(0, p.hunger - 0.1f);
                 p.festiveUntil = world.minute + 180;
             }
-            if (special) chronicle.Add(world, EventKind.Belief, $"{t.name} danced around the fire" + (music ? " to drums and bone flutes" : "") + (ale ? ", drinking sour ale" : "") + ".", here[0]);
+            if (harvestHome) chronicle.Add(world, EventKind.Belief, $"The harvest is in. {t.name} feasted and danced around the fire" + (music ? " to drums and flutes" : "") + (ale ? ", with ale" : "") + " late into the night.", here[0]);
+            else if (special) chronicle.Add(world, EventKind.Belief, $"{t.name} danced around the fire" + (music ? " to drums and bone flutes" : "") + (ale ? ", drinking sour ale" : "") + ".", here[0]);
         }
 
         // ------------------------------------------------------------ feelings and dreams
