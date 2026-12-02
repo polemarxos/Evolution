@@ -239,13 +239,15 @@ namespace Evolution.Game
             for (int k = 0; k < (stook ? 1 : 0); k++)
             {
                 Vector3 c = Vector3.zero;
-                for (int s = 0; s < 6; s++)
+                // sheaves leaning together: drawn as straw blades like the stubble, so they take the light the same way
+                for (int s = 0; s < 40; s++)
                 {
-                    float a = s * Mathf.PI / 3f + b.R(-0.2f, 0.2f);
-                    Vector3 foot = c + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 0.32f;
-                    Vector3 top = c + Vector3.up * 0.95f + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 0.08f;
-                    b.Cylinder(foot, top, 0.11f, 0.06f, 5, straw * b.R(0.85f, 1.05f));
-                    b.Blob(top + Vector3.up * 0.08f, new Vector3(0.08f, 0.14f, 0.08f), straw * 1.1f, 0f, 2, 4, 0.05f);
+                    float a = b.R(0f, Mathf.PI * 2f);
+                    Vector3 foot = c + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * b.R(0.15f, 0.35f);
+                    Vector3 tip = c + Vector3.up * b.R(0.85f, 1.05f) + new Vector3(b.R(-0.05f, 0.05f), 0, b.R(-0.05f, 0.05f));
+                    Vector3 side = Vector3.Cross(tip - foot, Vector3.up).normalized * 0.05f;
+                    var sc = straw * b.R(0.75f, 1f);
+                    b.Tri(foot - side, tip, foot + side, sc); b.Tri(foot + side, tip, foot - side, sc * 0.85f);
                 }
             }
             return b.Build("Stubble");
