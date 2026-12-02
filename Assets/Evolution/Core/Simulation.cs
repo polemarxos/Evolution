@@ -548,9 +548,40 @@ namespace Evolution.Core
         public bool AtHome(Person p, float radius = 30f) => Vec2.Dist(p.pos, TribeOf(p).home) < radius;
 
         /// <summary>How warm a person actually feels, °C.</summary>
+        [NonSerialized] readonly Dictionary<int, int> childFever = new Dictionary<int, int>();
+        public static long FeverCases, FeverDeaths;
+
+        /// <summary>The chance a child's fever ends in death: about one in three with no care beyond the band's,
+        /// much less with the mother by it, food, warmth and a healer; more for a child left without its mother.</summary>
+        float ChildFeverRisk(Person p)
+        {
+            FeverCases++;
+            float risk = 0.36f;
+            var mo = Get(p.motherId);
+            if (mo == null || !mo.alive) risk *= 1.5f;
+            if (p.hunger > 0.6f) risk *= 1.5f; else if (p.hunger < 0.35f) risk *= 0.85f;
+            if (p.bodyHeat > 0.3f) risk *= 1.4f;
+            if (world.Season == Season.Winter) risk *= 1.15f;
+            // what was done for the child shows in how far the fever has come down by now
+            risk *= 0.55f + Math.Min(1f, p.sickness) * 0.9f;
+            if (TribeHas(p, Idea.Medicine)) risk *= 0.85f;
+            if (TribeHas(p, Idea.Herbalism)) risk *= 0.8f;
+            if (TribeHas(p, Idea.Pottery)) risk *= 0.9f;         // boiled water and broth
+            if (TribeHas(p, Idea.Vaccines)) risk *= 0.3f;
+            if (TribeHas(p, Idea.Antibiotics)) risk *= 0.4f;
+            risk *= DiseaseFactor(p.tribe) * (1.3f - p.genes.resilience * 0.6f);
+            return Math.Min(0.8f, risk);
+        }
+
         public float FeltTemperature(Person p)
         {
             float t = world.TemperatureAt(p.pos);
+            // a baby held against its mother, inside her wrap, shares her warmth
+            if (p.Stage == LifeStage.Baby)
+            {
+                var mom = Get(p.motherId);
+                if (mom != null && mom.alive && Vec2.SqrDist(mom.pos, p.pos) < 4f) t += mom.wearsClothes ? 12f : 7f;
+            }
             var tribe = TribeOf(p);
             bool inCave = tribe.homeStructure != null && tribe.homeStructure.kind == StructureKind.Cave && Vec2.Dist(p.pos, tribe.homeStructure.pos) < 18;
             if (!inCave)
@@ -954,9 +985,48 @@ namespace Evolution.Core
                 int band = Members(p.tribe).Count;
                 if (band < 12) hazard *= 0.35f; else if (band < 25) hazard *= 0.65f;
                 if (y < 16) p.nurture = Math.Min(15f, p.nurture + 0.0015f * (1 + (int)TribeOf(p).lexicon.stage) * (0.5f + p.genes.curiosity));
-                if (rng.Chance(hazard))
+                // A child left behind on an islet when the boats went home is fetched: someone paddles back for them.
+                if (y < 14 && !OnSameLand(p.pos, TribeOf(p).home))
                 {
-                    Die(p, y > 50 ? "old age" : y < 5 ? "a childhood fever" : rng.Chance(0.5f) ? "a fever" : "an accident");
+                    bool grownUpHere = false;
+                    foreach (var o in alivePeople) if (o.alive && o.tribe == p.tribe && o.IsAdult && Vec2.SqrDist(o.pos, p.pos) < 1500f * 1500f && OnSameLand(o.pos, p.pos)) { grownUpHere = true; break; }
+                    if (!grownUpHere)
+                    {
+                        var mo = Get(p.motherId);
+                        var to = mo != null && mo.alive && OnSameLand(mo.pos, TribeOf(p).home) ? mo.pos : TribeOf(p).home;
+                        p.pos = to + rng.InCircle(1.5f);
+                        p.Think(world.minute, "They came back for me in the boat!", "relief");
+                    }
+                }
+                // Small children: the background danger comes as a fever that lasts a few days. Whether the child
+                // lives depends on care: the mother close, enough to eat, warmth, a healer with bark and herbs.
+                if (y < 5 && !childFever.ContainsKey(p.id) && rng.Chance(hazard * 3f))
+                {
+                    p.sickness = Math.Max(p.sickness, 0.55f + rng.Value() * 0.35f);
+                    childFever[p.id] = world.Day + 3 + rng.Range(0, 3);
+                    p.Think(world.minute, "Hot... so hot. Mama.", "fever");
+                    var mo = Get(p.motherId);
+                    if (mo != null && mo.alive) mo.Think(world.minute, $"{p.name} is burning hot and will not eat.", "worry");
+                    continue;
+                }
+                if (childFever.TryGetValue(p.id, out int ends) && world.Day >= ends)
+                {
+                    childFever.Remove(p.id);
+                    if (rng.Chance(ChildFeverRisk(p)))
+                    {
+                        FeverDeaths++;
+                        Die(p, "a childhood fever");
+                        continue;
+                    }
+                    p.sickness = Math.Min(p.sickness, 0.1f);
+                    p.immunity = Math.Min(1f, p.immunity + 0.2f);
+                    var mo = Get(p.motherId);
+                    if (mo != null && mo.alive) mo.Think(world.minute, $"The fever has left {p.name}. Cool again, and hungry.", "relief");
+                    continue;
+                }
+                if (y >= 5 && rng.Chance(hazard))
+                {
+                    Die(p, y > 50 ? "old age" : rng.Chance(0.5f) ? "a fever" : "an accident");
                     continue;
                 }
 

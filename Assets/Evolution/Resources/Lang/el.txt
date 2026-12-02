@@ -1716,3 +1716,10 @@ Snow in my hands... melt it in the mouth.	Χιόνι στις χούφτες μ�
 Rain water in the hollow. Drink.	Βρόχινο νερό στη γούβα. Πίνω.
 I help mother. Look how many I found!	Βοηθάω τη μαμά. Κοίτα πόσα βρήκα!
 I pick too. Mine go in the basket.	Μαζεύω κι εγώ. Τα δικά μου πάνε στο καλάθι.
+Hot... so hot. Mama.	Ζεσταίνομαι... καίγομαι. Μαμά.
+{0} is burning hot and will not eat.	Ο/Η {0} καίγεται και δεν θέλει να φάει.
+The fever has left {0}. Cool again, and hungry.	Ο πυρετός έφυγε από τον/την {0}. Δροσερό ξανά, και πεινασμένο.
+{0} is so hot. I hold them and wet their forehead.	Ο/Η {0} καίγεται. Το κρατάω και του βρέχω το μέτωπο.
+Drink, little one. Just a little.	Πιες, μικρό μου. Λίγο μόνο.
+{0} is here. The cool water is good.	Ο/Η {0} είναι εδώ. Το δροσερό νερό κάνει καλό.
+They came back for me in the boat!	Γύρισαν να με πάρουν με τη βάρκα!

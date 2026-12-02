@@ -182,6 +182,19 @@ namespace Evolution.Core
                     Add(0.45f + need * 0.7f + p.Skill(Idea.Medicine) * 0.3f, ActionKind.Heal, worst.pos + rng.InCircle(1.2f), $"{worst.name} is burning with fever. I bring the bitter bark.", 25, other: worst);
             }
 
+            // ---- a parent sits with a small child sick with fever: holding it, cooling it with water, getting it to drink
+            if (p.IsAdult && p.sickness < 0.3f && p.thirst < 0.7f && p.hunger < 0.75f)
+            {
+                foreach (var c in Members(p.tribe))
+                {
+                    if (!c.alive || c.AgeYears >= 5f || c.sickness < 0.3f || (c.motherId != p.id && c.fatherId != p.id)) continue;
+                    if (Vec2.SqrDist(c.pos, p.pos) > 500f * 500f) continue;
+                    Add(0.85f + c.sickness * 0.7f, ActionKind.Heal, c.pos + rng.InCircle(0.7f),
+                        rng.Chance(0.5f) ? $"{c.name} is so hot. I hold them and wet their forehead." : $"Drink, little one. Just a little.", 40, other: c);
+                    break;
+                }
+            }
+
             if (night && distHome > 60 && !dark)
                 Add(0.9f, ActionKind.GoHome, tribe.home, "The sun goes down. Home.");
             if (dark && distHome > 60)
@@ -370,6 +383,8 @@ namespace Evolution.Core
             if (!p.onBoat) step *= world.WalkFactor(p.pos, dir);        // uphill is slow, steep downhill too
             Vec2 next = p.pos + dir * Math.Min(step, dist);
             if (!p.onBoat) next = SkirtFires(p.pos, next);
+            // a long stride must not hop over a deep channel: take a short one into it instead, and the water stops us
+            if (!p.onBoat) { int l0 = LandOf(p.pos), l1 = LandOf(next); if (l0 >= 0 && l1 >= 0 && l0 != l1) next = p.pos + dir * Math.Min(4f, dist); }
             // Sea crossings: with dugouts, people push off from the shore and paddle; on reaching land the boat is pulled up.
             var nb = world.BiomeAt(next);
             bool seaAhead = !world.IsWalkable(next) && nb != Biome.Pond;
@@ -424,6 +439,8 @@ namespace Evolution.Core
         /// <summary>True if both points are on the main island, or both on the same small island.</summary>
         bool OnSameLand(Vec2 a, Vec2 b)
         {
+            int la = LandOf(a), lb = LandOf(b);
+            if (la >= 0 && lb >= 0) return la == lb;
             int Isle(Vec2 v) { for (int k = 0; k < world.islets.Count; k++) if (Vec2.Dist(world.islets[k].center, v) < world.islets[k].radius * 1.6f) return k; return -1; }
             return Isle(a) == Isle(b);
         }
@@ -570,6 +587,17 @@ namespace Evolution.Core
                                 healerTold.Add(p.id);
                                 chronicle.Add(world, EventKind.Milestone, $"{p.name} has become a healer: people come to them with fevers and wounds.", p);
                             }
+                        }
+                        else if (sick.AgeYears < 12f && (sick.motherId == p.id || sick.fatherId == p.id))
+                        {
+                            // no bark: a parent's care still helps: water, cool cloths, holding the child to sleep
+                            sick.sickness = Math.Max(0, sick.sickness - 0.07f);
+                            sick.thirst = Math.Max(0f, sick.thirst - 0.3f);
+                            if (sick.hunger > 0.4f)
+                                foreach (var it in new[] { Item.Bread, Item.CookedFish, Item.CookedMeat, Item.BlueBerries, Item.Apples })
+                                    if (p.Remove(it) || tribe.Take(it)) { sick.hunger = Math.Max(0f, sick.hunger - Items.Get(it).kcal / 1200f); break; }
+                            sick.AddAffinity(p.id, 0.08f);
+                            if (rng.Chance(0.3f)) sick.Think(world.minute, $"{p.name} is here. The cool water is good.", "tended");
                         }
                         return true;
                     }
@@ -795,6 +823,9 @@ namespace Evolution.Core
         ResourceNode FindNode(Person p, Func<ResourceNode, bool> match, float range)
         {
             var known = p.knownNodes;
+            // on foot, only what is on this piece of land can be reached
+            int myLand = p.onBoat || (p.IsAdult && TribeHas(p, Idea.Boats)) ? -1 : LandOf(p.pos);
+            if (myLand >= 0) { var m0 = match; match = n => { int nl = LandOf(n.pos); return (nl < 0 || nl == myLand) && m0(n); }; }
             // Most people know far fewer places than the island has: looking through what they know is much cheaper than
             // sweeping ever wider rings of the map (which costs the whole island whenever nothing matches). Same answer.
             if (known.Count < 1500)

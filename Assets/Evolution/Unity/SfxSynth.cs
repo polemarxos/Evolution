@@ -139,6 +139,90 @@ namespace Evolution.Game
             }, 700 + variant);
         }
 
+        // ------------------------------------------------------------ animals
+
+        /// <summary>A voiced animal call: a buzzy source (sawtooth with breath noise) at a gliding pitch, shaped by two
+        /// vowel-like resonances. All the beasts' calls below are this with different numbers.</summary>
+        static AudioClip Voice(string key, int seed, float len, System.Func<float, float> pitchAt, float f1, float f2, float rough, System.Func<float, float> envAt, float breath = 0.2f)
+        {
+            var r1 = new Filter(f1, f1 * 0.35f); var r2 = new Filter(f2, f2 * 0.3f); var lo = new Filter(f1 * 0.5f, f1 * 0.5f);
+            float phase = 0f;
+            return Make(key, len, (i, r) =>
+            {
+                float t = i / (float)Rate;
+                float pitch = pitchAt(t) * (1f + rough * 0.06f * Noise(r));
+                phase += pitch / Rate;
+                float saw = (phase % 1f) * 2f - 1f;
+                float src = saw + Noise(r) * breath;
+                return (r1.Run(src) * 1.6f + r2.Run(src) * 0.9f + lo.Run(src) * 0.6f) * envAt(t);
+            }, seed);
+        }
+
+        static float Swell(float t, float len, float att = 0.08f, float rel = 0.3f) => Mathf.Clamp01(t / att) * Mathf.Clamp01((len - t) / rel);
+
+        /// <summary>Cattle lowing: a long nasal "mmmooo" that rises a little and falls away.</summary>
+        public static AudioClip Low(int v)
+        {
+            float len = 1.5f + v * 0.25f, f0 = 105f + v * 12f;
+            return Voice("low" + v, 1100 + v, len, t => f0 * (1f + 0.25f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / len))), 420f, 900f, 0.4f, t => Swell(t, len, 0.3f, 0.5f), 0.12f);
+        }
+
+        /// <summary>A goat or sheep bleat: "meh-eh-eh", the voice wavering fast.</summary>
+        public static AudioClip Bleat(int v)
+        {
+            float len = 0.7f + v * 0.1f, f0 = 330f + v * 60f;
+            return Voice("bleat" + v, 1200 + v, len, t => f0 * (1f + 0.09f * Mathf.Sin(t * 2f * Mathf.PI * 11f)), 750f, 1900f, 0.5f, t => Swell(t, len, 0.03f, 0.2f) * (0.6f + 0.4f * Mathf.Sin(t * 2f * Mathf.PI * 11f)), 0.25f);
+        }
+
+        /// <summary>A horse's whinny: a high squeal that falls and shakes into a rattle.</summary>
+        public static AudioClip Whinny(int v)
+        {
+            float len = 1.3f, f0 = 900f + v * 80f;
+            return Voice("whinny" + v, 1300 + v, len, t => Mathf.Lerp(f0, f0 * 0.35f, Mathf.Pow(t / len, 0.7f)) * (1f + 0.12f * Mathf.Sin(t * 2f * Mathf.PI * (14f + t * 10f))), 1100f, 2600f, 0.6f, t => Swell(t, len, 0.05f, 0.4f), 0.3f);
+        }
+
+        /// <summary>A stag's rutting roar in autumn: deep, rough and long.</summary>
+        public static AudioClip StagRoar(int v)
+        {
+            float len = 2.2f, f0 = 75f + v * 10f;
+            return Voice("roar" + v, 1400 + v, len, t => f0 * (1f + 0.35f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / len))), 300f, 650f, 1.5f, t => Swell(t, len, 0.2f, 0.7f), 0.6f);
+        }
+
+        /// <summary>A deer's alarm bark: one short, harsh cough.</summary>
+        public static AudioClip DeerBark(int v)
+        {
+            float len = 0.3f, f0 = 420f + v * 50f;
+            return Voice("deerbark" + v, 1500 + v, len, t => f0 * (1f - t), 900f, 2000f, 1.2f, t => Mathf.Clamp01(t * 60f) * Mathf.Exp(-t * 12f), 0.8f);
+        }
+
+        /// <summary>A boar grunting while it roots: short, low, snuffling bursts.</summary>
+        public static AudioClip BoarGrunt(int v)
+        {
+            float len = 1.2f;
+            return Voice("boar" + v, 1600 + v, len, t => 95f + v * 10f, 350f, 800f, 1.8f, t => { float k = (t * (3.5f + v)) % 1f; return Mathf.Clamp01(k * 15f) * Mathf.Exp(-k * 9f) * Swell(t, len, 0.02f, 0.1f); }, 0.9f);
+        }
+
+        /// <summary>A crow's harsh "kraa", two or three times.</summary>
+        public static AudioClip Caw(int v)
+        {
+            int n = 2 + v % 2; float one = 0.32f, gap = 0.18f, len = n * (one + gap);
+            return Voice("caw" + v, 1700 + v, len, t => 520f + v * 30f - (t % (one + gap)) * 260f, 1200f, 2300f, 2.2f, t => { float k = t % (one + gap); return k < one ? Mathf.Clamp01(k * 40f) * Mathf.Clamp01((one - k) * 12f) : 0f; }, 0.7f);
+        }
+
+        /// <summary>Wind in the leaves: a rustling hiss that rises and falls in gusts (loops).</summary>
+        public static AudioClip Leaves()
+        {
+            const float len = 9f;
+            var hi = new Filter(3800f, 3200f); var mid = new Filter(1400f, 1200f);
+            return Make("leaves", len, (i, r) =>
+            {
+                float t = i / (float)Rate, n = Noise(r);
+                float gust = 0.45f + 0.35f * Mathf.Sin(2 * Mathf.PI * t / len) + 0.2f * Mathf.Sin(2 * Mathf.PI * t / len * 3f + 1.3f);
+                float flutter = 0.7f + 0.3f * Mathf.Sin(t * 37f + Mathf.Sin(t * 5f) * 3f);
+                return (hi.Run(n) * 1.2f + mid.Run(n) * 0.5f) * gust * flutter;
+            }, 1800);
+        }
+
         // ------------------------------------------------------------ the sounds of the later ages (all loop seamlessly)
 
         /// <summary>A town's traffic: the low roll of tyres and engines with a car passing now and then.</summary>

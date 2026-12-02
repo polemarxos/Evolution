@@ -37,6 +37,9 @@ namespace Evolution.Game
         /// <summary>How many birds are flying now (for the sound of wings and calls).</summary>
         public static int Flying { get; private set; }
         public static Vector3 NearestFlock { get; private set; }
+        /// <summary>Nearest gull and crow (in the air or on the ground) and how far, for their calls; far away if none.</summary>
+        public static Vector3 NearestGull { get; private set; }
+        public static Vector3 NearestCrow { get; private set; }
 
         public void Init(World w)
         {
@@ -79,7 +82,7 @@ namespace Evolution.Game
         static Mesh[] BuildFrames(float halfSpan, float bodyLen, Color body, Color wing, Color tip)
         {
             var frames = new Mesh[4];
-            float[] angles = { 38f, 4f, -30f, -62f };
+            float[] angles = { 38f, 4f, -30f, -78f };
             for (int f = 0; f < 4; f++)
             {
                 var v = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>();
@@ -98,7 +101,7 @@ namespace Evolution.Game
                 Tri(tail, up, r, body, body, body); Tri(tail, l, up, body, body, body); Tri(tail, r, dn, body, body, body); Tri(tail, dn, l, body, body, body);
                 // tail fan
                 Tri(tail, tail + new Vector3(-w * 1.6f, 0, -L * 0.35f), tail + new Vector3(w * 1.6f, 0, -L * 0.35f), body, wing, wing);
-                float span = f == 3 ? halfSpan * 0.3f : halfSpan;
+                float span = f == 3 ? halfSpan * 0.16f : halfSpan;
                 if (f == 3)
                 {
                     // standing: a raised head and two thin legs
@@ -230,6 +233,15 @@ namespace Evolution.Game
             if (!grounded) flying += Migrants(camPos, dt);
             Butterflies(camPos, dt);
             Flying = flying; NearestFlock = nearestPos;
+            Vector3 g0 = new Vector3(1e6f, 0, 0), c0 = g0; float gd = float.MaxValue, cd = float.MaxValue;
+            foreach (var f in flocks)
+            {
+                if (grounded || f.birds.Count == 0 || (f.kind != Kind.Gull && f.kind != Kind.Crow)) continue;
+                var bp = f.birds[0].pos; float d = (bp - camPos).sqrMagnitude;
+                if (f.kind == Kind.Gull && d < gd) { gd = d; g0 = bp; }
+                if (f.kind == Kind.Crow && d < cd) { cd = d; c0 = bp; }
+            }
+            NearestGull = g0; NearestCrow = c0;
         }
 
         // ------------------------------------------------------------ landing

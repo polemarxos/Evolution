@@ -509,7 +509,7 @@ namespace Evolution.Game
                 }
                 Holder(root.transform, "Pavements", pave.Make("Pavements"), StructureVisuals.Mat("clay_plaster", 1.6f, era >= Era.Modern ? new Color(0.78f, 0.77f, 0.74f) : new Color(0.66f, 0.63f, 0.58f), 0.05f), false);
                 Holder(root.transform, "Lawns", lawn.Make("Lawns"), era >= Era.EnginesAndWires
-                    ? StructureVisuals.Mat("grass", 4f, new Color(0.85f, 0.95f, 0.75f), 0.03f, "Ground")
+                    ? StructureVisuals.Mat("grass", 4f, new Color(0.6f, 0.72f, 0.52f), 0.03f, "Ground")
                     : StructureVisuals.Mat("gravel", 2.5f, new Color(0.78f, 0.74f, 0.66f), 0.04f, "Ground"), false);
                 if (era >= Era.EnginesAndWires)
                 {

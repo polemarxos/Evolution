@@ -18,7 +18,8 @@ namespace Evolution.Game
         World world;
         readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         AudioSource birds, night, wind, rain, sea, water, fire, music, insects, river;
-        AudioSource traffic, factory, crowd;
+        AudioSource traffic, factory, crowd, leaves;
+        float animalTimer = 6f, crowTimer = 8f;
         /// <summary>The player's ambience volume (master × ambience), for sounds that live on moving things.</summary>
         public float AmbienceLevel => ambienceVolume * master;
 
@@ -57,7 +58,7 @@ namespace Evolution.Game
             fire = Loop("fire_loop"); fire.spatialBlend = 1f; fire.minDistance = 3f; fire.maxDistance = 45f; fire.rolloffMode = AudioRolloffMode.Linear;
             insects = gameObject.AddComponent<AudioSource>(); insects.clip = SfxSynth.Insects(); insects.loop = true; insects.volume = 0f; insects.playOnAwake = false; insects.Play();
             AudioSource Synth(AudioClip c) { var a = gameObject.AddComponent<AudioSource>(); a.clip = c; a.loop = true; a.volume = 0f; a.playOnAwake = false; a.Play(); return a; }
-            traffic = Synth(SfxSynth.Traffic()); factory = Synth(SfxSynth.Factory()); crowd = Synth(SfxSynth.Crowd());
+            traffic = Synth(SfxSynth.Traffic()); factory = Synth(SfxSynth.Factory()); crowd = Synth(SfxSynth.Crowd()); leaves = Synth(SfxSynth.Leaves());
             river = Loop("amb_water"); river.spatialBlend = 0.6f; river.minDistance = 6f; river.maxDistance = 120f; river.rolloffMode = AudioRolloffMode.Linear;
             for (int i = 0; i < 8; i++)
             {
@@ -175,6 +176,48 @@ namespace Evolution.Game
             src.Play();
         }
 
+        /// <summary>The beasts near the listener call now and then: cattle low, goats and sheep bleat, horses whinny,
+        /// boars grunt as they root, deer bark when people come close and stags roar in the autumn rut.</summary>
+        void AnimalCalls(Vector3 cp, float day, float paused)
+        {
+            animalTimer -= Time.unscaledDeltaTime;
+            if (animalTimer > 0f || paused < 0.9f) return;
+            animalTimer = Random.Range(3f, 9f);
+            var sim = EvolutionGame.Instance?.Sim;
+            Animal pick = null; int seen = 0;
+            foreach (var a in world.animals)
+            {
+                if (!a.alive || a.species == Species.Wolf || a.species == Species.Dog || a.species == Species.Fox) continue;
+                if ((WorldView.ToWorld(world, a.pos) - cp).sqrMagnitude > 140f * 140f) continue;
+                seen++;
+                if (Random.Range(0, seen) == 0) pick = a;
+            }
+            if (pick == null) return;
+            bool autumn = world.Season == Season.Autumn;
+            int v = Random.Range(0, 3);
+            AudioClip clip = null; float vol = 0.6f, range = 160f;
+            switch (pick.species)
+            {
+                case Species.Aurochs: clip = SfxSynth.Low(v); vol = 0.75f; range = 400f; break;
+                case Species.Goat:
+                case Species.Alpaca: clip = SfxSynth.Bleat(v); vol = 0.55f; break;
+                case Species.Horse: if (Random.value < 0.5f) { clip = SfxSynth.Whinny(v); vol = 0.6f; range = 300f; } break;
+                case Species.Boar: clip = SfxSynth.BoarGrunt(v); vol = 0.5f; range = 70f; break;
+                case Species.Bear: if (Random.value < 0.3f) { PlayAt("sfx_roar_01", WorldView.ToWorld(world, pick.pos, 1.2f), 0.6f, Random.Range(0.75f, 0.9f), 200f); return; } break;
+                case Species.Deer:
+                    if (autumn && day < 0.6f && Random.value < 0.6f) { clip = SfxSynth.StagRoar(v); vol = 0.85f; range = 700f; }
+                    else if (sim != null && PeopleNear(sim, pick.pos, 40f)) { clip = SfxSynth.DeerBark(v); vol = 0.7f; range = 300f; }
+                    break;
+            }
+            if (clip != null) PlaySynth(clip, WorldView.ToWorld(world, pick.pos, 1.2f), vol, Random.Range(0.92f, 1.08f), range);
+        }
+
+        static bool PeopleNear(Simulation sim, Vec2 at, float r)
+        {
+            foreach (var p in sim.AliveNow) if (p.alive && Vec2.SqrDist(p.pos, at) < r * r) return true;
+            return false;
+        }
+
         /// <summary>A one-off synthesized sound at a place.</summary>
         void PlaySynth(AudioClip c, Vector3 pos, float volume, float pitch = 1f, float maxDist = 60f)
         {
@@ -271,6 +314,12 @@ namespace Evolution.Game
             Fade(rain, amb * (world.raining && !snow ? (world.storm ? 1f : 0.7f) : 0f));
             Fade(sea, amb * seaF * (0.5f + (world.storm ? 0.4f : 0f)));
             Fade(water, amb * pondF * 0.6f);
+            // wind in the leaves under trees: louder with the wind, gone when the branches are bare
+            int treesNear = 0;
+            for (int i = 0; i < 8; i++) { var b = world.BiomeAt(c2 + new Vec2(Mathf.Cos(i * 0.785f), Mathf.Sin(i * 0.785f)) * 35f); if (b == Biome.Forest) treesNear++; }
+            if (world.BiomeAt(c2) == Biome.Forest) treesNear += 3;
+            float leafy = winter ? 0.25f : 1f;
+            Fade(leaves, amb * Mathf.Clamp01(treesNear / 8f) * leafy * (0.15f + world.wind * 0.85f) * (1f - altitude) * 0.55f);
 
             // summer insects in warm, green, dry daylight
             float warm = Mathf.Clamp01((world.TemperatureAt(c2) - 14f) / 10f);
@@ -319,14 +368,22 @@ namespace Evolution.Game
                     if (k == ActionKind.Build || (k == ActionKind.Gather && p.action.node != null && p.action.node.kind == NodeKind.Tree)) { PlaySynth(SfxSynth.Chop(Random.Range(0, 3)), at, 0.6f, Random.Range(0.9f, 1.1f), 40f); break; }
                 }
             }
-            // gulls crying over the shore
+            // gulls crying over the shore, crows cawing over the fields
             gullTimer -= Time.unscaledDeltaTime;
             if (gullTimer <= 0f && paused > 0.9f && day > 0.4f)
             {
                 gullTimer = Random.Range(3f, 10f);
-                if (Birds.Flying > 0 && seaF > 0.15f && (Birds.NearestFlock - cp).sqrMagnitude < 250f * 250f)
-                    PlaySynth(SfxSynth.Gull(Random.Range(0, 3)), Birds.NearestFlock, 0.6f, Random.Range(0.9f, 1.15f), 260f);
+                if ((Birds.NearestGull - cp).sqrMagnitude < 250f * 250f)
+                    PlaySynth(SfxSynth.Gull(Random.Range(0, 3)), Birds.NearestGull, 0.6f, Random.Range(0.9f, 1.15f), 260f);
             }
+            crowTimer -= Time.unscaledDeltaTime;
+            if (crowTimer <= 0f && paused > 0.9f && day > 0.3f)
+            {
+                crowTimer = Random.Range(5f, 16f);
+                if ((Birds.NearestCrow - cp).sqrMagnitude < 220f * 220f)
+                    PlaySynth(SfxSynth.Caw(Random.Range(0, 4)), Birds.NearestCrow, 0.55f, Random.Range(0.92f, 1.08f), 220f);
+            }
+            AnimalCalls(cp, day, paused);
 
             // Nearest fire crackles
             Fire nearest = null; float best = 60f * 60f;
