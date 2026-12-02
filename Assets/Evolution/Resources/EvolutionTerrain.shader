@@ -91,7 +91,7 @@ Shader "Evolution/Terrain"
                 float2 fc = floor(wp.xz * 3.1);
                 float fh = hash(fc), fh2 = hash(fc + 17.3);
                 float2 fo = frac(wp.xz * 3.1) - 0.5 - (float2(fh, fh2) - 0.5) * 0.6;
-                float dot1 = saturate(1 - length(fo) * 6.5) * step(1 - _EvoBloom * 0.22 * (0.4 + macro), fh) * w.r * (1 - rockW) * (1 - snowW);
+                float dot1 = saturate(1 - length(fo) * 6.5) * step(1 - _EvoBloom * 0.22 * (0.4 + macro), fh) * w.r * (1 - w.b) * (1 - w.b) * (1 - rockW) * (1 - snowW);
                 float3 petal = fh2 < 0.35 ? float3(0.95, 0.95, 0.9) : fh2 < 0.65 ? float3(0.95, 0.82, 0.15) : fh2 < 0.85 ? float3(0.45, 0.55, 0.95) : float3(0.85, 0.12, 0.08);
                 col = lerp(col, petal, saturate(dot1 * 3) * (1 - far));
             }
