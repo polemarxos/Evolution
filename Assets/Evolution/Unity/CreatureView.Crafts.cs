@@ -91,7 +91,7 @@ namespace Evolution.Game
                     break;
                 case CraftKind.Metal:
                     nextStrike[p.id] = t + Random.Range(0.6f, 0.85f);
-                    EmitSparks(sites.TryGetValue(p.id, out var an) ? an.go.transform.position + Vector3.up * 0.2f : hand, 10 + Random.Range(0, 8), false);
+                    EmitSparks(sites.TryGetValue(p.id, out var an) ? an.go.transform.position + Vector3.up * 0.24f : hand, 14 + Random.Range(0, 10), false);
                     am?.PlayWork(SfxSynth.Anvil(Random.Range(0, 3)), hand, 0.5f, Random.Range(0.95f, 1.05f), 45f);
                     break;
                 case CraftKind.Kiln:
@@ -177,7 +177,9 @@ namespace Evolution.Game
             return s;
         }
 
-        static readonly Color Wood = new Color(0.42f, 0.3f, 0.2f), StoneGrey = new Color(0.5f, 0.49f, 0.47f), Flax = new Color(0.78f, 0.72f, 0.58f);
+        // Evolution/Lit takes vertex colours as linear values: these are written as gamma colours and converted
+        static readonly Color Wood = new Color(0.42f, 0.3f, 0.2f).linear, StoneGrey = new Color(0.5f, 0.49f, 0.47f).linear, Flax = new Color(0.74f, 0.66f, 0.5f).linear;
+        static Color G(float r, float g, float b) => new Color(r, g, b).linear;
 
         static Mesh Debris()
         {
@@ -188,11 +190,11 @@ namespace Evolution.Game
                 float a = b.R(0, 6.283f), r = b.R(0.05f, 0.35f);
                 var c = new Vector3(Mathf.Cos(a) * r, 0.012f, Mathf.Sin(a) * r);
                 float s = b.R(0.015f, 0.035f), rot = b.R(0, 6.283f);
-                var col = Color.Lerp(new Color(0.42f, 0.4f, 0.38f), new Color(0.7f, 0.66f, 0.6f), b.R(0, 1));
+                var col = Color.Lerp(G(0.42f, 0.4f, 0.38f), G(0.68f, 0.64f, 0.58f), b.R(0, 1));
                 b.Tri(c + new Vector3(Mathf.Cos(rot), 0, Mathf.Sin(rot)) * s, c + new Vector3(Mathf.Cos(rot + 2.2f), 0.004f, Mathf.Sin(rot + 2.2f)) * s,
                       c + new Vector3(Mathf.Cos(rot + 4.1f), 0, Mathf.Sin(rot + 4.1f)) * s * 1.4f, col, c - Vector3.up);
             }
-            b.Box(new Vector3(-0.22f, 0.07f, 0.12f), new Vector3(0.28f, 0.14f, 0.22f), StoneGrey);     // the stone they sit by
+            b.Blob(new Vector3(-0.24f, 0.05f, 0.12f), new Vector3(0.14f, 0.08f, 0.11f), StoneGrey, 0.18f, 3, 7);     // a nodule still to be worked
             return debrisMesh = b.Build("KnapDebris");
         }
 
@@ -200,9 +202,11 @@ namespace Evolution.Game
         {
             if (anvilMesh != null) return anvilMesh;
             var b = new MeshBuilder(52);
-            b.Box(new Vector3(0, 0.1f, 0), new Vector3(0.42f, 0.2f, 0.32f), StoneGrey * 0.95f);
-            b.Box(new Vector3(0.02f, 0.215f, 0), new Vector3(0.16f, 0.02f, 0.04f), new Color(0.78f, 0.42f, 0.2f));   // the copper being beaten
-            b.Box(new Vector3(-0.32f, 0.04f, 0.1f), new Vector3(0.18f, 0.08f, 0.12f), new Color(0.12f, 0.1f, 0.09f)); // charcoal heap
+            // a flat-topped boulder for an anvil, half sunk in the ground
+            b.Blob(new Vector3(0, 0.08f, 0), new Vector3(0.26f, 0.14f, 0.2f), StoneGrey, 0.12f, 4, 9);
+            b.Box(new Vector3(0, 0.205f, 0), new Vector3(0.3f, 0.03f, 0.2f), StoneGrey * 0.92f);
+            b.Box(new Vector3(0.02f, 0.232f, 0), new Vector3(0.15f, 0.018f, 0.035f), G(0.78f, 0.45f, 0.24f));   // the copper being beaten
+            b.Blob(new Vector3(-0.34f, 0.03f, 0.1f), new Vector3(0.1f, 0.05f, 0.08f), G(0.12f, 0.1f, 0.09f), 0.3f, 3, 6); // charcoal heap
             return anvilMesh = b.Build("AnvilStone");
         }
 
@@ -215,7 +219,7 @@ namespace Evolution.Game
             b.Box(new Vector3(0, 1.22f, 0), new Vector3(1.3f, 0.045f, 0.045f), Wood);
             b.Box(new Vector3(0, 0.22f, 0), new Vector3(1.3f, 0.045f, 0.045f), Wood);
             // the hide, laced to the frame, a little uneven at the edges
-            var hide = new Color(0.66f, 0.5f, 0.36f);
+            var hide = G(0.66f, 0.5f, 0.36f);
             Vector3 front = new Vector3(0, 0.7f, 2f);
             Vector3 tl = new Vector3(-0.5f, 1.15f, 0.02f), tr = new Vector3(0.52f, 1.13f, 0.02f), br = new Vector3(0.48f, 0.3f, 0.02f), bl = new Vector3(-0.53f, 0.28f, 0.02f);
             Vector3 mid = new Vector3(0, 0.72f, 0.04f);
@@ -240,7 +244,7 @@ namespace Evolution.Game
                 b.Quad(new Vector3(x - 0.004f, 1.62f, 0), new Vector3(x - 0.004f, 0.32f, 0), new Vector3(x + 0.004f, 0.32f, 0), new Vector3(x + 0.004f, 1.62f, 0), Flax * 0.85f, front);
             }
             for (int i = 0; i < 9; i++)
-                b.Box(new Vector3(-0.5f + i * 0.125f, 0.26f, 0), new Vector3(0.07f, 0.1f, 0.05f), new Color(0.55f, 0.35f, 0.24f));   // clay loom weights
+                b.Blob(new Vector3(-0.5f + i * 0.125f, 0.27f, 0), new Vector3(0.04f, 0.05f, 0.035f), G(0.55f, 0.35f, 0.24f), 0.1f, 3, 6);   // clay loom weights
             return loomMesh = b.Build("Loom");
         }
 
@@ -248,7 +252,7 @@ namespace Evolution.Game
         {
             if (clothMesh != null) return clothMesh;
             var b = new MeshBuilder(55);
-            var c = new Color(0.8f, 0.74f, 0.6f);
+            var c = G(0.74f, 0.66f, 0.5f);
             Vector3 front = new Vector3(0, -0.5f, 2f);
             // one metre of cloth below the beam (scaled down to what is woven so far), striped a little by the weft
             for (int i = 0; i < 10; i++)
@@ -308,7 +312,7 @@ namespace Evolution.Game
                 var ep = new ParticleSystem.EmitParams
                 {
                     position = at, velocity = v, startLifetime = rising ? Random.Range(0.8f, 1.6f) : Random.Range(0.25f, 0.55f),
-                    startSize = Random.Range(0.015f, 0.03f), applyShapeToPosition = false
+                    startSize = Random.Range(0.02f, 0.04f), applyShapeToPosition = false
                 };
                 sparks.Emit(ep, 1);
             }

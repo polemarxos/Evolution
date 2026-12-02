@@ -60,7 +60,7 @@ graze on open grass a couple of hundred metres from home and come back to the pe
 they stay penned.
 
 Neighbouring villages that trade now and then hold a market day halfway between them. A few people from each walk
-over in the morning, spread their goods on hides, swap news and come home in the afternoon. Press I to catch one.
+over in the morning, lay their goods out on trestle boards, swap news and come home in the afternoon. Press I to catch one.
 
 ## Towns and nations
 
@@ -120,6 +120,27 @@ age of mills and print in a proper coat. On clear winter nights, look north: one
 lights come out. In a thunderstorm, watch the sky for the bolts.
 Fog doesn't sit evenly any more. It comes in banks off the sea and drifts with the wind, and dawn mist lies thicker
 in some valleys than others.
+
+## Crafts
+
+Get the camera close to someone making things and you can watch it happen. Flint chips fly off the hammerstone
+and pile up by the knapper's knees. Copper gets beaten on a flat anvil stone and throws sparks with every blow, and
+the kiln spits sparks out of the top while charcoal or copper is cooking in it. A potter's pot rises from the
+ground as they work it, hides get scraped on a wooden frame, and once a band can weave, someone stands at a loom
+with clay weights hanging off the threads and the cloth slowly creeping down. Each craft has its own sound.
+
+## Lives and names
+
+Click on anyone and scroll down to their life story: when they were born and to whom, their friends, fights and
+partners, their children, what they discovered, the dangers they lived through, and how the people close to them
+died. It also counts how many animals they brought down, how many sick people they looked after and how many
+lessons they gave.
+
+People who stand out get a name for it: the Hunter, the Healer, the Wise, the Fearless, the Teacher, Mother or
+Father of Many, the Scarred, the Old. It's shown next to their name. When someone like that dies the chronicle says
+how many children and grandchildren they left, and a while later a baby may be named after them, often a
+grandchild. Old grudges don't always last either; now and then two people who hated each other make peace,
+more often in a hard winter.
 
 ## Up close
 

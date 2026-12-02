@@ -62,6 +62,9 @@ Towns get pavements, lawns, street trees and little parks, a market square that 
 on the roofs in winter and strings of lights over the streets in the last weeks of the year.
 There are temples with Sunday services, weddings, and elections once towns have laws and printing. Geese
 fly over in spring and autumn, and butterflies come out on warm days.
+Up close you can watch people work: flint chips flying, sparks off copper on the anvil stone, the kiln
+spitting sparks, a pot taking shape, hides scraped on a frame, cloth growing on a loom. Everyone has a life story
+you can read, and the ones who stand out get a name like the Hunter or the Healer, and get babies named after them.
 Old people walk with a stick, children play tag, fishing boats go out at dawn. In winter people go out wrapped in
 furs, and later in coats, and on cold days you can see their breath. People plant their feet on slopes and lean
 into hills, carry logs home on their shoulder and water in pots, and older kids help their mothers pick. Deer and

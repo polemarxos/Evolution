@@ -197,7 +197,7 @@ namespace Evolution.Game
                         g.GetComponentInChildren<VillageView>(true)?.ForceUpdate();
                         if (g.WorldView.GetComponent<VillageView>() != null) g.WorldView.GetComponent<VillageView>().ForceUpdate();
                         g.WorldView.ForceNodes();
-                        Place(cam, world, fp + new Vec2(-9f, -6f), 1.7f, fp, 0f);
+                        Place(cam, world, fp + new Vec2(-7f, -4.5f), 1.7f, fp, 0f);
                         for (int i = 0; i < 3; i++) yield return null;
                         yield return Shot("42_field_ripe");
                         field.amount = 0;
@@ -243,8 +243,7 @@ namespace Evolution.Game
                             Vec2 look = cp2.pos + (i == 2 ? new Vec2(0, 0.6f) : new Vec2(0, 0));
                             Place(cam, world, cp2.pos + new Vec2(2.0f, -1.6f) * (i == 2 ? 1.4f : 1f), i == 2 ? 1.5f : 1.1f, look, i == 2 ? 1.0f : 0.5f);
                             for (int kf = 0; kf < 2; kf++) yield return null;
-                            g.Creatures.TestCraftBurst();
-                            yield return null;
+                            g.Creatures.TestCraftBurst();        // strikes in this frame's LateUpdate, before the shot is read back
                             log.AppendLine($"{craftShots[i]}: {cp2.name} {Simulation.RecipeFor(cp2.action.item)?.doing} sites {g.Creatures.CraftSites}");
                             yield return Shot(craftShots[i]);
                         }
@@ -263,6 +262,15 @@ namespace Evolution.Game
                         foreach (var o in sim.people) if (storied == null || o.life.Count > storied.life.Count) storied = o;
                         if (storied != null)
                         {
+                            if (storied.life.Count < 3)
+                            {
+                                // a young test world has no history yet: write a few chapters of a life
+                                storied.epithet = "Healer"; storied.kills = 7; storied.heals = 14; storied.taught = 5;
+                                sim.chronicle.Add(world, EventKind.Bond, $"{storied.name} and Toro have become close friends.", storied);
+                                sim.chronicle.Add(world, EventKind.Danger, $"{storied.name} killed a wild boar with the spear.", storied);
+                                sim.chronicle.Add(world, EventKind.Milestone, $"{storied.name} has become a healer: people come to them with fevers and wounds.", storied);
+                                sim.chronicle.Add(world, EventKind.Milestone, storied.sex == Sex.Female ? $"People call her {storied.name} the Healer now." : $"People call him {storied.name} the Healer now.", storied);
+                            }
                             log.AppendLine($"life story: {storied.name} {storied.life.Count} entries, epithet {storied.epithet}");
                             g.UI.SetHidden(false); g.Selected = storied;
                             for (int i = 0; i < 3; i++) yield return null;

@@ -233,7 +233,7 @@ namespace Evolution.Game
         public static Mesh Stubble(int seed, float size, bool stook = true)
         {
             var b = new MeshBuilder(seed);
-            var straw = new Color(0.68f, 0.56f, 0.32f);
+            var straw = new Color(0.72f, 0.58f, 0.32f).linear;     // vertex colours are read as linear: thin pale gamma straw came out white
             int n = (int)(40 * size * size);
             for (int i = 0; i < n; i++) b.Blade(new Vector3(b.R(-size, size), 0, b.R(-size, size)), b.R(0.08f, 0.16f), 0.02f, 0.05f, straw * b.R(0.85f, 1.1f));
             for (int k = 0; k < (stook ? 1 : 0); k++)

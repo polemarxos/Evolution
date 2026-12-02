@@ -1774,6 +1774,7 @@ namespace Evolution.Game
             if (!clearedFields.Add(field.id)) return;
             decor.RemoveWithin(field.pos.x, field.pos.y, 8.5f);
             ground.RemoveWithin(field.pos.x, field.pos.y, 7f);
+            GrassField.Pave(field.pos.x, field.pos.y, 7f);       // no ferns or tall grass coming up through the crop
             // and the trees standing on it are felled: farmers do not plough round a pine
             foreach (var n in world.nodes) if (n.alive && n.kind == NodeKind.Tree && Vec2.SqrDist(n.pos, field.pos) < 10f * 10f) n.alive = false;
             simNodes.RemoveWithin(field.pos.x, field.pos.y, 10f);
