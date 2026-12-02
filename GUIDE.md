@@ -20,6 +20,11 @@ If everyone dies, that's the game. It happens, mostly in a hard first winter. Hu
 what they kill even before anyone can sew, and in rain or snow people drink where they stand, so it's rarer than it
 was, but it still happens. Start a new world and try again.
 
+Small children catch fevers. A fever lasts a few days, and whether the child pulls through depends on care: the
+mother sitting with it and giving it water, enough food, a warm place to sleep, and later a healer with willow bark
+and herbs. A child with no mother is in much more danger. Babies stay warm against their mother, inside her wrap
+once people have clothes. If the boats go home and leave a child behind on an islet, someone goes back for them.
+
 ## The ages
 
 Each band moves through the ages on its own. A band that loses its last smith can fall back.

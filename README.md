@@ -66,7 +66,9 @@ Old people walk with a stick, children play tag, fishing boats go out at dawn. I
 furs, and later in coats, and on cold days you can see their breath. People plant their feet on slopes and lean
 into hills, carry logs home on their shoulder and water in pots, and older kids help their mothers pick. Deer and
 cattle lift their heads and watch you go by, gulls and crows come down to feed and take off when someone gets
-close, waves run up the sand and rivers go white where they drop. Temple bells ring the hours and steamers sound their horns. The game keeps a copy of the world
+close, waves run up the sand and rivers go white where they drop. You hear what's near you: cattle lowing, goats
+bleating, horses, boars snuffling, deer barking when people come close and stags roaring in the autumn, crows over
+the fields, and the wind in the leaves when you're under the trees. Temple bells ring the hours and steamers sound their horns. The game keeps a copy of the world
 every ten years so you can go back, and photo mode has black and white, sepia and film filters.
 
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between

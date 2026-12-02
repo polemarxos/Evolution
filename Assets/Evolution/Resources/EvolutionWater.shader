@@ -198,7 +198,8 @@ Shader "Evolution/Water"
                     float2 fd = normalize(i.flow.xy + float2(0.0001, 0));
                     float2 along = float2(dot(i.wp.xz, fd), dot(i.wp.xz, float2(-fd.y, fd.x)));
                     float streak = vnoise(float2(along.x * 0.35 - t * i.flow.z * 1.6, along.y * 2.4)) * vnoise(float2(along.x * 0.9 - t * i.flow.z * 2.2, along.y * 5.0));
-                    foam += saturate((i.flow.z - 0.9) * 1.1) * saturate(streak * 3.0 - 0.55);
+                    float nearCam = saturate(1.0 - distance(i.wp, _WorldSpaceCameraPos) / 140.0);   // fine streaks only up close (far off they blur to white)
+                    foam += saturate((i.flow.z - 1.6) * 0.9) * saturate(streak * 3.0 - 0.6) * 0.6 * nearCam;
                 }
                 foam = saturate(foam) * (1 - _Ice);
                 col = lerp(col, float3(0.9, 0.93, 0.94) * (ambient + lightCol * saturate(L.y) * 0.9), foam);

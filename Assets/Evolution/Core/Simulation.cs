@@ -551,12 +551,12 @@ namespace Evolution.Core
         [NonSerialized] readonly Dictionary<int, int> childFever = new Dictionary<int, int>();
         public static long FeverCases, FeverDeaths;
 
-        /// <summary>The chance a child's fever ends in death: about one in three with no care beyond the band's,
+        /// <summary>The chance a child's fever ends in death: up to one in two left alone, about one in seven with ordinary care,
         /// much less with the mother by it, food, warmth and a healer; more for a child left without its mother.</summary>
         float ChildFeverRisk(Person p)
         {
             FeverCases++;
-            float risk = 0.36f;
+            float risk = 0.5f;
             var mo = Get(p.motherId);
             if (mo == null || !mo.alive) risk *= 1.5f;
             if (p.hunger > 0.6f) risk *= 1.5f; else if (p.hunger < 0.35f) risk *= 0.85f;
