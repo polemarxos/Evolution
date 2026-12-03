@@ -186,7 +186,9 @@ namespace Evolution.Game
             public bool toddling, crawling;   // small children moving about by themselves near their mother
             public GameObject swaddle;        // a fur round a baby
             public Vector3[] limbRest;        // rest scales of thighs and upper arms (children's limbs are shortened)
-            public bool babyBody;             // drawn with the real baby's body (under three)
+            public bool babyBody;             // drawn with a real child's body (under eleven)
+            public string childKind;          // which: Baby, Child3, Child6, Child9
+            public SkinnedMeshRenderer loincloth;
             public Transform[] crawlRig;      // spine, neck, head, toes, fingers for the crawling pose
             public List<(Transform t, Vector3 p)> babyBones; public float pelvisK = 1f; public Vector3 pelvisLast;
             public Vector3 crawlPos;
@@ -204,7 +206,7 @@ namespace Evolution.Game
             public readonly List<Renderer> hairExtras = new List<Renderer>();
             public int hairPick; public bool noBeard, browShapes, eyesShut;
             public Vector3 brow; public float nextBlink, blinkUntil;
-            public SkinnedMeshRenderer mouth; public int mouthShape = -1; public float speakUntil, jaw, smile, frown, nextTear;
+            public SkinnedMeshRenderer mouth; public int mouthShape = -1; public float speakUntil, jaw, smile, frown, nextTear, yawnAt, nextYawn;
             public readonly List<SkinnedMeshRenderer> hairStyles = new List<SkinnedMeshRenderer>();
             public Renderer eyebrows;
             public int lookKey = -1;
@@ -559,8 +561,10 @@ namespace Evolution.Game
         /// the tribe paints (most adults; elders who know the myths wear white clay).</summary>
         /// <summary>The body model: a woman's from eleven; babies and young girls use the flat-chested one.</summary>
         static bool BuiltFemale(Person p) => p.sex == Sex.Female && p.AgeYears >= 11f;
-        /// <summary>Under three, a real baby's body (MakeHuman, see BabyBody) instead of the adult one scaled down.</summary>
-        static bool BuiltBaby(Person p) => p.AgeYears < 3f;
+        /// <summary>Under eleven, a real child's body (MakeHuman, see BabyBody) instead of the adult one scaled down:
+        /// a baby's to three, then a small child's, a six-year-old's and a nine-year-old's.</summary>
+        static string ChildKind(Person p) => p.AgeYears < 3f ? "Baby" : p.AgeYears < 4.5f ? "Child3" : p.AgeYears < 7.5f ? "Child6" : p.AgeYears < 11f ? "Child9" : null;
+        static bool BuiltBaby(Person p) => ChildKind(p) != null;
 
         static readonly Dictionary<int, Material> babySkins = new Dictionary<int, Material>();
         static Material babyEyes;
@@ -575,13 +579,15 @@ namespace Evolution.Game
             return m;
         }
 
-        /// <summary>Swaps the adult mesh for the baby's, moves the bones to the baby's joints, hides everything grown-up.</summary>
+        /// <summary>Swaps the adult mesh for the child's, moves the bones to the child's joints, hides everything grown-up,
+        /// and dresses the body in shells cut from its own skin: hair, a tunic and a loincloth.</summary>
         void UseBabyBody(Person p, Body b)
         {
+            string kind = ChildKind(p);
             SkinnedMeshRenderer body = null;
             foreach (var smr in b.skin) if (smr != null && smr.sharedMesh != null && (body == null || smr.sharedMesh.vertexCount > body.sharedMesh.vertexCount)) body = smr;
             BabyBody.Fit fit = null;
-            try { fit = BabyBody.For(body, p.sex == Sex.Female); } catch (System.Exception e) { Debug.LogWarning("baby body: " + e.Message); }
+            try { fit = BabyBody.For(body, p.sex == Sex.Female, kind); } catch (System.Exception e) { Debug.LogWarning("baby body: " + e.Message); }
             if (fit == null) return;
             foreach (var smr in b.rig.model.GetComponentsInChildren<SkinnedMeshRenderer>(true)) if (smr != body) smr.gameObject.SetActive(false);
             foreach (var hx in b.hairExtras) if (hx != null) hx.gameObject.SetActive(false);
@@ -591,7 +597,25 @@ namespace Evolution.Game
             body.updateWhenOffscreen = false;
             b.eyes.Clear(); b.hairStyles.Clear(); b.hair = null; b.beard = null; b.eyebrows = null; b.clothes = null; b.mouth = null; b.browShapes = false;
             b.skin.Clear();
-            b.babyBody = true;
+            b.babyBody = true; b.childKind = kind;
+            if (fit.mouth) { b.mouth = body; b.mouthShape = 0; }
+            SkinnedMeshRenderer Shell(Mesh m, Material mat, string name)
+            {
+                if (m == null) return null;
+                var go = new GameObject(name);
+                go.transform.SetParent(body.transform.parent, false);
+                go.transform.localPosition = body.transform.localPosition; go.transform.localRotation = body.transform.localRotation; go.transform.localScale = body.transform.localScale;
+                var s = go.AddComponent<SkinnedMeshRenderer>();
+                s.bones = body.bones; s.rootBone = body.rootBone; s.sharedMesh = m; s.sharedMaterial = mat; s.updateWhenOffscreen = false;
+                s.localBounds = body.localBounds;
+                return s;
+            }
+            // girls and some boys have longer hair falling down the back; the rest a short crop
+            bool longHair = kind != "Baby" && (p.sex == Sex.Female ? p.id % 5 != 0 : p.id % 4 == 0);
+            b.hair = Shell(longHair ? fit.longHair : fit.hair, HairMaterial(), "ChildHair");
+            b.clothes = Shell(fit.tunic, HideMaterial(), "ChildTunic");
+            b.loincloth = Shell(fit.loincloth, HideMaterial(), "ChildLoincloth");
+            b.lookKey = -1;
             b.babyBones = new List<(Transform, Vector3)>();
             foreach (var t in body.bones)
             {
@@ -971,6 +995,21 @@ namespace Evolution.Game
 
         /// <summary>Feelings on the face: brows lift with joy and surprise, knit with anger and pain, tilt up inside with grief;
         /// eyes blink every few seconds and stay shut in sleep.</summary>
+        /// <summary>A small child crying: hungry, cold, hurt or sick, and awake. Babies cry in bouts, with quiet spells between.</summary>
+        public static bool Crying(Simulation s, Person p, float t)
+        {
+            if (!p.alive || p.AgeYears >= 4f || s.IsAsleep(p)) return false;
+            float need = Mathf.Max(Mathf.Max((p.hunger - 0.55f) * 2.2f, (p.cold - 0.45f) * 2f), Mathf.Max((p.pain - 0.3f) * 2f, (p.sickness - 0.35f) * 1.6f));
+            if (need <= 0f) return false;
+            return Mathf.Sin(t * 0.37f + p.id * 1.7f) + Mathf.Sin(t * 0.11f + p.id) * 0.5f > 1.2f - need * 1.6f;
+        }
+        /// <summary>A small child laughing: happy, awake and not in need, now and then.</summary>
+        public static bool Giggling(Simulation s, Person p, float t)
+        {
+            if (!p.alive || p.AgeYears >= 6f || p.AgeYears < 0.3f || s.IsAsleep(p) || Crying(s, p, t)) return false;
+            return p.joy > 0.3f || (p.mood > 0.7f && Mathf.Sin(t * 0.23f + p.id * 2.3f) > 0.85f);
+        }
+
         void UpdateFace(Person p, Body b, float t)
         {
             if (b.browShapes && b.eyebrows is SkinnedMeshRenderer brows)
@@ -987,9 +1026,19 @@ namespace Evolution.Game
             if (b.mouth != null && b.mouthShape >= 0 && b.mouth.sharedMesh != null && b.mouth.sharedMesh.blendShapeCount >= b.mouthShape + 3)
             {
                 float talk = t < b.speakUntil ? Mathf.Abs(Mathf.Sin(t * 15f + p.id)) * (0.55f + 0.45f * Mathf.Abs(Mathf.Sin(t * 5.3f))) : 0f;
-                b.jaw = Mathf.Lerp(b.jaw, talk, Mathf.Clamp01(Time.deltaTime * 18f));
-                float smile = Mathf.Clamp01(p.joy * 1.3f + (p.action.kind == ActionKind.Dance ? 0.6f : 0f) + (p.action.kind == ActionKind.Socialize ? 0.25f : 0f));
-                float frown = Mathf.Clamp01(p.grief * 1.2f + p.pain * 0.8f + p.anger * 0.6f);
+                bool crying = Crying(sim, p, t), giggling = !crying && Giggling(sim, p, t);
+                // a crying child's mouth stays wide open, catching breath now and then; laughter comes in little bursts
+                if (crying) talk = Mathf.Max(talk, 0.75f + 0.25f * Mathf.Sin(t * 2.2f + p.id) - (Mathf.Sin(t * 0.9f + p.id) > 0.8f ? 0.6f : 0f));
+                else if (giggling) talk = Mathf.Max(talk, 0.4f * Mathf.Abs(Mathf.Sin(t * 11f + p.id)));
+                // a yawn when tired: the jaw opens wide and slowly, for a couple of seconds
+                bool awake = b.rig.current != "LayToIdle";
+                if (awake && p.fatigue > 0.7f && !crying && t > b.nextYawn) { b.yawnAt = t; b.nextYawn = t + 14f + Mathf.Abs(Mathf.Sin(t * 1.3f + p.id)) * 25f; }
+                float ya = t - b.yawnAt;
+                if (b.yawnAt > 0f && ya < 2.6f) talk = Mathf.Max(talk, Mathf.Sin(Mathf.PI * ya / 2.6f) * 1.1f);
+                b.jaw = Mathf.Lerp(b.jaw, talk, Mathf.Clamp01(Time.deltaTime * (crying || ya < 2.6f ? 6f : 18f)));
+                // contentment shows as a faint smile; a happy child beams
+                float smile = Mathf.Clamp01(p.joy * 1.3f + Mathf.Max(0f, p.mood - 0.7f) * 1.2f + (giggling ? 0.8f : 0f) + (p.action.kind == ActionKind.Dance ? 0.6f : 0f) + (p.action.kind == ActionKind.Socialize ? 0.25f : 0f));
+                float frown = Mathf.Clamp01(p.grief * 1.2f + p.pain * 0.8f + p.anger * 0.6f + (crying ? 1f : 0f) + Mathf.Max(0f, p.hunger - 0.75f) * 1.5f);
                 b.smile = Mathf.Lerp(b.smile, smile * (1f - frown), Mathf.Clamp01(Time.deltaTime * 2f));
                 b.frown = Mathf.Lerp(b.frown, frown, Mathf.Clamp01(Time.deltaTime * 2f));
                 b.mouth.SetBlendShapeWeight(b.mouthShape, b.jaw * 100f);
@@ -1000,7 +1049,8 @@ namespace Evolution.Game
             // blinking: the eye takes the colour of the lid for a moment
             if (b.eyes.Count == 0 || b.rig.fades != null) return;
             bool asleep = b.rig.current == "LayToIdle";
-            if (t > b.nextBlink) { b.blinkUntil = t + 0.12f; b.nextBlink = t + 2.5f + Mathf.Abs(Mathf.Sin(t * 7.3f + p.id)) * 4f; }
+            bool sleepy = p.fatigue > 0.75f;      // worn out: slow, heavy blinks, more often
+            if (t > b.nextBlink) { b.blinkUntil = t + (sleepy ? 0.45f : 0.12f); b.nextBlink = t + (sleepy ? 1.2f : 2.5f) + Mathf.Abs(Mathf.Sin(t * 7.3f + p.id)) * (sleepy ? 2f : 4f); }
             bool shut = asleep || t < b.blinkUntil;
             if (shut == b.eyesShut) return;
             b.eyesShut = shut;
@@ -1615,9 +1665,8 @@ namespace Evolution.Game
                     smr.sharedMaterials = mats;
                 }
             }
-            int ageBand = (int)(p.AgeYears / 3f);
             int era = p.tribe >= 0 && p.tribe < sim.tribes.Count ? (int)sim.tribes[p.tribe].era : 0;
-            int key = (ageBand * 8 + (p.wearsClothes ? 1 : 0) + (p.clothesCloth ? 2 : 0) + (p.Stage == LifeStage.Baby ? 4 : 0)) * 16 + era;
+            int key = ((int)(p.AgeYears * 2f) * 8 + (p.wearsClothes ? 1 : 0) + (p.clothesCloth ? 2 : 0) + (p.Stage == LifeStage.Baby ? 4 : 0)) * 16 + era;
             if (key == b.lookKey) return;
             b.lookKey = key;
             Color hc = HairColor(p) * 1.9f;     // the strand texture is mid-grey
@@ -1632,9 +1681,15 @@ namespace Evolution.Game
                 b.beard.gameObject.SetActive(!b.female && !b.noBeard && p.AgeYears >= 17f && !(era >= 5 && p.id % 10 < 7));
                 b.beard.SetPropertyBlock(mpb);
             }
+            // a child going without clothes still wears a hide loincloth from about two
+            if (b.loincloth != null)
+            {
+                b.loincloth.gameObject.SetActive(!p.wearsClothes && p.AgeYears >= 2f);
+                mpb.Clear(); mpb.SetColor(ColorId, new Color(0.9f, 0.85f, 0.8f)); b.loincloth.SetPropertyBlock(mpb);
+            }
             if (b.clothes != null)
             {
-                b.clothes.gameObject.SetActive(p.wearsClothes && p.Stage != LifeStage.Baby);
+                b.clothes.gameObject.SetActive(p.wearsClothes && p.Stage != LifeStage.Baby && p.AgeYears >= 1f);
                 mpb.Clear();
                 // Hide is brown leather; woven cloth is pale linen or wool, each person's a little different.
                 Color cloth = p.clothesCloth ? Color.Lerp(new Color(0.85f, 0.8f, 0.68f), new Color(0.55f, 0.32f, 0.22f), (p.id % 5) / 5f) : new Color(1f, 1f, 1f);
@@ -2070,7 +2125,7 @@ namespace Evolution.Game
             foreach (var p in sim.people)
             {
                 if (!p.alive) continue;
-                if (bodies.TryGetValue(p.id, out var grown) && (grown.female != BuiltFemale(p) || (grown.babyBody && !BuiltBaby(p))))
+                if (bodies.TryGetValue(p.id, out var grown) && (grown.female != BuiltFemale(p) || (grown.childKind != ChildKind(p))))
                 {
                     // a girl of eleven gets the grown woman's body (until then the child's body has no breasts)
                     Vector3 keepPos = grown.rig.root.transform.position;

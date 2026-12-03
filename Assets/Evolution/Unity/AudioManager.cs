@@ -36,7 +36,7 @@ namespace Evolution.Game
         readonly List<AudioSource> stepPool = new List<AudioSource>();
         int stepNext; float stepBudget, thunderTimer = 20f, workTimer, gullTimer = 5f;
         readonly List<AudioSource> pool = new List<AudioSource>();
-        float fireTalk = 5f, oneShotTimer = 3f, musicGap = 8f, eventCheck;
+        float fireTalk = 5f, babyTimer = 2f, oneShotTimer = 3f, musicGap = 8f, eventCheck;
         string nextMood;
 
         static readonly string[] Music = { "music_forest", "music_meadow", "music_contemplation", "music_cave", "music_krakatoa" };
@@ -429,6 +429,24 @@ namespace Evolution.Game
                         OnSpeech(who, w);
                     }
                 }
+            }
+
+            // small children near the camera: a baby crying for its mother, or a toddler's giggle
+            babyTimer -= Time.unscaledDeltaTime;
+            if (babyTimer <= 0f && paused > 0.9f)
+            {
+                babyTimer = Random.Range(1.5f, 3.5f);
+                Person cry = null, laugh = null; float bc = 25f * 25f, bl = 20f * 20f;
+                float tt = Time.time;
+                foreach (var p in sim.people)
+                {
+                    if (!p.alive || p.AgeYears >= 6f) continue;
+                    float d = (WorldView.ToWorld(world, p.pos) - cp).sqrMagnitude;
+                    if (d < bc && CreatureView.Crying(sim, p, tt)) { bc = d; cry = p; }
+                    else if (d < bl && CreatureView.Giggling(sim, p, tt)) { bl = d; laugh = p; }
+                }
+                if (cry != null) { PlaySynth(SfxSynth.BabyCry(cry.id % 3), WorldView.ToWorld(world, cry.pos, 0.8f), 0.55f * voiceVolume / Mathf.Max(0.01f, ambienceVolume), Random.Range(0.94f, 1.08f), 30f); babyTimer = 2.6f; }
+                else if (laugh != null && Random.value < 0.5f) PlaySynth(SfxSynth.BabyLaugh(laugh.id % 3), WorldView.ToWorld(world, laugh.pos, 0.8f), 0.5f * voiceVolume / Mathf.Max(0.01f, ambienceVolume), Random.Range(0.95f, 1.12f), 22f);
             }
 
             // Occasional calls

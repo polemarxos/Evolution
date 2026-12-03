@@ -94,7 +94,7 @@ namespace Evolution.Game
             ObstacleMap.Clear();
             decor = new InstanceField(World.Size) { obstacleOwner = 1 };
             simNodes = new InstanceField(World.Size) { obstacleOwner = 2 };
-            ground = new InstanceField(World.Size) { obstacleOwner = 3 };
+            ground = new InstanceField(World.Size) { obstacleOwner = 3 }; groundCleared.Clear(); groundClearedKeys.Clear();
             meadow = new GrassField(world);
             BuildDecor();
             RebuildSimNodes();
@@ -896,7 +896,7 @@ namespace Evolution.Game
                     if (roll > grassDensity) continue;
                     roll /= Mathf.Max(0.01f, grassDensity);
                     Vec2 p = new Vec2(px, py);
-                    if (AtCave(p, 10f)) continue;
+                    if (AtCave(p, 10f) || GroundCleared(px, py)) continue;
                     var b = world.BiomeAt(p);
                     float yaw = H01(x, y, 14) * 360f, sc = 0.75f + H01(x, y, 15) * 0.6f;
                     switch (b)
@@ -953,6 +953,7 @@ namespace Evolution.Game
                         float drift = Mathf.PerlinNoise(px * 0.06f + 31.7f, py * 0.06f + 4.3f);
                         if (drift < 0.5f || H01(x, y, 43) > (drift - 0.5f) * 2.2f * grassDensity) continue;
                         Vec2 q = new Vec2(px, py);
+                        if (GroundCleared(px, py)) continue;
                         if (world.BiomeAt(q) != Biome.Grassland || AtCave(q, 10f) || Slope(q) > 0.6f) continue;
                         int kind = (int)(Mathf.PerlinNoise(px * 0.03f + 9.1f, py * 0.03f + 1.7f) * 7f) % 5;
                         ground.Add(Flowers()[kind], Ground(q), H01(x, y, 44) * 360f, 0.9f + H01(x, y, 45) * 0.6f);
@@ -1586,7 +1587,7 @@ namespace Evolution.Game
                         float r = s.kind == StructureKind.Factory ? 9f : s.kind == StructureKind.Longhouse ? 6.5f : 3.5f;
                         // nothing grows on a floor: clear out to the corners of the footprint (ferns once grew in the bedrooms)
                         float clear = s.kind == StructureKind.Longhouse ? 7.6f : s.kind == StructureKind.StoneHouse ? 5.4f : s.kind == StructureKind.Factory ? 11f : r;
-                        if (s.kind != StructureKind.Shelter) { decor?.RemoveWithin(s.pos.x, s.pos.y, clear + 1f); ground?.RemoveWithin(s.pos.x, s.pos.y, clear); }
+                        if (s.kind != StructureKind.Shelter) { decor?.RemoveWithin(s.pos.x, s.pos.y, clear + 1f); ClearGround(s.pos.x, s.pos.y, clear); }
                         float low = pos.y + 0.3f;
                         for (int i = 0; i < 8; i++) { float a = i * Mathf.PI / 4; low = Mathf.Min(low, world.HeightAt(s.pos + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * r)); }
                         pos.y = low - 0.1f;
@@ -1780,7 +1781,7 @@ namespace Evolution.Game
         {
             if (!clearedFields.Add(field.id)) return;
             decor.RemoveWithin(field.pos.x, field.pos.y, 8.5f);
-            ground.RemoveWithin(field.pos.x, field.pos.y, 7f);
+            ClearGround(field.pos.x, field.pos.y, 7f);
             GrassField.Pave(field.pos.x, field.pos.y, 7f);       // no ferns or tall grass coming up through the crop
             // and the trees standing on it are felled: farmers do not plough round a pine
             foreach (var n in world.nodes) if (n.alive && n.kind == NodeKind.Tree && Vec2.SqrDist(n.pos, field.pos) < 10f * 10f) n.alive = false;
@@ -1811,7 +1812,31 @@ namespace Evolution.Game
             ClearArea(c, r);
         }
 
-        public void ClearArea(Vec2 c, float r) { decor.RemoveWithin(c.x, c.y, r); ground.RemoveWithin(c.x, c.y, r); }
+        // Ground cover cleared for fields, roads, squares and buildings. The cover is rebuilt round the camera as it moves,
+        // so the clearings are kept here: weeds and ferns once grew back through the market square and the streets.
+        const float ClearCell = 6f;
+        readonly Dictionary<(int, int), List<Vector3>> groundCleared = new Dictionary<(int, int), List<Vector3>>();
+        readonly HashSet<(int, int, int)> groundClearedKeys = new HashSet<(int, int, int)>();
+        void ClearGround(float x, float z, float r)
+        {
+            ground?.RemoveWithin(x, z, r);
+            if (!groundClearedKeys.Add(((int)(x * 2f), (int)(z * 2f), (int)(r * 4f)))) return;
+            int x0 = Mathf.FloorToInt((x - r) / ClearCell), x1 = Mathf.FloorToInt((x + r) / ClearCell), z0 = Mathf.FloorToInt((z - r) / ClearCell), z1 = Mathf.FloorToInt((z + r) / ClearCell);
+            for (int i = x0; i <= x1; i++)
+                for (int j = z0; j <= z1; j++)
+                {
+                    if (!groundCleared.TryGetValue((i, j), out var l)) { l = new List<Vector3>(); groundCleared[(i, j)] = l; }
+                    l.Add(new Vector3(x, z, r));
+                }
+        }
+        bool GroundCleared(float x, float z)
+        {
+            if (groundCleared.Count == 0 || !groundCleared.TryGetValue((Mathf.FloorToInt(x / ClearCell), Mathf.FloorToInt(z / ClearCell)), out var l)) return false;
+            foreach (var c in l) if ((c.x - x) * (c.x - x) + (c.y - z) * (c.y - z) < c.z * c.z) return true;
+            return false;
+        }
+
+        public void ClearArea(Vec2 c, float r) { decor.RemoveWithin(c.x, c.y, r); ClearGround(c.x, c.y, r); }
 
         /// <summary>Clears roads: trees on them are felled in the world, and no tree, bush or fern is drawn on the
         /// carriageway (city streets once had pines and ferns standing in the middle of them). One pass over the
@@ -1832,7 +1857,7 @@ namespace Evolution.Game
                 {
                     var p = a + (b - a) * (len > 0.01f ? d / len : 0f);
                     decor.RemoveWithin(p.x, p.y, halfWidth + 1.5f);
-                    ground.RemoveWithin(p.x, p.y, halfWidth);
+                    ClearGround(p.x, p.y, halfWidth);
                     GrassField.Pave(p.x, p.y, halfWidth);
                     simNodes.RemoveWithin(p.x, p.y, halfWidth + 1.5f);
                     cells.Add(((int)(p.x / G), (int)(p.y / G)));
@@ -1856,7 +1881,7 @@ namespace Evolution.Game
             var cells = new HashSet<(int, int)>();
             foreach (var c in lots)
             {
-                decor.RemoveWithin(c.x, c.y, half * 1.42f); ground.RemoveWithin(c.x, c.y, half * 1.3f); simNodes.RemoveWithin(c.x, c.y, half * 1.42f);
+                decor.RemoveWithin(c.x, c.y, half * 1.42f); ClearGround(c.x, c.y, half * 1.3f); simNodes.RemoveWithin(c.x, c.y, half * 1.42f);
                 GrassField.Pave(c.x, c.y, half);
                 for (float x = c.x - half; x <= c.x + half; x += G) for (float y = c.y - half; y <= c.y + half; y += G) cells.Add(((int)(x / G), (int)(y / G)));
             }

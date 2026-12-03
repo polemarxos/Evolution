@@ -18,6 +18,7 @@ namespace Evolution.Game
             public string[] names; public Vector3[] heads; public Vector3[] verts; public Vector2[] uvs;
             public int[] bi; public float[] bw;    // 4 per vertex
             public int[] tris;
+            public byte[] mask;      // 1 scalp, 2 longer hair at the back, 4 tunic, 8 loincloth
         }
 
         public class Fit
@@ -26,18 +27,22 @@ namespace Evolution.Game
             public Matrix4x4[] bindposes;
             public Dictionary<string, Vector3> localPos = new Dictionary<string, Vector3>();
             public float pelvisK = 1f;
+            public Mesh hair, longHair, tunic, loincloth;
+            public bool mouth;      // blend shapes 0 open, 1 smile, 2 frown     // shells over the body: hair, a hide tunic, a loincloth
         }
 
-        static readonly Dictionary<bool, Data> data = new Dictionary<bool, Data>();
-        static readonly Dictionary<(bool, Mesh), Fit> fits = new Dictionary<(bool, Mesh), Fit>();
+        static readonly Dictionary<(string, bool), Data> data = new Dictionary<(string, bool), Data>();
+        static readonly Dictionary<(string, bool, Mesh), Fit> fits = new Dictionary<(string, bool, Mesh), Fit>();
 
-        static Data Load(bool female)
+        static Data Load(string kind, bool female)
         {
-            if (data.TryGetValue(female, out var d)) return d;
-            var ta = Resources.Load<TextAsset>(female ? "Art/Humans/Baby_F" : "Art/Humans/Baby_M");
-            if (ta == null) { data[female] = null; return null; }
+            if (data.TryGetValue((kind, female), out var d)) return d;
+            var ta = Resources.Load<TextAsset>($"Art/Humans/{kind}_{(female ? "F" : "M")}");
+            if (ta == null) { data[(kind, female)] = null; return null; }
             using var r = new BinaryReader(new MemoryStream(ta.bytes));
-            if (new string(r.ReadChars(8)) != "EVOBABY1") { data[female] = null; return null; }
+            string magic = new string(r.ReadChars(8));
+            if (magic != "EVOBABY1" && magic != "EVOBABY2") { data[(kind, female)] = null; return null; }
+            bool v2 = magic == "EVOBABY2";
             d = new Data();
             int nb = r.ReadInt32();
             d.names = new string[nb]; d.heads = new Vector3[nb];
@@ -47,17 +52,18 @@ namespace Evolution.Game
                 d.heads[i] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
             }
             int nv = r.ReadInt32();
-            d.verts = new Vector3[nv]; d.uvs = new Vector2[nv]; d.bi = new int[nv * 4]; d.bw = new float[nv * 4];
+            d.verts = new Vector3[nv]; d.uvs = new Vector2[nv]; d.bi = new int[nv * 4]; d.bw = new float[nv * 4]; d.mask = new byte[nv];
             for (int i = 0; i < nv; i++)
             {
                 d.verts[i] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
                 d.uvs[i] = new Vector2(r.ReadSingle(), r.ReadSingle());
                 for (int k = 0; k < 4; k++) { d.bi[i * 4 + k] = r.ReadInt16(); d.bw[i * 4 + k] = r.ReadSingle(); }
+                if (v2) d.mask[i] = r.ReadByte();
             }
             int nt = r.ReadInt32();
             d.tris = new int[nt];
             for (int i = 0; i < nt; i++) d.tris[i] = r.ReadInt32();
-            data[female] = d;
+            data[(kind, female)] = d;
             return d;
         }
 
@@ -72,19 +78,61 @@ namespace Evolution.Game
         };
 
         /// <summary>The baby mesh fitted to this adult body (its bones and rest pose); null if the data is missing.</summary>
-        public static Fit For(SkinnedMeshRenderer adult, bool female)
+        public static Fit For(SkinnedMeshRenderer adult, bool female, string kind = "Baby")
         {
             if (adult == null || adult.sharedMesh == null) return null;
-            var key = (female, adult.sharedMesh);
+            var key = (kind, female, adult.sharedMesh);
             if (fits.TryGetValue(key, out var f)) return f;
-            f = Build(adult, female);
+            f = Build(adult, female, kind);
             fits[key] = f;
             return f;
         }
 
-        static Fit Build(SkinnedMeshRenderer adult, bool female)
+        /// <summary>A jaw that opens and lip corners that lift or fall, found from the eyes (the same shapes the grown-ups get).</summary>
+        static bool MouthShapes(Mesh mesh, List<Vector3> verts, List<BoneWeight> bws, int nv, int head, Vector3 eyeA, Vector3 eyeB, Vector3 up, Vector3 left, Vector3 fwd)
         {
-            var d = Load(female);
+            Vector3 eye = (eyeA + eyeB) * 0.5f, right = -left;
+            float u = Vector3.Distance(eyeA, eyeB) * 1.5f;
+            if (u < 1e-5f) return false;
+            Vector3 lips = eye; float bestF = float.MinValue;
+            for (int i = 0; i < nv; i++)
+            {
+                if (bws[i].boneIndex0 != head || bws[i].weight0 < 0.5f) continue;
+                Vector3 d = verts[i] - eye;
+                float dy = Vector3.Dot(d, up), dx = Vector3.Dot(d, right), df = Vector3.Dot(d, fwd);
+                if (dy < -0.4f * u && dy > -0.9f * u && Mathf.Abs(dx) < 0.12f * u && df > bestF) { bestF = df; lips = verts[i]; }
+            }
+            if (bestF == float.MinValue) return false;
+            int n = verts.Count;
+            var open = new Vector3[n]; var smile = new Vector3[n]; var frown = new Vector3[n];
+            for (int i = 0; i < nv; i++)
+            {
+                if (bws[i].boneIndex0 != head || bws[i].weight0 < 0.5f) continue;
+                Vector3 d = verts[i] - lips;
+                float dy = Vector3.Dot(d, up), dx = Vector3.Dot(d, right), df = Vector3.Dot(d, fwd);
+                if (df < -0.55f * u) continue;
+                float lateral = Mathf.Abs(dx);
+                if (dy < -0.01f * u && dy > -0.75f * u && lateral < 0.45f * u)
+                {
+                    float k = Mathf.Clamp01(1f - lateral / (0.45f * u)) * Mathf.Clamp01((dy + 0.75f * u) / (0.35f * u));
+                    open[i] = -up * 0.09f * u * k - fwd * 0.01f * u * k;
+                }
+                float corner = Mathf.Clamp01(1f - Mathf.Abs(lateral - 0.25f * u) / (0.14f * u)) * Mathf.Clamp01(1f - Mathf.Abs(dy) / (0.16f * u));
+                if (corner > 0f)
+                {
+                    smile[i] = (up * 0.05f + right * Mathf.Sign(dx) * 0.025f - fwd * 0.02f) * u * corner;
+                    frown[i] = -up * 0.045f * u * corner;
+                }
+            }
+            mesh.AddBlendShapeFrame("open", 100f, open, null, null);
+            mesh.AddBlendShapeFrame("smile", 100f, smile, null, null);
+            mesh.AddBlendShapeFrame("frown", 100f, frown, null, null);
+            return true;
+        }
+
+        static Fit Build(SkinnedMeshRenderer adult, bool female, string kind)
+        {
+            var d = Load(kind, female);
             if (d == null) return null;
             var bones = adult.bones; var bp = adult.sharedMesh.bindposes;
             if (bones == null || bp == null || bones.Length != bp.Length) return null;
@@ -163,11 +211,13 @@ namespace Evolution.Game
             // eyes: small balls in the sockets, white with a dark iris looking forward (second submesh, vertex colours)
             var eyeTris = new List<int>(); var cols = new List<Color>(); for (int i = 0; i < verts.Count; i++) cols.Add(Color.white);
             int head = boneIndex["Head"];
+            var eyeC = new List<Vector3>();
             foreach (var s in new[] { "l", "r" })
             {
                 if (!mh.ContainsKey("eye_" + s)) continue;
                 Vector3 c = newHead["Head"] + rot["Head"] * (Map(mh["eye_" + s]) - Map(mh["Head"]));
                 Vector3 look = rot["Head"] * fwdA;
+                eyeC.Add(c);
                 float rad = 0.105f * scale;
                 int baseIdx = verts.Count, rings = 8, seg = 12;
                 for (int y = 0; y <= rings; y++)
@@ -189,10 +239,11 @@ namespace Evolution.Game
                     }
             }
 
-            var mesh = new Mesh { name = female ? "BabyF" : "BabyM", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            var mesh = new Mesh { name = kind + (female ? "F" : "M"), indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             mesh.SetVertices(verts); mesh.SetUVs(0, uvs); mesh.SetColors(cols);
             mesh.subMeshCount = 2; mesh.SetTriangles(tris, 0); mesh.SetTriangles(eyeTris, 1);
             mesh.boneWeights = bws.ToArray();
+            bool hasMouth = eyeC.Count == 2 && MouthShapes(mesh, verts, bws, nv, head, eyeC[0], eyeC[1], rot["Head"] * upA, rot["Head"] * leftA, rot["Head"] * fwdA);
             // bones moved to the baby's joints, keeping their rest turn
             var nbp = new Matrix4x4[bp.Length];
             var newRest = new Dictionary<string, Matrix4x4>();
@@ -207,7 +258,33 @@ namespace Evolution.Game
             mesh.bindposes = nbp;
             mesh.RecalculateNormals(); mesh.RecalculateTangents(); mesh.RecalculateBounds();
 
-            var fit = new Fit { mesh = mesh, bindposes = nbp };
+            var fit = new Fit { mesh = mesh, bindposes = nbp, mouth = hasMouth };
+            // shells: the body's own triangles over a region, pushed out along the normals
+            var bodyN = mesh.normals;
+            Mesh Shell(int bits, float thickDm, string name)
+            {
+                var map = new Dictionary<int, int>(); var sv = new List<Vector3>(); var suv = new List<Vector2>(); var sw = new List<BoneWeight>(); var st = new List<int>();
+                bool In(int i) => i < nv && (d.mask[i] & bits) != 0;
+                for (int i = 0; i < tris.Count; i += 3)
+                {
+                    int a = tris[i], b2 = tris[i + 1], c = tris[i + 2];
+                    if (!In(a) || !In(b2) || !In(c)) continue;
+                    foreach (int v in new[] { a, b2, c })
+                    {
+                        if (!map.TryGetValue(v, out int k)) { k = sv.Count; map[v] = k; sv.Add(verts[v] + bodyN[v] * thickDm * scale); suv.Add(uvs[v]); sw.Add(bws[v]); }
+                        st.Add(k);
+                    }
+                }
+                if (st.Count == 0) return null;
+                var m = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                m.SetVertices(sv); m.SetUVs(0, suv); m.SetTriangles(st, 0); m.boneWeights = sw.ToArray(); m.bindposes = nbp;
+                m.RecalculateNormals(); m.RecalculateTangents(); m.RecalculateBounds();
+                return m;
+            }
+            fit.hair = Shell(1, 0.09f, "HairCap");
+            fit.longHair = Shell(1 | 2, 0.12f, "HairLong");
+            fit.tunic = Shell(4, 0.07f, "Tunic");
+            fit.loincloth = Shell(8, 0.085f, "Loincloth");
             // the local positions the bones must hold (the clips key positions for adult lengths)
             var smrW2L = adult.transform.worldToLocalMatrix;
             foreach (var n in order)

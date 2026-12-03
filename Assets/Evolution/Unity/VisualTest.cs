@@ -352,7 +352,42 @@ namespace Evolution.Game
                                 log.AppendLine($"{(who == tbaby ? "baby" : "toddler")} {who.name} age {who.AgeYears:0.0}: baby body {babyBody}");
                                 yield return Shot(who == tbaby ? "57_baby_body" : "57b_toddler_body");
                             }
+                            // a crying baby, close: hungry, mouth open
+                            tbaby.hunger = 0.97f;
+                            for (int i = 0; i < 20; i++) yield return null;
+                            if (g.Creatures.BodyAt(tbaby.id, out var cpos, out _))
+                            {
+                                Vec2 c2 = new Vec2(cpos.x, cpos.z), s2 = (c2 - mother.pos).Normalized;
+                                Place(cam, world, c2 + s2 * 0.75f, 0.35f, c2, 0.2f);
+                                for (int i = 0; i < 3; i++) yield return null;
+                                log.AppendLine($"baby crying {CreatureView.Crying(sim, tbaby, Time.time)}");
+                                yield return Shot("58b_baby_crying");
+                            }
+                            tbaby.hunger = 0.2f;
                             CreatureView.TestBabyDown = false; CreatureView.TestCrawl = false;
+                            // children of four, six, eight and ten in a row: their own bodies, hair, a loincloth or a tunic
+                            {
+                                Vec2 row = mother.pos + new Vec2(-3.5f, 2.5f);
+                                GrassField.Pave(row.x, row.y, 5f); g.WorldView.ClearArea(row, 5f);
+                                var kids = new List<Person>();
+                                (Sex s, float a, bool dressed)[] spec = { (Sex.Male, 4f, false), (Sex.Female, 6f, false), (Sex.Male, 8.5f, true), (Sex.Female, 10f, true) };
+                                for (int kk = 0; kk < spec.Length; kk++)
+                                {
+                                    var ch = sim.SpawnForTest(spec[kk].s, spec[kk].a, mother.tribe);
+                                    ch.pos = row + new Vec2((kk - 1.5f) * 0.9f, 0f);
+                                    ch.wearsClothes = spec[kk].dressed;
+                                    ch.action = new PersonAction { kind = ActionKind.Idle, target = ch.pos, arrived = true, workMinutes = 120 };
+                                    kids.Add(ch);
+                                }
+                                g.Creatures.BeforeStep();
+                                for (int i = 0; i < 12; i++) yield return null;
+                                Place(cam, world, row + new Vec2(0f, -4.2f), 1.0f, row, 0.6f);
+                                for (int i = 0; i < 3; i++) yield return null;
+                                yield return Shot("58_children");
+                                Place(cam, world, kids[1].pos + new Vec2(0.4f, -1.4f), 0.95f, kids[1].pos, 0.8f);
+                                for (int i = 0; i < 3; i++) yield return null;
+                                yield return Shot("58c_child_face");
+                            }
                             // butchering a deer at the kill
                             var kill = world.AddNode(NodeKind.Carcass, Item.RawMeat, cs + new Vec2(7f, -3f), 20, 0, Item.Hide, 1);
                             kill.expiresDay = world.Day + 4;

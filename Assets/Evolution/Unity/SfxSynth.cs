@@ -214,6 +214,33 @@ namespace Evolution.Game
 
         static float Swell(float t, float len, float att = 0.08f, float rel = 0.3f) => Mathf.Clamp01(t / att) * Mathf.Clamp01((len - t) / rel);
 
+        /// <summary>A baby's cry: "waah... waah", a strained high voice that rises then falls, with a catch of breath between.</summary>
+        public static AudioClip BabyCry(int v)
+        {
+            float len = 2.4f, f0 = 420f + v * 35f;
+            return Voice("babycry" + v, 1500 + v, len, t =>
+            {
+                float ph = (t % 1.2f) / 1.0f;
+                return f0 * (1f + 0.35f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(ph)) - 0.15f * ph) * (1f + 0.03f * Mathf.Sin(t * 2f * Mathf.PI * 7f));
+            }, 1050f, 2900f, 0.7f, t =>
+            {
+                float ph = t % 1.2f;           // a 1 s wail, then a gasp of silence
+                return Mathf.Clamp01(ph / 0.06f) * Mathf.Clamp01((1.0f - ph) / 0.2f) * Mathf.Clamp01((len - t) / 0.1f);
+            }, 0.3f);
+        }
+
+        /// <summary>A small child's laugh: quick breathy "heh-heh-heh" bursts, high and bright.</summary>
+        public static AudioClip BabyLaugh(int v)
+        {
+            float len = 0.9f + v * 0.1f, f0 = 380f + v * 40f;
+            int bursts = 4 + v;
+            return Voice("babylaugh" + v, 1600 + v, len, t => f0 * (1.15f - 0.25f * t / len), 800f, 2300f, 0.3f, t =>
+            {
+                float per = len / bursts, ph = (t % per) / per;
+                return Mathf.Clamp01(ph / 0.1f) * Mathf.Clamp01((0.55f - ph) / 0.2f) * (1f - 0.4f * t / len);
+            }, 0.7f);
+        }
+
         /// <summary>Cattle lowing: a long nasal "mmmooo" that rises a little and falls away.</summary>
         public static AudioClip Low(int v)
         {
