@@ -311,8 +311,7 @@ namespace Evolution.Game
                                 reason = $"Like {potter.name}: {potter.Pronoun} knocks stones, I do it too." };
                             // a toddler and a baby with a mother sitting at home
                             Vec2 mhome = sim.TribeOf(mother).home;
-                            mother.pos = FlatSpot(world, mhome + new Vec2(16f, 14f));
-                            if (Vec2.Dist(mother.pos, mhome) > 35f) mother.pos = mhome + (mother.pos - mhome).Normalized * 30f;
+                            mother.pos = cs + new Vec2(-4f, -6f);        // open, cleared ground away from rocks
                             GrassField.Pave(mother.pos.x, mother.pos.y, 6f); g.WorldView.ClearArea(mother.pos, 6f);
                             mother.action = new PersonAction { kind = ActionKind.WarmUp, target = mother.pos, arrived = true, workMinutes = 60f };
                             var tod = sim.SpawnForTest(Sex.Female, 2.2f, mother.tribe); tod.motherId = mother.id; tod.pos = mother.pos + new Vec2(0.4f, 0.2f);
@@ -329,14 +328,16 @@ namespace Evolution.Game
                             Place(cam, world, kid.pos + new Vec2(1.8f, -1.6f), 1.0f, (kid.pos + potter.pos) * 0.5f, 0.4f);
                             for (int i = 0; i < 10; i++) yield return null;
                             yield return Shot("52_child_copying");
-                            Vec2 away = (mother.pos - mhome).Normalized;
+                            Vec2 away = new Vec2(0.6f, -0.8f);
+                            var girl = sim.SpawnForTest(Sex.Female, 4.5f, mother.tribe); girl.motherId = mother.id; girl.pos = mother.pos + new Vec2(1.6f, -0.4f);
+                            girl.action = new PersonAction { kind = ActionKind.Idle, target = girl.pos, workMinutes = 120 };
+                            g.Creatures.BeforeStep();
                             Place(cam, world, mother.pos + away * 3.6f + new Vec2(-away.y, away.x) * 1.5f, 1.4f, mother.pos, 0.3f);
                             mother.wearsClothes = true;           // a band with clothes wraps its babies
                             for (int i = 0; i < 12; i++) yield return null;
                             log.AppendLine($"toddler at {Vec2.Dist(tod.pos, mother.pos):0.0} m (sim), baby {tbaby.name}");
                             yield return Shot("53_toddler_baby");
-                            tod.pos = mother.pos + new Vec2(-away.y, away.x) * -2.5f;      // the toddler off to one side
-                            Place(cam, world, mother.pos + away * 2.3f + new Vec2(-away.y, away.x) * 1.1f, 1.1f, mother.pos, 0.5f);
+                            Place(cam, world, mother.pos + away * 2.4f + new Vec2(-away.y, away.x) * 0.8f, 1.0f, mother.pos + new Vec2(0.5f, -0.2f), 0.45f);
                             for (int i = 0; i < 3; i++) yield return null;
                             yield return Shot("53b_baby_close");
                             CreatureView.TestBabyDown = false;
@@ -406,6 +407,7 @@ namespace Evolution.Game
                                 g.Creatures.BeforeStep();
                                 for (int i = 0; i < 4; i++) yield return null;
                                 Place(cam, world, camAt, 0.9f, wp2, 0.55f);
+                                g.Creatures.TestFace(wolf.id, cam.transform.position);
                                 for (int i = 0; i < 3; i++) yield return null;
                                 CreatureView.EyesShown = 0; yield return null;
                                 log.AppendLine($"wolf {wolf.id} at {Vec2.Dist(wp2, camAt):0} m from the camera, dark {world.IsDark}, eyes drawn {CreatureView.EyesShown} at {CreatureView.EyeAt}, wolf body at {WorldView.ToWorld(world, wp2)}");

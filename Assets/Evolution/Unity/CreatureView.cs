@@ -185,6 +185,7 @@ namespace Evolution.Game
             public int babyMode;              // 0 none, 1 in arms, 2 on back, 3 on lap
             public bool toddling, crawling;   // small children moving about by themselves near their mother
             public GameObject swaddle;        // a fur round a baby
+            public Vector3[] limbRest;        // rest scales of thighs and upper arms (children's limbs are shortened)
             public Vector3 crawlPos;
             public string gesture;            // procedural extra: "eat", "drink"
             public Vector3 lookAt; public bool hasLook;
@@ -520,13 +521,15 @@ namespace Evolution.Game
             if (skinMats.TryGetValue(key, out var m)) return m;
             m = new Material(Shader.Find("Standard")) { name = key };
             string toneName = tone == 0 ? "Light" : tone == 1 ? "Medium" : "Dark";
-            var tex = ArtLibrary.Tex($"Art/HumanTex/{(female ? "Female" : "Male")}_{toneName}{(variant.Length > 0 ? "_" + variant : "")}")
+            bool baby = variant == "Baby";
+            var tex = ArtLibrary.Tex($"Art/HumanTex/{(female ? "Female" : "Male")}_{toneName}{(variant.Length > 0 && !baby ? "_" + variant : "")}")
                       ?? ArtLibrary.Tex($"Art/HumanTex/{(female ? "Female" : "Male")}_{toneName}");
             if (tex != null) m.mainTexture = tex;
             if (variant.StartsWith("Aged")) m.SetFloat("_Glossiness", 0.22f);
             var nor = ArtLibrary.Tex($"Art/HumanTex/{(female ? "Female" : "Male")}_Normal");
-            if (nor != null) { m.SetTexture("_BumpMap", nor); m.EnableKeyword("_NORMALMAP"); }
-            if (!variant.StartsWith("Aged")) m.SetFloat("_Glossiness", 0.32f);
+            if (nor != null && !baby) { m.SetTexture("_BumpMap", nor); m.EnableKeyword("_NORMALMAP"); }
+            if (!variant.StartsWith("Aged")) m.SetFloat("_Glossiness", baby ? 0.24f : 0.32f);
+            if (baby) m.color = new Color(1.04f, 0.95f, 0.94f);        // a little rosier
             skinMats[key] = m;
             return m;
         }
@@ -551,8 +554,12 @@ namespace Evolution.Game
 
         /// <summary>Which skin the person shows: wrinkles and age spots when old, healed scars, and body paint once
         /// the tribe paints (most adults; elders who know the myths wear white clay).</summary>
+        /// <summary>The body model: a woman's from eleven; babies and young girls use the flat-chested one.</summary>
+        static bool BuiltFemale(Person p) => p.sex == Sex.Female && p.AgeYears >= 11f;
+
         static string SkinVariant(Person p)
         {
+            if (p.AgeYears < 5f) return "Baby";          // soft, smooth skin: no grown-up muscle relief
             bool aged = p.AgeYears >= 52f;
             bool scar = p.scars > 0 && p.AgeYears >= 12f;
             bool paint = p.IsAdult && p.Knows(Idea.Painting) && (p.id % 5) < 3;
@@ -574,7 +581,7 @@ namespace Evolution.Game
 
         Body MakeBody(Person p)
         {
-            bool female = p.sex == Sex.Female;
+            bool female = BuiltFemale(p);
             var b = new Body { female = female, tone = ToneFor(p) };
             b.rig = MakeRig(female ? femalePrefab : malePrefab, transform, p.name);
             AddExtraClips(b.rig);
@@ -1395,7 +1402,7 @@ namespace Evolution.Game
                 bool working = p.action.arrived && IsHandWork(p.action.kind);
                 b.babyMode = working ? 2 : clip.StartsWith("Sitting") ? 3 : 1;
                 var bb = sim.Get(babyId);
-                if (b.babyMode == 3 && bb != null && bb.AgeYears >= 0.6f && !world.IsDark && world.TemperatureAt(p.pos) > 8f && sim.AtHome(p, 40f)
+                if (b.babyMode == 3 && bb != null && bb.AgeYears >= 0.6f && !world.IsDark && world.TemperatureAt(p.pos) > 8f && (TestBabyDown || sim.AtHome(p, 40f))
                     && (TestBabyDown || Mathf.PerlinNoise(Time.time * 0.012f, babyId * 0.71f) > 0.45f)) b.babyMode = 0;       // down on the ground beside her
                 if (b.babyMode == 1 && (clip == "Walk_Loop" || clip == "Jog_Fwd_Loop")) clip = "Walk_Carry_Loop";
                 if (b.babyMode == 1 && (clip == "Idle_FoldArms_Loop" || clip == "Idle_Talking_Loop" || clip == "Idle_Torch_Loop")) clip = "Idle_Loop";
@@ -2016,6 +2023,15 @@ namespace Evolution.Game
             foreach (var p in sim.people)
             {
                 if (!p.alive) continue;
+                if (bodies.TryGetValue(p.id, out var grown) && grown.female != BuiltFemale(p))
+                {
+                    // a girl of eleven gets the grown woman's body (until then the child's body has no breasts)
+                    Vector3 keepPos = grown.rig.root.transform.position;
+                    foreach (var pr in grown.props.Values) if (pr != null) Destroy(pr);
+                    if (grown.swaddle != null) Destroy(grown.swaddle);
+                    Destroy(grown.rig.root); bodies.Remove(p.id);
+                    var nb = MakeBody(p); bodies[p.id] = nb; nb.rig.lastPos = keepPos;
+                }
                 if (!bodies.TryGetValue(p.id, out var b)) { b = MakeBody(p); bodies[p.id] = b; b.rig.lastPos = WorldView.ToWorld(world, p.pos); }
                 bool near = (WorldView.ToWorld(world, p.pos) - camPos).sqrMagnitude < far2;
                 if (b.rig.root.activeSelf != near) b.rig.root.SetActive(near);
@@ -2108,6 +2124,7 @@ namespace Evolution.Game
                 if (!b.rig.root.activeSelf) continue;
                 b.rig.RestoreScales();
                 if (b.head != null && b.headRest != Vector3.zero) b.head.localScale = b.headRest * b.headScale;
+                ChildLimbs(b);
                 var fp = sim.Get(kv.Key);
                 if (fp != null && (b.rig.root.transform.position - camPos).sqrMagnitude < 30f * 30f) { UpdateFace(fp, b, t); Breath(kv.Key, b, t); if (fp.alive) CraftWork(fp, b, t); }
                 if (b.spine != null)

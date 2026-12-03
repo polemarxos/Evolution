@@ -149,6 +149,14 @@ namespace Evolution.Game
             }
         }
 
+        /// <summary>For the visual test: turn an animal to face a point.</summary>
+        public void TestFace(int animalId, Vector3 toward)
+        {
+            if (!beasts.TryGetValue(animalId, out var b)) return;
+            Vector3 d = toward - b.rig.root.transform.position; d.y = 0;
+            if (d.sqrMagnitude > 0.01f) { b.rig.facing = Quaternion.LookRotation(d); b.rig.root.transform.rotation = b.rig.facing; }
+        }
+
         /// <summary>For the visual test: what passes into what near the camera, counted by kind and clip.</summary>
         public string ClipAudit(Vector3 camPos, float radius)
         {
@@ -199,6 +207,32 @@ namespace Evolution.Game
             var sb = new StringBuilder($"clip audit within {radius:0} m: {people} people, {animals} animals");
             foreach (var kv in counts) sb.Append($"; {kv.Key} ×{kv.Value}");
             return sb.ToString();
+        }
+
+        /// <summary>
+        /// Babies and small children have short arms and legs for their size: the limbs are shortened (gone by six),
+        /// and a standing child is lowered by what its legs lost so its feet stay on the ground.
+        /// </summary>
+        void ChildLimbs(Body b)
+        {
+            if (b.thighL == null || b.thighR == null) return;
+            if (b.limbRest == null)
+            {
+                b.limbRest = new Vector3[4];
+                b.limbRest[0] = b.thighL.localScale; b.limbRest[1] = b.thighR.localScale;
+                b.limbRest[2] = b.upperArmL != null ? b.upperArmL.localScale : Vector3.one; b.limbRest[3] = b.upperArmR != null ? b.upperArmR.localScale : Vector3.one;
+            }
+            float age = b.age;
+            float legK = age >= 6f ? 1f : Mathf.Lerp(0.74f, 1f, age / 6f), armK = age >= 6f ? 1f : Mathf.Lerp(0.84f, 1f, age / 6f);
+            if (legK >= 0.999f && b.thighL.localScale == b.limbRest[0]) return;
+            // how high the hips stand over the feet in this pose: that height shrinks with the legs
+            float legLen = b.footL != null && b.footR != null ? Mathf.Max(0f, b.thighL.position.y - Mathf.Min(b.footL.position.y, b.footR.position.y)) : 0f;
+            b.thighL.localScale = b.limbRest[0] * legK; b.thighR.localScale = b.limbRest[1] * legK;
+            if (b.upperArmL != null) b.upperArmL.localScale = b.limbRest[2] * armK;
+            if (b.upperArmR != null) b.upperArmR.localScale = b.limbRest[3] * armK;
+            string clip = b.rig.current ?? "";
+            if (!b.carried && legLen > 0f && !clip.StartsWith("Sitting") && clip != "LayToIdle")
+                b.rig.root.transform.position -= Vector3.up * (1f - legK) * legLen;
         }
     }
 }
