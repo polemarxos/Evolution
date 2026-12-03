@@ -120,6 +120,7 @@ namespace Evolution.Game
         /// <summary>Test helper: every crafter strikes on the next frame.</summary>
         public void TestCraftBurst() { var keys = new List<int>(nextStrike.Keys); foreach (var k in keys) nextStrike[k] = 0f; }
         public int CraftSites => sites.Count;
+        public string ParticleInfo => $"chips {(chips != null ? chips.particleCount : 0)}, sparks {(sparks != null ? sparks.particleCount : 0)}";
         public Transform SiteOf(int id) => sites.TryGetValue(id, out var s) ? s.go.transform : null;
 
         /// <summary>Work places of people who stopped are taken away.</summary>

@@ -227,6 +227,7 @@ namespace Evolution.Game
                         foreach (var o in sim.people) if (o.alive && o.AgeYears >= 14 && crafters.Count < 4) crafters.Add(o);
                         Vec2 cs = FlatSpot(world, FindBiome(world, Biome.Grassland, home + new Vec2(-30f, 25f)));
                         g.WorldView.ClearArea(cs + new Vec2(2f, 2.5f), 14f);
+                        GrassField.Pave(cs.x + 2f, cs.y + 2.5f, 12f);
                         var crafts = new[] { Item.SharpFlake, Item.CopperKnife, Item.Cloth, Item.HideClothes };
                         var offs = new[] { new Vec2(0, 0), new Vec2(4f, 0), new Vec2(0, 5f), new Vec2(4.5f, 5f) };
                         for (int i = 0; i < crafters.Count; i++)
@@ -236,7 +237,7 @@ namespace Evolution.Game
                             cp2.action = new PersonAction { kind = ActionKind.Craft, target = cp2.pos, item = crafts[i], idea = rec.idea, arrived = true, workMinutes = rec.minutes * 0.45f };
                         }
                         g.Creatures.BeforeStep();
-                        for (int i = 0; i < 2; i++) yield return null;
+                        for (int i = 0; i < 8; i++) yield return null;
                         string[] craftShots = { "46_craft_knap", "47_craft_copper", "48_craft_loom", "49_craft_hide" };
                         for (int i = 0; i < crafters.Count; i++)
                         {
@@ -254,7 +255,7 @@ namespace Evolution.Game
                             Place(cam, world, from, i == 2 ? 1.4f : 1.1f, look, i == 2 ? 0.9f : 0.4f);
                             for (int kf = 0; kf < 2; kf++) yield return null;
                             g.Creatures.TestCraftBurst();        // strikes in this frame's LateUpdate, before the shot is read back
-                            log.AppendLine($"{craftShots[i]}: {cp2.name} {Simulation.RecipeFor(cp2.action.item)?.doing} sites {g.Creatures.CraftSites}");
+                            log.AppendLine($"{craftShots[i]}: {cp2.name} {Simulation.RecipeFor(cp2.action.item)?.doing} sites {g.Creatures.CraftSites}, {g.Creatures.ParticleInfo}");
                             yield return Shot(craftShots[i]);
                         }
                         if (crafters.Count > 0)

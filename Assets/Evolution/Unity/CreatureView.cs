@@ -1315,6 +1315,7 @@ namespace Evolution.Game
                 if (p.action.node != null) look = WorldView.ToWorld(world, p.action.node.pos) - pos;
                 else if (p.action.fire != null) look = WorldView.ToWorld(world, p.action.fire.pos) - pos;
                 else if (p.action.animal != null) look = WorldView.ToWorld(world, p.action.animal.pos) - pos;
+                else if (sites.TryGetValue(p.id, out var site)) look = site.go.transform.position - pos;    // the loom, the hide frame, the anvil stone
                 look.y = 0;
                 if (look.sqrMagnitude > 0.25f) rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(look), Mathf.Clamp01(dt * 4f));
             }
