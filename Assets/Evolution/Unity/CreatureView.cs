@@ -1736,8 +1736,8 @@ namespace Evolution.Game
             if (hideMat != null) return hideMat;
             hideMat = new Material(Shader.Find("Standard")) { name = "Hide" };
             var d = ArtLibrary.Tex("Art/Textures/hide_diff");
-            var n = ArtLibrary.Tex("Art/Textures/hide_nor");
             if (d != null) hideMat.mainTexture = d;
+            var n = ArtLibrary.Tex("Art/Textures/hide_nor");
             if (n != null) { hideMat.SetTexture("_BumpMap", n); hideMat.EnableKeyword("_NORMALMAP"); }
             hideMat.SetFloat("_Glossiness", 0.18f);
             hideMat.color = Leather;      // the texture is a light grey grain (it used to be almost black: every hide came out black)

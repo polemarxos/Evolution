@@ -387,6 +387,9 @@ namespace Evolution.Game
                                 Place(cam, world, row + new Vec2(0f, -4.2f), 1.0f, row, 0.6f);
                                 for (int i = 0; i < 3; i++) yield return null;
                                 yield return Shot("58_children");
+                                Place(cam, world, row + new Vec2(0f, 4.2f), 1.0f, row, 0.6f);      // and from the other side, the sun on them
+                                for (int i = 0; i < 3; i++) yield return null;
+                                yield return Shot("58e_children_front");
                                 Place(cam, world, kids[1].pos + new Vec2(0.4f, -1.4f), 0.95f, kids[1].pos, 0.8f);
                                 for (int i = 0; i < 3; i++) yield return null;
                                 yield return Shot("58c_child_face");
