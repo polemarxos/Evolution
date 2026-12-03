@@ -139,7 +139,13 @@ knapper with a pebble of their own, or next to the builder with a stick. At fift
 and once a band has myths there's a dance for them that night.
 
 Babies look like babies now: short arms and legs, big heads, soft skin, and a fur wrapped round them when it's
-cold or once the band makes clothes. Girls only get a woman's figure from about eleven.
+cold or once the band makes clothes. Kids have real kids' bodies too, a little different at four, seven and ten,
+with their own hair (most girls wear it long). Before the band has clothes they run about in a hide loincloth, and
+after that in a small tunic. Girls only get a woman's figure from about eleven.
+
+Babies cry when they're hungry, cold, hurt or sick, in bouts with quiet spells between, and you can hear them if
+you're close. Happy little ones giggle. Faces show more now: a faint smile when someone's content, a big yawn when
+they're worn out, and slow, heavy blinks when they're about to drop.
 
 ## Hunting and the night
 

@@ -63,7 +63,7 @@ on the roofs in winter and strings of lights over the streets in the last weeks 
 There are temples with Sunday services, weddings, and elections once towns have laws and printing. Geese
 fly over in spring and autumn, and butterflies come out on warm days.
 Up close you can watch people work: flint chips flying, sparks off copper on the anvil stone, the kiln
-spitting sparks, a pot taking shape, hides scraped on a frame, cloth growing on a loom. Meat turns on spits over the fire, babies crawl and toddlers wander round their mothers, kids copy the grown-ups
+spitting sparks, a pot taking shape, hides scraped on a frame, cloth growing on a loom. Meat turns on spits over the fire, babies crawl (and cry when they're hungry) and toddlers wander round their mothers, kids copy the grown-ups
 with pebbles and sticks, and at night wolves circle the camp with their eyes shining. Everyone has a life story
 you can read, and the ones who stand out get a name like the Hunter or the Healer, and get babies named after them.
 Old people walk with a stick, children play tag, fishing boats go out at dawn. In winter people go out wrapped in
@@ -150,5 +150,5 @@ All art and sound are CC0:
 - trees, rocks, plants and building textures: [Poly Haven](https://polyhaven.com)
 - ground textures: [ambientCG](https://ambientcg.com)
 - people, animations and animals: [Quaternius](https://quaternius.com)
-- babies: the [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh and its baby shape
+- babies and children: the [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh and its baby and child shapes
 - sounds and music: [OpenGameArt.org](https://opengameart.org)

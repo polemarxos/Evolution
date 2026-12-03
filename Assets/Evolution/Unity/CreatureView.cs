@@ -1685,14 +1685,14 @@ namespace Evolution.Game
             if (b.loincloth != null)
             {
                 b.loincloth.gameObject.SetActive(!p.wearsClothes && p.AgeYears >= 2f);
-                mpb.Clear(); mpb.SetColor(ColorId, new Color(0.9f, 0.85f, 0.8f)); b.loincloth.SetPropertyBlock(mpb);
+                mpb.Clear(); mpb.SetColor(ColorId, Leather * (0.75f + (p.id % 4) * 0.1f)); b.loincloth.SetPropertyBlock(mpb);
             }
             if (b.clothes != null)
             {
                 b.clothes.gameObject.SetActive(p.wearsClothes && p.Stage != LifeStage.Baby && p.AgeYears >= 1f);
                 mpb.Clear();
                 // Hide is brown leather; woven cloth is pale linen or wool, each person's a little different.
-                Color cloth = p.clothesCloth ? Color.Lerp(new Color(0.85f, 0.8f, 0.68f), new Color(0.55f, 0.32f, 0.22f), (p.id % 5) / 5f) : new Color(1f, 1f, 1f);
+                Color cloth = p.clothesCloth ? Color.Lerp(new Color(0.85f, 0.8f, 0.68f), new Color(0.55f, 0.32f, 0.22f), (p.id % 5) / 5f) : Leather * (0.8f + (p.id % 5) * 0.1f);
                 // from the Bronze Age on, cloth is dyed: madder red, woad blue, weld yellow, walnut brown; richer with each age
                 if (p.clothesCloth && era >= 2 && (p.id % 7) < 2 + era)
                 {
@@ -1730,6 +1730,7 @@ namespace Evolution.Game
         }
 
         static Material hideMat;
+        static readonly Color Leather = new Color(0.5f, 0.36f, 0.25f);
         static Material HideMaterial()
         {
             if (hideMat != null) return hideMat;
@@ -1739,6 +1740,7 @@ namespace Evolution.Game
             if (d != null) hideMat.mainTexture = d;
             if (n != null) { hideMat.SetTexture("_BumpMap", n); hideMat.EnableKeyword("_NORMALMAP"); }
             hideMat.SetFloat("_Glossiness", 0.18f);
+            hideMat.color = Leather;      // the texture is a light grey grain (it used to be almost black: every hide came out black)
             hideMat.mainTextureScale = new Vector2(2f, 2f);
             return hideMat;
         }

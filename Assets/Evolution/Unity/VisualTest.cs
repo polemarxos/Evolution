@@ -358,10 +358,13 @@ namespace Evolution.Game
                             if (g.Creatures.BodyAt(tbaby.id, out var cpos, out _))
                             {
                                 Vec2 c2 = new Vec2(cpos.x, cpos.z), s2 = (c2 - mother.pos).Normalized;
-                                Place(cam, world, c2 + s2 * 0.75f, 0.35f, c2, 0.2f);
-                                for (int i = 0; i < 3; i++) yield return null;
                                 log.AppendLine($"baby crying {CreatureView.Crying(sim, tbaby, Time.time)}");
+                                Place(cam, world, c2 + new Vec2(-s2.y, s2.x) * 0.8f + s2 * 0.2f, 0.32f, c2, 0.15f);
+                                for (int i = 0; i < 3; i++) yield return null;
                                 yield return Shot("58b_baby_crying");
+                                Place(cam, world, c2 - new Vec2(-s2.y, s2.x) * 0.8f + s2 * 0.2f, 0.32f, c2, 0.15f);
+                                for (int i = 0; i < 3; i++) yield return null;
+                                yield return Shot("58d_baby_crying");
                             }
                             tbaby.hunger = 0.2f;
                             CreatureView.TestBabyDown = false; CreatureView.TestCrawl = false;

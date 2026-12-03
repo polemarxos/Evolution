@@ -261,6 +261,14 @@ namespace Evolution.Game
             var fit = new Fit { mesh = mesh, bindposes = nbp, mouth = hasMouth };
             // shells: the body's own triangles over a region, pushed out along the normals
             var bodyN = mesh.normals;
+            // the normals are split along the texture seams: average them per point, or the shells crack open along a seam
+            {
+                var sum = new Dictionary<Vector3Int, Vector3>();
+                float q = 1f / Mathf.Max(1e-6f, 0.002f * scale);
+                Vector3Int K(Vector3 v) => new Vector3Int(Mathf.RoundToInt(v.x * q), Mathf.RoundToInt(v.y * q), Mathf.RoundToInt(v.z * q));
+                for (int i = 0; i < nv; i++) { var k = K(verts[i]); sum[k] = (sum.TryGetValue(k, out var s0) ? s0 : Vector3.zero) + bodyN[i]; }
+                for (int i = 0; i < nv; i++) bodyN[i] = sum[K(verts[i])].normalized;
+            }
             Mesh Shell(int bits, float thickDm, string name)
             {
                 var map = new Dictionary<int, int>(); var sv = new List<Vector3>(); var suv = new List<Vector2>(); var sw = new List<BoneWeight>(); var st = new List<int>();
@@ -278,7 +286,9 @@ namespace Evolution.Game
                 if (st.Count == 0) return null;
                 var m = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
                 m.SetVertices(sv); m.SetUVs(0, suv); m.SetTriangles(st, 0); m.boneWeights = sw.ToArray(); m.bindposes = nbp;
-                m.RecalculateNormals(); m.RecalculateTangents(); m.RecalculateBounds();
+                var sn = new Vector3[sv.Count];
+                foreach (var kv in map) sn[kv.Value] = bodyN[kv.Key];
+                m.normals = sn; m.RecalculateTangents(); m.RecalculateBounds();
                 return m;
             }
             fit.hair = Shell(1, 0.09f, "HairCap");
