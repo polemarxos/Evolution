@@ -102,6 +102,19 @@ namespace Evolution.Game
             return Make("whoosh" + variant, 0.9f, (i, r) => { float t = i / (float)Rate; float env = Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.9f)); return a.Run(Noise(r)) * env * env; }, 400 + variant);
         }
 
+        /// <summary>Fat dripping into the fire: a soft crackling hiss.</summary>
+        public static AudioClip Sizzle(int variant)
+        {
+            var a = new Filter(3600f + variant * 300f, 2500f);
+            return Make("sizzle" + variant, 1.2f, (i, r) =>
+            {
+                float t = i / (float)Rate;
+                float env = Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 1.2f));
+                float pop = r.NextDouble() < 0.0012 ? 6f : 0f;
+                return a.Run(Noise(r)) * env * 0.7f + pop * Noise(r);
+            }, 440 + variant);
+        }
+
         /// <summary>The weaving sword beating the weft up on a loom: a soft wooden knock.</summary>
         public static AudioClip Beat(int variant)
         {

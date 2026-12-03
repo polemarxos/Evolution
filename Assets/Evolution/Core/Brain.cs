@@ -315,6 +315,25 @@ namespace Evolution.Core
                     else if (distHome < 60 && !world.IsDark)
                     {
                         Add(idle * 0.7f, ActionKind.Idle, p.pos + rng.InCircle(5), rng.Pick(playThoughts), 20);
+                        // copying a grown-up at work, close by, with a pebble or a stick of their own
+                        if (p.AgeYears >= 3f && p.AgeYears < 11f && p.hunger < 0.5f && p.thirst < 0.5f)
+                        {
+                            Person model = null; float bd2 = 30f * 30f;
+                            foreach (var o in alivePeople)
+                            {
+                                if (o.tribe != p.tribe || !o.IsAdult || !o.action.arrived) continue;
+                                var k2 = o.action.kind;
+                                if (k2 != ActionKind.Craft && k2 != ActionKind.Build && k2 != ActionKind.Cook && k2 != ActionKind.Experiment) continue;
+                                float dd = Vec2.SqrDist(o.pos, p.pos); if (dd < bd2) { bd2 = dd; model = o; }
+                            }
+                            if (model != null)
+                            {
+                                var mr = model.action.kind == ActionKind.Craft ? RecipeFor(model.action.item) : null;
+                                string what = mr == null ? (model.action.kind == ActionKind.Build ? "builds" : "works") : mr.idea == Idea.Knapping || mr.idea == Idea.StoneAxe || model.action.kind == ActionKind.Experiment ? "knocks stones" : mr.idea == Idea.Weaving ? "weaves" : mr.idea == Idea.Pottery ? "shapes clay" : "works";
+                                Add(idle * 0.65f, ActionKind.Wander, model.pos + rng.InCircle(1.2f) + new Vec2(1.3f, 0.6f),
+                                    $"Like {model.name}: {model.Pronoun} {what}, I do it too.", rng.Range(20f, 45f), other: model);
+                            }
+                        }
                         // tag: run after another child playing nearby
                         Person mate = null; float md = 25f * 25f;
                         foreach (var o in alivePeople) if (o != p && o.tribe == p.tribe && o.AgeYears >= 3f && o.AgeYears < 12f) { float dd = Vec2.SqrDist(o.pos, p.pos); if (dd < md) { md = dd; mate = o; } }

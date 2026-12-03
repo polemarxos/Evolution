@@ -183,6 +183,8 @@ namespace Evolution.Game
             public Vector3 seat;              // carried babies: where the bottom should sit
             public bool carried, onBack;
             public int babyMode;              // 0 none, 1 in arms, 2 on back, 3 on lap
+            public bool toddling, crawling;   // small children moving about by themselves near their mother
+            public Vector3 crawlPos;
             public string gesture;            // procedural extra: "eat", "drink"
             public Vector3 lookAt; public bool hasLook;
             public string transitionTo; public float transitionUntil;
@@ -499,6 +501,9 @@ namespace Evolution.Game
 
         /// <summary>Mother id -> her youngest baby that still has to be carried.</summary>
         readonly Dictionary<int, int> carriedBy = new Dictionary<int, int>();
+
+        /// <summary>For the visual test: babies are always put down to crawl.</summary>
+        public static bool TestBabyDown;
 
         static bool IsHandWork(ActionKind k) => k == ActionKind.Gather || k == ActionKind.Forage || k == ActionKind.Craft || k == ActionKind.Experiment ||
             k == ActionKind.Build || k == ActionKind.Plant || k == ActionKind.Fish || k == ActionKind.Hunt || k == ActionKind.Cook || k == ActionKind.MakeFire ||
@@ -1092,9 +1097,14 @@ namespace Evolution.Game
                 else if (r.idea == Idea.StoneAxe) { right = "hammer"; left = "axe"; }
                 else if (r.idea == Idea.Metalwork) { right = "hammer"; left = "knife"; }
                 else if (r.idea == Idea.Clothing) right = "flake";
-                else if (r.idea == Idea.Cooking) right = "stick";
+                else if (r.idea == Idea.Cooking || r.idea == Idea.Baking || r.idea == Idea.Charcoal || r.idea == Idea.Smelting) right = "stick";   // turning the meat, feeding the kiln
             }
             else if (a.kind == ActionKind.Experiment && working) { right = "hammer"; left = "flake"; }
+            else if (a.kind == ActionKind.Wander && working && a.reason != null && a.reason.StartsWith("Like "))
+            {
+                if (a.reason.Contains("knocks stones")) { right = "hammer"; left = "flake"; } else right = "stick";     // a pebble and a flake, or a little stick
+            }
+            else if (a.kind == ActionKind.Forage && working && a.node != null && a.node.kind == NodeKind.Carcass) right = "flake";   // butchering with a flint blade
             else if (a.kind == ActionKind.Wander && a.reason != null && (a.reason.StartsWith("I take the herd") || a.reason.StartsWith("Keep together"))) right = "stick";   // the herd child's staff
             else if ((a.kind == ActionKind.Cook || a.kind == ActionKind.FeedFire) && working) right = "stick";       // turning the meat, poking the embers
             else if (a.kind == ActionKind.Build && working && !sim.InTown(sim.TribeOf(p))) right = "hammer";           // a stone maul for the posts
@@ -1200,7 +1210,12 @@ namespace Evolution.Game
             if (sim.IsAsleep(p)) return "LayToIdle";
             // A fresh feeling shows in the whole body for a moment: flinching, cheering, a shake of the head...
             if (Time.time < b.reactUntil && b.reactClip != null && !moving && p.AgeYears >= 1.5f) return b.reactClip;
-            if (p.AgeYears < 1.5f) return p.AgeYears < 0.4f && !b.carried ? "LayToIdle" : "Sitting_Idle_Loop";
+            if (p.AgeYears < 1.5f)
+            {
+                if (b.crawling) { animSpeed = 0.55f; return "Crouch_Fwd_Loop"; }
+                return p.AgeYears < 0.4f && !b.carried ? "LayToIdle" : "Sitting_Idle_Loop";
+            }
+            if (b.toddling && !moving) { animSpeed = 0.75f; return "Walk_Loop"; }
             if (p.onBoat) return moving ? "Sitting_Talking_Loop" : "Sitting_Idle_Loop";
             if (p.driving) return "Sitting_Idle_Loop";
             if (a.kind == ActionKind.Dance && a.arrived) return "Dance_Loop";
@@ -1229,12 +1244,15 @@ namespace Evolution.Game
                     if (sim.AtHome(p, 25f) || (a.fire != null)) { b.gesture = "eat"; return "Sitting_Idle_Loop"; }
                     return "Consume";
                 case ActionKind.Forage:
+                    if (a.arrived && a.node != null && a.node.kind == NodeKind.Carcass) return "Fixing_Kneeling";     // kneeling at the kill, cutting
                     return a.node != null && (a.node.kind == NodeKind.RootPatch || a.node.kind == NodeKind.MushroomPatch || a.node.kind == NodeKind.ShellfishBed || a.node.kind == NodeKind.Carcass || a.node.kind == NodeKind.GrainPatch || a.node.kind == NodeKind.Field)
                         ? "Farm_Harvest" : "Interact";
                 case ActionKind.Gather:
                     if (a.item == Item.Log) return "TreeChopping_Loop";
                     if (a.item == Item.Clay || a.item == Item.DryGrass || a.item == Item.PlantFiber || a.item == Item.Reed) return "Farm_Harvest";
                     return "Farm_Harvest";
+                case ActionKind.Wander when a.arrived && a.reason != null && a.reason.StartsWith("Like "):
+                    return "Fixing_Kneeling";
                 case ActionKind.Craft: case ActionKind.Experiment: case ActionKind.MakeFire: case ActionKind.Cook: case ActionKind.Heal:
                     if (a.kind == ActionKind.Craft && a.arrived && a.item == Item.Cloth) return "Interact";     // standing at the loom
                     return "Fixing_Kneeling";
@@ -1295,7 +1313,22 @@ namespace Evolution.Game
                 wantOff = new Vector3(spot.x - p.pos.x, 0, spot.y - p.pos.y);
                 rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(new Vector3(-Mathf.Sin(ang), 0, Mathf.Cos(ang))), Mathf.Clamp01(dt * 3f));
             }
-            rig.sleepOff = Vector3.MoveTowards(rig.sleepOff, wantOff, dt * 2.5f);
+            bool toddler = !asleep && p.AgeYears >= 1.5f && p.AgeYears < 3.2f && !world.IsDark;
+            if (toddler)
+            {
+                var tmom = sim.Get(p.motherId);
+                if (tmom != null && tmom.alive && !sim.IsAsleep(tmom) && bodies.TryGetValue(tmom.id, out var tmb) && tmb.rig.visSpeed < 0.15f)
+                {
+                    // a slow wandering about the mother, never more than a few steps away
+                    float tt = Time.time * 0.06f;
+                    wantOff = new Vector3((Mathf.PerlinNoise(tt, p.id * 0.37f) - 0.5f) * 5.5f, 0, (Mathf.PerlinNoise(p.id * 0.53f, tt + 7.1f) - 0.5f) * 5.5f);
+                }
+            }
+            Vector3 offBefore = rig.sleepOff;
+            rig.sleepOff = Vector3.MoveTowards(rig.sleepOff, wantOff, dt * (toddler ? 0.5f : 2.5f));
+            Vector3 toddleStep = rig.sleepOff - offBefore;
+            b.toddling = toddler && dt > 0f && toddleStep.magnitude / dt > 0.12f;
+            if (b.toddling) rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(new Vector3(toddleStep.x, 0, toddleStep.z)), Mathf.Clamp01(dt * 4f));
             if (!asleep && rig.sepOff.sqrMagnitude > 0.0001f) { pos += rig.sepOff; pos.y = world.HeightAt(new Vec2(pos.x, pos.z)); }
             if (rig.sleepOff.sqrMagnitude > 0.0001f) { pos += rig.sleepOff; pos.y = world.HeightAt(new Vec2(pos.x, pos.z)); }
             bool moving = realSpeed > 0.18f && !asleep && p.AgeYears >= 1.5f;
@@ -1315,7 +1348,8 @@ namespace Evolution.Game
                 if (p.action.node != null) look = WorldView.ToWorld(world, p.action.node.pos) - pos;
                 else if (p.action.fire != null) look = WorldView.ToWorld(world, p.action.fire.pos) - pos;
                 else if (p.action.animal != null) look = WorldView.ToWorld(world, p.action.animal.pos) - pos;
-                else if (sites.TryGetValue(p.id, out var site)) look = site.go.transform.position - pos;    // the loom, the hide frame, the anvil stone
+                else if (sites.TryGetValue(p.id, out var site)) look = site.go.transform.position - pos;
+                else if (p.action.other != null && p.action.other.alive) look = WorldView.ToWorld(world, p.action.other.pos) - pos;    // the loom, the hide frame, the anvil stone
                 look.y = 0;
                 if (look.sqrMagnitude > 0.25f) rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(look), Mathf.Clamp01(dt * 4f));
             }
@@ -1350,6 +1384,9 @@ namespace Evolution.Game
             {
                 bool working = p.action.arrived && IsHandWork(p.action.kind);
                 b.babyMode = working ? 2 : clip.StartsWith("Sitting") ? 3 : 1;
+                var bb = sim.Get(babyId);
+                if (b.babyMode == 3 && bb != null && bb.AgeYears >= 0.6f && !world.IsDark && world.TemperatureAt(p.pos) > 8f && sim.AtHome(p, 40f)
+                    && (TestBabyDown || Mathf.PerlinNoise(Time.time * 0.012f, babyId * 0.71f) > 0.45f)) b.babyMode = 0;       // down on the ground beside her
                 if (b.babyMode == 1 && (clip == "Walk_Loop" || clip == "Jog_Fwd_Loop")) clip = "Walk_Carry_Loop";
                 if (b.babyMode == 1 && (clip == "Idle_FoldArms_Loop" || clip == "Idle_Talking_Loop" || clip == "Idle_Torch_Loop")) clip = "Idle_Loop";
             }
@@ -1389,7 +1426,7 @@ namespace Evolution.Game
             float age = p.AgeYears;
             b.headScale = age < 1 ? 1.75f : age < 4 ? Mathf.Lerp(1.75f, 1.4f, (age - 1) / 3f) : age < 14 ? Mathf.Lerp(1.4f, 1f, (age - 4) / 10f) : 1f;
 
-            b.carried = false;
+            b.carried = false; b.crawling = false;
             if (p.AgeYears < 1.5f)
             {
                 var mom = sim.Get(p.motherId);
@@ -1418,6 +1455,21 @@ namespace Evolution.Game
                     b.carried = true;
                     rig.vis = pos; rig.lastPos = pos; rig.lastTarget = pos;
                     rig.alpha = mb.rig.alpha; rig.hiding = false;
+                }
+                else if (mb != null && mb.spine != null && !sim.IsAsleep(mom) && p.AgeYears >= 0.6f && mb.rig.current != null && mb.rig.current.StartsWith("Sitting"))
+                {
+                    float tt = Time.time * 0.05f;
+                    Vector3 mroot = mb.rig.root.transform.position;
+                    Vector3 off = new Vector3(Mathf.PerlinNoise(tt, p.id * 0.29f) - 0.5f, 0, Mathf.PerlinNoise(p.id * 0.41f, tt + 3.3f) - 0.5f) * 3.6f;
+                    if (off.magnitude < 0.6f) off = (off.sqrMagnitude > 0.0001f ? off.normalized : Vector3.forward) * 0.6f;   // not on her lap
+                    Vector3 want = mroot + off;
+                    if (b.crawlPos == Vector3.zero || (b.crawlPos - want).sqrMagnitude > 9f) b.crawlPos = want;
+                    Vector3 step = Vector3.MoveTowards(b.crawlPos, want, dt * 0.25f) - b.crawlPos;
+                    b.crawlPos += step;
+                    b.crawling = dt > 0f && step.magnitude / dt > 0.05f;
+                    if (b.crawling) rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(new Vector3(step.x, 0, step.z)), Mathf.Clamp01(dt * 3f));
+                    pos = b.crawlPos; pos.y = world.HeightAt(new Vec2(pos.x, pos.z));
+                    rig.vis = pos; rig.lastPos = pos;
                 }
                 else if (mb != null && mb.spine != null && sim.IsAsleep(mom))
                 {
@@ -1448,6 +1500,7 @@ namespace Evolution.Game
                 rot = Quaternion.FromToRotation(Vector3.up, TerrainNormal(world, pos)) * rig.facing;
             else if (!b.carried && (clip.StartsWith("Sitting") || clip.StartsWith("Crouch") || clip == "Fixing_Kneeling" || clip == "Farm_Harvest"))
                 rot = Quaternion.Slerp(rig.facing, Quaternion.FromToRotation(Vector3.up, TerrainNormal(world, pos)) * rig.facing, 0.5f);
+            if (b.crawling && clip == "Crouch_Fwd_Loop") rot = rot * Quaternion.Euler(38f, 0f, 0f);     // on hands and knees: the crouching walk tipped forward
             rig.root.transform.SetPositionAndRotation(pos, rot);
             UpdateLooks(p, b);
             ApplyAlpha(rig);
@@ -1597,6 +1650,7 @@ namespace Evolution.Game
         {
             public Rig rig; public Species species; public bool owned; public float idleSeed; public GameObject prefab; public float diedAt = -1f; public float baseScale;
             public Transform head, neck, tail; public bool bonesFound; public Vector3 watch; public bool watching; public float watchLevel;
+            public GameObject eyes;           // eyeshine in the dark
         }
 
         /// <summary>What a standing animal does: grazes and looks up, drinks at the water's edge, rests with its head low at
@@ -1641,15 +1695,62 @@ namespace Evolution.Game
         }
 
         /// <summary>After the clip: the head turns to watch someone near, the tail swishes at summer flies.</summary>
+        static Material eyeshineWolf, eyeshineDeer;
+        static Mesh eyeQuad;
+
+        /// <summary>At night the eyes of wolves, foxes, dogs and deer catch the firelight and shine back.</summary>
+        void Eyeshine(Beast b, Vector3 camPos)
+        {
+            bool shine = world.IsDark && b.head != null && b.rig.root.activeSelf && b.diedAt < 0f &&
+                         (b.species == Species.Wolf || b.species == Species.Fox || b.species == Species.Dog || b.species == Species.Deer);
+            if (!shine) { if (b.eyes != null && b.eyes.activeSelf) b.eyes.SetActive(false); return; }
+            if (b.eyes == null)
+            {
+                eyeshineWolf ??= CityView.Glow(new Color(0.85f, 1f, 0.55f) * 1.6f);
+                eyeshineDeer ??= CityView.Glow(new Color(0.75f, 0.9f, 1f) * 1.1f);
+                if (eyeQuad == null)
+                {
+                    eyeQuad = new Mesh { name = "EyeQuad" };
+                    eyeQuad.vertices = new[] { new Vector3(-0.5f, -0.5f, 0), new Vector3(0.5f, -0.5f, 0), new Vector3(0.5f, 0.5f, 0), new Vector3(-0.5f, 0.5f, 0) };
+                    eyeQuad.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+                    eyeQuad.uv = new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up };
+                    eyeQuad.RecalculateNormals();
+                }
+                b.eyes = new GameObject("Eyes");
+                b.eyes.transform.SetParent(b.rig.root.transform, false);     // goes with the animal's body
+                for (int i = 0; i < 2; i++)
+                {
+                    var e = new GameObject("eye" + i);
+                    e.transform.SetParent(b.eyes.transform, false);
+                    e.AddComponent<MeshFilter>().sharedMesh = eyeQuad;
+                    var mr = e.AddComponent<MeshRenderer>(); mr.sharedMaterial = b.species == Species.Deer ? eyeshineDeer : eyeshineWolf;
+                    mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false;
+                }
+            }
+            b.eyes.SetActive(true);
+            float sc = b.rig.scale * (b.species == Species.Deer ? 1.2f : 1f);
+            Vector3 fwd = b.rig.facing * Vector3.forward, right = b.rig.facing * Vector3.right;
+            Vector3 c = b.head.position + fwd * 0.1f * sc + Vector3.up * 0.03f * sc;
+            Quaternion face = Quaternion.LookRotation(c - camPos);
+            for (int i = 0; i < 2; i++)
+            {
+                var e = b.eyes.transform.GetChild(i);
+                e.position = c + right * (i == 0 ? -0.045f : 0.045f) * sc;
+                e.rotation = face;
+                e.localScale = Vector3.one * 0.03f * sc / Mathf.Max(0.001f, b.rig.root.transform.lossyScale.x);
+            }
+        }
+
         void BeastLife(Beast b, float t, Vector3 camPos)
         {
-            if (b.rig.model == null || (b.rig.root.transform.position - camPos).sqrMagnitude > 60f * 60f) return;
+            if (b.rig.model == null || (b.rig.root.transform.position - camPos).sqrMagnitude > 60f * 60f) { if (b.eyes != null && b.eyes.activeSelf) b.eyes.SetActive(false); return; }
             if (!b.bonesFound)
             {
                 b.bonesFound = true;
                 b.head = FindDeep(b.rig.model, "Head"); b.neck = FindDeep(b.rig.model, "Neck2") ?? FindDeep(b.rig.model, "Neck1");
                 b.tail = FindDeep(b.rig.model, "Tail1");
             }
+            Eyeshine(b, camPos);
             string clip = b.rig.current;
             bool still = clip == "Idle" || clip == "Idle_2" || clip == "Eating" || clip == "Idle_Headlow";
             b.watchLevel = Mathf.MoveTowards(b.watchLevel, b.watching && still ? 1f : 0f, Time.deltaTime * 1.5f);

@@ -155,6 +155,9 @@ namespace Evolution.Core
             peakPopulation = people.Count;
         }
 
+        /// <summary>For the visual test: a person of a given age in a band.</summary>
+        public Person SpawnForTest(Sex sex, float ageYears, int tribe) => Spawn(sex, ageYears, tribe);
+
         Person Spawn(Sex sex, float ageYears, int tribe)
         {
             var p = new Person

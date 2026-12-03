@@ -119,6 +119,19 @@ namespace Evolution.Core
                 if (t.extinct) continue;
                 var adults = new List<Person>();
                 foreach (var p in alivePeople) if (p.alive && p.tribe == t.id && p.AgeYears >= 16) adults.Add(p);
+                // coming of age: at fifteen a child is counted among the grown-ups (with a dance once the band has myths)
+                foreach (var p in adults)
+                {
+                    if (p.AgeYears < 15f || p.AgeYears >= 15f + 5f / World.DaysPerYear) continue;
+                    bool f = p.sex == Sex.Female, myths = TribeHas(t.id, Idea.Myths) && !InTown(t);
+                    if (myths)
+                    {
+                        chronicle.Add(world, EventKind.Milestone, f ? $"{p.name} has come of age. Tonight the band dances for her." : $"{p.name} has come of age. Tonight the band dances for him.", p);
+                        foreach (var o in adults) if (o != p && Vec2.Dist(o.pos, p.pos) < 60f) Rejoice(o, 0.3f);
+                    }
+                    else chronicle.Add(world, EventKind.Milestone, $"{p.name} is counted among the grown-ups now.", p);
+                    Rejoice(p, 0.6f, f ? "They say I am a woman now. I can choose a mate, and they listen when I speak." : "They say I am a man now. I go with the hunters, and they listen when I speak.", "grown");
+                }
                 foreach (var p in adults)
                 {
                     if (p.epithet != null) continue;

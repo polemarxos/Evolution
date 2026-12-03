@@ -357,7 +357,22 @@ namespace Evolution.Core
             {
                 // Avoid fires and groups of people.
                 var fire = world.NearestFire(w.pos, 40);
-                if (fire != null) { w.target = w.pos + (w.pos - fire.pos).Normalized * 120; }
+                // some nights a hungry pack circles a camp just outside the firelight, watching, never coming in
+                var camp = (world.Day + w.herd) % 3 == 0 && night ? world.NearestFire(w.pos, 170) : null;
+                if (camp != null && camp.kind != FireKind.Wild)
+                {
+                    Vec2 off = w.pos - camp.pos; float d0 = Math.Max(1f, off.Length);
+                    Vec2 dir = off * (1f / d0);
+                    float turn = 0.45f * ((w.id & 1) == 0 ? 1f : -1f);           // half the pack goes round one way
+                    Vec2 round = new Vec2(dir.x * (float)Math.Cos(turn) - dir.y * (float)Math.Sin(turn), dir.x * (float)Math.Sin(turn) + dir.y * (float)Math.Cos(turn));
+                    Vec2 t2 = camp.pos + round * (55f + (w.id % 4) * 6f);
+                    if (world.IsWalkable(t2)) w.target = t2;
+                    if (world.minute % 20 == 0)
+                        foreach (var p in alivePeople)
+                            if (p.alive && p.tribe >= 0 && !IsAsleep(p) && p.AgeYears >= 4 && Vec2.SqrDist(p.pos, w.pos) < 90f * 90f && Vec2.SqrDist(p.pos, camp.pos) < 20f * 20f)
+                                p.Think(world.minute, rng.Chance(0.5f) ? "Eyes out there in the dark, going round and round. Keep the fire high." : "The grey hunters are watching us. They will not come into the light.", "wolfeyes");
+                }
+                else if (fire != null) { w.target = w.pos + (w.pos - fire.pos).Normalized * 120; }
                 else
                 {
                     // A lone person in the dark, far from home, without fire.

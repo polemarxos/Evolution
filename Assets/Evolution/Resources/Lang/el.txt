@@ -1834,3 +1834,20 @@ Animals brought down: {0}	Ζώα που έριξε: {0}
 sick tended: {0}	άρρωστοι που φρόντισε: {0}
 lessons given: {0}	μαθήματα που έδωσε: {0}
 Year {0}, age {1}	Έτος {0}, ηλικία {1}
+Like {0}: she knocks stones, I do it too.	Όπως η {0}: χτυπάει πέτρες, το κάνω κι εγώ.
+Like {0}: he knocks stones, I do it too.	Όπως ο {0}: χτυπάει πέτρες, το κάνω κι εγώ.
+Like {0}: she weaves, I do it too.	Όπως η {0}: υφαίνει, το κάνω κι εγώ.
+Like {0}: he weaves, I do it too.	Όπως ο {0}: υφαίνει, το κάνω κι εγώ.
+Like {0}: she shapes clay, I do it too.	Όπως η {0}: πλάθει πηλό, το κάνω κι εγώ.
+Like {0}: he shapes clay, I do it too.	Όπως ο {0}: πλάθει πηλό, το κάνω κι εγώ.
+Like {0}: she builds, I do it too.	Όπως η {0}: χτίζει, το κάνω κι εγώ.
+Like {0}: he builds, I do it too.	Όπως ο {0}: χτίζει, το κάνω κι εγώ.
+Like {0}: she works, I do it too.	Όπως η {0}: δουλεύει, το κάνω κι εγώ.
+Like {0}: he works, I do it too.	Όπως ο {0}: δουλεύει, το κάνω κι εγώ.
+{0} has come of age. Tonight the band dances for her.	Η {0} ενηλικιώθηκε. Απόψε η ομάδα χορεύει για εκείνη.
+{0} has come of age. Tonight the band dances for him.	Ο {0} ενηλικιώθηκε. Απόψε η ομάδα χορεύει για εκείνον.
+{0} is counted among the grown-ups now.	Ο/Η {0} λογαριάζεται πια στους μεγάλους.
+They say I am a woman now. I can choose a mate, and they listen when I speak.	Λένε πως είμαι πια γυναίκα. Μπορώ να διαλέξω σύντροφο, και με ακούνε όταν μιλάω.
+They say I am a man now. I go with the hunters, and they listen when I speak.	Λένε πως είμαι πια άντρας. Πάω με τους κυνηγούς, και με ακούνε όταν μιλάω.
+Eyes out there in the dark, going round and round. Keep the fire high.	Μάτια εκεί έξω στο σκοτάδι, γυρίζουν γύρω γύρω. Κρατήστε τη φωτιά ψηλά.
+The grey hunters are watching us. They will not come into the light.	Οι γκρίζοι κυνηγοί μάς παρακολουθούν. Δεν θα μπουν στο φως.

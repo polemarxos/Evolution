@@ -288,6 +288,76 @@ namespace Evolution.Game
                             yield return Shot("50_life_story");
                             g.Selected = null; g.UI.SetHidden(true);
                         }
+
+                        // 51-55: cooking at the fire, a child copying, a toddler and a crawling baby, butchering, wolves' eyes at night
+                        if (crafters.Count >= 3)
+                        {
+                            var cook = crafters[0]; var potter = crafters[1]; var mother = crafters[2];
+                            Vec2 hearth = cs + new Vec2(-3f, 6f);
+                            var testFire = world.StartFire(FireKind.Camp, hearth, 600f, cook.tribe);
+                            cook.pos = hearth + new Vec2(1.3f, 0.4f);
+                            var rmeat = Simulation.RecipeFor(Item.CookedMeat);
+                            cook.action = new PersonAction { kind = ActionKind.Craft, target = cook.pos, item = Item.CookedMeat, idea = rmeat.idea, arrived = true, workMinutes = 6f };
+                            // a child (made for the test) kneels beside the knapper with a pebble of its own
+                            var rk = Simulation.RecipeFor(Item.SharpFlake);
+                            potter.action = new PersonAction { kind = ActionKind.Craft, target = potter.pos, item = Item.SharpFlake, idea = rk.idea, arrived = true, workMinutes = 20f };
+                            var kid = sim.SpawnForTest(Sex.Male, 6f, potter.tribe);
+                            kid.motherId = potter.id; kid.pos = potter.pos + new Vec2(1.3f, 0.6f);
+                            kid.action = new PersonAction { kind = ActionKind.Wander, target = kid.pos, arrived = true, workMinutes = 30f, other = potter,
+                                reason = $"Like {potter.name}: {potter.Pronoun} knocks stones, I do it too." };
+                            // a toddler and a baby with a mother sitting at home
+                            mother.pos = sim.TribeOf(mother).home + new Vec2(4f, 3f);
+                            mother.action = new PersonAction { kind = ActionKind.WarmUp, target = mother.pos, arrived = true, workMinutes = 60f };
+                            var tod = sim.SpawnForTest(Sex.Female, 2.2f, mother.tribe); tod.motherId = mother.id; tod.pos = mother.pos + new Vec2(0.4f, 0.2f);
+                            var tbaby = sim.SpawnForTest(Sex.Male, 0.9f, mother.tribe); tbaby.motherId = mother.id; tbaby.pos = mother.pos + new Vec2(0.4f, 0.2f);
+                            CreatureView.TestBabyDown = true;
+                            long keep2 = world.minute;
+                            world.minute = (world.minute / World.MinutesPerDay) * World.MinutesPerDay + 13 * 60;
+                            g.Creatures.BeforeStep();
+                            g.WorldView.ForceSync();
+                            for (int i = 0; i < 6; i++) yield return null;
+                            Place(cam, world, hearth + new Vec2(-1.8f, -2.2f), 1.3f, hearth, 0.5f);
+                            for (int i = 0; i < 3; i++) yield return null;
+                            yield return Shot("51_cooking_spit");
+                            Place(cam, world, kid.pos + new Vec2(1.8f, -1.6f), 1.0f, (kid.pos + potter.pos) * 0.5f, 0.4f);
+                            for (int i = 0; i < 3; i++) yield return null;
+                            yield return Shot("52_child_copying");
+                            Place(cam, world, mother.pos + new Vec2(3.2f, -2.6f), 1.3f, mother.pos, 0.3f);
+                            for (int i = 0; i < 8; i++) yield return null;
+                            log.AppendLine($"toddler at {Vec2.Dist(tod.pos, mother.pos):0.0} m (sim), baby {tbaby.name}");
+                            yield return Shot("53_toddler_baby");
+                            CreatureView.TestBabyDown = false;
+                            // butchering a deer at the kill
+                            var kill = world.AddNode(NodeKind.Carcass, Item.RawMeat, cs + new Vec2(7f, -3f), 20, 0, Item.Hide, 1);
+                            kill.expiresDay = world.Day + 4;
+                            cook.pos = kill.pos + new Vec2(0.8f, 0.3f);
+                            cook.action = new PersonAction { kind = ActionKind.Forage, target = kill.pos, node = kill, arrived = true, workMinutes = 60f };
+                            g.Creatures.BeforeStep(); g.WorldView.ForceNodes();
+                            for (int i = 0; i < 4; i++) yield return null;
+                            Place(cam, world, kill.pos + new Vec2(2.2f, -2f), 1.2f, kill.pos, 0.3f);
+                            for (int i = 0; i < 2; i++) yield return null;
+                            yield return Shot("54_butchering");
+                            // wolves' eyes in the dark beyond the fire
+                            Animal wolf = null;
+                            foreach (var an in world.animals) if (an.alive && an.species == Species.Wolf) { wolf = an; break; }
+                            if (wolf != null)
+                            {
+                                world.minute = (world.minute / World.MinutesPerDay) * World.MinutesPerDay + 23 * 60;
+                                Vec2 wp2 = hearth + new Vec2(-9f, 7f);
+                                wolf.pos = wp2; wolf.target = wp2;
+                                Vec2 camAt = hearth + new Vec2(1.5f, -1.5f);
+                                g.Creatures.BeforeStep();
+                                for (int i = 0; i < 4; i++) yield return null;
+                                Place(cam, world, camAt, 1.4f, wp2, 0.5f);
+                                for (int i = 0; i < 3; i++) yield return null;
+                                log.AppendLine($"wolf {wolf.id} at {Vec2.Dist(wp2, camAt):0} m from the camera, dark {world.IsDark}");
+                                yield return Shot("55_wolf_eyes");
+                            }
+                            else log.AppendLine("no wolf for the night shot");
+                            world.minute = keep2;
+                            testFire.alive = false;
+                            foreach (var c3 in crafters) c3.action = new PersonAction { kind = ActionKind.Idle, target = c3.pos, workMinutes = 30 };
+                        }
                     }
                     world.minute = keep;
                     for (int i = 0; i < 2; i++) yield return null;

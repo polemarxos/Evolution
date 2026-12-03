@@ -11,14 +11,15 @@ namespace Evolution.Game
     /// </summary>
     public partial class CreatureView
     {
-        enum CraftKind { None, Stone, Metal, Kiln, Pottery, Hide, Loom }
+        enum CraftKind { None, Stone, Metal, Kiln, Pottery, Hide, Loom, Spit, Fish, Bake }
 
         class Site { public GameObject go; public CraftKind kind; public Transform grow; public bool used; }
 
         readonly Dictionary<int, Site> sites = new Dictionary<int, Site>();
         readonly Dictionary<int, float> nextStrike = new Dictionary<int, float>();
         ParticleSystem chips, sparks;
-        static Mesh anvilMesh, frameMesh, hideMesh, loomMesh, clothMesh, debrisMesh;
+        static Mesh anvilMesh, frameMesh, hideMesh, loomMesh, clothMesh, debrisMesh, spitMesh, fishSpitMesh, bakeMesh;
+        Light flash; float flashUntil;
 
         static CraftKind CraftOf(Person p)
         {
@@ -36,6 +37,8 @@ namespace Evolution.Game
                 case Idea.Pottery: return CraftKind.Pottery;
                 case Idea.Clothing: return CraftKind.Hide;
                 case Idea.Weaving: return CraftKind.Loom;
+                case Idea.Baking: return CraftKind.Bake;
+                case Idea.Cooking: return a.item == Item.CookedMeat ? CraftKind.Spit : CraftKind.Fish;
             }
             return CraftKind.None;
         }
@@ -57,17 +60,23 @@ namespace Evolution.Game
             Vector3 hand = b.handR != null ? b.handR.position : root + Vector3.up * 0.6f * b.rig.scale + face * 0.3f;
 
             // the work place in front of them: anvil stone, hide frame, pot, loom
-            if (kind == CraftKind.Metal || kind == CraftKind.Hide || kind == CraftKind.Pottery || kind == CraftKind.Loom || kind == CraftKind.Stone)
+            bool cooking = kind == CraftKind.Spit || kind == CraftKind.Fish || kind == CraftKind.Bake;
+            Fire hearth = cooking ? world.NearestFire(p.pos, 8f) : null;
+            if (kind != CraftKind.Kiln && (!cooking || hearth != null))
             {
-                if (!sites.TryGetValue(p.id, out var s) || s.kind != kind)
+                float ahead = kind == CraftKind.Loom ? 0.75f : kind == CraftKind.Hide ? 0.7f : 0.42f;
+                sites.TryGetValue(p.id, out var s);
+                // made again when the work changes, or when the worker has moved away from it (or never stood at it)
+                bool far = s != null && !cooking && Vector3.Distance(new Vector3(root.x, 0, root.z), new Vector3(s.go.transform.position.x, 0, s.go.transform.position.z)) > ahead * b.rig.scale + 0.7f;
+                if (s == null || s.kind != kind || far)
                 {
                     if (s != null) Destroy(s.go);
                     s = MakeSite(kind);
-                    float ahead = kind == CraftKind.Loom ? 0.75f : kind == CraftKind.Hide ? 0.7f : 0.42f;
-                    Vector3 at = root + face * ahead * b.rig.scale;
+                    Vector3 at = cooking ? WorldView.ToWorld(world, hearth.pos) : root + face * ahead * b.rig.scale;
                     at.y = world.HeightAt(new Vec2(at.x, at.z));
                     s.go.transform.position = at;
-                    s.go.transform.rotation = Quaternion.LookRotation(-face, Vector3.up);
+                    Vector3 toward = cooking ? root - at : -face; toward.y = 0;
+                    s.go.transform.rotation = Quaternion.LookRotation(toward.sqrMagnitude > 0.01f ? toward.normalized : Vector3.forward, Vector3.up);
                     sites[p.id] = s;
                 }
                 s.used = true;
@@ -90,15 +99,24 @@ namespace Evolution.Game
                     am?.PlayWork(SfxSynth.Knap(Random.Range(0, 3)), hand, 0.55f, Random.Range(0.9f, 1.1f));
                     break;
                 case CraftKind.Metal:
+                {
                     nextStrike[p.id] = t + Random.Range(0.6f, 0.85f);
-                    EmitSparks(sites.TryGetValue(p.id, out var an) ? an.go.transform.position + Vector3.up * 0.24f : hand, 14 + Random.Range(0, 10), false);
+                    Vector3 at = sites.TryGetValue(p.id, out var an) ? an.go.transform.position + Vector3.up * 0.24f : hand;
+                    EmitSparks(at, 18 + Random.Range(0, 12), false);
+                    Flash(at, new Color(1f, 0.6f, 0.25f), 2.2f, 0.12f);
                     am?.PlayWork(SfxSynth.Anvil(Random.Range(0, 3)), hand, 0.5f, Random.Range(0.95f, 1.05f), 45f);
                     break;
+                }
                 case CraftKind.Kiln:
                 {
                     nextStrike[p.id] = t + Random.Range(0.25f, 0.45f);
                     var k = world.NearestStructure(p.pos, StructureKind.Kiln, 15f, p.tribe);
-                    if (k != null) EmitSparks(WorldView.ToWorld(world, k.pos, 2.35f), 2 + Random.Range(0, 3), true);
+                    if (k != null)
+                    {
+                        EmitSparks(WorldView.ToWorld(world, k.pos, 2.35f), 2 + Random.Range(0, 3), true);
+                        // the fire mouth flares as it is fed and blown
+                        Flash(WorldView.ToWorld(world, k.pos, 0.9f), new Color(1f, 0.45f, 0.15f), Random.Range(1.2f, 2.2f), 0.4f);
+                    }
                     if (Random.value < 0.25f) am?.PlayWork(SfxSynth.Whoosh(Random.Range(0, 3)), hand, 0.45f, Random.Range(0.9f, 1.1f));
                     break;
                 }
@@ -109,6 +127,10 @@ namespace Evolution.Game
                 case CraftKind.Hide:
                     nextStrike[p.id] = t + Random.Range(0.8f, 1.3f);
                     am?.PlayWork(SfxSynth.Scrape(Random.Range(0, 3)), hand, 0.4f, Random.Range(0.9f, 1.1f), 20f);
+                    break;
+                case CraftKind.Spit: case CraftKind.Fish: case CraftKind.Bake:
+                    nextStrike[p.id] = t + Random.Range(1.2f, 2.4f);
+                    if (hearth != null) am?.PlayWork(SfxSynth.Sizzle(Random.Range(0, 3)), WorldView.ToWorld(world, hearth.pos, 0.5f), 0.4f, Random.Range(0.9f, 1.1f), 18f);
                     break;
                 case CraftKind.Loom:
                     nextStrike[p.id] = t + Random.Range(1.8f, 2.8f);
@@ -126,6 +148,8 @@ namespace Evolution.Game
         /// <summary>Work places of people who stopped are taken away.</summary>
         void SweepSites()
         {
+            FadeFlash();
+
             List<int> gone = null;
             foreach (var kv in sites)
             {
@@ -164,6 +188,15 @@ namespace Evolution.Game
                 case CraftKind.Pottery:
                     Piece(ToolMeshes.Pot(), s.go.transform, new Vector3(0, 0.1f, 0), new Vector3(1.4f, 0.4f, 1.4f), out s.grow);
                     break;
+                case CraftKind.Spit:
+                    Piece(Spit(false), s.go.transform, Vector3.zero, Vector3.one, out s.grow);
+                    break;
+                case CraftKind.Fish:
+                    Piece(Spit(true), s.go.transform, Vector3.zero, Vector3.one, out s.grow);
+                    break;
+                case CraftKind.Bake:
+                    Piece(Bake(), s.go.transform, Vector3.zero, Vector3.one, out dummy);
+                    break;
                 case CraftKind.Loom:
                 {
                     var tilt = new GameObject("loom").transform; tilt.SetParent(s.go.transform, false);
@@ -182,6 +215,62 @@ namespace Evolution.Game
         // Evolution/Lit takes vertex colours as linear values: these are written as gamma colours and converted
         static readonly Color Wood = new Color(0.62f, 0.5f, 0.38f).linear, StoneGrey = new Color(0.46f, 0.43f, 0.4f).linear, Flax = new Color(0.74f, 0.66f, 0.5f).linear;
         static Color G(float r, float g, float b) => new Color(r, g, b).linear;
+
+        /// <summary>Two forked sticks over the fire with a cross stick: a joint of meat, or fish split and skewered.</summary>
+        static Mesh Spit(bool fish)
+        {
+            if (!fish && spitMesh != null) return spitMesh;
+            if (fish && fishSpitMesh != null) return fishSpitMesh;
+            var b = new MeshBuilder(fish ? 57 : 56);
+            var stick = G(0.45f, 0.33f, 0.22f);
+            foreach (float x in new[] { -0.55f, 0.55f })
+            {
+                b.Box(new Vector3(x, 0.32f, 0), new Vector3(0.035f, 0.64f, 0.035f), stick);
+                b.Box(new Vector3(x - 0.04f, 0.68f, 0), new Vector3(0.025f, 0.12f, 0.025f), stick);
+                b.Box(new Vector3(x + 0.04f, 0.68f, 0), new Vector3(0.025f, 0.12f, 0.025f), stick);
+            }
+            b.Box(new Vector3(0, 0.65f, 0), new Vector3(1.3f, 0.025f, 0.025f), stick * 0.9f);
+            if (fish)
+                for (int i = 0; i < 3; i++)
+                    b.Blob(new Vector3(-0.25f + i * 0.25f, 0.62f, 0), new Vector3(0.1f, 0.05f, 0.02f), G(0.7f, 0.55f, 0.35f), 0.1f, 3, 7);
+            else
+                b.Blob(new Vector3(0, 0.63f, 0), new Vector3(0.14f, 0.09f, 0.09f), G(0.45f, 0.22f, 0.13f), 0.2f, 4, 8);
+            var m = b.Build(fish ? "FishSpit" : "MeatSpit");
+            if (fish) fishSpitMesh = m; else spitMesh = m;
+            return m;
+        }
+
+        /// <summary>A flat baking stone at the edge of the fire with flat loaves on it.</summary>
+        static Mesh Bake()
+        {
+            if (bakeMesh != null) return bakeMesh;
+            var b = new MeshBuilder(58);
+            b.Blob(new Vector3(0.45f, 0.04f, 0.1f), new Vector3(0.26f, 0.04f, 0.2f), StoneGrey * 0.8f, 0.08f, 3, 9);
+            for (int i = 0; i < 3; i++)
+                b.Blob(new Vector3(0.36f + i * 0.09f, 0.09f, 0.05f + (i % 2) * 0.1f), new Vector3(0.07f, 0.018f, 0.07f), G(0.78f, 0.6f, 0.36f), 0.1f, 3, 8);
+            return bakeMesh = b.Build("BakingStone");
+        }
+
+        /// <summary>A short glow of light (a hammer blow, the kiln flaring).</summary>
+        void Flash(Vector3 at, Color c, float intensity, float seconds)
+        {
+            if (flash == null)
+            {
+                flash = new GameObject("CraftFlash").AddComponent<Light>();
+                flash.transform.SetParent(transform);
+                flash.type = LightType.Point; flash.range = 4f; flash.shadows = LightShadows.None;
+            }
+            flash.transform.position = at + Vector3.up * 0.15f;
+            flash.color = c; flash.intensity = intensity; flash.enabled = true;
+            flashUntil = Time.time + seconds;
+        }
+
+        void FadeFlash()
+        {
+            if (flash == null || !flash.enabled) return;
+            if (Time.time > flashUntil) flash.intensity = Mathf.MoveTowards(flash.intensity, 0f, Time.deltaTime * 20f);
+            if (flash.intensity <= 0.01f) flash.enabled = false;
+        }
 
         static Mesh Debris()
         {
