@@ -187,6 +187,7 @@ namespace Evolution.Game
             public GameObject swaddle;        // a fur round a baby
             public Vector3[] limbRest;        // rest scales of thighs and upper arms (children's limbs are shortened)
             public bool babyBody;             // drawn with the real baby's body (under three)
+            public Transform[] crawlRig;      // spine, neck, head, toes, fingers for the crawling pose
             public List<(Transform t, Vector3 p)> babyBones; public float pelvisK = 1f; public Vector3 pelvisLast;
             public Vector3 crawlPos;
             public string gesture;            // procedural extra: "eat", "drink"
@@ -1265,7 +1266,8 @@ namespace Evolution.Game
             if (Time.time < b.reactUntil && b.reactClip != null && !moving && p.AgeYears >= 1.5f) return b.reactClip;
             if (p.AgeYears < 1.5f)
             {
-                if (b.crawling) { animSpeed = 0.55f; return "Crouch_Fwd_Loop"; }
+                // put down: under about a year on hands and knees (posed in CrawlPose), then first wobbly steps
+                if (b.crawling) { if (p.AgeYears >= 1.1f) { animSpeed = 0.6f; return "Walk_Loop"; } animSpeed = 1f; return b.babyBody ? "Idle_Loop" : "Crouch_Fwd_Loop"; }
                 return p.AgeYears < 0.4f && !b.carried ? "LayToIdle" : "Sitting_Idle_Loop";
             }
             if (b.toddling && !moving) { animSpeed = 0.75f; return "Walk_Loop"; }
@@ -1562,7 +1564,7 @@ namespace Evolution.Game
                 rot = Quaternion.FromToRotation(Vector3.up, TerrainNormal(world, pos)) * rig.facing;
             else if (!b.carried && (clip.StartsWith("Sitting") || clip.StartsWith("Crouch") || clip == "Fixing_Kneeling" || clip == "Farm_Harvest"))
                 rot = Quaternion.Slerp(rig.facing, Quaternion.FromToRotation(Vector3.up, TerrainNormal(world, pos)) * rig.facing, 0.5f);
-            if (b.crawling && clip == "Crouch_Fwd_Loop") rot = rot * Quaternion.Euler(38f, 0f, 0f);     // on hands and knees: the crouching walk tipped forward
+            if (b.crawling && clip == "Crouch_Fwd_Loop" && !b.babyBody) rot = rot * Quaternion.Euler(38f, 0f, 0f);     // on hands and knees: the crouching walk tipped forward
             rig.root.transform.SetPositionAndRotation(pos, rot);
             UpdateLooks(p, b);
             ApplyAlpha(rig);
@@ -2176,6 +2178,7 @@ namespace Evolution.Game
                 }
                 if (b.head != null && b.headRest != Vector3.zero) b.head.localScale = b.headRest * (b.babyBody ? 1f : b.headScale);
                 if (!b.babyBody) ChildLimbs(b);
+                else if ((b.crawling || TestCrawl) && b.age < 1.1f && !b.carried) CrawlPose(b, t);
                 var fp = sim.Get(kv.Key);
                 if (fp != null && (b.rig.root.transform.position - camPos).sqrMagnitude < 30f * 30f) { UpdateFace(fp, b, t); Breath(kv.Key, b, t); if (fp.alive) CraftWork(fp, b, t); }
                 if (b.spine != null)

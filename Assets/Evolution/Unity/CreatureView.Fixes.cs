@@ -243,5 +243,69 @@ namespace Evolution.Game
             if (!b.carried && legLen > 0f && !clip.StartsWith("Sitting") && clip != "LayToIdle")
                 b.rig.root.transform.position -= Vector3.up * (1f - legK) * legLen;
         }
+
+        /// <summary>For the visual test: put-down babies hold the crawling pose even when still.</summary>
+        public static bool TestCrawl;
+
+        Transform[] crawlBones;     // scratch
+        static Transform Bone(Body b, string n) => b.rig.model != null ? FindDeep(b.rig.model, n) : null;
+
+        /// <summary>Turns a bone so the way it points (towards its child bone) becomes dir; children follow.</summary>
+        static void Aim(Transform bone, Transform child, Vector3 dir)
+        {
+            if (bone == null || child == null || dir.sqrMagnitude < 1e-8f) return;
+            Vector3 cur = child.position - bone.position;
+            if (cur.sqrMagnitude < 1e-10f) return;
+            bone.rotation = Quaternion.FromToRotation(cur, dir) * bone.rotation;
+        }
+
+        /// <summary>
+        /// A baby on hands and knees: the back level, arms straight down to the hands, thighs down to the knees and the
+        /// shins flat behind, moving in the diagonal crawl (left hand with right knee). There is no crawling clip, so the
+        /// baby body's bones are posed here after the clip, then the body is set down so the knees touch the ground.
+        /// </summary>
+        void CrawlPose(Body b, float t)
+        {
+            if (b.pelvis == null || b.thighL == null || b.calfL == null || b.footL == null || b.upperArmL == null || b.lowerArmL == null || b.handL == null) return;
+            b.crawlRig ??= new[] { Bone(b, "spine_01"), Bone(b, "spine_02"), Bone(b, "spine_03"), Bone(b, "neck_01"), Bone(b, "Head"), Bone(b, "ball_l"), Bone(b, "ball_r"), Bone(b, "middle_01_l"), Bone(b, "middle_01_r") };
+            var sp1 = b.crawlRig[0]; var sp2 = b.crawlRig[1]; var sp3 = b.crawlRig[2]; var neck = b.crawlRig[3]; var head = b.crawlRig[4];
+            Vector3 F = b.rig.facing * Vector3.forward, U = Vector3.up;
+            float thigh = Vector3.Distance(b.thighL.position, b.calfL.position);
+            float arm = Vector3.Distance(b.upperArmL.position, b.lowerArmL.position) + Vector3.Distance(b.lowerArmL.position, b.handL.position);
+            float torso = sp3 != null && neck != null ? Vector3.Distance(b.pelvis.position, neck.position) : thigh * 2f;
+            // the back tilts so the shoulders stand an arm high while the hips stand a thigh high
+            float tilt = Mathf.Asin(Mathf.Clamp((arm - thigh) / Mathf.Max(0.01f, torso), -0.5f, 0.5f));
+            Vector3 back = F * Mathf.Cos(tilt) + U * Mathf.Sin(tilt);
+            Aim(b.pelvis, sp1, back); Aim(sp1, sp2, back); Aim(sp2, sp3, back); Aim(sp3, neck, back);
+            Aim(neck, head, (F * 0.55f + U * 0.85f).normalized);          // head up, looking where it is going
+            float moving = b.crawling ? 1f : 0.15f;
+            float ph = t * 5.2f;                                          // about 0.8 crawl cycles a second
+            void Leg(Transform th, Transform ca, Transform fo, Transform ball, float phase)
+            {
+                if (th == null || ca == null || fo == null) return;
+                float s = Mathf.Sin(phase) * moving, lift = Mathf.Max(0f, Mathf.Cos(phase)) * moving;
+                Aim(th, ca, (-U + F * (0.2f * s) + U * 0.15f * lift).normalized);
+                Aim(ca, fo, (-F + U * (0.08f + 0.25f * lift)).normalized);   // the shin flat on the ground behind
+                if (ball != null) Aim(fo, ball, (-F * 0.6f - U * 0.8f).normalized);
+            }
+            void Arm(Transform up, Transform lo, Transform ha, Transform finger, float phase)
+            {
+                if (up == null || lo == null || ha == null) return;
+                float s = Mathf.Sin(phase) * moving, lift = Mathf.Max(0f, Mathf.Cos(phase)) * moving;
+                Aim(up, lo, (-U + F * (0.12f + 0.22f * s) + U * 0.2f * lift).normalized);
+                Aim(lo, ha, (-U + F * (0.08f + 0.1f * s)).normalized);
+                if (finger != null) Aim(ha, finger, (F + -U * 0.15f).normalized);    // palm flat, fingers ahead
+            }
+            Leg(b.thighL, b.calfL, b.footL, b.crawlRig[5], ph);
+            Leg(b.thighR, b.calfR, b.footR, b.crawlRig[6], ph + Mathf.PI);
+            Arm(b.upperArmR, b.lowerArmR, b.handR, b.crawlRig[8], ph);            // the right hand goes with the left knee
+            Arm(b.upperArmL, b.lowerArmL, b.handL, b.crawlRig[7], ph + Mathf.PI);
+            // set down so the lower knee (and the hands) rest on the ground
+            float g = world.HeightAt(new Vec2(b.calfL.position.x, b.calfL.position.z));
+            float low = Mathf.Min(b.calfL.position.y, b.calfR != null ? b.calfR.position.y : b.calfL.position.y);
+            float hand = Mathf.Min(b.handL.position.y, b.handR != null ? b.handR.position.y : b.handL.position.y);
+            float drop = Mathf.Min(low - g, hand - g) - 0.02f * b.rig.scale;
+            b.rig.root.transform.position -= Vector3.up * drop;
+        }
     }
 }

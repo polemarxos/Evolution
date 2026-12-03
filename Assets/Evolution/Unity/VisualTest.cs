@@ -316,7 +316,7 @@ namespace Evolution.Game
                             mother.action = new PersonAction { kind = ActionKind.WarmUp, target = mother.pos, arrived = true, workMinutes = 60f };
                             var tod = sim.SpawnForTest(Sex.Female, 2.2f, mother.tribe); tod.motherId = mother.id; tod.pos = mother.pos + new Vec2(0.4f, 0.2f);
                             var tbaby = sim.SpawnForTest(Sex.Male, 0.9f, mother.tribe); tbaby.motherId = mother.id; tbaby.pos = mother.pos + new Vec2(0.4f, 0.2f);
-                            CreatureView.TestBabyDown = true;
+                            CreatureView.TestBabyDown = true; CreatureView.TestCrawl = true;
                             long keep2 = world.minute;
                             world.minute = (world.minute / World.MinutesPerDay) * World.MinutesPerDay + 13 * 60;
                             g.Creatures.BeforeStep();
@@ -345,13 +345,14 @@ namespace Evolution.Game
                             {
                                 if (!g.Creatures.BodyAt(who.id, out var bpos, out bool babyBody)) continue;
                                 Vec2 bp2 = new Vec2(bpos.x, bpos.z);
-                                Vec2 from2 = bp2 + (bp2 - mother.pos).Normalized * 1.3f + new Vec2(0.4f, -0.3f);
-                                Place(cam, world, from2, 0.55f, bp2, 0.3f);
+                                Vec2 side2 = (bp2 - mother.pos).Normalized;
+                                Vec2 from2 = bp2 + new Vec2(-side2.y, side2.x) * 1.4f + side2 * 0.5f;      // from the side, low
+                                Place(cam, world, from2, 0.6f, bp2, 0.2f);
                                 for (int i = 0; i < 3; i++) yield return null;
                                 log.AppendLine($"{(who == tbaby ? "baby" : "toddler")} {who.name} age {who.AgeYears:0.0}: baby body {babyBody}");
                                 yield return Shot(who == tbaby ? "57_baby_body" : "57b_toddler_body");
                             }
-                            CreatureView.TestBabyDown = false;
+                            CreatureView.TestBabyDown = false; CreatureView.TestCrawl = false;
                             // butchering a deer at the kill
                             var kill = world.AddNode(NodeKind.Carcass, Item.RawMeat, cs + new Vec2(7f, -3f), 20, 0, Item.Hide, 1);
                             kill.expiresDay = world.Day + 4;
