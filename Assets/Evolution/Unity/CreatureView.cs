@@ -567,7 +567,8 @@ namespace Evolution.Game
         {
             if (babySkins.TryGetValue(tone, out var m)) return m;
             m = new Material(Shader.Find("Standard")) { name = "BabySkin" + tone };
-            m.color = tone == 0 ? new Color(0.94f, 0.78f, 0.69f) : tone == 1 ? new Color(0.78f, 0.58f, 0.43f) : new Color(0.43f, 0.29f, 0.21f);
+            // the same tones as the grown-ups' skin textures (a plain colour came out chalk-white when it was paler)
+            m.color = tone == 0 ? new Color(0.8f, 0.6f, 0.5f) : tone == 1 ? new Color(0.68f, 0.48f, 0.34f) : new Color(0.38f, 0.25f, 0.18f);
             m.SetFloat("_Glossiness", 0.28f);
             babySkins[tone] = m;
             return m;

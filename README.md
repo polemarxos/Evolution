@@ -150,4 +150,5 @@ All art and sound are CC0:
 - trees, rocks, plants and building textures: [Poly Haven](https://polyhaven.com)
 - ground textures: [ambientCG](https://ambientcg.com)
 - people, animations and animals: [Quaternius](https://quaternius.com)
+- babies: the [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh and its baby shape
 - sounds and music: [OpenGameArt.org](https://opengameart.org)
