@@ -1710,6 +1710,7 @@ namespace Evolution.Game
         static Material eyeshineWolf, eyeshineDeer;
         /// <summary>For the visual test: how many animals had shining eyes drawn.</summary>
         public static int EyesShown;
+        public static Vector3 EyeAt;
         static Mesh eyeQuad;
 
         /// <summary>At night the eyes of wolves, foxes, dogs and deer catch the firelight and shine back.</summary>
@@ -1742,16 +1743,17 @@ namespace Evolution.Game
                 }
             }
             b.eyes.SetActive(true);
-            float sc = b.rig.scale * (b.species == Species.Deer ? 1.2f : 1f);
+            float sc = (b.species == Species.Deer ? 1.25f : b.species == Species.Fox ? 0.7f : 1f) * Mathf.Clamp(b.rig.scale / Mathf.Max(0.001f, b.baseScale), 0.5f, 1.2f);
             Vector3 fwd = b.rig.facing * Vector3.forward, right = b.rig.facing * Vector3.right;
-            Vector3 c = b.head != null ? b.head.position + fwd * 0.1f * sc + Vector3.up * 0.03f * sc
+            Vector3 c = b.head != null ? b.head.position + fwd * 0.08f * sc + Vector3.up * 0.03f * sc
                                        : b.rig.root.transform.position + Vector3.up * 0.6f * sc + fwd * 0.55f * sc;     // no head bone found: about where the eyes are
+            EyeAt = c;
             EyesShown++;
             Quaternion face = Quaternion.LookRotation(c - camPos);
             for (int i = 0; i < 2; i++)
             {
                 var e = b.eyes.transform.GetChild(i);
-                e.position = c + right * (i == 0 ? -0.045f : 0.045f) * sc;
+                e.position = c + right * (i == 0 ? -0.05f : 0.05f) * sc - (c - camPos).normalized * 0.06f;      // just in front of the head
                 e.rotation = face;
                 e.localScale = Vector3.one * 0.05f * sc / Mathf.Max(0.001f, b.rig.root.transform.lossyScale.x);
             }
@@ -1915,6 +1917,7 @@ namespace Evolution.Game
             if (!a.alive) rig.Play("Death", 1f);
             else if (moving && (fleeing || metersPerGameMinute > (a.species == Species.Dog ? 120f : 50f) || vs > 3.2f)) rig.Play("Gallop", Mathf.Clamp(vs / (StrideOr(bst.prefab, "Gallop", 7f) * rig.scale), 0.3f, 3f));
             else if (moving) rig.Play("Walk", Mathf.Clamp(vs / (StrideOr(bst.prefab, "Walk", 1.4f) * rig.scale), 0.25f, 3f));
+            else if (WantsToLie(a, bst, "Idle") && (rig.Has("Idle_Headlow") || rig.Has("HeadLow"))) rig.Play(rig.Has("Idle_Headlow") ? "Idle_Headlow" : "HeadLow", 0.4f);   // bedded down, chewing
             else rig.Play(IdleClip(a, bst, pos), IdleSpeed(a));
             // the young are small and grow into their size over their first two years
             float grown = Mathf.Clamp01(a.ageDays / 700f);

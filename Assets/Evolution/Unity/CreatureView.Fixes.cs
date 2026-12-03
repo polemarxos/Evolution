@@ -18,7 +18,7 @@ namespace Evolution.Game
 
         static float BodyRadius(Species s) => s switch
         {
-            Species.Aurochs => 0.85f, Species.Horse => 0.8f, Species.Bear => 0.75f, Species.Deer => 0.55f, Species.Alpaca => 0.5f,
+            Species.Aurochs => 1.1f, Species.Horse => 1.05f, Species.Bear => 0.85f, Species.Deer => 0.75f, Species.Alpaca => 0.6f,
             Species.Boar => 0.45f, Species.Goat => 0.38f, Species.Wolf => 0.42f, Species.Dog => 0.38f, _ => 0.25f
         };
 
@@ -62,7 +62,7 @@ namespace Evolution.Game
                     if (m >= min || m < 1e-3f) continue;
                     push += d.normalized * (min - m);         // the animal steps aside, not the person
                 }
-                off = Vector3.Lerp(off, push, Mathf.Clamp01(dt * 4f));
+                off = Vector3.Lerp(off, push, Mathf.Clamp01(dt * 6f));
                 beastSep[a] = off;
                 if (off.sqrMagnitude > 1e-5f)
                 {
@@ -80,7 +80,7 @@ namespace Evolution.Game
             float hour = world.HourOfDay;
             bool night = hour > 21.5f || hour < 5f;
             bool siesta = world.Season == Season.Summer && hour > 12f && hour < 14.5f && ((a.id * 7) % 10) < 6;
-            return (night || siesta) && (clip == "Idle_Headlow" || clip == "Idle" || clip == "HeadLow");
+            return night || siesta;
         }
 
         /// <summary>A killed animal stays lying where it fell while its meat is still there.</summary>

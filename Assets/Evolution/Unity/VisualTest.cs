@@ -18,6 +18,9 @@ namespace Evolution.Game
         string dir;
         readonly StringBuilder log = new StringBuilder();
 
+        /// <summary>"-evofocus": only the shots up to the newest ones (the run is cut off at 100 minutes otherwise).</summary>
+        static bool focus;
+
         public static bool TryStart(GameObject host)
         {
             var args = System.Environment.GetCommandLineArgs();
@@ -26,6 +29,7 @@ namespace Evolution.Game
                 {
                     var t = host.AddComponent<VisualTest>();
                     t.dir = args[i + 1];
+                    focus = System.Array.IndexOf(args, "-evofocus") >= 0;
                     return true;
                 }
             return false;
@@ -331,7 +335,8 @@ namespace Evolution.Game
                             for (int i = 0; i < 12; i++) yield return null;
                             log.AppendLine($"toddler at {Vec2.Dist(tod.pos, mother.pos):0.0} m (sim), baby {tbaby.name}");
                             yield return Shot("53_toddler_baby");
-                            Place(cam, world, mother.pos + away * 1.6f + new Vec2(-away.y, away.x) * 0.6f, 0.8f, mother.pos, 0.4f);
+                            tod.pos = mother.pos + new Vec2(-away.y, away.x) * -2.5f;      // the toddler off to one side
+                            Place(cam, world, mother.pos + away * 2.3f + new Vec2(-away.y, away.x) * 1.1f, 1.1f, mother.pos, 0.5f);
                             for (int i = 0; i < 3; i++) yield return null;
                             yield return Shot("53b_baby_close");
                             CreatureView.TestBabyDown = false;
@@ -402,7 +407,7 @@ namespace Evolution.Game
                                 Place(cam, world, camAt, 0.9f, wp2, 0.55f);
                                 for (int i = 0; i < 3; i++) yield return null;
                                 CreatureView.EyesShown = 0; yield return null;
-                                log.AppendLine($"wolf {wolf.id} at {Vec2.Dist(wp2, camAt):0} m from the camera, dark {world.IsDark}, eyes drawn {CreatureView.EyesShown}");
+                                log.AppendLine($"wolf {wolf.id} at {Vec2.Dist(wp2, camAt):0} m from the camera, dark {world.IsDark}, eyes drawn {CreatureView.EyesShown} at {CreatureView.EyeAt}, wolf body at {WorldView.ToWorld(world, wp2)}");
                                 yield return Shot("55_wolf_eyes");
                             }
                             else log.AppendLine("no wolf for the night shot");
@@ -426,6 +431,14 @@ namespace Evolution.Game
                     }
                     world.minute = keep;
                     for (int i = 0; i < 2; i++) yield return null;
+                }
+                if (focus)
+                {
+                    log.AppendLine("focus run: the later shots are left out");
+                    Report(g);
+                    File.WriteAllText(Path.Combine(dir, "report.txt"), log.ToString());
+                    Application.Quit(0);
+                    yield break;
                 }
                 // the same river in flood
                 world.flood = 1f;
