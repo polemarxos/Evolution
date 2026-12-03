@@ -1578,7 +1578,7 @@ namespace Evolution.Game
             mpb.Clear(); mpb.SetColor(ColorId, hc);
             if (b.hair != null) { b.hair.gameObject.SetActive(p.AgeYears >= 1.5f); b.hair.SetPropertyBlock(mpb); }
             foreach (var hx in b.hairExtras) if (hx != null) { hx.gameObject.SetActive(p.AgeYears >= 6f); hx.SetPropertyBlock(mpb); }
-            if (b.eyebrows != null) b.eyebrows.SetPropertyBlock(mpb);
+            if (b.eyebrows != null) { b.eyebrows.gameObject.SetActive(p.AgeYears >= 3f); b.eyebrows.SetPropertyBlock(mpb); }     // a baby's brows are faint
             if (b.beard != null)
             {
                 // most men of the modern ages shave
@@ -1730,8 +1730,8 @@ namespace Evolution.Game
             if (!shine) { if (b.eyes != null && b.eyes.activeSelf) b.eyes.SetActive(false); return; }
             if (b.eyes == null)
             {
-                eyeshineWolf ??= CityView.Glow(new Color(0.85f, 1f, 0.55f) * 4f);
-                eyeshineDeer ??= CityView.Glow(new Color(0.75f, 0.9f, 1f) * 3f);
+                eyeshineWolf ??= CityView.Glow(new Color(0.85f, 1f, 0.55f) * 1.3f);      // bright enough to catch, not so bright the bloom merges the pair
+                eyeshineDeer ??= CityView.Glow(new Color(0.75f, 0.9f, 1f) * 1.1f);
                 if (eyeQuad == null)
                 {
                     eyeQuad = new Mesh { name = "EyeQuad" };
@@ -1764,7 +1764,7 @@ namespace Evolution.Game
                 var e = b.eyes.transform.GetChild(i);
                 e.position = c + right * (i == 0 ? -0.05f : 0.05f) * sc - (c - camPos).normalized * 0.06f;      // just in front of the head
                 e.rotation = face;
-                e.localScale = Vector3.one * 0.05f * sc / Mathf.Max(0.001f, b.rig.root.transform.lossyScale.x);
+                e.localScale = Vector3.one * 0.03f * sc / Mathf.Max(0.001f, b.rig.root.transform.lossyScale.x);
             }
         }
 

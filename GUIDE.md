@@ -138,10 +138,14 @@ round her on their own feet, a few steps at a time. Older kids copy whoever is w
 knapper with a pebble of their own, or next to the builder with a stick. At fifteen they're counted as grown-ups,
 and once a band has myths there's a dance for them that night.
 
+Babies look like babies now: short arms and legs, big heads, soft skin, and a fur wrapped round them when it's
+cold or once the band makes clothes. Girls only get a woman's figure from about eleven.
+
 ## Hunting and the night
 
 Hunters creep up on herds bent low and throw from close in. After a kill they kneel by it and cut the meat with a
-flint blade. Some nights a hungry wolf pack circles a camp just past the firelight, never coming in. Get close in
+flint blade, and the animal lies where it fell until it's cut up. Deer and cattle lie down to rest at night and
+in the midday heat, and a herd keeps its spacing instead of standing in a heap. Some nights a hungry wolf pack circles a camp just past the firelight, never coming in. Get close in
 the dark and you'll see their eyes shining, and the deer's too.
 
 ## Lives and names
