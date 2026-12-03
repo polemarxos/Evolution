@@ -1203,7 +1203,14 @@ namespace Evolution.Game
                     case NodeKind.CopperRocks: simNodes.Add(ArtLibrary.Rock("namaqualand_boulder_02", new Color(0.65f, 1.05f, 0.85f), "_cu"), Ground(p, 0.25f), yaw, sc * 0.8f); break;
                     case NodeKind.ClayBank: simNodes.Add(Proc(ref procClay, "clay", MeshFactory.Flat(1, new Color(0.66f, 0.42f, 0.28f), 2.2f)), Ground(p, 0.05f), yaw, 1f); break;
                     case NodeKind.ShellfishBed: if (n.amount >= 1) simNodes.Add(Proc(ref procShell, "shell", MeshFactory.Rocks(3, new Color(0.25f, 0.24f, 0.3f), 8, 0.18f)), Ground(p, 0f), yaw, 1f); break;
-                    case NodeKind.Carcass: simNodes.Add(Proc(ref procCarcass, "carcass", MeshFactory.Carcass()), Ground(p, 0f), yaw, 1f); break;
+                    case NodeKind.Carcass:
+                        {
+                            // where the killed animal itself still lies, it is the carcass: no second one beside it
+                            bool body = false;
+                            foreach (var d in CreatureView.DeadBodies) if ((d.x - p.x) * (d.x - p.x) + (d.z - p.y) * (d.z - p.y) < 9f) { body = true; break; }
+                            if (body) break;
+                        }
+                        simNodes.Add(Proc(ref procCarcass, "carcass", MeshFactory.Carcass()), Ground(p, 0f), yaw, 1f); break;
                 }
             }
         }

@@ -1,0 +1,193 @@
+using System.Collections.Generic;
+using System.Text;
+using Evolution.Core;
+using UnityEngine;
+
+namespace Evolution.Game
+{
+    /// <summary>
+    /// Body fixes found by looking closely: animals of a herd kept apart (they stood inside each other), grazers that
+    /// bed down to rest instead of standing all night, a killed animal that stays lying where it fell for as long as
+    /// its meat is there (instead of a second, made-up carcass beside it), babies wrapped in fur when it is cold, and
+    /// a clipping audit for the visual test.
+    /// </summary>
+    public partial class CreatureView
+    {
+        /// <summary>Where killed animals lie this frame (the made-up carcass is not drawn there).</summary>
+        public static readonly List<Vector3> DeadBodies = new List<Vector3>();
+
+        static float BodyRadius(Species s) => s switch
+        {
+            Species.Aurochs => 0.85f, Species.Horse => 0.8f, Species.Bear => 0.75f, Species.Deer => 0.55f, Species.Alpaca => 0.5f,
+            Species.Boar => 0.45f, Species.Goat => 0.38f, Species.Wolf => 0.42f, Species.Dog => 0.38f, _ => 0.25f
+        };
+
+        /// <summary>Metres a resting animal sinks to lie with its legs folded under it.</summary>
+        static float LieDepth(Species s) => s switch
+        {
+            Species.Deer => 0.55f, Species.Aurochs => 0.6f, Species.Alpaca => 0.48f, Species.Goat => 0.3f, _ => 0f
+        };
+
+        readonly List<Beast> nearBeasts = new List<Beast>();
+        readonly Dictionary<Beast, Vector3> beastSep = new Dictionary<Beast, Vector3>();
+
+        /// <summary>Animals near the camera keep a body's width from each other and from people.</summary>
+        void SeparateBeasts(float dt, Vector3 camPos)
+        {
+            nearBeasts.Clear();
+            foreach (var b in beasts.Values)
+                if (b.rig.root.activeSelf && b.diedAt < 0f && (b.rig.root.transform.position - camPos).sqrMagnitude < 90f * 90f) nearBeasts.Add(b);
+            foreach (var a in nearBeasts)
+            {
+                beastSep.TryGetValue(a, out var off);
+                Vector3 pa = a.rig.root.transform.position - off;
+                float ra = BodyRadius(a.species) * Mathf.Max(0.5f, a.rig.scale / Mathf.Max(0.001f, a.baseScale));
+                Vector3 push = Vector3.zero;
+                foreach (var o in nearBeasts)
+                {
+                    if (o == a) continue;
+                    beastSep.TryGetValue(o, out var oo);
+                    Vector3 d = pa - (o.rig.root.transform.position - oo); d.y = 0;
+                    float min = (ra + BodyRadius(o.species) * Mathf.Max(0.5f, o.rig.scale / Mathf.Max(0.001f, o.baseScale))) * 0.9f;
+                    float m = d.magnitude;
+                    if (m >= min) continue;
+                    if (m < 1e-3f) d = Quaternion.Euler(0, a.idleSeed * 360f, 0) * Vector3.forward * 0.01f;
+                    push += d.normalized * (min - m) * 0.5f;
+                }
+                foreach (var pb in bodies.Values)
+                {
+                    if (!pb.rig.root.activeSelf || pb.carried) continue;
+                    Vector3 d = pa - pb.rig.root.transform.position; d.y = 0;
+                    float min = ra + 0.3f, m = d.magnitude;
+                    if (m >= min || m < 1e-3f) continue;
+                    push += d.normalized * (min - m);         // the animal steps aside, not the person
+                }
+                off = Vector3.Lerp(off, push, Mathf.Clamp01(dt * 4f));
+                beastSep[a] = off;
+                if (off.sqrMagnitude > 1e-5f)
+                {
+                    var t = a.rig.root.transform;
+                    Vector3 p = t.position + off; p.y = world.HeightAt(new Vec2(p.x, p.z)) - a.lie * LieDepth(a.species) * (a.rig.scale / Mathf.Max(0.001f, a.baseScale));
+                    t.position = p;
+                }
+            }
+        }
+
+        /// <summary>Grazers lie down to rest at night and in the summer midday heat.</summary>
+        bool WantsToLie(Animal a, Beast b, string clip)
+        {
+            if (LieDepth(a.species) <= 0f || !a.alive || world.minute < a.fleeUntil || b.watching) return false;
+            float hour = world.HourOfDay;
+            bool night = hour > 21.5f || hour < 5f;
+            bool siesta = world.Season == Season.Summer && hour > 12f && hour < 14.5f && ((a.id * 7) % 10) < 6;
+            return (night || siesta) && (clip == "Idle_Headlow" || clip == "Idle" || clip == "HeadLow");
+        }
+
+        /// <summary>A killed animal stays lying where it fell while its meat is still there.</summary>
+        bool CarcassAt(Beast b)
+        {
+            if (Time.time < b.carcassCheckAt) return b.carcassHere;
+            b.carcassCheckAt = Time.time + 1f;
+            Vector3 p = b.rig.root.transform.position;
+            b.carcassHere = false;
+            foreach (var n in world.nodes)
+                if (n.alive && n.kind == NodeKind.Carcass && (n.pos.x - p.x) * (n.pos.x - p.x) + (n.pos.y - p.z) * (n.pos.y - p.z) < 9f) { b.carcassHere = true; break; }
+            return b.carcassHere;
+        }
+
+        static Mesh swaddleMesh;
+        /// <summary>Babies are wrapped in a fur when it is cold or once the band makes clothes.</summary>
+        void Swaddles()
+        {
+            foreach (var kv in bodies)
+            {
+                var b = kv.Value;
+                if (b.age >= 1.5f || b.spine == null || !b.rig.root.activeSelf)
+                {
+                    if (b.swaddle != null && b.swaddle.activeSelf) b.swaddle.SetActive(false);
+                    continue;
+                }
+                var p = sim.Get(kv.Key);
+                bool wrap = p != null && p.alive && (world.TemperatureAt(p.pos) < 16f || p.wearsClothes || (sim.TribeOf(p)?.era ?? Era.OldStoneAge) >= Era.NewStoneAge);
+                if (!wrap || b.crawling) { if (b.swaddle != null && b.swaddle.activeSelf) b.swaddle.SetActive(false); continue; }
+                if (b.swaddle == null)
+                {
+                    if (swaddleMesh == null)
+                    {
+                        var mb = new MeshBuilder(64);
+                        mb.Blob(Vector3.zero, new Vector3(0.5f, 0.5f, 0.5f), new Color(0.55f, 0.42f, 0.3f).linear, 0.1f, 4, 9);
+                        swaddleMesh = mb.Build("Swaddle");
+                    }
+                    b.swaddle = new GameObject("Swaddle");
+                    b.swaddle.transform.SetParent(b.rig.root.transform, false);
+                    b.swaddle.AddComponent<MeshFilter>().sharedMesh = swaddleMesh;
+                    b.swaddle.AddComponent<MeshRenderer>().sharedMaterial = WorldView.LitVertexMaterial;
+                }
+                b.swaddle.SetActive(true);
+                // round the body from the chest to the hips; the head stays out
+                Vector3 hips = b.pelvis != null ? b.pelvis.position : b.spine.position - Vector3.up * 0.1f;
+                Vector3 chest = b.spine.position;
+                var t = b.swaddle.transform;
+                t.position = Vector3.Lerp(hips, chest, 0.45f);
+                Vector3 up = chest - hips; if (up.sqrMagnitude < 1e-4f) up = Vector3.up;
+                t.rotation = Quaternion.LookRotation(b.rig.facing * Vector3.forward, up.normalized);
+                float len = Mathf.Max(0.12f, up.magnitude * 2.4f);
+                Vector3 size = new Vector3(0.2f, len, 0.17f);
+                Vector3 ls = b.rig.root.transform.lossyScale;
+                t.localScale = new Vector3(size.x / Mathf.Max(0.001f, ls.x), size.y / Mathf.Max(0.001f, ls.y), size.z / Mathf.Max(0.001f, ls.z));
+            }
+        }
+
+        /// <summary>For the visual test: what passes into what near the camera, counted by kind and clip.</summary>
+        public string ClipAudit(Vector3 camPos, float radius)
+        {
+            var counts = new Dictionary<string, int>();
+            void Count(string k) { counts.TryGetValue(k, out int n); counts[k] = n + 1; }
+            int people = 0, animals = 0;
+            foreach (var kv in bodies)
+            {
+                var b = kv.Value;
+                if (!b.rig.root.activeSelf || b.carried || (b.rig.root.transform.position - camPos).sqrMagnitude > radius * radius) continue;
+                people++;
+                string clip = b.rig.current ?? "-";
+                if (clip.StartsWith("Swim") || clip == "LayToIdle") continue;
+                var bones = new (string n, Transform t)[] { ("handR", b.handR), ("handL", b.handL), ("head", b.head), ("pelvis", b.pelvis) };
+                foreach (var (n, t) in bones)
+                {
+                    if (t == null) continue;
+                    float g = world.HeightAt(new Vec2(t.position.x, t.position.z));
+                    if (t.position.y < g - 0.06f) Count($"person {n} under the ground ({clip})");
+                }
+                if (ObstacleMap.Blocked(b.rig.root.transform.position, 0.12f)) Count($"person standing in a tree or rock ({clip})");
+                foreach (var o in bodies.Values)
+                {
+                    if (o == b || o.carried || !o.rig.root.activeSelf) continue;
+                    Vector3 d = b.rig.root.transform.position - o.rig.root.transform.position; d.y = 0;
+                    if (d.sqrMagnitude < 0.2f * 0.2f) { Count("two people in one place"); break; }
+                }
+            }
+            foreach (var bst in beasts.Values)
+            {
+                if (!bst.rig.root.activeSelf || bst.diedAt >= 0f || (bst.rig.root.transform.position - camPos).sqrMagnitude > radius * radius) continue;
+                animals++;
+                Vector3 p = bst.rig.root.transform.position;
+                if (ObstacleMap.Blocked(p, 0.2f)) Count($"{bst.species} standing in a tree or rock");
+                foreach (var o in beasts.Values)
+                {
+                    if (o == bst || !o.rig.root.activeSelf || o.diedAt >= 0f) continue;
+                    Vector3 d = p - o.rig.root.transform.position; d.y = 0;
+                    if (d.magnitude < (BodyRadius(bst.species) + BodyRadius(o.species)) * 0.6f) { Count($"{bst.species} inside another animal"); break; }
+                }
+                foreach (var pb in bodies.Values)
+                {
+                    if (!pb.rig.root.activeSelf || pb.carried) continue;
+                    Vector3 d = p - pb.rig.root.transform.position; d.y = 0;
+                    if (d.magnitude < BodyRadius(bst.species) * 0.7f) { Count($"{bst.species} inside a person"); break; }
+                }
+            }
+            var sb = new StringBuilder($"clip audit within {radius:0} m: {people} people, {animals} animals");
+            foreach (var kv in counts) sb.Append($"; {kv.Key} ×{kv.Value}");
+            return sb.ToString();
+        }
+    }
+}

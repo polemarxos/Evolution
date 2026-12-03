@@ -184,6 +184,7 @@ namespace Evolution.Game
             public bool carried, onBack;
             public int babyMode;              // 0 none, 1 in arms, 2 on back, 3 on lap
             public bool toddling, crawling;   // small children moving about by themselves near their mother
+            public GameObject swaddle;        // a fur round a baby
             public Vector3 crawlPos;
             public string gesture;            // procedural extra: "eat", "drink"
             public Vector3 lookAt; public bool hasLook;
@@ -1660,6 +1661,8 @@ namespace Evolution.Game
             public Rig rig; public Species species; public bool owned; public float idleSeed; public GameObject prefab; public float diedAt = -1f; public float baseScale;
             public Transform head, neck, tail; public bool bonesFound; public Vector3 watch; public bool watching; public float watchLevel;
             public GameObject eyes;           // eyeshine in the dark
+            public float lie;                 // 0 standing, 1 bedded down
+            public float carcassCheckAt; public bool carcassHere;
         }
 
         /// <summary>What a standing animal does: grazes and looks up, drinks at the water's edge, rests with its head low at
@@ -1934,6 +1937,8 @@ namespace Evolution.Game
                     if (d < best) { best = d; bst.watch = WorldView.ToWorld(world, op.pos, 1.4f); bst.watching = true; }
                 }
             }
+            bst.lie = Mathf.MoveTowards(bst.lie, !moving && WantsToLie(a, bst, rig.current) ? 1f : 0f, dt * 0.6f);
+            if (bst.lie > 0.001f) { pos.y -= bst.lie * LieDepth(a.species) * (rig.scale / Mathf.Max(0.001f, bst.baseScale)); tilt = Quaternion.identity; }
             rig.root.transform.SetPositionAndRotation(pos, rig.facing * tilt);
             ApplyAlpha(rig);
         }
@@ -2040,7 +2045,9 @@ namespace Evolution.Game
                 if (bst.rig.root.activeSelf != near) bst.rig.root.SetActive(near);
                 if (near) UpdateBeast(a, bst, dt);
             }
+            SeparateBeasts(dt, camPos);
             remove.Clear();
+            DeadBodies.Clear();
             aliveAnimals.Clear();
             foreach (var a in world.animals) if (a.alive) aliveAnimals.Add(a.id);
             foreach (var kv in beasts)
@@ -2055,7 +2062,7 @@ namespace Evolution.Game
                         ApplyAlpha(bb.rig);
                         continue;
                     }
-                    if (bb.diedAt >= 0f && Time.time - bb.diedAt < 40f) continue;
+                    if (bb.diedAt >= 0f && (Time.time - bb.diedAt < 40f || CarcassAt(bb))) { DeadBodies.Add(bb.rig.root.transform.position); continue; }
                     Destroy(bb.rig.root); remove.Add(kv.Key);
                 }
             foreach (var id in remove) beasts.Remove(id);
@@ -2108,6 +2115,7 @@ namespace Evolution.Game
             }
             SweepSites();
             Seats(camPos);
+            Swaddles();
             // 2. carried babies sit exactly where the mother holds them (whatever the sitting clip does with the hips)
             foreach (var b in bodies.Values)
             {

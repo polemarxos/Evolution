@@ -323,13 +323,17 @@ namespace Evolution.Game
                             for (int i = 0; i < 3; i++) yield return null;
                             yield return Shot("51_cooking_spit");
                             Place(cam, world, kid.pos + new Vec2(1.8f, -1.6f), 1.0f, (kid.pos + potter.pos) * 0.5f, 0.4f);
-                            for (int i = 0; i < 3; i++) yield return null;
+                            for (int i = 0; i < 10; i++) yield return null;
                             yield return Shot("52_child_copying");
                             Vec2 away = (mother.pos - mhome).Normalized;
                             Place(cam, world, mother.pos + away * 3.6f + new Vec2(-away.y, away.x) * 1.5f, 1.4f, mother.pos, 0.3f);
+                            mother.wearsClothes = true;           // a band with clothes wraps its babies
                             for (int i = 0; i < 12; i++) yield return null;
                             log.AppendLine($"toddler at {Vec2.Dist(tod.pos, mother.pos):0.0} m (sim), baby {tbaby.name}");
                             yield return Shot("53_toddler_baby");
+                            Place(cam, world, mother.pos + away * 1.6f + new Vec2(-away.y, away.x) * 0.6f, 0.8f, mother.pos, 0.4f);
+                            for (int i = 0; i < 3; i++) yield return null;
+                            yield return Shot("53b_baby_close");
                             CreatureView.TestBabyDown = false;
                             // butchering a deer at the kill
                             var kill = world.AddNode(NodeKind.Carcass, Item.RawMeat, cs + new Vec2(7f, -3f), 20, 0, Item.Hide, 1);
@@ -341,18 +345,61 @@ namespace Evolution.Game
                             Place(cam, world, kill.pos + new Vec2(2.2f, -2f), 1.2f, kill.pos, 0.3f);
                             for (int i = 0; i < 2; i++) yield return null;
                             yield return Shot("54_butchering");
+                            // a deer brought down: it lies where it fell and is the carcass (no second, made-up one)
+                            Animal prey = null;
+                            foreach (var an in world.animals) if (an.alive && an.species == Species.Deer && an.ownerTribe < 0) { prey = an; break; }
+                            if (prey != null)
+                            {
+                                Vec2 kp = cs + new Vec2(-6f, -4f);
+                                prey.pos = kp; prey.target = kp;
+                                g.Creatures.BeforeStep();
+                                Place(cam, world, kp + new Vec2(3f, -2.5f), 1.4f, kp, 0.3f);
+                                for (int i = 0; i < 4; i++) yield return null;
+                                prey.alive = false;
+                                var meat = world.AddNode(NodeKind.Carcass, Item.RawMeat, kp, 22, 0, Item.Hide, 1);
+                                meat.expiresDay = world.Day + 4;
+                                for (int i = 0; i < 6; i++) yield return null;
+                                g.WorldView.ForceNodes();
+                                for (int i = 0; i < 2; i++) yield return null;
+                                log.AppendLine($"kill: dead bodies drawn {CreatureView.DeadBodies.Count}");
+                                yield return Shot("54b_deer_kill");
+                            }
+                            // resting herd at midday in summer: grazers lie down
+                            {
+                                long keep3 = world.minute;
+                                long ys = (world.minute / (World.MinutesPerDay * World.DaysPerYear)) * World.MinutesPerDay * World.DaysPerYear;
+                                world.minute = ys + 200L * World.MinutesPerDay + 13 * 60;
+                                Vec2 herdAt = FlatSpot(world, cs + new Vec2(20f, -15f));
+                                GrassField.Pave(herdAt.x, herdAt.y, 10f); g.WorldView.ClearArea(herdAt, 10f);
+                                int placed = 0;
+                                foreach (var an in world.animals)
+                                {
+                                    if (!an.alive || (an.species != Species.Deer && an.species != Species.Aurochs && an.species != Species.Goat && an.species != Species.Alpaca)) continue;
+                                    an.pos = herdAt + new Vec2((placed % 3) * 0.9f, (placed / 3) * 0.9f);       // packed close: they must spread out, not stand inside each other
+                                    an.target = an.pos;
+                                    if (++placed >= 6) break;
+                                }
+                                foreach (var pp in sim.people) if (pp.alive && Vec2.Dist(pp.pos, herdAt) < 35f) pp.pos = pp.pos + (pp.pos - herdAt).Normalized * 40f;
+                                g.Creatures.BeforeStep();
+                                Place(cam, world, herdAt + new Vec2(7f, -6f), 2.0f, herdAt + new Vec2(1f, 1f), 0.4f);
+                                for (int i = 0; i < 10; i++) yield return null;
+                                log.AppendLine($"herd at rest: {placed} animals; " + g.Creatures.ClipAudit(cam.transform.position, 25f));
+                                yield return Shot("56_herd_resting");
+                                world.minute = keep3;
+                            }
                             // wolves' eyes in the dark beyond the fire
                             Animal wolf = null;
                             foreach (var an in world.animals) if (an.alive && an.species == Species.Wolf) { wolf = an; break; }
                             if (wolf != null)
                             {
                                 world.minute = (world.minute / World.MinutesPerDay) * World.MinutesPerDay + 23 * 60;
-                                Vec2 wp2 = hearth + new Vec2(-6f, 5f);
+                                Vec2 wp2 = hearth + new Vec2(-3.5f, 3f);
+                                GrassField.Pave(wp2.x, wp2.y, 4f); g.WorldView.ClearArea(wp2, 4f);
                                 wolf.pos = wp2; wolf.target = wp2;
                                 Vec2 camAt = hearth + new Vec2(1.5f, -1.5f);
                                 g.Creatures.BeforeStep();
                                 for (int i = 0; i < 4; i++) yield return null;
-                                Place(cam, world, camAt, 1.4f, wp2, 0.5f);
+                                Place(cam, world, camAt, 0.9f, wp2, 0.55f);
                                 for (int i = 0; i < 3; i++) yield return null;
                                 CreatureView.EyesShown = 0; yield return null;
                                 log.AppendLine($"wolf {wolf.id} at {Vec2.Dist(wp2, camAt):0} m from the camera, dark {world.IsDark}, eyes drawn {CreatureView.EyesShown}");
@@ -361,6 +408,19 @@ namespace Evolution.Game
                             else log.AppendLine("no wolf for the night shot");
                             world.minute = keep2;
                             testFire.alive = false;
+                            foreach (var c3 in crafters) c3.action = new PersonAction { kind = ActionKind.Idle, target = c3.pos, workMinutes = 1 };
+                            {
+                                // the band going about its day, the simulation running: count bodies passing into things
+                                Vec2 bandAt = sim.TribeOf(cook).home;
+                                Place(cam, world, bandAt + new Vec2(14f, -12f), 10f, bandAt, 0f);
+                                int keepSpeed = g.speedIndex; g.speedIndex = 2;
+                                for (int round = 0; round < 4; round++)
+                                {
+                                    for (int i = 0; i < 6; i++) yield return null;
+                                    log.AppendLine($"audit {round}: " + g.Creatures.ClipAudit(cam.transform.position, 60f));
+                                }
+                                g.speedIndex = keepSpeed;
+                            }
                             foreach (var c3 in crafters) c3.action = new PersonAction { kind = ActionKind.Idle, target = c3.pos, workMinutes = 30 };
                         }
                     }
