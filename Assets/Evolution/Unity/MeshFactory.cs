@@ -289,10 +289,16 @@ namespace Evolution.Game
         {
             var b = new MeshBuilder(5);
             // linear values: the instanced path adds sky ambient on top, and the gamma brown came out nearly white
-            var hide = new Color(0.45f, 0.3f, 0.18f).linear;
-            b.Blob(new Vector3(0, 0.35f, 0), new Vector3(0.9f, 0.35f, 0.4f), hide, 0.1f);
-            b.Blob(new Vector3(1f, 0.2f, 0.1f), new Vector3(0.3f, 0.18f, 0.18f), hide, 0.05f);
-            b.Blob(new Vector3(-0.1f, 0.45f, 0), new Vector3(0.4f, 0.1f, 0.3f), new Color(0.55f, 0.12f, 0.1f).linear, 0.1f);
+            var hide = new Color(0.52f, 0.36f, 0.22f).linear;
+            var belly = new Color(0.72f, 0.62f, 0.5f).linear;
+            var leg = new Color(0.36f, 0.25f, 0.16f).linear;
+            // a deer lying on its side: body, neck and head on the ground, legs out to one side
+            b.Blob(new Vector3(0, 0.2f, 0), new Vector3(0.55f, 0.2f, 0.24f), hide, 0.06f, 4, 9);
+            b.Blob(new Vector3(0.05f, 0.1f, 0.12f), new Vector3(0.45f, 0.1f, 0.14f), belly, 0.05f, 3, 8);
+            b.Cylinder(new Vector3(0.5f, 0.18f, 0f), new Vector3(0.78f, 0.12f, -0.05f), 0.08f, 0.06f, 6, hide);
+            b.Blob(new Vector3(0.88f, 0.1f, -0.06f), new Vector3(0.14f, 0.07f, 0.07f), hide, 0.05f, 3, 6);
+            foreach (var (x, a) in new[] { (0.35f, 0.15f), (0.25f, -0.1f), (-0.35f, 0.1f), (-0.45f, -0.15f) })
+                b.Cylinder(new Vector3(x, 0.08f, 0.16f), new Vector3(x + a, 0.05f, 0.62f), 0.035f, 0.022f, 5, leg);
             return b.Build("Carcass");
         }
 

@@ -1331,6 +1331,15 @@ namespace Evolution.Game
             if (b.toddling) rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(new Vector3(toddleStep.x, 0, toddleStep.z)), Mathf.Clamp01(dt * 4f));
             if (!asleep && rig.sepOff.sqrMagnitude > 0.0001f) { pos += rig.sepOff; pos.y = world.HeightAt(new Vec2(pos.x, pos.z)); }
             if (rig.sleepOff.sqrMagnitude > 0.0001f) { pos += rig.sleepOff; pos.y = world.HeightAt(new Vec2(pos.x, pos.z)); }
+            if (p.action.arrived && p.action.kind == ActionKind.Forage && p.action.node != null && p.action.node.kind == NodeKind.Carcass)
+            {
+                // kneeling at the side of the kill, close enough to reach it with the blade
+                Vector3 c = WorldView.ToWorld(world, p.action.node.pos);
+                Vector3 d = pos - c; d.y = 0;
+                if (d.sqrMagnitude < 0.0001f) d = Quaternion.Euler(0, p.id * 97f, 0) * Vector3.forward;
+                float want = 0.85f * rig.scale;
+                if (d.magnitude < want) { pos = c + d.normalized * want; pos.y = world.HeightAt(new Vec2(pos.x, pos.z)); rig.vis = pos; }
+            }
             bool moving = realSpeed > 0.18f && !asleep && p.AgeYears >= 1.5f;
             if (delta.sqrMagnitude > 0.000025f && !asleep) rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(delta), Mathf.Clamp01(dt * 8f));
             rig.lastPos = pos;
@@ -2098,6 +2107,7 @@ namespace Evolution.Game
                 }
             }
             SweepSites();
+            Seats(camPos);
             // 2. carried babies sit exactly where the mother holds them (whatever the sitting clip does with the hips)
             foreach (var b in bodies.Values)
             {
