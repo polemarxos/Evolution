@@ -288,10 +288,11 @@ namespace Evolution.Game
         public static Mesh Carcass()
         {
             var b = new MeshBuilder(5);
-            var hide = new Color(0.45f, 0.3f, 0.18f);
+            // linear values: the instanced path adds sky ambient on top, and the gamma brown came out nearly white
+            var hide = new Color(0.45f, 0.3f, 0.18f).linear;
             b.Blob(new Vector3(0, 0.35f, 0), new Vector3(0.9f, 0.35f, 0.4f), hide, 0.1f);
             b.Blob(new Vector3(1f, 0.2f, 0.1f), new Vector3(0.3f, 0.18f, 0.18f), hide, 0.05f);
-            b.Blob(new Vector3(-0.1f, 0.45f, 0), new Vector3(0.4f, 0.1f, 0.3f), new Color(0.55f, 0.12f, 0.1f), 0.1f);
+            b.Blob(new Vector3(-0.1f, 0.45f, 0), new Vector3(0.4f, 0.1f, 0.3f), new Color(0.55f, 0.12f, 0.1f).linear, 0.1f);
             return b.Build("Carcass");
         }
 

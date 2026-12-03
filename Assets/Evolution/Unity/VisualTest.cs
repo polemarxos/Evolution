@@ -306,7 +306,10 @@ namespace Evolution.Game
                             kid.action = new PersonAction { kind = ActionKind.Wander, target = kid.pos, arrived = true, workMinutes = 30f, other = potter,
                                 reason = $"Like {potter.name}: {potter.Pronoun} knocks stones, I do it too." };
                             // a toddler and a baby with a mother sitting at home
-                            mother.pos = sim.TribeOf(mother).home + new Vec2(4f, 3f);
+                            Vec2 mhome = sim.TribeOf(mother).home;
+                            mother.pos = FlatSpot(world, mhome + new Vec2(16f, 14f));
+                            if (Vec2.Dist(mother.pos, mhome) > 35f) mother.pos = mhome + (mother.pos - mhome).Normalized * 30f;
+                            GrassField.Pave(mother.pos.x, mother.pos.y, 6f); g.WorldView.ClearArea(mother.pos, 6f);
                             mother.action = new PersonAction { kind = ActionKind.WarmUp, target = mother.pos, arrived = true, workMinutes = 60f };
                             var tod = sim.SpawnForTest(Sex.Female, 2.2f, mother.tribe); tod.motherId = mother.id; tod.pos = mother.pos + new Vec2(0.4f, 0.2f);
                             var tbaby = sim.SpawnForTest(Sex.Male, 0.9f, mother.tribe); tbaby.motherId = mother.id; tbaby.pos = mother.pos + new Vec2(0.4f, 0.2f);
@@ -322,8 +325,9 @@ namespace Evolution.Game
                             Place(cam, world, kid.pos + new Vec2(1.8f, -1.6f), 1.0f, (kid.pos + potter.pos) * 0.5f, 0.4f);
                             for (int i = 0; i < 3; i++) yield return null;
                             yield return Shot("52_child_copying");
-                            Place(cam, world, mother.pos + new Vec2(3.2f, -2.6f), 1.3f, mother.pos, 0.3f);
-                            for (int i = 0; i < 8; i++) yield return null;
+                            Vec2 away = (mother.pos - mhome).Normalized;
+                            Place(cam, world, mother.pos + away * 3.6f + new Vec2(-away.y, away.x) * 1.5f, 1.4f, mother.pos, 0.3f);
+                            for (int i = 0; i < 12; i++) yield return null;
                             log.AppendLine($"toddler at {Vec2.Dist(tod.pos, mother.pos):0.0} m (sim), baby {tbaby.name}");
                             yield return Shot("53_toddler_baby");
                             CreatureView.TestBabyDown = false;
@@ -333,7 +337,7 @@ namespace Evolution.Game
                             cook.pos = kill.pos + new Vec2(0.8f, 0.3f);
                             cook.action = new PersonAction { kind = ActionKind.Forage, target = kill.pos, node = kill, arrived = true, workMinutes = 60f };
                             g.Creatures.BeforeStep(); g.WorldView.ForceNodes();
-                            for (int i = 0; i < 4; i++) yield return null;
+                            for (int i = 0; i < 10; i++) yield return null;
                             Place(cam, world, kill.pos + new Vec2(2.2f, -2f), 1.2f, kill.pos, 0.3f);
                             for (int i = 0; i < 2; i++) yield return null;
                             yield return Shot("54_butchering");
@@ -343,14 +347,15 @@ namespace Evolution.Game
                             if (wolf != null)
                             {
                                 world.minute = (world.minute / World.MinutesPerDay) * World.MinutesPerDay + 23 * 60;
-                                Vec2 wp2 = hearth + new Vec2(-9f, 7f);
+                                Vec2 wp2 = hearth + new Vec2(-6f, 5f);
                                 wolf.pos = wp2; wolf.target = wp2;
                                 Vec2 camAt = hearth + new Vec2(1.5f, -1.5f);
                                 g.Creatures.BeforeStep();
                                 for (int i = 0; i < 4; i++) yield return null;
                                 Place(cam, world, camAt, 1.4f, wp2, 0.5f);
                                 for (int i = 0; i < 3; i++) yield return null;
-                                log.AppendLine($"wolf {wolf.id} at {Vec2.Dist(wp2, camAt):0} m from the camera, dark {world.IsDark}");
+                                CreatureView.EyesShown = 0; yield return null;
+                                log.AppendLine($"wolf {wolf.id} at {Vec2.Dist(wp2, camAt):0} m from the camera, dark {world.IsDark}, eyes drawn {CreatureView.EyesShown}");
                                 yield return Shot("55_wolf_eyes");
                             }
                             else log.AppendLine("no wolf for the night shot");

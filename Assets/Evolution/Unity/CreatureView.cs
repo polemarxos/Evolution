@@ -1696,18 +1696,20 @@ namespace Evolution.Game
 
         /// <summary>After the clip: the head turns to watch someone near, the tail swishes at summer flies.</summary>
         static Material eyeshineWolf, eyeshineDeer;
+        /// <summary>For the visual test: how many animals had shining eyes drawn.</summary>
+        public static int EyesShown;
         static Mesh eyeQuad;
 
         /// <summary>At night the eyes of wolves, foxes, dogs and deer catch the firelight and shine back.</summary>
         void Eyeshine(Beast b, Vector3 camPos)
         {
-            bool shine = world.IsDark && b.head != null && b.rig.root.activeSelf && b.diedAt < 0f &&
+            bool shine = world.IsDark && b.rig.root.activeSelf && b.diedAt < 0f &&
                          (b.species == Species.Wolf || b.species == Species.Fox || b.species == Species.Dog || b.species == Species.Deer);
             if (!shine) { if (b.eyes != null && b.eyes.activeSelf) b.eyes.SetActive(false); return; }
             if (b.eyes == null)
             {
-                eyeshineWolf ??= CityView.Glow(new Color(0.85f, 1f, 0.55f) * 1.6f);
-                eyeshineDeer ??= CityView.Glow(new Color(0.75f, 0.9f, 1f) * 1.1f);
+                eyeshineWolf ??= CityView.Glow(new Color(0.85f, 1f, 0.55f) * 4f);
+                eyeshineDeer ??= CityView.Glow(new Color(0.75f, 0.9f, 1f) * 3f);
                 if (eyeQuad == null)
                 {
                     eyeQuad = new Mesh { name = "EyeQuad" };
@@ -1730,14 +1732,16 @@ namespace Evolution.Game
             b.eyes.SetActive(true);
             float sc = b.rig.scale * (b.species == Species.Deer ? 1.2f : 1f);
             Vector3 fwd = b.rig.facing * Vector3.forward, right = b.rig.facing * Vector3.right;
-            Vector3 c = b.head.position + fwd * 0.1f * sc + Vector3.up * 0.03f * sc;
+            Vector3 c = b.head != null ? b.head.position + fwd * 0.1f * sc + Vector3.up * 0.03f * sc
+                                       : b.rig.root.transform.position + Vector3.up * 0.6f * sc + fwd * 0.55f * sc;     // no head bone found: about where the eyes are
+            EyesShown++;
             Quaternion face = Quaternion.LookRotation(c - camPos);
             for (int i = 0; i < 2; i++)
             {
                 var e = b.eyes.transform.GetChild(i);
                 e.position = c + right * (i == 0 ? -0.045f : 0.045f) * sc;
                 e.rotation = face;
-                e.localScale = Vector3.one * 0.03f * sc / Mathf.Max(0.001f, b.rig.root.transform.lossyScale.x);
+                e.localScale = Vector3.one * 0.05f * sc / Mathf.Max(0.001f, b.rig.root.transform.lossyScale.x);
             }
         }
 

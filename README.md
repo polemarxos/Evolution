@@ -63,7 +63,8 @@ on the roofs in winter and strings of lights over the streets in the last weeks 
 There are temples with Sunday services, weddings, and elections once towns have laws and printing. Geese
 fly over in spring and autumn, and butterflies come out on warm days.
 Up close you can watch people work: flint chips flying, sparks off copper on the anvil stone, the kiln
-spitting sparks, a pot taking shape, hides scraped on a frame, cloth growing on a loom. Everyone has a life story
+spitting sparks, a pot taking shape, hides scraped on a frame, cloth growing on a loom. Meat turns on spits over the fire, babies crawl and toddlers wander round their mothers, kids copy the grown-ups
+with pebbles and sticks, and at night wolves circle the camp with their eyes shining. Everyone has a life story
 you can read, and the ones who stand out get a name like the Hunter or the Healer, and get babies named after them.
 Old people walk with a stick, children play tag, fishing boats go out at dawn. In winter people go out wrapped in
 furs, and later in coats, and on cold days you can see their breath. People plant their feet on slopes and lean

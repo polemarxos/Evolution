@@ -127,7 +127,22 @@ Get the camera close to someone making things and you can watch it happen. Flint
 and pile up by the knapper's knees. Copper gets beaten on a flat anvil stone and throws sparks with every blow, and
 the kiln spits sparks out of the top while charcoal or copper is cooking in it. A potter's pot rises from the
 ground as they work it, hides get scraped on a wooden frame, and once a band can weave, someone stands at a loom
-with clay weights hanging off the threads and the cloth slowly creeping down. Each craft has its own sound.
+with clay weights hanging off the threads and the cloth slowly creeping down. Each craft has its own sound. Cooks put meat on a spit or fish on sticks over the fire and bake flat loaves on a
+hot stone, and you hear the fat spitting. Every blow on the copper lights the anvil for a moment, and the kiln flares
+when it's fed.
+
+## Growing up
+
+Babies old enough to crawl get put down when their mother sits at home and crawl about around her. Toddlers potter
+round her on their own feet, a few steps at a time. Older kids copy whoever is working nearby: they kneel next to the
+knapper with a pebble of their own, or next to the builder with a stick. At fifteen they're counted as grown-ups,
+and once a band has myths there's a dance for them that night.
+
+## Hunting and the night
+
+Hunters creep up on herds bent low and throw from close in. After a kill they kneel by it and cut the meat with a
+flint blade. Some nights a hungry wolf pack circles a camp just past the firelight, never coming in. Get close in
+the dark and you'll see their eyes shining, and the deer's too.
 
 ## Lives and names
 
