@@ -186,6 +186,8 @@ namespace Evolution.Game
             public bool toddling, crawling;   // small children moving about by themselves near their mother
             public GameObject swaddle;        // a fur round a baby
             public Vector3[] limbRest;        // rest scales of thighs and upper arms (children's limbs are shortened)
+            public bool babyBody;             // drawn with the real baby's body (under three)
+            public List<(Transform t, Vector3 p)> babyBones; public float pelvisK = 1f; public Vector3 pelvisLast;
             public Vector3 crawlPos;
             public string gesture;            // procedural extra: "eat", "drink"
             public Vector3 lookAt; public bool hasLook;
@@ -556,6 +558,47 @@ namespace Evolution.Game
         /// the tribe paints (most adults; elders who know the myths wear white clay).</summary>
         /// <summary>The body model: a woman's from eleven; babies and young girls use the flat-chested one.</summary>
         static bool BuiltFemale(Person p) => p.sex == Sex.Female && p.AgeYears >= 11f;
+        /// <summary>Under three, a real baby's body (MakeHuman, see BabyBody) instead of the adult one scaled down.</summary>
+        static bool BuiltBaby(Person p) => p.AgeYears < 3f;
+
+        static readonly Dictionary<int, Material> babySkins = new Dictionary<int, Material>();
+        static Material babyEyes;
+        Material BabySkin(int tone)
+        {
+            if (babySkins.TryGetValue(tone, out var m)) return m;
+            m = new Material(Shader.Find("Standard")) { name = "BabySkin" + tone };
+            m.color = tone == 0 ? new Color(0.94f, 0.78f, 0.69f) : tone == 1 ? new Color(0.78f, 0.58f, 0.43f) : new Color(0.43f, 0.29f, 0.21f);
+            m.SetFloat("_Glossiness", 0.28f);
+            babySkins[tone] = m;
+            return m;
+        }
+
+        /// <summary>Swaps the adult mesh for the baby's, moves the bones to the baby's joints, hides everything grown-up.</summary>
+        void UseBabyBody(Person p, Body b)
+        {
+            SkinnedMeshRenderer body = null;
+            foreach (var smr in b.skin) if (smr != null && smr.sharedMesh != null && (body == null || smr.sharedMesh.vertexCount > body.sharedMesh.vertexCount)) body = smr;
+            BabyBody.Fit fit = null;
+            try { fit = BabyBody.For(body, p.sex == Sex.Female); } catch (System.Exception e) { Debug.LogWarning("baby body: " + e.Message); }
+            if (fit == null) return;
+            foreach (var smr in b.rig.model.GetComponentsInChildren<SkinnedMeshRenderer>(true)) if (smr != body) smr.gameObject.SetActive(false);
+            foreach (var hx in b.hairExtras) if (hx != null) hx.gameObject.SetActive(false);
+            body.sharedMesh = fit.mesh;
+            babyEyes ??= WorldView.LitVertexMaterial;
+            body.sharedMaterials = new[] { BabySkin(b.tone), babyEyes };
+            body.updateWhenOffscreen = false;
+            b.eyes.Clear(); b.hairStyles.Clear(); b.hair = null; b.beard = null; b.eyebrows = null; b.clothes = null; b.mouth = null; b.browShapes = false;
+            b.skin.Clear();
+            b.babyBody = true;
+            b.babyBones = new List<(Transform, Vector3)>();
+            foreach (var t in body.bones)
+            {
+                if (t == null || !fit.localPos.TryGetValue(t.name, out var lp)) continue;
+                if (t.name == "pelvis") continue;
+                b.babyBones.Add((t, lp));
+            }
+            b.pelvisK = fit.pelvisK;
+        }
 
         static string SkinVariant(Person p)
         {
@@ -640,6 +683,7 @@ namespace Evolution.Game
                 }
                 // not every man grows a full beard
                 if (!female && b.beard != null && Mathf.Abs(p.id * 31 + 7) % 5 == 0) b.noBeard = true;
+                if (BuiltBaby(p)) UseBabyBody(p, b);
             }
             return b;
         }
@@ -1556,7 +1600,7 @@ namespace Evolution.Game
         void UpdateLooks(Person p, Body b)
         {
             string sv = SkinVariant(p);
-            if (sv != b.skinVariant && b.rig.fades == null)      // not while fading: the fade keeps a copy of the materials
+            if (sv != b.skinVariant && b.rig.fades == null && !b.babyBody)      // not while fading: the fade keeps a copy of the materials
             {
                 b.skinVariant = sv;
                 var sm = SkinMaterial(b.female, b.tone, sv);
@@ -2023,7 +2067,7 @@ namespace Evolution.Game
             foreach (var p in sim.people)
             {
                 if (!p.alive) continue;
-                if (bodies.TryGetValue(p.id, out var grown) && grown.female != BuiltFemale(p))
+                if (bodies.TryGetValue(p.id, out var grown) && (grown.female != BuiltFemale(p) || (grown.babyBody && !BuiltBaby(p))))
                 {
                     // a girl of eleven gets the grown woman's body (until then the child's body has no breasts)
                     Vector3 keepPos = grown.rig.root.transform.position;
@@ -2123,8 +2167,14 @@ namespace Evolution.Game
                 var b = kv.Value;
                 if (!b.rig.root.activeSelf) continue;
                 b.rig.RestoreScales();
-                if (b.head != null && b.headRest != Vector3.zero) b.head.localScale = b.headRest * b.headScale;
-                ChildLimbs(b);
+                if (b.babyBody)
+                {
+                    foreach (var (bt, lp) in b.babyBones) bt.localPosition = lp;
+                    // the hips' height from the clip, scaled to the baby's (only when the clip wrote it this frame)
+                    if (b.pelvis != null && b.pelvis.localPosition != b.pelvisLast) { b.pelvisLast = b.pelvis.localPosition * b.pelvisK; b.pelvis.localPosition = b.pelvisLast; }
+                }
+                if (b.head != null && b.headRest != Vector3.zero) b.head.localScale = b.headRest * (b.babyBody ? 1f : b.headScale);
+                if (!b.babyBody) ChildLimbs(b);
                 var fp = sim.Get(kv.Key);
                 if (fp != null && (b.rig.root.transform.position - camPos).sqrMagnitude < 30f * 30f) { UpdateFace(fp, b, t); Breath(kv.Key, b, t); if (fp.alive) CraftWork(fp, b, t); }
                 if (b.spine != null)

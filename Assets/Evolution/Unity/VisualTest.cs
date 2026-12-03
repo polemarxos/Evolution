@@ -340,6 +340,17 @@ namespace Evolution.Game
                             Place(cam, world, mother.pos + away * 2.4f + new Vec2(-away.y, away.x) * 0.8f, 1.0f, mother.pos + new Vec2(0.5f, -0.2f), 0.45f);
                             for (int i = 0; i < 3; i++) yield return null;
                             yield return Shot("53b_baby_close");
+                            // the baby's own body, close up (and the toddler's)
+                            foreach (var who in new[] { tbaby, tod })
+                            {
+                                if (!g.Creatures.BodyAt(who.id, out var bpos, out bool babyBody)) continue;
+                                Vec2 bp2 = new Vec2(bpos.x, bpos.z);
+                                Vec2 from2 = bp2 + (bp2 - mother.pos).Normalized * 1.3f + new Vec2(0.4f, -0.3f);
+                                Place(cam, world, from2, 0.55f, bp2, 0.3f);
+                                for (int i = 0; i < 3; i++) yield return null;
+                                log.AppendLine($"{(who == tbaby ? "baby" : "toddler")} {who.name} age {who.AgeYears:0.0}: baby body {babyBody}");
+                                yield return Shot(who == tbaby ? "57_baby_body" : "57b_toddler_body");
+                            }
                             CreatureView.TestBabyDown = false;
                             // butchering a deer at the kill
                             var kill = world.AddNode(NodeKind.Carcass, Item.RawMeat, cs + new Vec2(7f, -3f), 20, 0, Item.Hide, 1);

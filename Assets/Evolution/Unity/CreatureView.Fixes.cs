@@ -149,6 +149,15 @@ namespace Evolution.Game
             }
         }
 
+        /// <summary>For the visual test: where a person's body is drawn, and whether it uses the baby's body.</summary>
+        public bool BodyAt(int id, out Vector3 pos, out bool baby)
+        {
+            pos = Vector3.zero; baby = false;
+            if (!bodies.TryGetValue(id, out var b)) return false;
+            pos = b.rig.root.transform.position; baby = b.babyBody;
+            return true;
+        }
+
         /// <summary>For the visual test: turn an animal to face a point.</summary>
         public void TestFace(int animalId, Vector3 toward)
         {
