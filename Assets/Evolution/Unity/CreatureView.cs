@@ -1718,6 +1718,8 @@ namespace Evolution.Game
         {
             bool shine = world.IsDark && b.rig.root.activeSelf && b.diedAt < 0f &&
                          (b.species == Species.Wolf || b.species == Species.Fox || b.species == Species.Dog || b.species == Species.Deer);
+            // only eyes turned towards the light (the watcher) shine back
+            if (shine) { Vector3 toCam = camPos - b.rig.root.transform.position; toCam.y = 0; shine = Vector3.Dot((b.rig.facing * Vector3.forward), toCam.normalized) > 0.25f; }
             if (!shine) { if (b.eyes != null && b.eyes.activeSelf) b.eyes.SetActive(false); return; }
             if (b.eyes == null)
             {

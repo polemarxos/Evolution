@@ -31,27 +31,31 @@ namespace Evolution.Game
         readonly List<Beast> nearBeasts = new List<Beast>();
         readonly Dictionary<Beast, Vector3> beastSep = new Dictionary<Beast, Vector3>();
 
+        readonly List<Vector3> beastBase = new List<Vector3>();
+
         /// <summary>Animals near the camera keep a body's width from each other and from people.</summary>
         void SeparateBeasts(float dt, Vector3 camPos)
         {
-            nearBeasts.Clear();
+            nearBeasts.Clear(); beastBase.Clear();
             foreach (var b in beasts.Values)
-                if (b.rig.root.activeSelf && b.diedAt < 0f && (b.rig.root.transform.position - camPos).sqrMagnitude < 90f * 90f) nearBeasts.Add(b);
-            foreach (var a in nearBeasts)
+                if (b.rig.root.activeSelf && b.diedAt < 0f && (b.rig.root.transform.position - camPos).sqrMagnitude < 90f * 90f) { nearBeasts.Add(b); beastBase.Add(b.rig.root.transform.position); }
+            // first every push from where the animals stand this frame (before any offset), then apply them all
+            var pushes = new Vector3[nearBeasts.Count];
+            for (int i = 0; i < nearBeasts.Count; i++)
             {
-                beastSep.TryGetValue(a, out var off);
-                Vector3 pa = a.rig.root.transform.position - off;
+                var a = nearBeasts[i];
+                Vector3 pa = beastBase[i];
                 float ra = BodyRadius(a.species) * Mathf.Max(0.5f, a.rig.scale / Mathf.Max(0.001f, a.baseScale));
                 Vector3 push = Vector3.zero;
-                foreach (var o in nearBeasts)
+                for (int k = 0; k < nearBeasts.Count; k++)
                 {
-                    if (o == a) continue;
-                    beastSep.TryGetValue(o, out var oo);
-                    Vector3 d = pa - (o.rig.root.transform.position - oo); d.y = 0;
+                    if (k == i) continue;
+                    var o = nearBeasts[k];
+                    Vector3 d = pa - beastBase[k]; d.y = 0;
                     float min = (ra + BodyRadius(o.species) * Mathf.Max(0.5f, o.rig.scale / Mathf.Max(0.001f, o.baseScale))) * 0.9f;
                     float m = d.magnitude;
                     if (m >= min) continue;
-                    if (m < 1e-3f) d = Quaternion.Euler(0, a.idleSeed * 360f, 0) * Vector3.forward * 0.01f;
+                    if (m < 1e-3f) d = Quaternion.Euler(0, (a.idleSeed * 997f) % 360f, 0) * Vector3.forward;
                     push += d.normalized * (min - m) * 0.5f;
                 }
                 foreach (var pb in bodies.Values)
@@ -62,12 +66,19 @@ namespace Evolution.Game
                     if (m >= min || m < 1e-3f) continue;
                     push += d.normalized * (min - m);         // the animal steps aside, not the person
                 }
-                off = Vector3.Lerp(off, push, Mathf.Clamp01(dt * 6f));
+                pushes[i] = push;
+            }
+            for (int i = 0; i < nearBeasts.Count; i++)
+            {
+                var a = nearBeasts[i];
+                beastSep.TryGetValue(a, out var off);
+                off = Vector3.Lerp(off, pushes[i], Mathf.Clamp01(dt * 6f));
                 beastSep[a] = off;
                 if (off.sqrMagnitude > 1e-5f)
                 {
                     var t = a.rig.root.transform;
-                    Vector3 p = t.position + off; p.y = world.HeightAt(new Vec2(p.x, p.z)) - a.lie * LieDepth(a.species) * (a.rig.scale / Mathf.Max(0.001f, a.baseScale));
+                    Vector3 p = beastBase[i] + off;
+                    p.y = world.HeightAt(new Vec2(p.x, p.z)) - a.lie * LieDepth(a.species) * (a.rig.scale / Mathf.Max(0.001f, a.baseScale));
                     t.position = p;
                 }
             }

@@ -373,8 +373,8 @@ namespace Evolution.Game
                             {
                                 long keep3 = world.minute;
                                 long ys = (world.minute / (World.MinutesPerDay * World.DaysPerYear)) * World.MinutesPerDay * World.DaysPerYear;
-                                world.minute = ys + 200L * World.MinutesPerDay + 13 * 60;
-                                Vec2 herdAt = FlatSpot(world, cs + new Vec2(20f, -15f));
+                                world.minute = ys + 140L * World.MinutesPerDay + 13 * 60;       // summer midday
+                                Vec2 herdAt = FlatSpot(world, FindBiome(world, Biome.Grassland, cs + new Vec2(60f, -40f)));
                                 GrassField.Pave(herdAt.x, herdAt.y, 10f); g.WorldView.ClearArea(herdAt, 10f);
                                 int placed = 0;
                                 foreach (var an in world.animals)
@@ -398,10 +398,11 @@ namespace Evolution.Game
                             if (wolf != null)
                             {
                                 world.minute = (world.minute / World.MinutesPerDay) * World.MinutesPerDay + 23 * 60;
-                                Vec2 wp2 = hearth + new Vec2(-3.5f, 3f);
+                                Vec2 wp2 = FlatSpot(world, FindBiome(world, Biome.Grassland, cs + new Vec2(-50f, 40f)));
                                 GrassField.Pave(wp2.x, wp2.y, 4f); g.WorldView.ClearArea(wp2, 4f);
-                                wolf.pos = wp2; wolf.target = wp2;
-                                Vec2 camAt = hearth + new Vec2(1.5f, -1.5f);
+                                wolf.pos = wp2 + new Vec2(-1.5f, 1.2f); wolf.target = wp2;      // a step towards the watcher, so it faces this way
+                                Vec2 camAt = wp2 + new Vec2(4.5f, -3.5f);
+                                foreach (var an in world.animals) if (an != wolf && an.alive && Vec2.Dist(an.pos, wp2) < 30f) an.pos = an.pos + (an.pos - wp2).Normalized * 40f;
                                 g.Creatures.BeforeStep();
                                 for (int i = 0; i < 4; i++) yield return null;
                                 Place(cam, world, camAt, 0.9f, wp2, 0.55f);
