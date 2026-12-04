@@ -158,6 +158,65 @@ namespace Evolution.Game
             return true;
         }
 
+        ParticleSystem ripples;
+        public static int RipplesMade;
+        /// <summary>An animal drinking, seen up close: small rings spread on the water where its muzzle touches it.</summary>
+        void DrinkRipple(Beast bst, Vector3 pos, Vector3 toWater)
+        {
+            var cam = Camera.main;
+            if (cam == null || (cam.transform.position - pos).sqrMagnitude > 45f * 45f || Time.time < bst.nextRipple) return;
+            bst.nextRipple = Time.time + 0.9f + (bst.idleSeed % 1f) * 0.8f;
+            // the water's edge in front of it
+            Vec2 at = default; bool found = false;
+            for (float d = 0.4f; d <= 3.6f; d += 0.3f)
+            {
+                var q = new Vec2(pos.x + toWater.x * d, pos.z + toWater.z * d);
+                if (world.IsWaterAt(q)) { at = q; found = true; break; }
+            }
+            if (!found) return;
+            var wv = EvolutionGame.Instance != null ? EvolutionGame.Instance.WorldView : null;
+            float level = wv != null ? wv.WaterLevelAt(at) : float.NaN;
+            if (float.IsNaN(level)) return;
+            if (ripples == null)
+            {
+                const int N = 64;
+                var tex = new Texture2D(N, N, TextureFormat.RGBA32, true) { name = "Ripple", wrapMode = TextureWrapMode.Clamp };
+                var px = new Color32[N * N];
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++)
+                    {
+                        float r = new Vector2(x - N / 2f + 0.5f, y - N / 2f + 0.5f).magnitude / (N / 2f);
+                        float ring = Mathf.Exp(-Mathf.Pow((r - 0.82f) / 0.07f, 2f)) + 0.4f * Mathf.Exp(-Mathf.Pow((r - 0.6f) / 0.05f, 2f));
+                        px[y * N + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(ring) * 255f));
+                    }
+                tex.SetPixels32(px); tex.Apply(true);
+                ripples = new GameObject("Ripples").AddComponent<ParticleSystem>();
+                ripples.transform.SetParent(transform);
+                var m = ripples.main; m.startLifetime = 1.8f; m.startSpeed = 0f; m.startSize = 0.12f; m.gravityModifier = 0f;
+                m.startColor = new Color(0.85f, 0.9f, 0.95f, 0.55f); m.simulationSpace = ParticleSystemSimulationSpace.World; m.maxParticles = 300;
+                var e = ripples.emission; e.enabled = false;
+                var sz = ripples.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 9f));
+                var col = ripples.colorOverLifetime; col.enabled = true;
+                var gr = new Gradient(); gr.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0f, 1f) });
+                col.color = gr;
+                var pr = ripples.GetComponent<ParticleSystemRenderer>();
+                pr.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
+                pr.sharedMaterial = new Material(WorldView.SmokeParticleMaterial) { name = "Ripple", mainTexture = tex };
+            }
+            var ep = new ParticleSystem.EmitParams { position = new Vector3(at.x, level + 0.03f, at.y), applyShapeToPosition = false };
+            ripples.Emit(ep, 1);
+            RipplesMade++;
+        }
+
+        /// <summary>For the visual test: where a person's head is and which way the body faces.</summary>
+        public bool HeadOf(int id, out Vector3 head, out Vector3 fwd)
+        {
+            head = Vector3.zero; fwd = Vector3.forward;
+            if (!bodies.TryGetValue(id, out var b) || b.head == null) return false;
+            head = b.head.position; fwd = b.rig.facing * Vector3.forward;
+            return true;
+        }
+
         /// <summary>For the visual test: turn an animal to face a point.</summary>
         public void TestFace(int animalId, Vector3 toward)
         {

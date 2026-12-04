@@ -352,21 +352,18 @@ namespace Evolution.Game
                                 log.AppendLine($"{(who == tbaby ? "baby" : "toddler")} {who.name} age {who.AgeYears:0.0}: baby body {babyBody}");
                                 yield return Shot(who == tbaby ? "57_baby_body" : "57b_toddler_body");
                             }
-                            // a crying baby, close: hungry, mouth open
-                            tbaby.hunger = 0.97f;
-                            for (int i = 0; i < 20; i++) yield return null;
-                            if (g.Creatures.BodyAt(tbaby.id, out var cpos, out _))
+                            // a crying toddler, close: hungry, mouth open, eyes squeezed
+                            tod.hunger = 0.97f;
+                            for (int i = 0; i < 8; i++) yield return null;
+                            if (g.Creatures.HeadOf(tod.id, out var hpos, out var hfwd))
                             {
-                                Vec2 c2 = new Vec2(cpos.x, cpos.z), s2 = (c2 - mother.pos).Normalized;
-                                log.AppendLine($"baby crying {CreatureView.Crying(sim, tbaby, Time.time)}");
-                                Place(cam, world, c2 + new Vec2(-s2.y, s2.x) * 0.8f + s2 * 0.2f, 0.32f, c2, 0.15f);
-                                for (int i = 0; i < 3; i++) yield return null;
-                                yield return Shot("58b_baby_crying");
-                                Place(cam, world, c2 - new Vec2(-s2.y, s2.x) * 0.8f + s2 * 0.2f, 0.32f, c2, 0.15f);
-                                for (int i = 0; i < 3; i++) yield return null;
-                                yield return Shot("58d_baby_crying");
+                                log.AppendLine($"toddler crying {CreatureView.Crying(sim, tod, Time.time)}");
+                                cam.transform.position = hpos + hfwd * 0.6f + Vector3.up * 0.04f + Vector3.Cross(Vector3.up, hfwd) * 0.12f;
+                                cam.transform.LookAt(hpos);
+                                for (int i = 0; i < 2; i++) yield return null;
+                                yield return Shot("58b_toddler_crying");
                             }
-                            tbaby.hunger = 0.2f;
+                            tod.hunger = 0.2f;
                             CreatureView.TestBabyDown = false; CreatureView.TestCrawl = false;
                             // children of four, six, eight and ten in a row: their own bodies, hair, a loincloth or a tunic
                             {
@@ -390,9 +387,84 @@ namespace Evolution.Game
                                 Place(cam, world, row + new Vec2(0f, 4.2f), 1.0f, row, 0.6f);      // and from the other side, the sun on them
                                 for (int i = 0; i < 3; i++) yield return null;
                                 yield return Shot("58e_children_front");
-                                Place(cam, world, kids[1].pos + new Vec2(0.4f, -1.4f), 0.95f, kids[1].pos, 0.8f);
+                                foreach (var (who, nm) in new[] { (kids[1], "58c_child_face"), (kids[3], "58d_girl_face") })
+                                    if (g.Creatures.HeadOf(who.id, out var kh, out var kf2))
+                                    {
+                                        cam.transform.position = kh + kf2 * 0.75f + Vector3.Cross(Vector3.up, kf2) * 0.35f;
+                                        cam.transform.LookAt(kh - Vector3.up * 0.08f);
+                                        for (int i = 0; i < 2; i++) yield return null;
+                                        yield return Shot(nm);
+                                    }
+                                // from behind: the hair
+                                if (g.Creatures.HeadOf(kids[3].id, out var bh, out var bf))
+                                {
+                                    cam.transform.position = bh - bf * 0.8f + Vector3.up * 0.1f;
+                                    cam.transform.LookAt(bh - Vector3.up * 0.15f);
+                                    for (int i = 0; i < 2; i++) yield return null;
+                                    yield return Shot("58f_hair_back");
+                                }
+                                // the same children in a later age: dyed cloth, then trousers
+                                var tribeK = sim.tribes[mother.tribe]; var keepEra = tribeK.era;
+                                foreach (var ch in kids) { ch.wearsClothes = true; ch.clothesCloth = true; }
+                                tribeK.era = (Era)7;
+                                g.Creatures.BeforeStep();
+                                for (int i = 0; i < 4; i++) yield return null;
+                                Place(cam, world, row + new Vec2(0f, 4.2f), 1.0f, row, 0.6f);
                                 for (int i = 0; i < 3; i++) yield return null;
-                                yield return Shot("58c_child_face");
+                                yield return Shot("58g_modern_children");
+                                tribeK.era = keepEra;
+                                foreach (var ch in kids) { ch.clothesCloth = false; }
+                            }
+                            // by the water: a deer drinking (rings on the water), a plover's nest with eggs, then chicks
+                            {
+                                Vec2 land = default, toW = default; bool shore = false;
+                                for (float r = 20f; r < 600f && !shore; r += 15f)
+                                    for (int kq = 0; kq < 24 && !shore; kq++)
+                                    {
+                                        float a = kq * Mathf.PI / 12f;
+                                        var q = cs + new Vec2(Mathf.Cos(a) * r, Mathf.Sin(a) * r);
+                                        if (world.IsWaterAt(q) || !world.IsWalkable(q)) continue;
+                                        for (int j = 0; j < 8; j++)
+                                        {
+                                            var dj = new Vec2(Mathf.Cos(j * Mathf.PI / 4f), Mathf.Sin(j * Mathf.PI / 4f));
+                                            if (world.IsWaterAt(q + dj * 2.2f) && !float.IsNaN(g.WorldView.WaterLevelAt(q + dj * 2.2f))) { land = q; toW = dj; shore = true; break; }
+                                        }
+                                    }
+                                log.AppendLine($"shore for the water shots: {shore} at {land.x:0},{land.y:0}");
+                                if (shore)
+                                {
+                                    Animal deer = null;
+                                    foreach (var an in world.animals) if (an.alive && an.species == Species.Deer && an.ownerTribe < 0) { deer = an; break; }
+                                    if (deer != null) { deer.pos = land; deer.target = land; deer.fleeUntil = 0; }
+                                    GrassField.Pave(land.x, land.y, 3f); g.WorldView.ClearArea(land, 3f);
+                                    Vec2 wside = new Vec2(-toW.y, toW.x);
+                                    Place(cam, world, land + wside * 5f - toW * 1.5f, 1.2f, land + toW * 1.5f, 0.4f);
+                                    for (int i = 0; i < 16; i++) yield return null;
+                                    log.AppendLine($"ripples made {CreatureView.RipplesMade}");
+                                    yield return Shot("59_deer_drinking");
+                                    if (deer != null) deer.pos = land + wside * 60f;
+                                    // a nest near the camera
+                                    Birds.TestNests = true; Birds.TestNestStage = 1;
+                                    Vector3 nestAt = default; bool nest = false;
+                                    for (int cx = Mathf.FloorToInt(land.x / 10f) - 3; cx <= Mathf.FloorToInt(land.x / 10f) + 3 && !nest; cx++)
+                                        for (int cz = Mathf.FloorToInt(land.y / 10f) - 3; cz <= Mathf.FloorToInt(land.y / 10f) + 3 && !nest; cz++)
+                                            if (g.WorldView.GetComponent<Birds>() is Birds bz && bz.NestSpot(cx, cz, out nestAt)) nest = true;
+                                    log.AppendLine($"nest found {nest}");
+                                    if (nest)
+                                    {
+                                        Vec2 n2 = new Vec2(nestAt.x, nestAt.z);
+                                        Place(cam, world, n2 + new Vec2(1.1f, -0.6f), 0.55f, n2, 0.02f);
+                                        for (int i = 0; i < 3; i++) yield return null;
+                                        log.AppendLine($"nests shown {Birds.NestsShown}");
+                                        yield return Shot("59b_nest_eggs");
+                                        Birds.TestNestStage = 2;
+                                        Place(cam, world, n2 + new Vec2(1.4f, -0.8f), 0.6f, n2, 0.02f);
+                                        for (int i = 0; i < 3; i++) yield return null;
+                                        log.AppendLine($"chicks shown {Birds.ChicksShown}");
+                                        yield return Shot("59c_nest_chicks");
+                                    }
+                                    Birds.TestNests = false;
+                                }
                             }
                             // butchering a deer at the kill
                             var kill = world.AddNode(NodeKind.Carcass, Item.RawMeat, cs + new Vec2(7f, -3f), 20, 0, Item.Hide, 1);

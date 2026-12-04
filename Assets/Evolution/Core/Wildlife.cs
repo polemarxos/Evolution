@@ -101,7 +101,7 @@ namespace Evolution.Core
                 a.followCache = mother; a.followMinute = world.minute;
             }
             if (mother != null && Vec2.SqrDist(mother.pos, a.pos) > 200f * 200f) mother = null;
-            return mother != null ? mother.target + rng.InCircle(4f) : t;
+            return mother != null ? mother.target + rng.InCircle(2.2f) : t;      // at her side
         }
 
         readonly Dictionary<int, (ResourceNode node, long minute)> drinkSpots = new Dictionary<int, (ResourceNode, long)>();

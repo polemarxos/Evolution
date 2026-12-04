@@ -27,8 +27,10 @@ namespace Evolution.Game
             public Matrix4x4[] bindposes;
             public Dictionary<string, Vector3> localPos = new Dictionary<string, Vector3>();
             public float pelvisK = 1f;
-            public Mesh hair, longHair, tunic, loincloth;
-            public bool mouth;      // blend shapes 0 open, 1 smile, 2 frown     // shells over the body: hair, a hide tunic, a loincloth
+            public Mesh hair, longHair, tunic, loincloth, trousers, brows;      // shells over the body
+            public Mesh eyes;
+            public bool mouth;      // blend shapes 0 open, 1 smile, 2 frown
+            public Vector3 headEye, headFwd, headUp, headLeft; public float headSp;       // in the head bone's space
         }
 
         static readonly Dictionary<(string, bool), Data> data = new Dictionary<(string, bool), Data>();
@@ -208,42 +210,17 @@ namespace Evolution.Game
             var tris = new List<int>(d.tris);
             if (mirrored) for (int i = 0; i < tris.Count; i += 3) { int t = tris[i + 1]; tris[i + 1] = tris[i + 2]; tris[i + 2] = t; }
 
-            // eyes: small balls in the sockets, white with a dark iris looking forward (second submesh, vertex colours)
-            var eyeTris = new List<int>(); var cols = new List<Color>(); for (int i = 0; i < verts.Count; i++) cols.Add(Color.white);
             int head = boneIndex["Head"];
+            Vector3 upH = rot["Head"] * upA, leftH = rot["Head"] * leftA, fwdH = rot["Head"] * fwdA;
             var eyeC = new List<Vector3>();
             foreach (var s in new[] { "l", "r" })
-            {
-                if (!mh.ContainsKey("eye_" + s)) continue;
-                Vector3 c = newHead["Head"] + rot["Head"] * (Map(mh["eye_" + s]) - Map(mh["Head"]));
-                Vector3 look = rot["Head"] * fwdA;
-                eyeC.Add(c);
-                float rad = 0.105f * scale;
-                int baseIdx = verts.Count, rings = 8, seg = 12;
-                for (int y = 0; y <= rings; y++)
-                    for (int x = 0; x <= seg; x++)
-                    {
-                        float th = Mathf.PI * y / rings, ph = 2f * Mathf.PI * x / seg;
-                        Vector3 nrm = Quaternion.FromToRotation(Vector3.forward, look) * new Vector3(Mathf.Sin(th) * Mathf.Cos(ph), Mathf.Sin(th) * Mathf.Sin(ph), Mathf.Cos(th));
-                        verts.Add(c + nrm * rad); uvs.Add(Vector2.zero);
-                        bws.Add(new BoneWeight { boneIndex0 = head, weight0 = 1f });
-                        float front = Mathf.Cos(th);      // 1 straight ahead
-                        Color col = front > 0.93f ? new Color(0.02f, 0.015f, 0.012f) : front > 0.8f ? new Color(0.16f, 0.1f, 0.07f) : new Color(0.86f, 0.84f, 0.8f);
-                        cols.Add(col.linear);
-                    }
-                for (int y = 0; y < rings; y++)
-                    for (int x = 0; x < seg; x++)
-                    {
-                        int a = baseIdx + y * (seg + 1) + x, b2 = a + seg + 1;
-                        if (mirrored) eyeTris.AddRange(new[] { a, a + 1, b2, a + 1, b2 + 1, b2 }); else eyeTris.AddRange(new[] { a, b2, a + 1, a + 1, b2, b2 + 1 });
-                    }
-            }
+                if (mh.ContainsKey("eye_" + s)) eyeC.Add(newHead["Head"] + rot["Head"] * (Map(mh["eye_" + s]) - Map(mh["Head"])));
 
             var mesh = new Mesh { name = kind + (female ? "F" : "M"), indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-            mesh.SetVertices(verts); mesh.SetUVs(0, uvs); mesh.SetColors(cols);
-            mesh.subMeshCount = 2; mesh.SetTriangles(tris, 0); mesh.SetTriangles(eyeTris, 1);
+            mesh.SetVertices(verts); mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
             mesh.boneWeights = bws.ToArray();
-            bool hasMouth = eyeC.Count == 2 && MouthShapes(mesh, verts, bws, nv, head, eyeC[0], eyeC[1], rot["Head"] * upA, rot["Head"] * leftA, rot["Head"] * fwdA);
+            bool hasMouth = eyeC.Count == 2 && MouthShapes(mesh, verts, bws, nv, head, eyeC[0], eyeC[1], upH, leftH, fwdH);
             // bones moved to the baby's joints, keeping their rest turn
             var nbp = new Matrix4x4[bp.Length];
             var newRest = new Dictionary<string, Matrix4x4>();
@@ -259,6 +236,39 @@ namespace Evolution.Game
             mesh.RecalculateNormals(); mesh.RecalculateTangents(); mesh.RecalculateBounds();
 
             var fit = new Fit { mesh = mesh, bindposes = nbp, mouth = hasMouth };
+
+            // eyes: small balls in the sockets, white with a dark iris looking forward (their own mesh, so they can close)
+            if (eyeC.Count == 2)
+            {
+                var ev = new List<Vector3>(); var ec = new List<Color>(); var ew = new List<BoneWeight>(); var et = new List<int>();
+                foreach (var c in eyeC)
+                {
+                    float rad = 0.105f * scale;
+                    int baseIdx = ev.Count, rings = 8, seg = 12;
+                    for (int y = 0; y <= rings; y++)
+                        for (int x = 0; x <= seg; x++)
+                        {
+                            float th = Mathf.PI * y / rings, ph = 2f * Mathf.PI * x / seg;
+                            Vector3 nrm = Quaternion.FromToRotation(Vector3.forward, fwdH) * new Vector3(Mathf.Sin(th) * Mathf.Cos(ph), Mathf.Sin(th) * Mathf.Sin(ph), Mathf.Cos(th));
+                            ev.Add(c + nrm * rad);
+                            ew.Add(new BoneWeight { boneIndex0 = head, weight0 = 1f });
+                            float front = Mathf.Cos(th);      // 1 straight ahead
+                            Color col = front > 0.93f ? new Color(0.02f, 0.015f, 0.012f) : front > 0.8f ? new Color(0.16f, 0.1f, 0.07f) : new Color(0.86f, 0.84f, 0.8f);
+                            ec.Add(col.linear);
+                        }
+                    for (int y = 0; y < rings; y++)
+                        for (int x = 0; x < seg; x++)
+                        {
+                            int a = baseIdx + y * (seg + 1) + x, b2 = a + seg + 1;
+                            if (mirrored) et.AddRange(new[] { a, a + 1, b2, a + 1, b2 + 1, b2 }); else et.AddRange(new[] { a, b2, a + 1, a + 1, b2, b2 + 1 });
+                        }
+                }
+                var em = new Mesh { name = "ChildEyes" };
+                em.SetVertices(ev); em.SetColors(ec); em.SetTriangles(et, 0); em.boneWeights = ew.ToArray(); em.bindposes = nbp;
+                em.RecalculateNormals(); em.RecalculateBounds();
+                fit.eyes = em;
+            }
+
             // shells: the body's own triangles over a region, pushed out along the normals
             var bodyN = mesh.normals;
             // the normals are split along the texture seams: average them per point, or the shells crack open along a seam
@@ -269,32 +279,128 @@ namespace Evolution.Game
                 for (int i = 0; i < nv; i++) { var k = K(verts[i]); sum[k] = (sum.TryGetValue(k, out var s0) ? s0 : Vector3.zero) + bodyN[i]; }
                 for (int i = 0; i < nv; i++) bodyN[i] = sum[K(verts[i])].normalized;
             }
-            Mesh Shell(int bits, float thickDm, string name)
+            // the middle of the head (between the ears, a little up) and the eye spacing, for hair and brows
+            Vector3 eyeMid = eyeC.Count == 2 ? (eyeC[0] + eyeC[1]) * 0.5f : newHead["Head"];
+            float sp = eyeC.Count == 2 ? Vector3.Distance(eyeC[0], eyeC[1]) : 0.6f * scale;
+            Vector3 crown = eyeMid - fwdH * 0.9f * sp + upH * 0.3f * sp;
+            // hair runs from the crown down over the head: u round the head, v down from the top
+            Vector2 HairUV(Vector3 p)
             {
-                var map = new Dictionary<int, int>(); var sv = new List<Vector3>(); var suv = new List<Vector2>(); var sw = new List<BoneWeight>(); var st = new List<int>();
-                bool In(int i) => i < nv && (d.mask[i] & bits) != 0;
+                Vector3 d = p - crown;
+                float az = Mathf.Atan2(Vector3.Dot(d, leftH), -Vector3.Dot(d, fwdH)) / (2f * Mathf.PI) + 0.5f;    // seam at the forehead
+                float pol = Mathf.Acos(Mathf.Clamp(Vector3.Dot(d.normalized, upH), -1f, 1f)) / Mathf.PI;
+                float len = Vector3.Dot(-d, upH) / sp;          // below the crown, in eye spacings (for hanging hair)
+                return new Vector2(az * 7f, Mathf.Max(pol * 2.2f, pol * 2.2f + Mathf.Max(0f, len - 1.2f) * 0.35f));
+            }
+            Mesh Shell(System.Func<int, bool> In, float thickDm, string name, bool hair = false, float hang = 0f)
+            {
+                var map = new Dictionary<int, int>(); var sv = new List<Vector3>(); var suv = new List<Vector2>(); var sw = new List<BoneWeight>(); var st = new List<int>(); var sn = new List<Vector3>();
+                var edges = new Dictionary<(int, int), int>();
                 for (int i = 0; i < tris.Count; i += 3)
                 {
                     int a = tris[i], b2 = tris[i + 1], c = tris[i + 2];
-                    if (!In(a) || !In(b2) || !In(c)) continue;
+                    if (a >= nv || b2 >= nv || c >= nv || !In(a) || !In(b2) || !In(c)) continue;
+                    if (hair)
+                    {
+                        // hair: every triangle its own corners, so the strands' u can wrap round the head without a smear
+                        var t3 = new[] { a, b2, c }; var uv3 = new Vector2[3];
+                        for (int k = 0; k < 3; k++) uv3[k] = HairUV(verts[t3[k]]);
+                        float mx = Mathf.Max(uv3[0].x, Mathf.Max(uv3[1].x, uv3[2].x));
+                        for (int k = 0; k < 3; k++)
+                        {
+                            if (mx - uv3[k].x > 3.5f) uv3[k].x += 7f;
+                            st.Add(sv.Count); sv.Add(verts[t3[k]] + bodyN[t3[k]] * thickDm * scale); suv.Add(uv3[k]); sw.Add(bws[t3[k]]); sn.Add(bodyN[t3[k]]);
+                        }
+                        foreach (var (p0, p1) in new[] { (a, b2), (b2, c), (c, a) })
+                        {
+                            var key = p0 < p1 ? (p0, p1) : (p1, p0);
+                            edges[key] = edges.TryGetValue(key, out int e) ? e + 1 : 1;
+                        }
+                        continue;
+                    }
                     foreach (int v in new[] { a, b2, c })
                     {
-                        if (!map.TryGetValue(v, out int k)) { k = sv.Count; map[v] = k; sv.Add(verts[v] + bodyN[v] * thickDm * scale); suv.Add(uvs[v]); sw.Add(bws[v]); }
+                        if (!map.TryGetValue(v, out int k)) { k = sv.Count; map[v] = k; sv.Add(verts[v] + bodyN[v] * thickDm * scale); suv.Add(uvs[v]); sw.Add(bws[v]); sn.Add(bodyN[v]); }
                         st.Add(k);
                     }
                 }
                 if (st.Count == 0) return null;
+                if (hang > 0f)
+                {
+                    // long hair falls from the lower edge of the hair at the back and sides, in a two-sided curtain
+                    var hw = new BoneWeight { boneIndex0 = head, weight0 = 1f };
+                    foreach (var kv in edges)
+                    {
+                        if (kv.Value != 1) continue;
+                        int p0 = kv.Key.Item1, p1 = kv.Key.Item2;
+                        Vector3 v0 = verts[p0] + bodyN[p0] * thickDm * scale, v1 = verts[p1] + bodyN[p1] * thickDm * scale;
+                        Vector3 mid = (v0 + v1) * 0.5f - eyeMid;
+                        if (Vector3.Dot(mid, fwdH) > -0.35f * sp || Vector3.Dot(mid, upH) > 0.3f * sp) continue;      // not over the face or the top
+                        float L0 = hang * sp * (0.8f + 0.4f * Mathf.PerlinNoise(v0.x * 9f / sp, v0.z * 9f / sp));
+                        float L1 = hang * sp * (0.8f + 0.4f * Mathf.PerlinNoise(v1.x * 9f / sp, v1.z * 9f / sp));
+                        // hangs down and out a little, clear of the neck
+                        Vector3 out0 = Vector3.ProjectOnPlane(bodyN[p0], upH).normalized * 0.12f, out1 = Vector3.ProjectOnPlane(bodyN[p1], upH).normalized * 0.12f;
+                        Vector3 w0 = v0 + (-upH + out0) * L0, w1 = v1 + (-upH + out1) * L1;
+                        var u0 = HairUV(v0); var u1 = HairUV(v1);
+                        if (Mathf.Abs(u0.x - u1.x) > 3.5f) { if (u0.x < u1.x) u0.x += 7f; else u1.x += 7f; }
+                        Vector3 n = Vector3.Cross(v1 - v0, w0 - v0).normalized;
+                        if (Vector3.Dot(n, mid) < 0f) n = -n;
+                        int i0 = sv.Count;
+                        sv.AddRange(new[] { v0, v1, w1, w0 }); suv.AddRange(new[] { u0, u1, new Vector2(u1.x, u1.y + L1 / sp * 0.5f), new Vector2(u0.x, u0.y + L0 / sp * 0.5f) });
+                        sw.AddRange(new[] { bws[p0], bws[p1], hw, hw }); sn.AddRange(new[] { n, n, n, n });
+                        int i1 = sv.Count;
+                        sv.AddRange(new[] { v0, v1, w1, w0 }); suv.AddRange(new[] { u0, u1, new Vector2(u1.x, u1.y + L1 / sp * 0.5f), new Vector2(u0.x, u0.y + L0 / sp * 0.5f) });
+                        sw.AddRange(new[] { bws[p0], bws[p1], hw, hw }); sn.AddRange(new[] { -n, -n, -n, -n });
+                        st.AddRange(new[] { i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3 });
+                        st.AddRange(new[] { i1, i1 + 2, i1 + 1, i1, i1 + 3, i1 + 2 });
+                    }
+                }
                 var m = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
                 m.SetVertices(sv); m.SetUVs(0, suv); m.SetTriangles(st, 0); m.boneWeights = sw.ToArray(); m.bindposes = nbp;
-                var sn = new Vector3[sv.Count];
-                foreach (var kv in map) sn[kv.Value] = bodyN[kv.Key];
-                m.normals = sn; m.RecalculateTangents(); m.RecalculateBounds();
+                m.SetNormals(sn); m.RecalculateTangents(); m.RecalculateBounds();
                 return m;
             }
-            fit.hair = Shell(1, 0.09f, "HairCap");
-            fit.longHair = Shell(1 | 2, 0.12f, "HairLong");
-            fit.tunic = Shell(4, 0.07f, "Tunic");
-            fit.loincloth = Shell(8, 0.085f, "Loincloth");
+            bool Bits(int i, int bits) => (d.mask[i] & bits) != 0;
+            // which bones a vertex hangs on most
+            float On(int i, System.Func<string, bool> bone)
+            {
+                float w = 0f; var bw = bws[i];
+                if (bw.weight0 > 0f && bone(bones[bw.boneIndex0].name)) w += bw.weight0;
+                if (bw.weight1 > 0f && bone(bones[bw.boneIndex1].name)) w += bw.weight1;
+                if (bw.weight2 > 0f && bone(bones[bw.boneIndex2].name)) w += bw.weight2;
+                if (bw.weight3 > 0f && bone(bones[bw.boneIndex3].name)) w += bw.weight3;
+                return w;
+            }
+            fit.hair = Shell(i => Bits(i, 1), 0.09f, "HairCap", true);
+            fit.longHair = Shell(i => Bits(i, 1 | 2), 0.12f, "HairLong", true, 2.6f);
+            fit.tunic = Shell(i => Bits(i, 4), 0.07f, "Tunic");
+            fit.loincloth = Shell(i => Bits(i, 8), 0.085f, "Loincloth");
+            // trousers for the modern ages: the hips and the legs down to the ankle
+            fit.trousers = Shell(i => Bits(i, 8) || (On(i, n => n.StartsWith("thigh") || n.StartsWith("calf")) > 0.55f && On(i, n => n.StartsWith("foot") || n.StartsWith("ball")) < 0.2f), 0.06f, "Trousers");
+            // eyebrows: an arch of skin above each eye, on the front of the face
+            if (eyeC.Count == 2)
+                fit.brows = Shell(i =>
+                {
+                    if (bws[i].boneIndex0 != head) return false;
+                    foreach (var e in eyeC)
+                    {
+                        Vector3 dd = verts[i] - e;
+                        float dy = Vector3.Dot(dd, upH), dx = Vector3.Dot(dd, leftH), df = Vector3.Dot(dd, fwdH);
+                        float arch = 0.32f * sp - 0.25f * dx * dx / sp;
+                        if (Mathf.Abs(dx) < 0.34f * sp && dy > arch - 0.05f * sp && dy < arch + 0.06f * sp && df > -0.3f * sp && Vector3.Dot(bodyN[i], fwdH) > 0.35f) return true;
+                    }
+                    return false;
+                }, 0.02f, "Brows");
+            // where the head is, in the head bone's own space, for buns, ponytails and braids
+            if (newRest.TryGetValue("Head", out var hr))
+            {
+                var inv = hr.inverse;
+                fit.headEye = inv.MultiplyPoint3x4(eyeMid);
+                fit.headFwd = inv.MultiplyVector(fwdH); fit.headUp = inv.MultiplyVector(upH); fit.headLeft = inv.MultiplyVector(leftH);
+                float k = fit.headFwd.magnitude;
+                fit.headFwd /= k; fit.headUp.Normalize(); fit.headLeft.Normalize();
+                fit.headSp = sp * k;
+            }
             // the local positions the bones must hold (the clips key positions for adult lengths)
             var smrW2L = adult.transform.worldToLocalMatrix;
             foreach (var n in order)

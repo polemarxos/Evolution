@@ -188,7 +188,7 @@ namespace Evolution.Game
             public Vector3[] limbRest;        // rest scales of thighs and upper arms (children's limbs are shortened)
             public bool babyBody;             // drawn with a real child's body (under eleven)
             public string childKind;          // which: Baby, Child3, Child6, Child9
-            public SkinnedMeshRenderer loincloth;
+            public SkinnedMeshRenderer loincloth, trousers, childEyes; public bool childShut;
             public Transform[] crawlRig;      // spine, neck, head, toes, fingers for the crawling pose
             public List<(Transform t, Vector3 p)> babyBones; public float pelvisK = 1f; public Vector3 pelvisLast;
             public Vector3 crawlPos;
@@ -593,7 +593,7 @@ namespace Evolution.Game
             foreach (var hx in b.hairExtras) if (hx != null) hx.gameObject.SetActive(false);
             body.sharedMesh = fit.mesh;
             babyEyes ??= WorldView.LitVertexMaterial;
-            body.sharedMaterials = new[] { BabySkin(b.tone), babyEyes };
+            body.sharedMaterials = new[] { BabySkin(b.tone) };
             body.updateWhenOffscreen = false;
             b.eyes.Clear(); b.hairStyles.Clear(); b.hair = null; b.beard = null; b.eyebrows = null; b.clothes = null; b.mouth = null; b.browShapes = false;
             b.skin.Clear();
@@ -610,11 +610,35 @@ namespace Evolution.Game
                 s.localBounds = body.localBounds;
                 return s;
             }
-            // girls and some boys have longer hair falling down the back; the rest a short crop
-            bool longHair = kind != "Baby" && (p.sex == Sex.Female ? p.id % 5 != 0 : p.id % 4 == 0);
-            b.hair = Shell(longHair ? fit.longHair : fit.hair, HairMaterial(), "ChildHair");
+            b.childEyes = Shell(fit.eyes, babyEyes, "ChildEyes");
+            b.eyebrows = Shell(fit.brows, ChildHairMaterial(), "ChildBrows");
+            // girls from five often tie their hair back in a ponytail or two braids; otherwise most girls and some boys
+            // wear it long down the back, the rest a short crop
+            int tie = p.sex == Sex.Female && kind != "Baby" ? Mathf.Abs(p.id * 7 + 1) % 3 : 2;      // 0 ponytail, 1 braids, 2 loose
+            bool longHair = kind != "Baby" && tie == 2 && (p.sex == Sex.Female ? p.id % 5 != 0 : p.id % 4 == 0);
+            b.hair = Shell(longHair ? fit.longHair : fit.hair, ChildHairMaterial(), "ChildHair");
             b.clothes = Shell(fit.tunic, HideMaterial(), "ChildTunic");
             b.loincloth = Shell(fit.loincloth, HideMaterial(), "ChildLoincloth");
+            b.trousers = Shell(fit.trousers, HideMaterial(), "ChildTrousers");
+            if (tie < 2 && b.head != null && fit.headSp > 0f)
+            {
+                EnsureHairMeshes();
+                float u = fit.headEye.magnitude;
+                Vector3 F = fit.headFwd, U = fit.headUp, L = fit.headLeft;
+                Vector3 centre = fit.headEye - F * 0.85f * u + U * 0.25f * u;
+                var face = Quaternion.LookRotation(F, U);
+                void Piece(Mesh m, Vector3 at, float size, Quaternion r)
+                {
+                    var go = new GameObject("ChildHairExtra");
+                    go.transform.SetParent(b.head, false);
+                    go.transform.localPosition = at; go.transform.localRotation = r; go.transform.localScale = Vector3.one * size;
+                    go.AddComponent<MeshFilter>().sharedMesh = m;
+                    var rr = go.AddComponent<MeshRenderer>(); rr.sharedMaterial = ChildHairMaterial();
+                    b.hairExtras.Add(rr);
+                }
+                if (tie == 0) Piece(tailMesh, centre - F * 0.9f * u + U * 0.2f * u, 2.5f * u, face * Quaternion.Euler(-12f, 0f, 0f));
+                else for (int s = -1; s <= 1; s += 2) Piece(braidMesh, centre - L * s * 0.72f * u - F * 0.15f * u - U * 0.1f * u, 2.4f * u, face * Quaternion.Euler(8f, 0f, s * 6f));
+            }
             b.lookKey = -1;
             b.babyBones = new List<(Transform, Vector3)>();
             foreach (var t in body.bones)
@@ -1046,6 +1070,15 @@ namespace Evolution.Game
                 b.mouth.SetBlendShapeWeight(b.mouthShape + 2, b.frown * 100f);
             }
             Tears(b, t);
+            if (b.childEyes != null)
+            {
+                // a child's eyes close in sleep, in a blink, and squeeze shut in the worst of a cry
+                bool sleepy0 = p.fatigue > 0.75f;
+                if (t > b.nextBlink) { b.blinkUntil = t + (sleepy0 ? 0.45f : 0.12f); b.nextBlink = t + (sleepy0 ? 1.2f : 2.5f) + Mathf.Abs(Mathf.Sin(t * 7.3f + p.id)) * (sleepy0 ? 2f : 4f); }
+                bool shut0 = b.rig.current == "LayToIdle" || sim.IsAsleep(p) || t < b.blinkUntil || (Crying(sim, p, t) && Mathf.Sin(t * 1.7f + p.id) > 0.1f);
+                if (shut0 != b.childShut) { b.childShut = shut0; b.childEyes.sharedMaterial = shut0 ? BabySkin(b.tone) : babyEyes; }
+                return;
+            }
             // blinking: the eye takes the colour of the lid for a moment
             if (b.eyes.Count == 0 || b.rig.fades != null) return;
             bool asleep = b.rig.current == "LayToIdle";
@@ -1715,6 +1748,50 @@ namespace Evolution.Game
                 if (gloss >= 0f) mpb.SetFloat("_Glossiness", gloss);
                 b.clothes.SetPropertyBlock(mpb);
             }
+            // children of the steam age on wear trousers or shorts under the top: dark wool, later denim and bright colours
+            if (b.trousers != null)
+            {
+                bool on = p.wearsClothes && p.clothesCloth && era >= 5 && p.AgeYears >= 1.5f;
+                b.trousers.gameObject.SetActive(on);
+                if (on)
+                {
+                    Color[] legs = era <= 6 ? new[] { new Color(0.2f, 0.19f, 0.18f), new Color(0.3f, 0.26f, 0.2f), new Color(0.22f, 0.24f, 0.3f) }
+                        : era <= 8 ? new[] { new Color(0.2f, 0.28f, 0.45f), new Color(0.15f, 0.2f, 0.35f), new Color(0.12f, 0.12f, 0.14f), new Color(0.55f, 0.48f, 0.35f) }
+                        : new[] { new Color(0.7f, 0.72f, 0.78f), new Color(0.2f, 0.22f, 0.26f), new Color(0.45f, 0.6f, 0.7f) };
+                    mpb.Clear(); mpb.SetColor(ColorId, legs[Mathf.Abs(p.id * 5 + p.bornDay) % legs.Length]);
+                    mpb.SetFloat("_Glossiness", 0.08f);
+                    b.trousers.SetPropertyBlock(mpb);
+                }
+            }
+        }
+
+        static Material childHairMat;
+        /// <summary>Children's hair: fine strands running from the crown down (a texture made here; the grown-ups' hair
+        /// texture is laid out for their own hair meshes and turned to patches on a child's head).</summary>
+        static Material ChildHairMaterial()
+        {
+            if (childHairMat != null) return childHairMat;
+            const int W = 256, H = 256;
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "ChildHairStrands", wrapMode = TextureWrapMode.Repeat };
+            var px = new Color32[W * H];
+            var rnd = new System.Random(17);
+            var col = new float[W];
+            for (int x = 0; x < W; x++) col[x] = 0.55f + 0.3f * (float)rnd.NextDouble();
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    // strands: bright and dark lines along v, wandering a little, with a soft sheen band
+                    float wob = Mathf.Sin(y * 0.05f + x * 0.31f) * 1.2f;
+                    int xs = ((int)(x + wob) % W + W) % W;
+                    float v = col[xs] * (0.85f + 0.15f * Mathf.Sin(y * 0.02f + xs));
+                    float sheen = 1f + 0.25f * Mathf.Exp(-Mathf.Pow((y % 128 - 40) / 18f, 2f));
+                    byte g = (byte)Mathf.Clamp(v * sheen * 200f, 0f, 255f);
+                    px[y * W + x] = new Color32(g, g, g, 255);
+                }
+            tex.SetPixels32(px); tex.Apply(true);
+            childHairMat = new Material(Shader.Find("Standard")) { name = "ChildHair", mainTexture = tex };
+            childHairMat.SetFloat("_Glossiness", 0.32f);
+            return childHairMat;
         }
 
         static Material hairMat;
@@ -1774,6 +1851,7 @@ namespace Evolution.Game
             public GameObject eyes;           // eyeshine in the dark
             public float lie;                 // 0 standing, 1 bedded down
             public float carcassCheckAt; public bool carcassHere;
+            public float nextRipple;          // drinking: rings spreading on the water
         }
 
         /// <summary>What a standing animal does: grazes and looks up, drinks at the water's edge, rests with its head low at
@@ -1790,6 +1868,7 @@ namespace Evolution.Game
                 var q = new Vec2(pos.x + Mathf.Cos(ang) * 3.5f, pos.z + Mathf.Sin(ang) * 3.5f);
                 if (!world.IsWaterAt(q)) continue;
                 rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang))), Mathf.Clamp01(Time.deltaTime * 2f));
+                DrinkRipple(bst, pos, new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang)));
                 return "Eating";
             }
             // rutting stags

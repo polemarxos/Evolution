@@ -232,6 +232,7 @@ namespace Evolution.Game
             }
             if (!grounded) flying += Migrants(camPos, dt);
             Butterflies(camPos, dt);
+            Nests(camPos, dt);
             Flying = flying; NearestFlock = nearestPos;
             Vector3 g0 = new Vector3(1e6f, 0, 0), c0 = g0; float gd = float.MaxValue, cd = float.MaxValue;
             foreach (var f in flocks)
@@ -412,6 +413,170 @@ namespace Evolution.Game
             }
             fliesPlaced = true;
             Draw(Kind.Butterfly);
+        }
+
+        // ------------------------------------------------------------ nests on the ground by the water
+
+        Mesh nestMesh, eggMesh, chickMesh; Mesh[] sitter;
+        Material nestMat;
+        readonly List<Matrix4x4> nestDraw = new List<Matrix4x4>(), eggDraw = new List<Matrix4x4>(), chickDraw = new List<Matrix4x4>(), sitDraw = new List<Matrix4x4>();
+        public static int NestsShown, ChicksShown;
+        public static bool TestNests;      // for the visual test: nests anywhere near the camera, whatever the season
+        public static int TestNestStage = 1;
+
+        static float Hash(int x, int y, int s) { uint h = (uint)(x * 73856093 ^ y * 19349663 ^ s * 83492791); h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15; return (h & 0xffffff) / (float)0x1000000; }
+
+        /// <summary>A place for a nest: grass near water, not paved, not where people are.</summary>
+        public bool NestSpot(int cx, int cz, out Vector3 at, float yawSeed = 0f)
+        {
+            at = default;
+            if (Hash(cx, cz, 5) > (TestNests ? 0.5f : 0.14f)) return false;
+            var q = new Vec2((cx + 0.2f + Hash(cx, cz, 6) * 0.6f) * 10f, (cz + 0.2f + Hash(cx, cz, 7) * 0.6f) * 10f);
+            if (world.IsWaterAt(q)) return false;
+            var b = world.BiomeAt(q);
+            if (b != Biome.Grassland && b != Biome.Beach && b != Biome.Hills) return false;
+            if (GrassField.Paved.Contains((Mathf.FloorToInt(q.x / GrassField.PaveCell), Mathf.FloorToInt(q.y / GrassField.PaveCell)))) return false;
+            bool water = TestNests;
+            for (int k = 0; k < 8 && !water; k++) { float a = k * Mathf.PI / 4f; if (world.IsWaterAt(q + new Vec2(Mathf.Cos(a) * 7f, Mathf.Sin(a) * 7f))) water = true; }
+            if (!water) return false;
+            at = new Vector3(q.x, world.HeightAt(q), q.y);
+            return true;
+        }
+
+        /// <summary>In spring, ground-nesting birds (plovers, lapwings) lay in a scrape of twigs on the grass near water:
+        /// eggs first, then downy chicks running round the nest. The parent sits on the nest, and slips off when someone
+        /// comes near. Only drawn close to the camera.</summary>
+        void Nests(Vector3 cam, float dt)
+        {
+            NestsShown = 0; ChicksShown = 0;
+            int doy = world.DayOfYear;
+            bool eggs = doy >= 35 && doy < 72, chicks = doy >= 72 && doy < 110;
+            if (TestNests) { eggs = TestNestStage == 1; chicks = TestNestStage == 2; }
+            float groundY = world.HeightAt(new Vec2(cam.x, cam.z));
+            if ((!eggs && !chicks) || cam.y - groundY > 30f) return;
+            if (nestMesh == null)
+            {
+                nestMesh = NestMesh(); eggMesh = Blob(0.022f, 0.03f, new Color(0.74f, 0.72f, 0.58f), new Color(0.3f, 0.25f, 0.18f), 1);
+                chickMesh = Blob(0.035f, 0.035f, new Color(0.62f, 0.55f, 0.4f), new Color(0.2f, 0.17f, 0.12f), 2);
+                sitter = BuildFrames(0.24f, 0.1f, new Color(0.45f, 0.38f, 0.28f), new Color(0.35f, 0.3f, 0.22f), new Color(0.1f, 0.1f, 0.1f));
+                nestMat = mat;
+            }
+            int c0x = Mathf.FloorToInt((cam.x - 40f) / 10f), c1x = Mathf.FloorToInt((cam.x + 40f) / 10f);
+            int c0z = Mathf.FloorToInt((cam.z - 40f) / 10f), c1z = Mathf.FloorToInt((cam.z + 40f) / 10f);
+            float t = Time.time;
+            for (int cx = c0x; cx <= c1x; cx++)
+                for (int cz = c0z; cz <= c1z; cz++)
+                {
+                    if (!NestSpot(cx, cz, out var at)) continue;
+                    float dc = (at - cam).sqrMagnitude;
+                    if (dc > 40f * 40f) continue;
+                    float yaw = Hash(cx, cz, 8) * 360f;
+                    nestDraw.Add(Matrix4x4.TRS(at, Quaternion.Euler(0, yaw, 0), Vector3.one));
+                    NestsShown++;
+                    // anyone near? the parent slips off
+                    bool disturbed = dc < 5f * 5f;
+                    var p2 = new Vec2(at.x, at.z);
+                    foreach (var pp in EvolutionGame.Instance != null ? EvolutionGame.Instance.Sim.people : null ?? new List<Person>())
+                        if (pp.alive && Vec2.SqrDist(pp.pos, p2) < 9f * 9f) { disturbed = true; break; }
+                    int n = 3 + (int)(Hash(cx, cz, 9) * 2f);
+                    if (eggs)
+                    {
+                        for (int i = 0; i < n; i++)
+                        {
+                            float a = i * 6.283f / n + yaw * 0.0174f;
+                            eggDraw.Add(Matrix4x4.TRS(at + new Vector3(Mathf.Cos(a) * 0.028f, 0.035f, Mathf.Sin(a) * 0.028f), Quaternion.Euler(70f, a * 57.3f, 0f), Vector3.one));
+                        }
+                        if (!disturbed) sitDraw.Add(Matrix4x4.TRS(at + Vector3.up * 0.07f, Quaternion.Euler(0, yaw, 0), Vector3.one));
+                    }
+                    else
+                    {
+                        // chicks potter about the nest, stopping to peck; they huddle under the parent when it is cold
+                        for (int i = 0; i < n; i++)
+                        {
+                            float ph = t * 0.35f + i * 2.1f + cx;
+                            float r = disturbed ? 0.12f : 0.25f + 0.35f * Mathf.PerlinNoise(ph, i);
+                            float a = i * 6.283f / n + Mathf.Sin(ph * 0.7f) * 1.2f;
+                            var cp = at + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
+                            cp.y = world.HeightAt(new Vec2(cp.x, cp.z)) + 0.03f + Mathf.Max(0f, Mathf.Sin(ph * 9f)) * 0.008f;
+                            chickDraw.Add(Matrix4x4.TRS(cp, Quaternion.Euler(Mathf.Sin(ph * 3f) > 0.7f ? 35f : 0f, a * 57.3f + 90f, 0f), Vector3.one));
+                            ChicksShown++;
+                        }
+                        if (!disturbed) sitDraw.Add(Matrix4x4.TRS(at + new Vector3(0.3f, 0.07f, 0.1f), Quaternion.Euler(0, yaw + 40f, 0), Vector3.one));
+                    }
+                }
+            var rp = new RenderParams(nestMat) { shadowCastingMode = ShadowCastingMode.On, receiveShadows = true, matProps = props, worldBounds = new Bounds(cam, Vector3.one * 200f) };
+            if (nestDraw.Count > 0) Graphics.RenderMeshInstanced(rp, nestMesh, 0, nestDraw);
+            if (eggDraw.Count > 0) Graphics.RenderMeshInstanced(rp, eggMesh, 0, eggDraw);
+            if (chickDraw.Count > 0) Graphics.RenderMeshInstanced(rp, chickMesh, 0, chickDraw);
+            if (sitDraw.Count > 0) Graphics.RenderMeshInstanced(rp, sitter[3], 0, sitDraw);
+            nestDraw.Clear(); eggDraw.Clear(); chickDraw.Clear(); sitDraw.Clear();
+        }
+
+        /// <summary>A shallow scrape lined with a ring of twigs and dry grass.</summary>
+        static Mesh NestMesh()
+        {
+            var v = new List<Vector3>(); var c = new List<Color>(); var tr = new List<int>();
+            var rnd = new System.Random(3);
+            void Box(Vector3 a, Vector3 b, float w, Color col)
+            {
+                Vector3 d = (b - a).normalized, s = Vector3.Cross(d, Vector3.up).normalized * w, u = Vector3.up * w;
+                int i0 = v.Count;
+                Vector3[] p = { a - s - u, a + s - u, a + s + u, a - s + u, b - s - u, b + s - u, b + s + u, b - s + u };
+                v.AddRange(p); for (int k = 0; k < 8; k++) c.Add(col.linear);
+                int[] f = { 0, 3, 2, 0, 2, 1, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 3, 7, 6, 3, 6, 2, 1, 2, 6, 1, 6, 5, 0, 4, 7, 0, 7, 3 };
+                foreach (int k in f) tr.Add(i0 + k);
+            }
+            // the floor: a dark disc of dry grass
+            int ci = v.Count; v.Add(new Vector3(0, 0.012f, 0)); c.Add(new Color(0.32f, 0.26f, 0.17f).linear);
+            for (int k = 0; k <= 12; k++) { float a = k * Mathf.PI * 2f / 12f; v.Add(new Vector3(Mathf.Cos(a) * 0.1f, 0.01f, Mathf.Sin(a) * 0.1f)); c.Add(new Color(0.4f, 0.33f, 0.22f).linear); }
+            for (int k = 0; k < 12; k++) { tr.Add(ci); tr.Add(ci + 2 + k); tr.Add(ci + 1 + k); }
+            // the rim: twigs laid round in two layers
+            for (int layer = 0; layer < 2; layer++)
+                for (int k = 0; k < 16; k++)
+                {
+                    float a = k * Mathf.PI * 2f / 16f + layer * 0.2f, a2 = a + 0.55f + (float)rnd.NextDouble() * 0.2f;
+                    float r = 0.1f + (float)rnd.NextDouble() * 0.015f, y = 0.012f + layer * 0.014f;
+                    var col = Color.Lerp(new Color(0.42f, 0.33f, 0.2f), new Color(0.6f, 0.52f, 0.36f), (float)rnd.NextDouble());
+                    Box(new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r), new Vector3(Mathf.Cos(a2) * r, y + 0.005f, Mathf.Sin(a2) * r), 0.006f, col);
+                }
+            var m = new Mesh { name = "Nest" }; m.SetVertices(v); m.SetColors(c); m.SetTriangles(tr, 0); m.RecalculateNormals(); m.RecalculateBounds();
+            return m;
+        }
+
+        /// <summary>An egg (kind 1: speckled oval) or a downy chick (kind 2: round body, small head, dark bill).</summary>
+        static Mesh Blob(float rx, float ry, Color main, Color dark, int kind)
+        {
+            var v = new List<Vector3>(); var c = new List<Color>(); var tr = new List<int>();
+            void Ball(Vector3 o, float ax, float ay, float az, Color col, Color spot, float spots)
+            {
+                int i0 = v.Count, R = 7, S = 10;
+                for (int y = 0; y <= R; y++)
+                    for (int x = 0; x <= S; x++)
+                    {
+                        float th = Mathf.PI * y / R, ph = 2f * Mathf.PI * x / S;
+                        var n = new Vector3(Mathf.Sin(th) * Mathf.Cos(ph), Mathf.Cos(th), Mathf.Sin(th) * Mathf.Sin(ph));
+                        v.Add(o + new Vector3(n.x * ax, n.y * ay, n.z * az));
+                        float sp = Mathf.PerlinNoise(x * 1.7f + o.x * 50f, y * 1.9f);
+                        c.Add((sp > 1f - spots ? spot : col).linear);
+                    }
+                for (int y = 0; y < R; y++)
+                    for (int x = 0; x < S; x++)
+                    {
+                        int a = i0 + y * (S + 1) + x, b = a + S + 1;
+                        tr.AddRange(new[] { a, a + 1, b, a + 1, b + 1, b });
+                    }
+            }
+            if (kind == 1) Ball(Vector3.zero, rx, ry, rx, main, dark, 0.3f);
+            else
+            {
+                Ball(new Vector3(0, ry, 0), rx, ry * 0.85f, rx * 1.15f, main, dark, 0.15f);                    // body
+                Ball(new Vector3(0, ry * 1.9f, rx * 0.8f), rx * 0.55f, rx * 0.55f, rx * 0.55f, main, dark, 0.1f);  // head
+                Ball(new Vector3(0, ry * 1.85f, rx * 1.35f), rx * 0.12f, rx * 0.1f, rx * 0.25f, dark, dark, 0f);   // bill
+                Ball(new Vector3(0.012f, 0.004f, 0f), 0.004f, 0.012f, 0.004f, dark, dark, 0f);                   // legs
+                Ball(new Vector3(-0.012f, 0.004f, 0f), 0.004f, 0.012f, 0.004f, dark, dark, 0f);
+            }
+            var m = new Mesh { name = kind == 1 ? "Egg" : "Chick" }; m.SetVertices(v); m.SetColors(c); m.SetTriangles(tr, 0); m.RecalculateNormals(); m.RecalculateBounds();
+            return m;
         }
 
         // ------------------------------------------------------------ geese on passage
