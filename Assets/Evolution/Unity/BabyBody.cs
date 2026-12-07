@@ -250,10 +250,10 @@ namespace Evolution.Game
                         {
                             float th = Mathf.PI * y / rings, ph = 2f * Mathf.PI * x / seg;
                             Vector3 nrm = Quaternion.FromToRotation(Vector3.forward, fwdH) * new Vector3(Mathf.Sin(th) * Mathf.Cos(ph), Mathf.Sin(th) * Mathf.Sin(ph), Mathf.Cos(th));
-                            ev.Add(c + nrm * rad);
+                            ev.Add(c + fwdH.normalized * (0.25f * rad) + nrm * rad);
                             ew.Add(new BoneWeight { boneIndex0 = head, weight0 = 1f });
                             float front = Mathf.Cos(th);      // 1 straight ahead
-                            Color col = front > 0.93f ? new Color(0.02f, 0.015f, 0.012f) : front > 0.8f ? new Color(0.16f, 0.1f, 0.07f) : new Color(0.86f, 0.84f, 0.8f);
+                            Color col = front > 0.9f ? new Color(0.02f, 0.015f, 0.012f) : front > 0.68f ? new Color(0.3f, 0.18f, 0.1f) : new Color(0.86f, 0.84f, 0.8f);
                             ec.Add(col.linear);
                         }
                     for (int y = 0; y < rings; y++)

@@ -439,15 +439,15 @@ namespace Evolution.Game
                                     GrassField.Pave(land.x, land.y, 3f); g.WorldView.ClearArea(land, 3f);
                                     Vec2 wside = new Vec2(-toW.y, toW.x);
                                     Place(cam, world, land + wside * 5f - toW * 1.5f, 1.2f, land + toW * 1.5f, 0.4f);
-                                    for (int i = 0; i < 16; i++) yield return null;
+                                    for (int i = 0; i < 16; i++) { if (deer != null) { deer.pos = land; deer.target = land; deer.fleeUntil = 0; } yield return null; }
                                     log.AppendLine($"ripples made {CreatureView.RipplesMade}");
                                     yield return Shot("59_deer_drinking");
                                     if (deer != null) deer.pos = land + wside * 60f;
                                     // a nest near the camera
                                     Birds.TestNests = true; Birds.TestNestStage = 1;
                                     Vector3 nestAt = default; bool nest = false;
-                                    for (int cx = Mathf.FloorToInt(land.x / 10f) - 3; cx <= Mathf.FloorToInt(land.x / 10f) + 3 && !nest; cx++)
-                                        for (int cz = Mathf.FloorToInt(land.y / 10f) - 3; cz <= Mathf.FloorToInt(land.y / 10f) + 3 && !nest; cz++)
+                                    for (int cx = Mathf.FloorToInt(land.x / 10f) - 6; cx <= Mathf.FloorToInt(land.x / 10f) + 6 && !nest; cx++)
+                                        for (int cz = Mathf.FloorToInt(land.y / 10f) - 6; cz <= Mathf.FloorToInt(land.y / 10f) + 6 && !nest; cz++)
                                             if (g.WorldView.GetComponent<Birds>() is Birds bz && bz.NestSpot(cx, cz, out nestAt)) nest = true;
                                     log.AppendLine($"nest found {nest}");
                                     if (nest)

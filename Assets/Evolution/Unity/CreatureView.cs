@@ -1704,6 +1704,7 @@ namespace Evolution.Game
             b.lookKey = key;
             Color hc = HairColor(p) * 1.9f;     // the strand texture is mid-grey
             hc.a = 1f;
+            if (b.babyBody) hc = new Color(Mathf.Max(hc.r, 0.2f), Mathf.Max(hc.g, 0.15f), Mathf.Max(hc.b, 0.11f), 1f);      // black hair is dark brown in the light, not a black helmet
             mpb.Clear(); mpb.SetColor(ColorId, hc);
             if (b.hair != null) { b.hair.gameObject.SetActive(p.AgeYears >= 1.5f); b.hair.SetPropertyBlock(mpb); }
             foreach (var hx in b.hairExtras) if (hx != null) { hx.gameObject.SetActive(p.AgeYears >= 6f); hx.SetPropertyBlock(mpb); }
@@ -2063,7 +2064,7 @@ namespace Evolution.Game
                     var mats = r.sharedMaterials;
                     for (int i = 0; i < mats.Length; i++)
                     {
-                        bool newKind = a.species == Species.Bear || a.species == Species.Boar || a.species == Species.Goat;
+                        bool newKind = a.species == Species.Bear || a.species == Species.Boar || a.species == Species.Goat || a.species == Species.Deer;
                         if (mats[i] == null || (!newKind && !mats[i].name.StartsWith("Main"))) continue;
                         if (newKind && (mats[i].name.Contains("Eye") || mats[i].name.Contains("Black"))) continue;
                         Color? tint = null;
@@ -2071,6 +2072,7 @@ namespace Evolution.Game
                         else if (a.species == Species.Horse && a.ownerTribe < 0) tint = new Color(0.62f, 0.5f, 0.34f);
                         else if (a.species == Species.Bear) tint = new Color(0.3f, 0.2f, 0.12f);
                         else if (a.species == Species.Boar) tint = new Color(0.18f, 0.14f, 0.11f);
+                        else if (a.species == Species.Deer) tint = a.id % 4 == 0 ? new Color(0.5f, 0.36f, 0.24f) : new Color(0.6f, 0.4f, 0.24f);
                         else if (a.species == Species.Goat) tint = a.id % 3 == 0 ? new Color(0.85f, 0.83f, 0.78f) : new Color(0.55f, 0.45f, 0.35f);
                         if (tint == null) continue;
                         var pb = new MaterialPropertyBlock();
