@@ -1704,7 +1704,7 @@ namespace Evolution.Game
             b.lookKey = key;
             Color hc = HairColor(p) * 1.9f;     // the strand texture is mid-grey
             hc.a = 1f;
-            if (b.babyBody) hc = new Color(Mathf.Max(hc.r, 0.2f), Mathf.Max(hc.g, 0.15f), Mathf.Max(hc.b, 0.11f), 1f);      // black hair is dark brown in the light, not a black helmet
+            if (b.babyBody) hc = new Color(Mathf.Max(hc.r, 0.42f), Mathf.Max(hc.g, 0.31f), Mathf.Max(hc.b, 0.22f), 1f);      // black hair is dark brown in the light, not a black helmet
             mpb.Clear(); mpb.SetColor(ColorId, hc);
             if (b.hair != null) { b.hair.gameObject.SetActive(p.AgeYears >= 1.5f); b.hair.SetPropertyBlock(mpb); }
             foreach (var hx in b.hairExtras) if (hx != null) { hx.gameObject.SetActive(p.AgeYears >= 6f); hx.SetPropertyBlock(mpb); }
