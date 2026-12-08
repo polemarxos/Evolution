@@ -1020,11 +1020,13 @@ namespace Evolution.Game
         /// <summary>Feelings on the face: brows lift with joy and surprise, knit with anger and pain, tilt up inside with grief;
         /// eyes blink every few seconds and stay shut in sleep.</summary>
         /// <summary>A small child crying: hungry, cold, hurt or sick, and awake. Babies cry in bouts, with quiet spells between.</summary>
+        public static bool TestCry;
         public static bool Crying(Simulation s, Person p, float t)
         {
             if (!p.alive || p.AgeYears >= 4f || s.IsAsleep(p)) return false;
             float need = Mathf.Max(Mathf.Max((p.hunger - 0.55f) * 2.2f, (p.cold - 0.45f) * 2f), Mathf.Max((p.pain - 0.3f) * 2f, (p.sickness - 0.35f) * 1.6f));
             if (need <= 0f) return false;
+            if (TestCry) return true;
             return Mathf.Sin(t * 0.37f + p.id * 1.7f) + Mathf.Sin(t * 0.11f + p.id) * 0.5f > 1.2f - need * 1.6f;
         }
         /// <summary>A small child laughing: happy, awake and not in need, now and then.</summary>

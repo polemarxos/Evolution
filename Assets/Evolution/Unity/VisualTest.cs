@@ -353,7 +353,7 @@ namespace Evolution.Game
                                 yield return Shot(who == tbaby ? "57_baby_body" : "57b_toddler_body");
                             }
                             // a crying toddler, close: hungry, mouth open, eyes squeezed
-                            tod.hunger = 0.97f;
+                            tod.hunger = 0.97f; CreatureView.TestCry = true;
                             for (int i = 0; i < 8; i++) yield return null;
                             if (g.Creatures.HeadOf(tod.id, out var hpos, out var hfwd))
                             {
@@ -363,7 +363,7 @@ namespace Evolution.Game
                                 for (int i = 0; i < 2; i++) yield return null;
                                 yield return Shot("58b_toddler_crying");
                             }
-                            tod.hunger = 0.2f;
+                            tod.hunger = 0.2f; CreatureView.TestCry = false;
                             CreatureView.TestBabyDown = false; CreatureView.TestCrawl = false;
                             // children of four, six, eight and ten in a row: their own bodies, hair, a loincloth or a tunic
                             {
@@ -395,6 +395,14 @@ namespace Evolution.Game
                                         for (int i = 0; i < 2; i++) yield return null;
                                         yield return Shot(nm);
                                     }
+                                // eyes straight on, very close
+                                if (g.Creatures.HeadOf(kids[1].id, out var eh, out var ef))
+                                {
+                                    cam.transform.position = eh + ef * 0.4f;
+                                    cam.transform.LookAt(eh);
+                                    for (int i = 0; i < 2; i++) yield return null;
+                                    yield return Shot("58h_eyes_front");
+                                }
                                 // from behind: the hair
                                 if (g.Creatures.HeadOf(kids[3].id, out var bh, out var bf))
                                 {
@@ -438,7 +446,7 @@ namespace Evolution.Game
                                     if (deer != null) { deer.pos = land; deer.target = land; deer.fleeUntil = 0; }
                                     GrassField.Pave(land.x, land.y, 3f); g.WorldView.ClearArea(land, 3f);
                                     Vec2 wside = new Vec2(-toW.y, toW.x);
-                                    Place(cam, world, land + wside * 5f - toW * 1.5f, 1.2f, land + toW * 1.5f, 0.4f);
+                                    Place(cam, world, land + wside * 4f - toW * 2.5f, 2.4f, land + toW * 2.2f, 0f);
                                     for (int i = 0; i < 16; i++) { if (deer != null) { deer.pos = land; deer.target = land; deer.fleeUntil = 0; } yield return null; }
                                     log.AppendLine($"ripples made {CreatureView.RipplesMade}");
                                     yield return Shot("59_deer_drinking");
