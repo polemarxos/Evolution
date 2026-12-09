@@ -250,17 +250,17 @@ namespace Evolution.Game
                         {
                             float th = Mathf.PI * y / rings, ph = 2f * Mathf.PI * x / seg;
                             Vector3 nrm = Quaternion.FromToRotation(Vector3.forward, fwdH) * new Vector3(Mathf.Sin(th) * Mathf.Cos(ph), Mathf.Sin(th) * Mathf.Sin(ph), Mathf.Cos(th));
-                            ev.Add(c + fwdH.normalized * (0.25f * rad) + nrm * rad);
+                            ev.Add(c + nrm * rad);
                             ew.Add(new BoneWeight { boneIndex0 = head, weight0 = 1f });
                             float front = Mathf.Cos(th);      // 1 straight ahead
-                            Color col = front > 0.9f ? new Color(0.02f, 0.015f, 0.012f) : front > 0.68f ? new Color(0.3f, 0.18f, 0.1f) : new Color(0.86f, 0.84f, 0.8f);
+                            Color col = front > 0.93f ? new Color(0.02f, 0.015f, 0.012f) : front > 0.8f ? new Color(0.3f, 0.18f, 0.1f) : new Color(0.86f, 0.84f, 0.8f);
                             ec.Add(col.linear);
                         }
                     for (int y = 0; y < rings; y++)
                         for (int x = 0; x < seg; x++)
                         {
                             int a = baseIdx + y * (seg + 1) + x, b2 = a + seg + 1;
-                            if (mirrored) et.AddRange(new[] { a, a + 1, b2, a + 1, b2 + 1, b2 }); else et.AddRange(new[] { a, b2, a + 1, a + 1, b2, b2 + 1 });
+                            et.AddRange(new[] { a, b2, a + 1, a + 1, b2, b2 + 1 });      // the balls are plain rotations of a sphere, never mirrored: wound the other way they were inside out and only their white back wall showed
                         }
                 }
                 var em = new Mesh { name = "ChildEyes" };
