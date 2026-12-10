@@ -1759,7 +1759,7 @@ namespace Evolution.Game
                 if (on)
                 {
                     Color[] legs = era <= 6 ? new[] { new Color(0.2f, 0.19f, 0.18f), new Color(0.3f, 0.26f, 0.2f), new Color(0.22f, 0.24f, 0.3f) }
-                        : era <= 8 ? new[] { new Color(0.2f, 0.28f, 0.45f), new Color(0.15f, 0.2f, 0.35f), new Color(0.12f, 0.12f, 0.14f), new Color(0.55f, 0.48f, 0.35f) }
+                        : era <= 8 ? new[] { new Color(0.2f, 0.28f, 0.45f), new Color(0.15f, 0.2f, 0.35f), new Color(0.12f, 0.12f, 0.14f), new Color(0.18f, 0.22f, 0.3f) }       // no khaki: it clashed with the blue and red tops
                         : new[] { new Color(0.7f, 0.72f, 0.78f), new Color(0.2f, 0.22f, 0.26f), new Color(0.45f, 0.6f, 0.7f) };
                     mpb.Clear(); mpb.SetColor(ColorId, legs[Mathf.Abs(p.id * 5 + p.bornDay) % legs.Length]);
                     mpb.SetFloat("_Glossiness", 0.08f);
