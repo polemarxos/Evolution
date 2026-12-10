@@ -371,8 +371,15 @@ namespace Evolution.Game
                 if (bw.weight3 > 0f && bone(bones[bw.boneIndex3].name)) w += bw.weight3;
                 return w;
             }
-            fit.hair = Shell(i => Bits(i, 1), 0.09f, "HairCap", true);
-            fit.longHair = Shell(i => Bits(i, 1 | 2), 0.12f, "HairLong", true, 2.6f);
+            // the back of the head down to the neck is hair too, whatever the mask says (a bald band showed under the cap)
+            bool Nape(int i)
+            {
+                if (bws[i].boneIndex0 != head) return false;
+                Vector3 dd = verts[i] - eyeMid;
+                return Vector3.Dot(dd, fwdH) < -0.5f * sp && Vector3.Dot(dd, upH) > -1.2f * sp && Vector3.Dot(dd, upH) < 1.2f * sp;
+            }
+            fit.hair = Shell(i => Bits(i, 1) || Nape(i), 0.09f, "HairCap", true);
+            fit.longHair = Shell(i => Bits(i, 1 | 2) || Nape(i), 0.12f, "HairLong", true, 2.6f);
             fit.tunic = Shell(i => Bits(i, 4), 0.07f, "Tunic");
             fit.loincloth = Shell(i => Bits(i, 8), 0.085f, "Loincloth");
             // trousers for the modern ages: the hips and the legs down to the ankle
