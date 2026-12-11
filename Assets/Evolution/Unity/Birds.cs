@@ -423,6 +423,7 @@ namespace Evolution.Game
         public static int NestsShown, ChicksShown;
         public static bool TestNests;      // for the visual test: nests anywhere near the camera, whatever the season
         public static int TestNestStage = 1;
+        bool testCells;
 
         static float Hash(int x, int y, int s) { uint h = (uint)(x * 73856093 ^ y * 19349663 ^ s * 83492791); h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15; return (h & 0xffffff) / (float)0x1000000; }
 
@@ -446,12 +447,27 @@ namespace Evolution.Game
         /// <summary>In spring, ground-nesting birds (plovers, lapwings) lay in a scrape of twigs on the grass near water:
         /// eggs first, then downy chicks running round the nest. The parent sits on the nest, and slips off when someone
         /// comes near. Only drawn close to the camera.</summary>
+        // nest spots per 10 m cell, and whether nests are out: the grass is kept off them (blades hid the nest)
+        readonly Dictionary<(int, int), Vector3?> nestCells = new Dictionary<(int, int), Vector3?>();
+        bool nestingNow, nestHoleSet;
+        bool NestHole(float x, float z)
+        {
+            if (!nestingNow) return false;
+            var key = (Mathf.FloorToInt(x / 10f), Mathf.FloorToInt(z / 10f));
+            if (!nestCells.TryGetValue(key, out var at)) { at = NestSpot(key.Item1, key.Item2, out var a) ? a : (Vector3?)null; nestCells[key] = at; }
+            return at.HasValue && (at.Value.x - x) * (at.Value.x - x) + (at.Value.z - z) * (at.Value.z - z) < 0.5f * 0.5f;
+        }
+
         void Nests(Vector3 cam, float dt)
         {
             NestsShown = 0; ChicksShown = 0;
             int doy = world.DayOfYear;
             bool eggs = doy >= 35 && doy < 72, chicks = doy >= 72 && doy < 110;
             if (TestNests) { eggs = TestNestStage == 1; chicks = TestNestStage == 2; }
+            if (!nestHoleSet) { GrassField.Hole = NestHole; nestHoleSet = true; }
+            bool nesting = eggs || chicks;
+            if (nesting != nestingNow || (TestNests && nestCells.Count > 0 && !testCells)) { nestingNow = nesting; nestCells.Clear(); testCells = TestNests; GrassField.PavedVersion++; }
+            if (!TestNests && testCells) { testCells = false; nestCells.Clear(); GrassField.PavedVersion++; }
             float groundY = world.HeightAt(new Vec2(cam.x, cam.z));
             if ((!eggs && !chicks) || cam.y - groundY > 30f) return;
             if (nestMesh == null)

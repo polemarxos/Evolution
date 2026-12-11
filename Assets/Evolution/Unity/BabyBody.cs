@@ -405,6 +405,9 @@ namespace Evolution.Game
                     // longer over the nape and the sides, short over the brow
                     // full length only at the back (behind the ears); short by the temples and over the brow
                     float L(int v) { float front = Vector3.Dot(verts[v] - eyeMid, fwdH) / sp; return len * sp * Mathf.Lerp(1f, 0.3f, Mathf.Clamp01((front + 1.0f) / 0.6f)) * (0.75f + 0.5f * Mathf.PerlinNoise(verts[v].x * 13f / sp, verts[v].z * 13f / sp)); }
+                    // none by the temples, where they hung down beside the face like straps
+                    Vector3 em = (verts[p0] + verts[p1]) * 0.5f - eyeMid;
+                    if (Vector3.Dot(em, fwdH) > -0.6f * sp && Vector3.Dot(em, upH) < 0.35f * sp) continue;
                     Vector3 b0 = verts[p0] + bodyN[p0] * thickDm * scale - Away(p0) * 0.12f * sp, b1 = verts[p1] + bodyN[p1] * thickDm * scale - Away(p1) * 0.12f * sp;
                     Vector3 t0 = verts[p0] + bodyN[p0] * thickDm * 1.4f * scale + Away(p0) * L(p0), t1 = verts[p1] + bodyN[p1] * thickDm * 1.4f * scale + Away(p1) * L(p1);
                     float du = Vector3.Distance(verts[p0], verts[p1]) / (0.25f * sp);

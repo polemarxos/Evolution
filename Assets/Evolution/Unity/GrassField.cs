@@ -33,6 +33,8 @@ namespace Evolution.Game
         /// <summary>Ground that is paved or built on (streets, building lots), in 3 m cells: no grass grows there.</summary>
         public static readonly HashSet<(int, int)> Paved = new HashSet<(int, int)>();
         public static int PavedVersion;
+        /// <summary>Small spots kept free of grass blades (a bird's nest); bump PavedVersion when they change.</summary>
+        public static System.Func<float, float, bool> Hole;
         public const float PaveCell = 3f;
         public static void Pave(float x, float z, float radius)
         {
@@ -140,6 +142,7 @@ namespace Evolution.Game
                     foreach (var c in clear) { float cx = c.x - px, cz = c.y - pz; if (cx * cx + cz * cz < c.z) { blocked = true; break; } }
                     if (blocked) continue;
                     if (Paved.Count > 0 && Paved.Contains((Mathf.FloorToInt(px / PaveCell), Mathf.FloorToInt(pz / PaveCell)))) continue;
+                    if (Hole != null && Hole(px, pz)) continue;
                     float h = world.HeightAt(p);
                     if (h < World.SeaLevel + 0.6f) continue;
                     float s = 0.65f + Hash(x, y, 4) * 0.75f;

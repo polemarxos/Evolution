@@ -462,7 +462,15 @@ namespace Evolution.Game
                                     if (deer != null) { deer.pos = land; deer.target = land; deer.fleeUntil = 0; }
                                     GrassField.Pave(land.x, land.y, 3f); g.WorldView.ClearArea(land, 9f);      // the camera stands in the clearing too
                                     Vec2 wside = new Vec2(-toW.y, toW.x);
-                                    Place(cam, world, land + wside * 4f - toW * 2.5f, 2.4f, land + toW * 2.2f, 0f);
+                                    // from over the water, looking back at the deer on the bank: the water in front, its head down to it
+                                    Place(cam, world, land + toW * 6f + wside * 2.5f, 1.6f, land, 0.5f);
+                                    {
+                                        var over = land + toW * 6f + wside * 2.5f;
+                                        float wl = g.WorldView.WaterLevelAt(over);
+                                        float baseY = Mathf.Max(world.HeightAt(over), float.IsNaN(wl) ? -999f : wl, World.SeaLevel);
+                                        var cp = cam.transform.position; cp.y = baseY + 1.6f;
+                                        cam.transform.position = cp; cam.transform.LookAt(WorldView.ToWorld(world, land, 0.5f));
+                                    }
                                     for (int i = 0; i < 16; i++) { if (deer != null) { deer.pos = land; deer.target = land; deer.fleeUntil = 0; } yield return null; }
                                     log.AppendLine($"ripples made {CreatureView.RipplesMade}");
                                     yield return Shot("59_deer_drinking");
