@@ -1819,7 +1819,7 @@ namespace Evolution.Game
                     // near the root every strand is there; further out only the longer ones, each ending in a fine point
                     int xs = ((int)(x + Mathf.Sin(v * 3f + x * 0.4f) * 1.5f * v) % W + W) % W;
                     float a = v < 0.25f ? 1f : Mathf.Clamp01((len[xs] - v) * 8f);
-                    byte g = (byte)Mathf.Clamp(tone[xs] * 200f, 0f, 255f);
+                    byte g = (byte)Mathf.Clamp(tone[xs] * 255f, 0f, 255f);      // the foliage shader lights them darker than the cap
                     px[y * W + x] = new Color32(g, g, g, (byte)(a * 255f));
                 }
             tex.SetPixels32(px); tex.Apply(true);
@@ -1896,12 +1896,12 @@ namespace Evolution.Game
             var rig = bst.rig;
             float hour = world.HourOfDay;
             Vector3 fwd = rig.facing * Vector3.forward;
-            // at the water: head down to drink, facing it
+            // at fresh water: head down to drink, facing it
             for (int k = 0; k < 8; k++)
             {
                 float ang = k * Mathf.PI / 4f;
                 var q = new Vec2(pos.x + Mathf.Cos(ang) * 3.5f, pos.z + Mathf.Sin(ang) * 3.5f);
-                if (!world.IsWaterAt(q)) continue;
+                if (world.BiomeAt(q) != Biome.Pond) continue;      // fresh water: ponds and rivers, not the sea
                 rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang))), Mathf.Clamp01(Time.deltaTime * 2f));
                 DrinkRipple(bst, pos, new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang)));
                 return "Eating";

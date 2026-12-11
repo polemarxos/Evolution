@@ -171,7 +171,7 @@ namespace Evolution.Game
             for (float d = 0.4f; d <= 3.6f; d += 0.3f)
             {
                 var q = new Vec2(pos.x + toWater.x * d, pos.z + toWater.z * d);
-                if (world.IsWaterAt(q)) { at = q; found = true; break; }
+                if (world.BiomeAt(q) == Biome.Pond) { at = q; found = true; break; }
             }
             if (!found) return;
             var wv = EvolutionGame.Instance != null ? EvolutionGame.Instance.WorldView : null;

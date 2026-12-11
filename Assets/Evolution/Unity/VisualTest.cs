@@ -355,6 +355,8 @@ namespace Evolution.Game
                             // a crying toddler, close: hungry, mouth open, eyes squeezed
                             // (held still: a frame here can take a minute, and a toddling child walks out of the picture)
                             tod.hunger = 0.97f; CreatureView.TestCry = true; CreatureView.TestHold = tod.id;
+                            tod.pos = mother.pos + new Vec2(2.6f, -2.2f);       // a few steps from her, so no one stands between her and the camera
+                            GrassField.Pave(tod.pos.x, tod.pos.y, 2f); g.WorldView.ClearArea(tod.pos, 3f);
                             for (int i = 0; i < 8; i++) yield return null;
                             if (g.Creatures.HeadOf(tod.id, out var hpos, out var hfwd))
                             {
@@ -449,7 +451,7 @@ namespace Evolution.Game
                                         for (int j = 0; j < 8; j++)
                                         {
                                             var dj = new Vec2(Mathf.Cos(j * Mathf.PI / 4f), Mathf.Sin(j * Mathf.PI / 4f));
-                                            if (world.IsWaterAt(q + dj * 2.2f) && !float.IsNaN(g.WorldView.WaterLevelAt(q + dj * 2.2f))) { land = q; toW = dj; shore = true; break; }
+                                            if (world.BiomeAt(q + dj * 2.2f) == Biome.Pond && !float.IsNaN(g.WorldView.WaterLevelAt(q + dj * 2.2f))) { land = q; toW = dj; shore = true; break; }      // a pond: deer drink fresh water
                                         }
                                     }
                                 log.AppendLine($"shore for the water shots: {shore} at {land.x:0},{land.y:0}");

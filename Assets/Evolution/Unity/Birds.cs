@@ -434,7 +434,7 @@ namespace Evolution.Game
             var q = new Vec2((cx + 0.2f + Hash(cx, cz, 6) * 0.6f) * 10f, (cz + 0.2f + Hash(cx, cz, 7) * 0.6f) * 10f);
             if (world.IsWaterAt(q)) return false;
             var b = world.BiomeAt(q);
-            if (!TestNests && b != Biome.Grassland && b != Biome.Beach && b != Biome.Hills) return false;
+            if (b != Biome.Grassland && b != Biome.Hills) return false;      // on grass, never the sand (the swash drew over it)
             if (GrassField.Paved.Contains((Mathf.FloorToInt(q.x / GrassField.PaveCell), Mathf.FloorToInt(q.y / GrassField.PaveCell)))) return false;
             bool water = TestNests;
             for (int k = 0; k < 8 && !water; k++) { float a = k * Mathf.PI / 4f; if (world.IsWaterAt(q + new Vec2(Mathf.Cos(a) * 7f, Mathf.Sin(a) * 7f))) water = true; }
