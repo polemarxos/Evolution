@@ -140,11 +140,13 @@ and once a band has myths there's a dance for them that night.
 
 Babies look like babies now: short arms and legs, big heads, soft skin, and a fur wrapped round them when it's
 cold or once the band makes clothes. Kids have real kids' bodies too, a little different at four, seven and ten,
-with their own hair (most girls wear it long). Before the band has clothes they run about in a hide loincloth, and
-after that in a small tunic. Girls only get a woman's figure from about eleven.
+with their own hair (most girls wear it long, and from about five some tie it in a ponytail or two braids), their
+own eyebrows, and eyes that blink and close when they sleep. Before the band has clothes they run about in a hide
+loincloth, and after that in a small tunic, dyed like the grown-ups' clothes once the band dyes cloth. From the
+steam age on kids wear trousers under the top, and in winter a cloak cut to their size. Girls only get a woman's figure from about eleven.
 
-Babies cry when they're hungry, cold, hurt or sick, in bouts with quiet spells between, and you can hear them if
-you're close. Happy little ones giggle. Faces show more now: a faint smile when someone's content, a big yawn when
+Babies and toddlers cry when they're hungry, cold, hurt or sick (mouth open, eyes squeezed shut), in bouts with
+quiet spells between, and you can hear them if you're close. Happy little ones giggle. Faces show more now: a faint smile when someone's content, a big yawn when
 they're worn out, and slow, heavy blinks when they're about to drop.
 
 ## Hunting and the night
@@ -153,6 +155,11 @@ Hunters creep up on herds bent low and throw from close in. After a kill they kn
 flint blade, and the animal lies where it fell until it's cut up. Deer and cattle lie down to rest at night and
 in the midday heat, and a herd keeps its spacing instead of standing in a heap. Some nights a hungry wolf pack circles a camp just past the firelight, never coming in. Get close in
 the dark and you'll see their eyes shining, and the deer's too.
+
+Down by the water you can catch deer drinking at dawn and dusk, with little rings spreading on the water from their
+muzzles. Young animals keep right at their mother's side. In spring, plovers nest on the grass near ponds and the
+shore: first a scrape of twigs with speckled eggs and the parent sitting on them, then fluffy chicks running round
+it. The parent slips away if anyone comes close.
 
 ## Lives and names
 

@@ -188,7 +188,7 @@ namespace Evolution.Game
             public Vector3[] limbRest;        // rest scales of thighs and upper arms (children's limbs are shortened)
             public bool babyBody;             // drawn with a real child's body (under eleven)
             public string childKind;          // which: Baby, Child3, Child6, Child9
-            public SkinnedMeshRenderer loincloth, trousers, childEyes; public bool childShut;
+            public SkinnedMeshRenderer loincloth, trousers, childEyes, hairFringe; public bool childShut;
             public Transform[] crawlRig;      // spine, neck, head, toes, fingers for the crawling pose
             public List<(Transform t, Vector3 p)> babyBones; public float pelvisK = 1f; public Vector3 pelvisLast;
             public Vector3 crawlPos;
@@ -617,6 +617,7 @@ namespace Evolution.Game
             int tie = p.sex == Sex.Female && kind != "Baby" ? Mathf.Abs(p.id * 7 + 1) % 3 : 2;      // 0 ponytail, 1 braids, 2 loose
             bool longHair = kind != "Baby" && tie == 2 && (p.sex == Sex.Female ? p.id % 5 != 0 : p.id % 4 == 0);
             b.hair = Shell(longHair ? fit.longHair : fit.hair, ChildHairMaterial(), "ChildHair");
+            b.hairFringe = Shell(longHair ? fit.longFringe : fit.hairFringe, ChildHairWisps(), "ChildHairWisps");
             b.clothes = Shell(fit.tunic, HideMaterial(), "ChildTunic");
             b.loincloth = Shell(fit.loincloth, HideMaterial(), "ChildLoincloth");
             b.trousers = Shell(fit.trousers, HideMaterial(), "ChildTrousers");
@@ -1453,7 +1454,7 @@ namespace Evolution.Game
                 wantOff = new Vector3(spot.x - p.pos.x, 0, spot.y - p.pos.y);
                 rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(new Vector3(-Mathf.Sin(ang), 0, Mathf.Cos(ang))), Mathf.Clamp01(dt * 3f));
             }
-            bool toddler = !asleep && p.AgeYears >= 1.5f && p.AgeYears < 3.2f && !world.IsDark;
+            bool toddler = !asleep && p.AgeYears >= 1.5f && p.AgeYears < 3.2f && !world.IsDark && p.id != TestHold;
             if (toddler)
             {
                 var tmom = sim.Get(p.motherId);
@@ -1709,6 +1710,7 @@ namespace Evolution.Game
             if (b.babyBody) hc = new Color(Mathf.Max(hc.r, 0.42f), Mathf.Max(hc.g, 0.31f), Mathf.Max(hc.b, 0.22f), 1f);      // black hair is dark brown in the light, not a black helmet
             mpb.Clear(); mpb.SetColor(ColorId, hc);
             if (b.hair != null) { b.hair.gameObject.SetActive(p.AgeYears >= 1.5f); b.hair.SetPropertyBlock(mpb); }
+            if (b.hairFringe != null) { b.hairFringe.gameObject.SetActive(p.AgeYears >= 1.5f); b.hairFringe.SetPropertyBlock(mpb); }
             foreach (var hx in b.hairExtras) if (hx != null) { hx.gameObject.SetActive(p.AgeYears >= 6f); hx.SetPropertyBlock(mpb); }
             if (b.eyebrows != null) { b.eyebrows.gameObject.SetActive(p.AgeYears >= 3f); b.eyebrows.SetPropertyBlock(mpb); }     // a baby's brows are faint
             if (b.beard != null)
@@ -1795,6 +1797,36 @@ namespace Evolution.Game
             childHairMat = new Material(Shader.Find("Standard")) { name = "ChildHair", mainTexture = tex };
             childHairMat.SetFloat("_Glossiness", 0.32f);
             return childHairMat;
+        }
+
+        static Material childWispMat;
+        /// <summary>Loose wisps at the edge of a child's hair: fine strands of different lengths, cut out by their alpha,
+        /// so the hairline is soft instead of the hard rim of a cap.</summary>
+        static Material ChildHairWisps()
+        {
+            if (childWispMat != null) return childWispMat;
+            const int W = 256, H = 64;
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "ChildHairWisps", wrapMode = TextureWrapMode.Repeat };
+            tex.wrapModeV = TextureWrapMode.Clamp;
+            var px = new Color32[W * H];
+            var rnd = new System.Random(29);
+            var len = new float[W]; var tone = new float[W];
+            for (int x = 0; x < W; x++) { len[x] = 0.35f + 0.65f * (float)rnd.NextDouble(); tone[x] = 0.55f + 0.3f * (float)rnd.NextDouble(); }
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float v = y / (float)(H - 1);
+                    // near the root every strand is there; further out only the longer ones, each ending in a fine point
+                    int xs = ((int)(x + Mathf.Sin(v * 3f + x * 0.4f) * 1.5f * v) % W + W) % W;
+                    float a = v < 0.25f ? 1f : Mathf.Clamp01((len[xs] - v) * 8f);
+                    byte g = (byte)Mathf.Clamp(tone[xs] * 200f, 0f, 255f);
+                    px[y * W + x] = new Color32(g, g, g, (byte)(a * 255f));
+                }
+            tex.SetPixels32(px); tex.Apply(true);
+            childWispMat = ArtLibrary.CutoutMat(tex);
+            childWispMat.name = "ChildHairWisps";
+            childWispMat.SetFloat("_Cutoff", 0.45f);
+            return childWispMat;
         }
 
         static Material hairMat;
@@ -2533,6 +2565,13 @@ namespace Evolution.Game
         /// <summary>Puts a warm wrap on someone outdoors in the cold (below 6 °C, or in winter) once their band makes
         /// clothes: hide and fur before the age of mills, a dark wool coat after. It hangs from the neck and turns with
         /// the body; off when lying down, sitting by the fire, or for babies.</summary>
+        /// <summary>Shoulder joints apart, as a share of the height, on the grown-up body the cloak was made for.</summary>
+        /// Measured on the first grown-up who wears it (0.2 until then).
+        static float WrapShoulders = 0.2f; static bool wrapMeasured;
+        public static float WrapShouldersNow => WrapShoulders;
+        public static bool TestCold;      // for the visual test: everyone outside counts as cold
+        public static int TestHold = -1;  // for the visual test: this toddler stands still
+
         void WinterWrap(int id, Body b)
         {
             var p = sim.Get(id);
@@ -2540,7 +2579,7 @@ namespace Evolution.Game
             if (p != null && b.rig.root.activeSelf && b.neck != null && p.wearsClothes && p.Stage != LifeStage.Baby && !b.carried
                 && b.rig.current != "LayToIdle" && !(b.rig.current ?? "").StartsWith("Sitting"))
             {
-                bool cold = world.Season == Season.Winter || world.TemperatureAt(p.pos) < 6f;
+                bool cold = TestCold || world.Season == Season.Winter || world.TemperatureAt(p.pos) < 6f;
                 if (cold)
                 {
                     var tr = sim.TribeOf(p);
@@ -2575,7 +2614,21 @@ namespace Evolution.Game
             float h = b.rig.scale * humanBaseHeight / 1.75f;
             var f = b.rig.facing;
             b.wrap.transform.SetPositionAndRotation(b.neck.position - Vector3.up * 0.02f * h - f * Vector3.forward * 0.015f * h, Quaternion.Euler(0, f.eulerAngles.y, 0));
-            b.wrap.transform.localScale = Vector3.one * h * (p.AgeYears < 14 ? 0.9f : 1f);
+            if (b.babyBody && b.upperArmL != null && b.upperArmR != null)
+            {
+                // a child's own body: the cloak is cut to the shoulders and ends at the knee, the head being a bigger share
+                float shoulders = Vector3.Distance(b.upperArmL.position, b.upperArmR.position);
+                float neckH = b.neck.position.y - b.rig.root.transform.position.y;
+                float wide = Mathf.Clamp(shoulders / (WrapShoulders * h), 0.55f, 1.15f);
+                float tall = Mathf.Clamp(neckH / (0.85f * h) * 0.82f, 0.45f, 1f);
+                b.wrap.transform.localScale = new Vector3(h * wide, h * tall, h * Mathf.Lerp(wide, 1f, 0.3f));
+            }
+            else
+            {
+                b.wrap.transform.localScale = Vector3.one * h * (p.AgeYears < 14 ? 0.9f : 1f);
+                if (!wrapMeasured && p.AgeYears >= 20f && b.upperArmL != null && b.upperArmR != null && h > 0.5f)
+                { WrapShoulders = Vector3.Distance(b.upperArmL.position, b.upperArmR.position) / h; wrapMeasured = true; }
+            }
         }
 
         /// <summary>

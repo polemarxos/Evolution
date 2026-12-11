@@ -29,6 +29,7 @@ namespace Evolution.Game
             public float pelvisK = 1f;
             public Mesh hair, longHair, tunic, loincloth, trousers, brows;      // shells over the body
             public Mesh eyes;
+            public Mesh hairFringe, longFringe;      // wisps over the hard rim of the hair
             public bool mouth;      // blend shapes 0 open, 1 smile, 2 frown
             public Vector3 headEye, headFwd, headUp, headLeft; public float headSp;       // in the head bone's space
         }
@@ -380,6 +381,48 @@ namespace Evolution.Game
             }
             fit.hair = Shell(i => Bits(i, 1) || Nape(i), 0.09f, "HairCap", true);
             fit.longHair = Shell(i => Bits(i, 1 | 2) || Nape(i), 0.12f, "HairLong", true, 2.6f);
+            // a soft edge: short wisps of hair laid over the hard rim of the cap, running on away from the crown
+            Mesh Fringe(System.Func<int, bool> In, float thickDm, float len, string name)
+            {
+                var edges = new Dictionary<(int, int), int>();
+                for (int i = 0; i < tris.Count; i += 3)
+                {
+                    int a = tris[i], b2 = tris[i + 1], c = tris[i + 2];
+                    if (a >= nv || b2 >= nv || c >= nv || !In(a) || !In(b2) || !In(c)) continue;
+                    foreach (var (p0, p1) in new[] { (a, b2), (b2, c), (c, a) })
+                    {
+                        var key = p0 < p1 ? (p0, p1) : (p1, p0);
+                        edges[key] = edges.TryGetValue(key, out int e) ? e + 1 : 1;
+                    }
+                }
+                var fv = new List<Vector3>(); var fuv = new List<Vector2>(); var fw = new List<BoneWeight>(); var fn = new List<Vector3>(); var ft = new List<int>();
+                float u = 0f;
+                foreach (var kv in edges)
+                {
+                    if (kv.Value != 1) continue;
+                    int p0 = kv.Key.Item1, p1 = kv.Key.Item2;
+                    Vector3 Away(int v) => Vector3.ProjectOnPlane(verts[v] - crown, bodyN[v]).normalized;
+                    // longer over the nape and the sides, short over the brow
+                    float L(int v) { float front = Vector3.Dot(verts[v] - eyeMid, fwdH) / sp; return len * sp * Mathf.Lerp(1f, 0.35f, Mathf.Clamp01((front + 0.2f) / 0.6f)) * (0.75f + 0.5f * Mathf.PerlinNoise(verts[v].x * 13f / sp, verts[v].z * 13f / sp)); }
+                    Vector3 b0 = verts[p0] + bodyN[p0] * thickDm * scale - Away(p0) * 0.12f * sp, b1 = verts[p1] + bodyN[p1] * thickDm * scale - Away(p1) * 0.12f * sp;
+                    Vector3 t0 = verts[p0] + bodyN[p0] * thickDm * 1.4f * scale + Away(p0) * L(p0), t1 = verts[p1] + bodyN[p1] * thickDm * 1.4f * scale + Away(p1) * L(p1);
+                    float du = Vector3.Distance(verts[p0], verts[p1]) / (0.25f * sp);
+                    int i0 = fv.Count;
+                    fv.AddRange(new[] { b0, b1, t1, t0 });
+                    fuv.AddRange(new[] { new Vector2(u, 0f), new Vector2(u + du, 0f), new Vector2(u + du, 1f), new Vector2(u, 1f) });
+                    u += du;
+                    fw.AddRange(new[] { bws[p0], bws[p1], bws[p1], bws[p0] });
+                    fn.AddRange(new[] { bodyN[p0], bodyN[p1], bodyN[p1], bodyN[p0] });
+                    ft.AddRange(new[] { i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3 });
+                }
+                if (ft.Count == 0) return null;
+                var m = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                m.SetVertices(fv); m.SetUVs(0, fuv); m.SetTriangles(ft, 0); m.boneWeights = fw.ToArray(); m.bindposes = nbp;
+                m.SetNormals(fn); m.RecalculateTangents(); m.RecalculateBounds();
+                return m;
+            }
+            fit.hairFringe = Fringe(i => Bits(i, 1) || Nape(i), 0.09f, 0.32f, "HairFringe");
+            fit.longFringe = Fringe(i => Bits(i, 1 | 2) || Nape(i), 0.12f, 0.32f, "HairLongFringe");
             fit.tunic = Shell(i => Bits(i, 4), 0.07f, "Tunic");
             fit.loincloth = Shell(i => Bits(i, 8), 0.085f, "Loincloth");
             // trousers for the modern ages: the hips and the legs down to the ankle
