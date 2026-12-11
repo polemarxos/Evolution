@@ -439,7 +439,7 @@ namespace Evolution.Game
                             // by the water: a deer drinking (rings on the water), a plover's nest with eggs, then chicks
                             {
                                 Vec2 land = default, toW = default; bool shore = false;
-                                for (float r = 20f; r < 600f && !shore; r += 15f)
+                                for (float r = 20f; r < 2000f && !shore; r += r < 600f ? 15f : 30f)      // ponds can be far from camp
                                     for (int kq = 0; kq < 24 && !shore; kq++)
                                     {
                                         float a = kq * Mathf.PI / 12f;
@@ -475,29 +475,30 @@ namespace Evolution.Game
                                     log.AppendLine($"ripples made {CreatureView.RipplesMade}");
                                     yield return Shot("59_deer_drinking");
                                     if (deer != null) deer.pos = land + wside * 60f;
-                                    // a nest near the camera
-                                    Birds.TestNests = true; Birds.TestNestStage = 1;
-                                    Vector3 nestAt = default; bool nest = false;
-                                    for (int cx = Mathf.FloorToInt(land.x / 10f) - 6; cx <= Mathf.FloorToInt(land.x / 10f) + 6 && !nest; cx++)
-                                        for (int cz = Mathf.FloorToInt(land.y / 10f) - 6; cz <= Mathf.FloorToInt(land.y / 10f) + 6 && !nest; cz++)
-                                            if (g.WorldView.GetComponent<Birds>() is Birds bz && bz.NestSpot(cx, cz, out nestAt)) nest = true;
-                                    log.AppendLine($"nest found {nest}");
-                                    if (nest)
-                                    {
-                                        Vec2 n2 = new Vec2(nestAt.x, nestAt.z);
-                                        g.WorldView.ClearArea(n2, 2.5f);       // no ferns between the camera and the nest
-                                        Place(cam, world, n2 + new Vec2(1.0f, -0.6f), 1.0f, n2, 0.02f);
-                                        for (int i = 0; i < 3; i++) yield return null;
-                                        log.AppendLine($"nests shown {Birds.NestsShown}");
-                                        yield return Shot("59b_nest_eggs");
-                                        Birds.TestNestStage = 2;
-                                        Place(cam, world, n2 + new Vec2(1.3f, -0.8f), 1.1f, n2, 0.02f);
-                                        for (int i = 0; i < 3; i++) yield return null;
-                                        log.AppendLine($"chicks shown {Birds.ChicksShown}");
-                                        yield return Shot("59c_nest_chicks");
-                                    }
-                                    Birds.TestNests = false;
                                 }
+                                // a nest on grass (by the water if there is a shore, else near camp)
+                                Vec2 nb = shore ? land : cs + new Vec2(25f, 25f);
+                                Birds.TestNests = true; Birds.TestNestStage = 1;
+                                Vector3 nestAt = default; bool nest = false;
+                                for (int cx = Mathf.FloorToInt(nb.x / 10f) - 6; cx <= Mathf.FloorToInt(nb.x / 10f) + 6 && !nest; cx++)
+                                    for (int cz = Mathf.FloorToInt(nb.y / 10f) - 6; cz <= Mathf.FloorToInt(nb.y / 10f) + 6 && !nest; cz++)
+                                        if (g.WorldView.GetComponent<Birds>() is Birds bz && bz.NestSpot(cx, cz, out nestAt)) nest = true;
+                                log.AppendLine($"nest found {nest}");
+                                if (nest)
+                                {
+                                    Vec2 n2 = new Vec2(nestAt.x, nestAt.z);
+                                    g.WorldView.ClearArea(n2, 2.5f);       // no ferns between the camera and the nest
+                                    Place(cam, world, n2 + new Vec2(1.0f, -0.6f), 1.0f, n2, 0.02f);
+                                    for (int i = 0; i < 3; i++) yield return null;
+                                    log.AppendLine($"nests shown {Birds.NestsShown}");
+                                    yield return Shot("59b_nest_eggs");
+                                    Birds.TestNestStage = 2;
+                                    Place(cam, world, n2 + new Vec2(1.3f, -0.8f), 1.1f, n2, 0.02f);
+                                    for (int i = 0; i < 3; i++) yield return null;
+                                    log.AppendLine($"chicks shown {Birds.ChicksShown}");
+                                    yield return Shot("59c_nest_chicks");
+                                }
+                                Birds.TestNests = false;
                             }
                             // butchering a deer at the kill
                             var kill = world.AddNode(NodeKind.Carcass, Item.RawMeat, cs + new Vec2(7f, -3f), 20, 0, Item.Hide, 1);
