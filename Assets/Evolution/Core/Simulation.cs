@@ -62,7 +62,7 @@ namespace Evolution.Core
         public int climate = 0;            // -1 mild, 0 temperate, 1 harsh
         public float predators = 1f;       // 0 none, 1 normal, 2 many
         public float discovery = 1f;       // 0.5 slow (very realistic), 1 normal, 2 fast
-        public int worldGen = 2;           // island generator version (old saves keep the island they were made on)
+        public int worldGen = 3;           // island generator version (old saves keep the island they were made on); 3: ponds have a lip
         public string Describe() => $"{couples} couple{(couples > 1 ? "s" : "")}, {(climate < 0 ? "mild" : climate > 0 ? "harsh" : "temperate")} climate, {(predators <= 0 ? "no" : predators > 1.5f ? "many" : "some")} predators, {(discovery < 0.8f ? "slow" : discovery > 1.5f ? "fast" : "normal")} discovery";
     }
 

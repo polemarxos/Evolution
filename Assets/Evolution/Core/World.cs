@@ -518,6 +518,21 @@ namespace Evolution.Core
                     float target = MathUtil.Lerp(bottom, height[x, y], t * t);
                     if (target < height[x, y]) height[x, y] = target;
                 }
+            // From island 3 on: a lip all round. On a slope the downhill rim was lower than the pond's own bed, so the
+            // water (set just under the lowest rim) lay below the ground: a "pond" nobody could see, that animals and
+            // people still drank from. The lip holds the water in, and the pond shows.
+            if (gen < 3) return;
+            float lip = bottom + 3.4f;
+            for (int x = cx - rad; x <= cx + rad; x++)
+                for (int y = cy - rad; y <= cy + rad; y++)
+                {
+                    if (x < 0 || y < 0 || x > Grid || y > Grid) continue;
+                    float d = Vec2.Dist(new Vec2(x * Cell, y * Cell), p);
+                    if (d < r * 1.02f || d > r * 1.6f) continue;
+                    float k = MathUtil.Clamp01((d - r * 1.2f) / (r * 0.4f));      // full height to 1.2 r, then easing out
+                    float want = MathUtil.Lerp(lip, height[x, y], k * k * (3f - 2f * k));
+                    if (want > height[x, y]) height[x, y] = want;
+                }
         }
 
         Biome Classify(Vec2 p, float h, float m)
