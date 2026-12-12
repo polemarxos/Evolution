@@ -18,6 +18,7 @@ Shader "Evolution/Water"
         _Ripple ("Ripple normals", 2D) = "bump" {}
         _Surf ("Waves breaking on the shore", Range(0,1)) = 1
         _Flow ("River (flows along the mesh)", Range(0,1)) = 0
+        _Calm ("Still water (a pond)", Range(0,1)) = 0
     }
     SubShader
     {
@@ -37,7 +38,7 @@ Shader "Evolution/Water"
 
             fixed4 _Color, _Deep;
             float4 _Absorb;
-            float _Ice, _WaveScale, _Surf, _Flow;
+            float _Ice, _WaveScale, _Surf, _Flow, _Calm;
             float _EvoSnow, _EvoWind;
             float4 _EvoWindDir;
             float4 _EvoSkyZenith, _EvoSkyHorizon;
@@ -140,6 +141,12 @@ Shader "Evolution/Water"
                 float2 slope = (n1.xz + n2.xz * 0.6) * wind + (n3.xz + n4.xz * 0.7) * near * (0.4 + _EvoWind * 0.6);
                 slope *= lerp(1.0, 0.35, saturate(dist / 1200));          // far water looks calmer
                 slope *= 1 - _Ice;
+                // a pond is sheltered: no swell, only fine ripples that come and go with the breeze, so it mirrors the sky and trees
+                if (_Calm > 0.5)
+                {
+                    float gust = saturate(vnoise(i.wp.xz * 0.04 + wd * t * 0.06) * 1.6 - 0.35) * (0.3 + _EvoWind * 0.7);
+                    slope = (n3.xz + n4.xz * 0.6) * (0.05 + gust * 0.22) * (0.5 + near * 0.5) * (1 - _Ice);
+                }
                 float3 n = normalize(float3(-slope.x, 1, -slope.y) * float3(0.55, 1, 0.55));
 
                 // ---- what is under the water
@@ -191,7 +198,7 @@ Shader "Evolution/Water"
                 float foamTex = vnoise(i.wp.xz * 1.3 + float2(t * 0.2, -t * 0.15)) * vnoise(i.wp.xz * 3.1 - t * 0.3);
                 float foam = crest * shoreD * saturate(foamTex * 2.2 + 0.25) * _Surf;
                 foam += saturate(1 - depthV / 0.35) * saturate(foamTex * 2.5 - 0.3) * 0.8 * _Surf;
-                foam += saturate(slope.x * 0.9 - 0.85) * _EvoWind * 0.8 * (1 - near * 0.5);   // whitecaps in strong wind
+                foam += saturate(slope.x * 0.9 - 0.85) * _EvoWind * 0.8 * (1 - near * 0.5) * (1 - _Calm);   // whitecaps in strong wind (not on ponds)
                 foam = saturate(foam) * (1 - _Ice);
                 col = lerp(col, float3(0.9, 0.93, 0.94) * (ambient + lightCol * saturate(L.y) * 0.9), foam);
                 // soft edge where the water meets the ground

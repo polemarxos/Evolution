@@ -121,6 +121,13 @@ lights come out. In a thunderstorm, watch the sky for the bolts.
 Fog doesn't sit evenly any more. It comes in banks off the sea and drifts with the wind, and dawn mist lies thicker
 in some valleys than others.
 
+People feel the weather too. Caught out in the rain their hair and clothes go dark and shiny and take a while to dry
+(quicker by the fire). In a storm they walk with their heads down and a hand up against it. When it snows it settles
+on their hair and shoulders, and anyone walking through lying snow leaves a line of footprints that slowly fill in.
+
+Ponds are still water now, mirroring the sky and the trees, with reeds round the edge. From late spring to the middle
+of autumn there are water lilies near the bank, some with white or pink flowers. In winter the ponds freeze.
+
 ## Crafts
 
 Get the camera close to someone making things and you can watch it happen. Flint chips fly off the hammerstone

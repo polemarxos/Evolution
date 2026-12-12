@@ -14,6 +14,7 @@ namespace Evolution.Game
         public static Material RiverMaterial, FloodMaterial, CaveRockMat;
         readonly List<GameObject> floodSheets = new List<GameObject>();
         float sFlood;
+        public static bool TestLilies;     // for the visual test: lilies whatever the season
         public static Material LitMaterial, LitVertexMaterial, WaterMaterial, PondMaterial, SkyMaterial, FireParticleMaterial, SmokeParticleMaterial, SnowParticleMaterial, TerrainMaterial;
         Light sun;
         GameObject skyDome;
@@ -51,6 +52,7 @@ namespace Evolution.Game
             PondMaterial = new Material(WaterMaterial) { name = "EvoPond" };
             PondMaterial.SetFloat("_WaveScale", 0.25f);
             PondMaterial.SetFloat("_Surf", 0f);
+            PondMaterial.SetFloat("_Calm", 1f);      // still water: it had the sea's swell and whitecaps
             // fresh water: peaty, green-brown, darker sooner than the clear sea
             PondMaterial.SetColor("_Color", new Color(0.08f, 0.2f, 0.13f, 1f));
             PondMaterial.SetColor("_Deep", new Color(0.02f, 0.05f, 0.04f, 1f));
@@ -286,7 +288,72 @@ namespace Evolution.Game
                 var mr = disc.GetComponent<MeshRenderer>();
                 mr.sharedMaterial = PondMaterial;
                 mr.shadowCastingMode = ShadowCastingMode.Off;
+                var pads = LilyPads(pd.center, pd.radius, level);
+                if (pads != null) { pads.transform.SetParent(transform, true); lilyPads.Add(pads); }
             }
+        }
+
+        readonly List<GameObject> lilyPads = new List<GameObject>();
+        bool lilyShown = true;
+
+        /// <summary>Water lilies in two or three patches near a pond's edge, where the water is shallow and still:
+        /// round pads with a notch, a few white or pink flowers. Out from late spring to autumn, gone under the ice.</summary>
+        GameObject LilyPads(Vec2 c, float r, float level)
+        {
+            var rnd = new System.Random((int)(c.x * 13 + c.y * 7));
+            var v = new List<Vector3>(); var col = new List<Color>(); var tr = new List<int>();
+            int patches = 2 + rnd.Next(2);
+            for (int pi = 0; pi < patches; pi++)
+            {
+                float a0 = (float)rnd.NextDouble() * Mathf.PI * 2f;
+                // the patch sits where the water is shallow: walk in from the bank
+                Vec2 dir = new Vec2(Mathf.Cos(a0), Mathf.Sin(a0));
+                float edge = r * 0.3f;
+                for (float rr = r * 0.3f; rr < r * 2.2f; rr += 1f) { if (world.BiomeAt(c + dir * rr) != Biome.Pond || world.HeightAt(c + dir * rr) > level - 0.1f) break; edge = rr; }
+                Vec2 pc = c + dir * Mathf.Max(r * 0.3f, edge - 3.5f);
+                int n = 14 + rnd.Next(18);
+                for (int k = 0; k < n; k++)
+                {
+                    Vec2 q = pc + new Vec2(((float)rnd.NextDouble() - 0.5f) * 6f, ((float)rnd.NextDouble() - 0.5f) * 6f);
+                    if (world.BiomeAt(q) != Biome.Pond || world.HeightAt(q) > level - 0.08f) continue;
+                    float pr = 0.12f + (float)rnd.NextDouble() * 0.16f, rot = (float)rnd.NextDouble() * 360f;
+                    Color g = Color.Lerp(new Color(0.18f, 0.32f, 0.12f), new Color(0.3f, 0.42f, 0.16f), (float)rnd.NextDouble()).linear;
+                    Vector3 o = new Vector3(q.x - c.x, 0.012f + k * 0.0004f, q.y - c.y);
+                    // a disc with a slit to the middle
+                    int i0 = v.Count; v.Add(o); col.Add(g * 0.85f);
+                    const int seg = 14;
+                    for (int s = 0; s <= seg; s++)
+                    {
+                        float ang = (rot + 22f + s * (316f / seg)) * Mathf.Deg2Rad;
+                        float wob = 1f + 0.06f * Mathf.Sin(s * 2.7f + k);
+                        v.Add(o + new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * pr * wob); col.Add(g);
+                    }
+                    for (int s = 0; s < seg; s++) { tr.Add(i0); tr.Add(i0 + s + 2); tr.Add(i0 + s + 1); tr.Add(i0); tr.Add(i0 + s + 1); tr.Add(i0 + s + 2); }     // both sides
+                    // now and then a flower: a little cup of petals
+                    if (rnd.NextDouble() < 0.12)
+                    {
+                        Color pet = (rnd.NextDouble() < 0.7 ? new Color(0.95f, 0.93f, 0.88f) : new Color(0.93f, 0.62f, 0.72f)).linear;
+                        Color mid = new Color(0.95f, 0.8f, 0.25f).linear;
+                        int j0 = v.Count; v.Add(o + Vector3.up * 0.03f); col.Add(mid);
+                        for (int s = 0; s < 10; s++)
+                        {
+                            float ang = s * Mathf.PI * 2f / 10f, rad = s % 2 == 0 ? 0.075f : 0.035f;
+                            v.Add(o + new Vector3(Mathf.Cos(ang) * rad, s % 2 == 0 ? 0.055f : 0.02f, Mathf.Sin(ang) * rad)); col.Add(pet);
+                        }
+                        for (int s = 0; s < 10; s++) { int a = j0 + 1 + s, b = j0 + 1 + (s + 1) % 10; tr.Add(j0); tr.Add(b); tr.Add(a); tr.Add(j0); tr.Add(a); tr.Add(b); }
+                    }
+                }
+            }
+            if (tr.Count == 0) return null;
+            var m = new Mesh { name = "LilyPads" };
+            m.SetVertices(v); m.SetColors(col); m.SetTriangles(tr, 0);
+            var nrm = new Vector3[v.Count]; for (int i = 0; i < nrm.Length; i++) nrm[i] = Vector3.up; m.normals = nrm;
+            m.RecalculateBounds();
+            var go = new GameObject("LilyPads");
+            go.transform.position = new Vector3(c.x, level, c.y);
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = LitVertexMaterial; mr.shadowCastingMode = ShadowCastingMode.Off;
+            return go;
         }
 
         /// <summary>Water surface height near a point (pond or sea), or NaN if none.</summary>
@@ -387,6 +454,8 @@ namespace Evolution.Game
             float k = Mathf.Clamp01(Time.unscaledDeltaTime * 0.8f);
             sAutumn = Mathf.Lerp(sAutumn, autumn, k); sBare = Mathf.Lerp(sBare, bare, k);
             sDry = Mathf.Lerp(sDry, dry, k); sSnow = Mathf.Lerp(sSnow, world.snow, k); sIce = Mathf.Lerp(sIce, world.pondIce, k);
+            bool lilies = (d >= 40 && d < 220 || TestLilies) && sIce < 0.1f;      // pads up in late spring, gone by mid-autumn and under ice
+            if (lilies != lilyShown) { lilyShown = lilies; foreach (var lp in lilyPads) if (lp != null) lp.SetActive(lilies); }
             Shader.SetGlobalFloat("_EvoAutumn", sAutumn);
             Shader.SetGlobalFloat("_EvoBare", sBare);
             Shader.SetGlobalFloat("_EvoDry", sDry);

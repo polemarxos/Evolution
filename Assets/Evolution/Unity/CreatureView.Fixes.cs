@@ -226,6 +226,8 @@ namespace Evolution.Game
             if (dir.sqrMagnitude > 0.01f) { b.rig.facing = Quaternion.LookRotation(dir); b.rig.root.transform.rotation = b.rig.facing; }
         }
 
+        public string BeastClip(int animalId) => beasts.TryGetValue(animalId, out var b) ? (b.rig.current ?? "") + (b.drinking ? " (drinking)" : "") : "not drawn";
+
         public void TestFace(int animalId, Vector3 toward)
         {
             if (!beasts.TryGetValue(animalId, out var b)) return;

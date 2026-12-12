@@ -187,6 +187,8 @@ namespace Evolution.Game
             public bool cradled;              // a baby held across the mother's lap, at the breast
             public bool rocking;              // a mother rocking a crying child
             public int handWith = -1;         // a toddler walking hand in hand with this grown-up
+            public float wet, snowy, hunch;   // the weather on them (see CreatureView.Weather)
+            public Vector3 printLast; public bool printSide;
             public GameObject swaddle;        // a fur round a baby
             public Vector3[] limbRest;        // rest scales of thighs and upper arms (children's limbs are shortened)
             public bool babyBody;             // drawn with a real child's body (under eleven)
@@ -1696,6 +1698,8 @@ namespace Evolution.Game
             if (b.crawling && clip == "Crouch_Fwd_Loop" && !b.babyBody) rot = rot * Quaternion.Euler(38f, 0f, 0f);
             if (b.cradled) rot = rig.facing;      // lying on its side across her lap (facing set with its head to her left)     // on hands and knees: the crouching walk tipped forward
             rig.root.transform.SetPositionAndRotation(pos, rot);
+            Weather(p, b, dt);
+            if (Camera.main != null) Footprints(p, b, Camera.main.transform.position);
             UpdateLooks(p, b);
             ApplyAlpha(rig);
             UpdateProps(p, b, clip);
@@ -1746,13 +1750,17 @@ namespace Evolution.Game
                 }
             }
             int era = p.tribe >= 0 && p.tribe < sim.tribes.Count ? (int)sim.tribes[p.tribe].era : 0;
-            int key = ((int)(p.AgeYears * 2f) * 8 + (p.wearsClothes ? 1 : 0) + (p.clothesCloth ? 2 : 0) + (p.Stage == LifeStage.Baby ? 4 : 0)) * 16 + era;
+            int wetB = Mathf.RoundToInt(b.wet * 3f), snowB = Mathf.RoundToInt(b.snowy * 3f);
+            int key = (((int)(p.AgeYears * 2f) * 8 + (p.wearsClothes ? 1 : 0) + (p.clothesCloth ? 2 : 0) + (p.Stage == LifeStage.Baby ? 4 : 0)) * 16 + era) * 16 + wetB * 4 + snowB;
+            float wetL = wetB / 3f, snowL = snowB / 3f;
             if (key == b.lookKey) return;
             b.lookKey = key;
             Color hc = HairColor(p) * 1.9f;     // the strand texture is mid-grey
             hc.a = 1f;
             if (b.babyBody) hc = new Color(Mathf.Max(hc.r, 0.42f), Mathf.Max(hc.g, 0.31f), Mathf.Max(hc.b, 0.22f), 1f);      // black hair is dark brown in the light, not a black helmet
+            hc = Weathered(hc, wetL, snowL);
             mpb.Clear(); mpb.SetColor(ColorId, hc);
+            if (wetL > 0f) mpb.SetFloat(GlossId, Mathf.Lerp(0.3f, 0.75f, wetL));      // soaked hair shines
             if (b.hair != null) { b.hair.gameObject.SetActive(p.AgeYears >= 1.5f); b.hair.SetPropertyBlock(mpb); }
             if (b.hairFringe != null) { b.hairFringe.gameObject.SetActive(p.AgeYears >= 1.5f); b.hairFringe.SetPropertyBlock(mpb); }
             foreach (var hx in b.hairExtras) if (hx != null) { hx.gameObject.SetActive(p.AgeYears >= 6f); hx.SetPropertyBlock(mpb); }
@@ -1793,8 +1801,8 @@ namespace Evolution.Game
                     cloth = pal[(p.id * 7 + p.bornDay) % pal.Length < 0 ? 0 : (p.id * 7 + p.bornDay) % pal.Length];
                     gloss = era >= 9 ? 0.6f : era >= 7 ? 0.25f : 0.1f;
                 }
-                mpb.SetColor(ColorId, cloth);
-                if (gloss >= 0f) mpb.SetFloat("_Glossiness", gloss);
+                mpb.SetColor(ColorId, Weathered(cloth, wetL, snowL));
+                if (gloss >= 0f || wetL > 0f) mpb.SetFloat("_Glossiness", Mathf.Max(gloss, 0.15f) + wetL * 0.35f);
                 b.clothes.SetPropertyBlock(mpb);
             }
             // children of the steam age on wear trousers or shorts under the top: dark wool, later denim and bright colours
@@ -1807,8 +1815,8 @@ namespace Evolution.Game
                     Color[] legs = era <= 6 ? new[] { new Color(0.2f, 0.19f, 0.18f), new Color(0.3f, 0.26f, 0.2f), new Color(0.22f, 0.24f, 0.3f) }
                         : era <= 8 ? new[] { new Color(0.2f, 0.28f, 0.45f), new Color(0.15f, 0.2f, 0.35f), new Color(0.12f, 0.12f, 0.14f), new Color(0.18f, 0.22f, 0.3f) }       // no khaki: it clashed with the blue and red tops
                         : new[] { new Color(0.7f, 0.72f, 0.78f), new Color(0.2f, 0.22f, 0.26f), new Color(0.45f, 0.6f, 0.7f) };
-                    mpb.Clear(); mpb.SetColor(ColorId, legs[Mathf.Abs(p.id * 5 + p.bornDay) % legs.Length]);
-                    mpb.SetFloat("_Glossiness", 0.08f);
+                    mpb.Clear(); mpb.SetColor(ColorId, Weathered(legs[Mathf.Abs(p.id * 5 + p.bornDay) % legs.Length], wetL, snowL * 0.4f));
+                    mpb.SetFloat("_Glossiness", 0.08f + wetL * 0.3f);
                     b.trousers.SetPropertyBlock(mpb);
                 }
             }
@@ -1931,6 +1939,7 @@ namespace Evolution.Game
             public float lie;                 // 0 standing, 1 bedded down
             public float carcassCheckAt; public bool carcassHere;
             public float nextRipple;          // drinking: rings spreading on the water
+            public bool drinking;             // head down at the water (it doesn't look up to watch people then)
         }
 
         /// <summary>What a standing animal does: grazes and looks up, drinks at the water's edge, rests with its head low at
@@ -1940,6 +1949,7 @@ namespace Evolution.Game
             var rig = bst.rig;
             float hour = world.HourOfDay;
             Vector3 fwd = rig.facing * Vector3.forward;
+            bst.drinking = false;
             // at fresh water: head down to drink, facing it
             for (int k = 0; k < 8; k++)
             {
@@ -1948,6 +1958,7 @@ namespace Evolution.Game
                 if (world.BiomeAt(q) != Biome.Pond) continue;      // fresh water: ponds and rivers, not the sea
                 rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang))), Mathf.Clamp01(Time.deltaTime * 2f));
                 DrinkRipple(bst, pos, new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang)));
+                bst.drinking = true;
                 return "Eating";
             }
             // rutting stags
@@ -2042,7 +2053,8 @@ namespace Evolution.Game
             Eyeshine(b, camPos);
             string clip = b.rig.current;
             bool still = clip == "Idle" || clip == "Idle_2" || clip == "Eating" || clip == "Idle_Headlow";
-            b.watchLevel = Mathf.MoveTowards(b.watchLevel, b.watching && still ? 1f : 0f, Time.deltaTime * 1.5f);
+            if (!still) b.drinking = false;
+            b.watchLevel = Mathf.MoveTowards(b.watchLevel, b.watching && still && !b.drinking ? 1f : 0f, Time.deltaTime * 1.5f);
             if (b.watchLevel > 0.01f && b.head != null)
             {
                 Vector3 fwd = b.rig.facing * Vector3.forward;
@@ -2418,6 +2430,13 @@ namespace Evolution.Game
             {
                 if (!b.carried || b.pelvis == null || !b.rig.root.activeSelf) continue;
                 b.rig.root.transform.position += b.seat - b.pelvis.position;
+            }
+            // 2b. into the storm: heads down, a hand up against it
+            foreach (var kv in bodies)
+            {
+                if (!kv.Value.rig.root.activeSelf) continue;
+                var sp = sim.Get(kv.Key);
+                if (sp != null && sp.alive) StormPose(kv.Value, sp, t);
             }
             // 3. arms and heads: holding the baby, hand to mouth when eating and drinking, looking at the person talked to
             foreach (var kv in bodies)

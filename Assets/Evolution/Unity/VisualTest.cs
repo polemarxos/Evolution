@@ -412,6 +412,27 @@ namespace Evolution.Game
                                     cam.transform.LookAt(feet + Vector3.up * 0.7f - hside * 0.2f);
                                     for (int i = 0; i < 2; i++) yield return null;
                                     yield return Shot("58l_hand_in_hand");
+                                    // the same two caught in a downpour: soaked hair and clothes, heads down, a hand up against it
+                                    CreatureView.TestRain = true; g.Creatures.BeforeStep();
+                                    for (int i = 0; i < 6; i++) yield return null;
+                                    yield return Shot("58m_rain_storm");
+                                    CreatureView.TestRain = false;
+                                    // and in falling snow, walking off through it: snow on them, footprints behind
+                                    CreatureView.TestSnowfall = true; float keepSnow = world.snow; world.snow = 1f;
+                                    Vector3 walkDir = mf2; walkDir.y = 0; walkDir.Normalize();
+                                    for (int i = 0; i < 8; i++)
+                                    {
+                                        mother.pos += new Vec2(-walkDir.x, -walkDir.z) * 0.7f;
+                                        mother.action = new PersonAction { kind = ActionKind.Wander, target = mother.pos + new Vec2(-walkDir.x, -walkDir.z) * 20f, arrived = false };
+                                        yield return null;
+                                    }
+                                    Vector3 mnow = WorldView.ToWorld(world, mother.pos);
+                                    cam.transform.position = mnow + walkDir * 7.5f + Vector3.up * 2.4f + hside * 1.2f;
+                                    cam.transform.LookAt(mnow + walkDir * 2.5f);
+                                    for (int i = 0; i < 2; i++) yield return null;
+                                    log.AppendLine($"footprints made {CreatureView.FootprintsMade}");
+                                    yield return Shot("58n_snow_footprints");
+                                    CreatureView.TestSnowfall = false; world.snow = keepSnow;
                                 }
                                 CreatureView.TestHandInHand = false;
                                 mother.action = keepAct; tbaby.motherId = keepMom;
@@ -533,9 +554,17 @@ namespace Evolution.Game
                                     // from the bank beside it and a little behind, looking down past its head onto the water
                                     g.WorldView.ClearArea(land + wside * 3f, 3f);
                                     Place(cam, world, land + wside * 4.5f - toW * 1.5f, 2.2f, land + toW * 1.0f, 0.2f);
-                                    for (int i = 0; i < 16; i++) { if (deer != null) { deer.pos = land; deer.target = land; deer.fleeUntil = 0; } yield return null; }
+                                    for (int i = 0; i < 16; i++) { if (deer != null) { deer.pos = land; deer.target = land; deer.fleeUntil = 0; g.Creatures.TestFace(deer.id, WorldView.ToWorld(world, land + toW * 3f)); } yield return null; }
+                                    log.AppendLine($"deer clip {(deer != null ? g.Creatures.BeastClip(deer.id) : "none")}");
                                     log.AppendLine($"ripples made {CreatureView.RipplesMade}");
                                     yield return Shot("59_deer_drinking");
+                                    // the pond itself: still water, lilies near the edge
+                                    WorldView.TestLilies = true;
+                                    for (int i = 0; i < 2; i++) yield return null;
+                                    Place(cam, world, land - toW * 1.5f, 2.6f, land + toW * 8f, 0f);
+                                    for (int i = 0; i < 2; i++) yield return null;
+                                    yield return Shot("59e_pond_still");
+                                    WorldView.TestLilies = false;
                                     if (deer != null) deer.pos = land + wside * 60f;
                                 }
                                 // a nest on grass (by the water if there is a shore, else near camp)
