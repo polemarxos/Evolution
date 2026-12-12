@@ -1,15 +1,17 @@
 name: Visual test
 
-# Builds a Linux copy of the game, runs it on a virtual screen and saves screenshots of the
-# cave, people, forest, grassland, hills, beach, an aerial view, the interface and winter.
+# Builds a Linux copy of the game once, then runs it on two virtual screens at the same time:
+# "early" takes everything up to the newest shots (cave, people, nature, crafts, children, animals),
+# "late" the later ages (floods, towns, cities, space, interiors, winter). Each half takes about an hour.
+# A commit message with [focus] runs only the early half.
 on:
   push:
     branches: [visual]
   workflow_dispatch:
 
 jobs:
-  shots:
-    name: Screenshots
+  build:
+    name: Build
     runs-on: ubuntu-latest
     steps:
       - uses: jlumbroso/free-disk-space@v1.3.1
@@ -30,20 +32,49 @@ jobs:
           targetPlatform: StandaloneLinux64
           buildName: Evolution
           buildMethod: Evolution.EditorTools.BuildTools.BuildLinuxCI
+      - name: Pack the build
+        run: |
+          sudo chmod -R a+rwx build
+          tar -czf linux-build.tgz -C build .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-build
+          path: linux-build.tgz
+          retention-days: 2
+
+  shots:
+    name: Screenshots (${{ matrix.half }})
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [early, late]
+    steps:
+      - name: Skip the late half on a focus run
+        id: gate
+        run: |
+          if [ "${{ matrix.half }}" = "late" ] && [ "${{ contains(github.event.head_commit.message, '[focus]') }}" = "true" ]; then echo "run=false" >> "$GITHUB_OUTPUT"; else echo "run=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/download-artifact@v4
+        if: steps.gate.outputs.run == 'true'
+        with:
+          name: linux-build
       - name: Run the game on a virtual screen
+        if: steps.gate.outputs.run == 'true'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri > /dev/null
-          sudo chmod -R a+rwx build
+          mkdir -p build && tar -xzf linux-build.tgz -C build
           GAME=$(find build -name 'Evolution.x86_64' -type f | head -1)
           echo "game: $GAME"
           cd "$(dirname "$GAME")"
-          sudo chmod +x Evolution.x86_64 || true
+          chmod +x Evolution.x86_64 || true
           mkdir -p "$GITHUB_WORKSPACE/shots"
-          timeout 10800 xvfb-run -a -s "-screen 0 1280x720x24" ./Evolution.x86_64 -force-glcore -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -evoshots "$GITHUB_WORKSPACE/shots" ${{ contains(github.event.head_commit.message, '[focus]') && '-evofocus' || '' }} -logFile "$GITHUB_WORKSPACE/shots/player.log" || true
+          if [ "${{ matrix.half }}" = "early" ]; then HALF=-evofocus; else HALF=-evolate; fi
+          timeout 10800 xvfb-run -a -s "-screen 0 1280x720x24" ./Evolution.x86_64 -force-glcore -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -evoshots "$GITHUB_WORKSPACE/shots" $HALF -logFile "$GITHUB_WORKSPACE/shots/player.log" || true
           ls -la "$GITHUB_WORKSPACE/shots"
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.gate.outputs.run == 'true'
         with:
-          name: shots
+          name: shots-${{ matrix.half }}
           path: shots

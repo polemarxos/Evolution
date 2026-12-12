@@ -184,6 +184,9 @@ namespace Evolution.Game
             public bool carried, onBack;
             public int babyMode;              // 0 none, 1 in arms, 2 on back, 3 on lap
             public bool toddling, crawling;   // small children moving about by themselves near their mother
+            public bool cradled;              // a baby held across the mother's lap, at the breast
+            public bool rocking;              // a mother rocking a crying child
+            public int handWith = -1;         // a toddler walking hand in hand with this grown-up
             public GameObject swaddle;        // a fur round a baby
             public Vector3[] limbRest;        // rest scales of thighs and upper arms (children's limbs are shortened)
             public bool babyBody;             // drawn with a real child's body (under eleven)
@@ -1348,6 +1351,9 @@ namespace Evolution.Game
             animSpeed = 1f;
             var a = p.action;
             if (sim.IsAsleep(p)) return "LayToIdle";
+            // a toddler picked up because it cries sits in her arms, not walking in the air
+            if (p.AgeYears >= 1.5f && p.motherId >= 0 && carriedBy.TryGetValue(p.motherId, out int held) && held == p.id
+                && bodies.TryGetValue(p.motherId, out var hm) && hm.babyMode > 0) return "Sitting_Idle_Loop";
             // A fresh feeling shows in the whole body for a moment: flinching, cheering, a shake of the head...
             if (Time.time < b.reactUntil && b.reactClip != null && !moving && p.AgeYears >= 1.5f) return b.reactClip;
             if (p.AgeYears < 1.5f)
@@ -1535,9 +1541,10 @@ namespace Evolution.Game
                 bool working = p.action.arrived && IsHandWork(p.action.kind);
                 b.babyMode = working ? 2 : clip.StartsWith("Sitting") ? 3 : 1;
                 var bb = sim.Get(babyId);
-                if (b.babyMode == 3 && bb != null && bb.AgeYears >= 0.6f && !world.IsDark && world.TemperatureAt(p.pos) > 8f && (TestBabyDown || sim.AtHome(p, 40f))
+                if (b.babyMode == 3 && bb != null && bb.AgeYears >= 0.6f && !world.IsDark && world.TemperatureAt(p.pos) > 8f && (TestBabyDown || sim.AtHome(p, 40f)) && !Crying(sim, bb, Time.time)
                     && (TestBabyDown || Mathf.PerlinNoise(Time.time * 0.012f, babyId * 0.71f) > 0.45f)) b.babyMode = 0;       // down on the ground beside her
                 if (b.babyMode == 1 && (clip == "Walk_Loop" || clip == "Jog_Fwd_Loop")) clip = "Walk_Carry_Loop";
+                b.rocking = bb != null && b.babyMode != 2 && !moving && Crying(sim, bb, Time.time);
                 if (b.babyMode == 1 && (clip == "Idle_FoldArms_Loop" || clip == "Idle_Talking_Loop" || clip == "Idle_Torch_Loop")) clip = "Idle_Loop";
             }
             // Sit down and stand up instead of snapping between poses.
@@ -1576,8 +1583,8 @@ namespace Evolution.Game
             float age = p.AgeYears;
             b.headScale = age < 1 ? 1.75f : age < 4 ? Mathf.Lerp(1.75f, 1.4f, (age - 1) / 3f) : age < 14 ? Mathf.Lerp(1.4f, 1f, (age - 4) / 10f) : 1f;
 
-            b.carried = false; b.crawling = false;
-            if (p.AgeYears < 1.5f)
+            b.carried = false; b.crawling = false; b.cradled = false; b.handWith = -1;
+            if (p.AgeYears < 1.5f || (carriedBy.TryGetValue(p.motherId, out int heldId) && heldId == p.id))
             {
                 var mom = sim.Get(p.motherId);
                 Body mb = null;
@@ -1586,10 +1593,15 @@ namespace Evolution.Game
                 {
                     float ms = mb.rig.scale;
                     Quaternion mf = mb.rig.facing;
+                    // a crying child is rocked: side to side in her arms, to and fro on her lap
+                    float rockT = Time.time * 2.4f + p.id;
+                    Vector3 rock = mb.rocking ? mf * (mb.babyMode == 1 ? new Vector3(Mathf.Sin(rockT) * 0.05f, Mathf.Abs(Mathf.Sin(rockT)) * 0.015f, 0f) : new Vector3(0f, 0f, Mathf.Sin(rockT) * 0.04f)) * ms : Vector3.zero;
+                    // at the breast: a hungry baby under one and a half, on the lap of its sitting mother, in feeds that come and go
+                    bool nurse = mb.babyMode == 3 && p.AgeYears < 1.5f && !mb.rocking && (p.hunger > 0.28f || Mathf.PerlinNoise(Time.time * 0.02f, p.id * 0.37f) > 0.6f || TestNurse);
                     switch (mb.babyMode)
                     {
                         case 1:   // in her arms, sitting on her forearm against her chest
-                            b.seat = mb.spine.position + mf * new Vector3(-0.06f * ms, -0.24f * ms, 0.2f * ms);
+                            b.seat = mb.spine.position + mf * new Vector3(-0.06f * ms, -0.24f * ms, 0.2f * ms) + rock;
                             rig.facing = mf * Quaternion.Euler(0, 100f, 0);
                             break;
                         case 2:   // on her back while she works
@@ -1597,8 +1609,18 @@ namespace Evolution.Game
                             rig.facing = mf;
                             break;
                         default:  // on her lap while she sits
-                            b.seat = (mb.pelvis != null ? mb.pelvis.position : mb.spine.position) + mf * new Vector3(0f, 0.08f * ms, 0.3f * ms);
-                            rig.facing = mf;
+                            if (nurse)
+                            {
+                                // cradled across her lap, lying on its side with its face to her breast, head in the crook of her left arm
+                                b.seat = (mb.pelvis != null ? mb.pelvis.position : mb.spine.position) + mf * new Vector3(0.1f * ms, 0.2f * ms, 0.24f * ms);
+                                rig.facing = Quaternion.LookRotation(mf * Vector3.back, mf * Vector3.left);
+                                b.cradled = true;
+                            }
+                            else
+                            {
+                                b.seat = (mb.pelvis != null ? mb.pelvis.position : mb.spine.position) + mf * new Vector3(0f, 0.08f * ms, 0.3f * ms) + rock;
+                                rig.facing = mf;
+                            }
                             break;
                     }
                     pos = b.seat;
@@ -1623,10 +1645,31 @@ namespace Evolution.Game
                 }
                 else if (mb != null && mb.spine != null && sim.IsAsleep(mom))
                 {
-                    // Asleep in the crook of the sleeping mother's arm.
+                    // Asleep in the crook of the sleeping mother's arm (or curled up beside her).
                     pos = mb.rig.root.transform.position + mb.rig.facing * new Vector3(0.45f, 0f, 0.2f);
                     pos.y = world.HeightAt(new Vec2(pos.x, pos.z));
                     rig.facing = mb.rig.facing;
+                    rig.vis = pos; rig.lastPos = pos;
+                }
+            }
+            // A toddler walks hand in hand with its mother (or father) on her left, its right hand up in hers.
+            if (!b.carried && p.AgeYears >= 1.5f && p.AgeYears < 3.2f && !asleep && p.id != TestHold)
+            {
+                Body gb = null;
+                foreach (int gid in new[] { p.motherId, p.fatherId })
+                {
+                    var g = gid >= 0 ? sim.Get(gid) : null;
+                    if (g == null || !g.alive || !bodies.TryGetValue(g.id, out var cand) || cand.babyMode == 1 || cand.rig.current == null) continue;
+                    if (!(cand.rig.current.StartsWith("Walk") || TestHandInHand) || !cand.rig.root.activeSelf) continue;
+                    if ((cand.rig.root.transform.position - pos).sqrMagnitude > 4f * 4f) continue;
+                    gb = cand; b.handWith = g.id; break;
+                }
+                if (gb != null)
+                {
+                    float gs = gb.rig.scale;
+                    pos = gb.rig.root.transform.position + gb.rig.facing * new Vector3(-0.42f * gs, 0f, 0.04f * gs);
+                    pos.y = world.HeightAt(new Vec2(pos.x, pos.z));
+                    rig.facing = gb.rig.facing;
                     rig.vis = pos; rig.lastPos = pos;
                 }
             }
@@ -1650,7 +1693,8 @@ namespace Evolution.Game
                 rot = Quaternion.FromToRotation(Vector3.up, TerrainNormal(world, pos)) * rig.facing;
             else if (!b.carried && (clip.StartsWith("Sitting") || clip.StartsWith("Crouch") || clip == "Fixing_Kneeling" || clip == "Farm_Harvest"))
                 rot = Quaternion.Slerp(rig.facing, Quaternion.FromToRotation(Vector3.up, TerrainNormal(world, pos)) * rig.facing, 0.5f);
-            if (b.crawling && clip == "Crouch_Fwd_Loop" && !b.babyBody) rot = rot * Quaternion.Euler(38f, 0f, 0f);     // on hands and knees: the crouching walk tipped forward
+            if (b.crawling && clip == "Crouch_Fwd_Loop" && !b.babyBody) rot = rot * Quaternion.Euler(38f, 0f, 0f);
+            if (b.cradled) rot = rig.facing;      // lying on its side across her lap (facing set with its head to her left)     // on hands and knees: the crouching walk tipped forward
             rig.root.transform.SetPositionAndRotation(pos, rot);
             UpdateLooks(p, b);
             ApplyAlpha(rig);
@@ -2239,6 +2283,11 @@ namespace Evolution.Game
             foreach (var p in sim.people)
                 if (p.alive && p.AgeYears < 1.5f && p.motherId >= 0 && (!carriedBy.TryGetValue(p.motherId, out int other) || sim.Get(other).AgeYears > p.AgeYears))
                     carriedBy[p.motherId] = p.id;
+            // a toddler crying for her is picked up, unless she already has a baby in her arms
+            float tc = Time.time;
+            foreach (var p in sim.people)
+                if (p.alive && p.AgeYears >= 1.5f && p.AgeYears < 3.2f && p.motherId >= 0 && !carriedBy.ContainsKey(p.motherId) && p.id != TestHold && Crying(sim, p, tc))
+                    carriedBy[p.motherId] = p.id;
             foreach (var p in sim.people)
             {
                 if (!p.alive) continue;
@@ -2377,7 +2426,15 @@ namespace Evolution.Game
                 if (!b.rig.root.activeSelf || b.rig.current == "LayToIdle") continue;
                 float sc = b.rig.scale;
                 Quaternion f = b.rig.facing;
-                if (b.babyMode == 1 && carriedBy.TryGetValue(kv.Key, out int bid) && bodies.TryGetValue(bid, out var baby) && baby.carried)
+                if (b.babyMode == 3 && carriedBy.TryGetValue(kv.Key, out int cid) && bodies.TryGetValue(cid, out var cb) && cb.carried && cb.cradled)
+                {
+                    // nursing: her left hand under the baby's head, her right under its bottom
+                    Vector3 headAt = cb.head != null ? cb.head.position : cb.seat + f * Vector3.left * 0.2f * sc;
+                    TwoBoneIK(b.upperArmL, b.lowerArmL, b.handL, headAt - Vector3.up * 0.05f * sc + f * Vector3.forward * 0.02f * sc, f * Vector3.left + Vector3.down, 1f);
+                    TwoBoneIK(b.upperArmR, b.lowerArmR, b.handR, cb.seat - Vector3.up * 0.04f * sc, f * Vector3.right + Vector3.down, 1f);
+                    if (b.neck != null) b.neck.rotation = Quaternion.AngleAxis(20f, f * Vector3.right) * b.neck.rotation;      // looking down at it
+                }
+                else if (b.babyMode == 1 && carriedBy.TryGetValue(kv.Key, out int bid) && bodies.TryGetValue(bid, out var baby) && baby.carried)
                 {
                     Vector3 under = baby.seat + f * new Vector3(0.02f, -0.03f, 0.02f) * sc;
                     Vector3 back = (baby.spine != null ? baby.spine.position : baby.seat + Vector3.up * 0.15f * sc) + f * new Vector3(0.06f, 0f, 0.05f) * sc;
@@ -2414,6 +2471,20 @@ namespace Evolution.Game
                     }
                     else if (w > 0.01f) TwoBoneIK(b.upperArmR, b.lowerArmR, b.handR, mouth, f * Vector3.right + Vector3.down, w);
                     if (b.gesture == "drink" && b.neck != null) b.neck.rotation = Quaternion.AngleAxis(18f * (1f - w), f * Vector3.right) * b.neck.rotation;
+                }
+                // a mother rocking a crying child sways with it
+                if (b.rocking && b.spine != null)
+                {
+                    float rk = Mathf.Sin(t * 2.4f + kv.Key) * (b.babyMode == 1 ? 6f : 4f);
+                    b.spine.rotation = Quaternion.AngleAxis(rk, b.babyMode == 1 ? f * Vector3.forward : f * Vector3.right) * b.spine.rotation;
+                }
+                // a toddler's hand in a grown-up's: both arms reach to a point between them, at the toddler's head height
+                if (b.handWith >= 0 && bodies.TryGetValue(b.handWith, out var gr) && gr.handL != null && b.handR != null && b.upperArmR != null && gr.upperArmL != null)
+                {
+                    Vector3 meet = Vector3.Lerp(b.upperArmR.position, gr.upperArmL.position, 0.5f);
+                    meet.y = Mathf.Lerp(b.upperArmR.position.y, gr.upperArmL.position.y, 0.35f);
+                    TwoBoneIK(gr.upperArmL, gr.lowerArmL, gr.handL, meet, gr.rig.facing * Vector3.left + Vector3.down, 1f);
+                    TwoBoneIK(b.upperArmR, b.lowerArmR, b.handR, meet, b.rig.facing * Vector3.right + Vector3.down, 1f);
                 }
                 // a log on the shoulder: the right hand holds it
                 if (b.props.TryGetValue("log", out var lg) && lg.activeSelf && b.babyMode == 0)
@@ -2571,6 +2642,7 @@ namespace Evolution.Game
         public static float WrapShouldersNow => WrapShoulders;
         public static bool TestCold;      // for the visual test: everyone outside counts as cold
         public static int TestHold = -1;  // for the visual test: this toddler stands still
+        public static bool TestNurse, TestHandInHand;     // for the visual test: a feed now; hand in hand even standing
 
         void WinterWrap(int id, Body b)
         {

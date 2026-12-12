@@ -111,7 +111,11 @@ namespace Evolution.Game
             var m = new Mesh { name = name };
             if (v.Count > 65000) m.indexFormat = IndexFormat.UInt32;
             m.SetVertices(v);
-            m.SetColors(c);
+            // colours are written as everyone picks them (gamma, as on screen); Evolution/Lit reads vertex colours as
+            // linear, so pale colours came out washed out or white (straw, clay, carcass, stooks). Converted here, once.
+            var lc = new List<Color>(c.Count);
+            foreach (var col in c) lc.Add(col.linear);
+            m.SetColors(lc);
             m.SetTriangles(t, 0);
             // planar UVs and tangents too: some shader paths (instancing, shadows on software GL) drew UV-less meshes black
             var uv = new List<Vector2>(v.Count);
@@ -233,7 +237,7 @@ namespace Evolution.Game
         public static Mesh Stubble(int seed, float size, bool stook = true)
         {
             var b = new MeshBuilder(seed);
-            var straw = new Color(0.72f, 0.58f, 0.32f).linear;     // vertex colours are read as linear: thin pale gamma straw came out white
+            var straw = new Color(0.72f, 0.58f, 0.32f);     // vertex colours are read as linear: thin pale gamma straw came out white
             int n = (int)(40 * size * size);
             for (int i = 0; i < n; i++) b.Blade(new Vector3(b.R(-size, size), 0, b.R(-size, size)), b.R(0.08f, 0.16f), 0.02f, 0.05f, straw * b.R(0.85f, 1.1f));
             for (int k = 0; k < (stook ? 1 : 0); k++)
@@ -289,9 +293,9 @@ namespace Evolution.Game
         {
             var b = new MeshBuilder(5);
             // linear values: the instanced path adds sky ambient on top, and the gamma brown came out nearly white
-            var hide = new Color(0.52f, 0.36f, 0.22f).linear;
-            var belly = new Color(0.72f, 0.62f, 0.5f).linear;
-            var leg = new Color(0.36f, 0.25f, 0.16f).linear;
+            var hide = new Color(0.52f, 0.36f, 0.22f);
+            var belly = new Color(0.72f, 0.62f, 0.5f);
+            var leg = new Color(0.36f, 0.25f, 0.16f);
             // a deer lying on its side: body, neck and head on the ground, legs out to one side
             b.Blob(new Vector3(0, 0.2f, 0), new Vector3(0.55f, 0.2f, 0.24f), hide, 0.06f, 4, 9);
             b.Blob(new Vector3(0.05f, 0.1f, 0.12f), new Vector3(0.45f, 0.1f, 0.14f), belly, 0.05f, 3, 8);

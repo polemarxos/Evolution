@@ -146,8 +146,11 @@ loincloth, and after that in a small tunic, dyed like the grown-ups' clothes onc
 steam age on kids wear trousers under the top, and in winter a cloak cut to their size. Girls only get a woman's figure from about eleven.
 
 Babies and toddlers cry when they're hungry, cold, hurt or sick (mouth open, eyes squeezed shut), in bouts with
-quiet spells between, and you can hear them if you're close. Happy little ones giggle. Faces show more now: a faint smile when someone's content, a big yawn when
-they're worn out, and slow, heavy blinks when they're about to drop.
+quiet spells between, and you can hear them if you're close. Happy little ones giggle. Faces show more now: a faint
+smile when someone's content, a big yawn when they're worn out, and slow, heavy blinks when they're about to drop.
+
+A mother sitting down feeds her baby at the breast, holding it across her lap. A crying baby or toddler gets picked
+up and rocked, and a crying baby isn't put down to play. Toddlers walk hand in hand with their mother or father.
 
 ## Hunting and the night
 

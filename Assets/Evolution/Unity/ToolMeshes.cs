@@ -48,7 +48,7 @@ namespace Evolution.Game
         {
             if (hammer != null) return hammer;
             var b = new MeshBuilder(4);
-            b.Blob(new Vector3(0, 0, 0.02f), new Vector3(0.045f, 0.04f, 0.05f), new Color(0.5f, 0.46f, 0.42f).linear, 0.12f, 3, 6);
+            b.Blob(new Vector3(0, 0, 0.02f), new Vector3(0.045f, 0.04f, 0.05f), new Color(0.5f, 0.46f, 0.42f), 0.12f, 3, 6);
             return hammer = b.Build("Hammerstone");
         }
 

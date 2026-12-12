@@ -126,7 +126,7 @@ namespace Evolution.Game
                     if (swaddleMesh == null)
                     {
                         var mb = new MeshBuilder(64);
-                        mb.Blob(Vector3.zero, new Vector3(0.5f, 0.5f, 0.5f), new Color(0.55f, 0.42f, 0.3f).linear, 0.1f, 4, 9);
+                        mb.Blob(Vector3.zero, new Vector3(0.5f, 0.5f, 0.5f), new Color(0.55f, 0.42f, 0.3f), 0.1f, 4, 9);
                         swaddleMesh = mb.Build("Swaddle");
                     }
                     b.swaddle = new GameObject("Swaddle");

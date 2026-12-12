@@ -65,9 +65,9 @@ namespace Evolution.Game
         {
             if (logSeat != null) return logSeat;
             var b = new MeshBuilder(61);
-            var bark = new Color(0.4f, 0.31f, 0.22f).linear;
+            var bark = new Color(0.4f, 0.31f, 0.22f);
             b.Cylinder(new Vector3(-0.5f, 0.5f, 0), new Vector3(0.5f, 0.5f, 0), 0.5f, 0.47f, 10, bark);
-            var cut = new Color(0.72f, 0.58f, 0.4f).linear;     // pale sawn ends
+            var cut = new Color(0.72f, 0.58f, 0.4f);     // pale sawn ends
             for (int i = 0; i < 10; i++)
             {
                 float a0 = i * Mathf.PI * 2f / 10f, a1 = (i + 1) * Mathf.PI * 2f / 10f;
@@ -81,7 +81,7 @@ namespace Evolution.Game
         {
             if (stoolSeat != null) return stoolSeat;
             var b = new MeshBuilder(62);
-            var wood = new Color(0.5f, 0.36f, 0.24f).linear;
+            var wood = new Color(0.5f, 0.36f, 0.24f);
             b.Box(new Vector3(0, 0.95f, 0), new Vector3(1f, 0.1f, 1f), wood);
             for (int i = 0; i < 3; i++)
             {
@@ -97,7 +97,7 @@ namespace Evolution.Game
         {
             if (furSeat != null) return furSeat;
             var b = new MeshBuilder(63);
-            b.Blob(new Vector3(0, 0.5f, 0), new Vector3(0.5f, 0.5f, 0.5f), new Color(0.5f, 0.38f, 0.26f).linear, 0.12f, 3, 8);
+            b.Blob(new Vector3(0, 0.5f, 0), new Vector3(0.5f, 0.5f, 0.5f), new Color(0.5f, 0.38f, 0.26f), 0.12f, 3, 8);
             return furSeat = b.Build("FurSeat");
         }
     }

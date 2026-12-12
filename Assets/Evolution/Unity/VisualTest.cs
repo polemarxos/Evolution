@@ -20,6 +20,13 @@ namespace Evolution.Game
 
         /// <summary>"-evofocus": only the shots up to the newest ones (the run is cut off at 100 minutes otherwise).</summary>
         static bool focus;
+        /// <summary>"-evolate": the other half, run in parallel on another machine. Everything up to the newest shots
+        /// still runs (the later shots build on that world), but nothing is drawn and no shot is taken until then.</summary>
+        static bool late;
+        bool skipping;
+        int keepMask; Rect keepRect;
+        void BeginSkip(Camera cam) { skipping = true; keepMask = cam.cullingMask; keepRect = cam.rect; cam.cullingMask = 0; cam.rect = new Rect(0, 0, 0.02f, 0.02f); log.AppendLine("late half: the early shots are run without drawing"); }
+        void EndSkip(Camera cam) { if (!skipping) return; skipping = false; cam.cullingMask = keepMask; cam.rect = keepRect; log.AppendLine("late half: drawing from here"); }
 
         public static bool TryStart(GameObject host)
         {
@@ -30,6 +37,7 @@ namespace Evolution.Game
                     var t = host.AddComponent<VisualTest>();
                     t.dir = args[i + 1];
                     focus = System.Array.IndexOf(args, "-evofocus") >= 0;
+                    late = System.Array.IndexOf(args, "-evolate") >= 0;
                     return true;
                 }
             return false;
@@ -63,6 +71,7 @@ namespace Evolution.Game
 
             Vec2 home = sim.tribes[0].home;
             var cam = Camera.main;
+            if (late) BeginSkip(cam);
 
             // 1: the cave from outside
             g.UI.SetHidden(true);
@@ -364,11 +373,45 @@ namespace Evolution.Game
                                 log.AppendLine($"toddler crying {CreatureView.Crying(sim, tod, Time.time)}");
                                 cam.transform.position = hpos + hfwd * 1.0f + Vector3.up * 0.08f + Vector3.Cross(Vector3.up, hfwd) * 0.3f;
                                 cam.transform.LookAt(hpos - Vector3.up * 0.05f);
+                                float fovC = cam.fieldOfView; cam.fieldOfView = 26f;      // the face fills the picture
                                 for (int i = 0; i < 2; i++) yield return null;
                                 yield return Shot("58b_toddler_crying");
+                                cam.fieldOfView = fovC;
                             }
                             tod.hunger = 0.2f; CreatureView.TestCry = false; CreatureView.TestHold = -1;
                             CreatureView.TestBabyDown = false; CreatureView.TestCrawl = false;
+                            // the baby at the breast: cradled across the sitting mother's lap
+                            CreatureView.TestNurse = true;
+                            for (int i = 0; i < 6; i++) yield return null;
+                            if (g.Creatures.HeadOf(mother.id, out var mh, out var mfw))
+                            {
+                                Vector3 nside = Vector3.Cross(Vector3.up, mfw);
+                                cam.transform.position = mh + mfw * 1.5f + nside * 0.7f - Vector3.up * 0.15f;
+                                cam.transform.LookAt(mh - Vector3.up * 0.35f);
+                                for (int i = 0; i < 2; i++) yield return null;
+                                yield return Shot("58j_nursing");
+                            }
+                            CreatureView.TestNurse = false;
+                            // a toddler holding its mother's hand (standing here; walking uses the same hold)
+                            {
+                                var keepAct = mother.action;
+                                mother.action = new PersonAction { kind = ActionKind.Idle, target = mother.pos, arrived = true, workMinutes = 60 };
+                                CreatureView.TestHandInHand = true;
+                                tod.pos = mother.pos + new Vec2(0.4f, 0.2f);
+                                g.Creatures.BeforeStep();
+                                for (int i = 0; i < 6; i++) yield return null;
+                                if (g.Creatures.HeadOf(mother.id, out var mh2, out var mf2))
+                                {
+                                    Vector3 hside = Vector3.Cross(Vector3.up, mf2);
+                                    Vector3 feet = new Vector3(mh2.x, world.HeightAt(new Vec2(mh2.x, mh2.z)), mh2.z);
+                                    cam.transform.position = feet + mf2 * 3.2f - hside * 0.8f + Vector3.up * 1.1f;
+                                    cam.transform.LookAt(feet + Vector3.up * 0.7f - hside * 0.2f);
+                                    for (int i = 0; i < 2; i++) yield return null;
+                                    yield return Shot("58l_hand_in_hand");
+                                }
+                                CreatureView.TestHandInHand = false;
+                                mother.action = keepAct;
+                            }
                             // children of four, six, eight and ten in a row: their own bodies, hair, a loincloth or a tunic
                             {
                                 Vec2 row = mother.pos + new Vec2(-3.5f, 2.5f);
@@ -439,7 +482,23 @@ namespace Evolution.Game
                             // by the water: a deer drinking (rings on the water), a plover's nest with eggs, then chicks
                             {
                                 Vec2 land = default, toW = default; bool shore = false;
-                                for (float r = 20f; r < 2000f && !shore; r += r < 600f ? 15f : 30f)      // ponds can be far from camp
+                                // a real pond first (the nearest with an open bank), so the water is in the picture
+                                {
+                                    float best = float.MaxValue;
+                                    foreach (var pd in world.ponds)
+                                        for (int kq = 0; kq < 16; kq++)
+                                        {
+                                            var dir = new Vec2(Mathf.Cos(kq * Mathf.PI / 8f), Mathf.Sin(kq * Mathf.PI / 8f));
+                                            var q = pd.center + dir * (pd.radius + 1.6f);
+                                            if (world.IsWaterAt(q) || !world.IsWalkable(q) || Vec2.Dist(q, cs) > best) continue;
+                                            bool treeNear = false;
+                                            foreach (var tn in world.nodes) if (tn.alive && tn.kind == NodeKind.Tree && Vec2.SqrDist(tn.pos, q) < 10f * 10f) { treeNear = true; break; }
+                                            if (treeNear) continue;
+                                            best = Vec2.Dist(q, cs); land = q; toW = dir * -1f; shore = true;
+                                        }
+                                    log.AppendLine($"ponds {world.ponds.Count}, open bank {shore}");
+                                }
+                                for (float r = 20f; r < 2000f && !shore; r += r < 600f ? 15f : 30f)      // else any fresh water (a river), out to 2 km
                                     for (int kq = 0; kq < 24 && !shore; kq++)
                                     {
                                         float a = kq * Mathf.PI / 12f;
@@ -594,6 +653,7 @@ namespace Evolution.Game
                     world.minute = keep;
                     for (int i = 0; i < 2; i++) yield return null;
                 }
+                EndSkip(cam);
                 if (focus)
                 {
                     log.AppendLine("focus run: the later shots are left out");
@@ -613,6 +673,7 @@ namespace Evolution.Game
                 g.WorldView.SnapFlood();
             }
             else log.AppendLine("no rivers");
+            EndSkip(cam);
             // a rockfall rolling down a steep slope near home
             {
                 var rf = g.Sim.Rockfalls(true);
@@ -1101,6 +1162,7 @@ namespace Evolution.Game
 
         IEnumerator Shot(string name)
         {
+            if (skipping) { log.AppendLine($"shot {name}: left to the other half"); yield break; }
             for (int i = 0; i < 2; i++) yield return null;     // let ground cover and LODs settle
             yield return new WaitForEndOfFrame();
             var tex = ScreenCapture.CaptureScreenshotAsTexture();

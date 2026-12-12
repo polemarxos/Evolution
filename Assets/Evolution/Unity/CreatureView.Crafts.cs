@@ -212,9 +212,9 @@ namespace Evolution.Game
             return s;
         }
 
-        // Evolution/Lit takes vertex colours as linear values: these are written as gamma colours and converted
-        static readonly Color Wood = new Color(0.62f, 0.5f, 0.38f).linear, StoneGrey = new Color(0.46f, 0.43f, 0.4f).linear, Flax = new Color(0.74f, 0.66f, 0.5f).linear;
-        static Color G(float r, float g, float b) => new Color(r, g, b).linear;
+        // gamma colours, as on screen: MeshBuilder converts them for Evolution/Lit
+        static readonly Color Wood = new Color(0.62f, 0.5f, 0.38f), StoneGrey = new Color(0.46f, 0.43f, 0.4f), Flax = new Color(0.74f, 0.66f, 0.5f);
+        static Color G(float r, float g, float b) => new Color(r, g, b);
 
         /// <summary>Two forked sticks over the fire with a cross stick: a joint of meat, or fish split and skewered.</summary>
         static Mesh Spit(bool fish)
