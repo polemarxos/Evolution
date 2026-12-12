@@ -530,14 +530,9 @@ namespace Evolution.Game
                                     GrassField.Pave(land.x, land.y, 3f); g.WorldView.ClearArea(land, 9f);      // the camera stands in the clearing too
                                     Vec2 wside = new Vec2(-toW.y, toW.x);
                                     // from over the water, looking back at the deer on the bank: the water in front, its head down to it
-                                    Place(cam, world, land + toW * 6f + wside * 2.5f, 1.6f, land, 0.5f);
-                                    {
-                                        var over = land + toW * 6f + wside * 2.5f;
-                                        float wl = g.WorldView.WaterLevelAt(over);
-                                        float baseY = Mathf.Max(world.HeightAt(over), float.IsNaN(wl) ? -999f : wl, World.SeaLevel);
-                                        var cp = cam.transform.position; cp.y = baseY + 1.6f;
-                                        cam.transform.position = cp; cam.transform.LookAt(WorldView.ToWorld(world, land, 0.5f));
-                                    }
+                                    // from the bank beside it and a little behind, looking down past its head onto the water
+                                    g.WorldView.ClearArea(land + wside * 3f, 3f);
+                                    Place(cam, world, land + wside * 4.5f - toW * 1.5f, 2.2f, land + toW * 1.0f, 0.2f);
                                     for (int i = 0; i < 16; i++) { if (deer != null) { deer.pos = land; deer.target = land; deer.fleeUntil = 0; } yield return null; }
                                     log.AppendLine($"ripples made {CreatureView.RipplesMade}");
                                     yield return Shot("59_deer_drinking");
@@ -560,12 +555,12 @@ namespace Evolution.Game
                                 {
                                     Vec2 n2 = new Vec2(nestAt.x, nestAt.z);
                                     g.WorldView.ClearArea(n2, 2.5f);       // no ferns between the camera and the nest
-                                    Place(cam, world, n2 + new Vec2(1.0f, -0.6f), 1.0f, n2, 0.02f);
+                                    Place(cam, world, n2 + new Vec2(0.7f, -0.4f), 1.3f, n2, 0.02f);      // close and from above, over the grass
                                     for (int i = 0; i < 3; i++) yield return null;
                                     log.AppendLine($"nests shown {Birds.NestsShown}");
                                     yield return Shot("59b_nest_eggs");
                                     Birds.TestNestStage = 2;
-                                    Place(cam, world, n2 + new Vec2(1.3f, -0.8f), 1.1f, n2, 0.02f);
+                                    Place(cam, world, n2 + new Vec2(0.9f, -0.5f), 1.4f, n2, 0.02f);
                                     for (int i = 0; i < 3; i++) yield return null;
                                     log.AppendLine($"chicks shown {Birds.ChicksShown}");
                                     yield return Shot("59c_nest_chicks");

@@ -455,7 +455,7 @@ namespace Evolution.Game
             if (!nestingNow) return false;
             var key = (Mathf.FloorToInt(x / 10f), Mathf.FloorToInt(z / 10f));
             if (!nestCells.TryGetValue(key, out var at)) { at = NestSpot(key.Item1, key.Item2, out var a) ? a : (Vector3?)null; nestCells[key] = at; }
-            return at.HasValue && (at.Value.x - x) * (at.Value.x - x) + (at.Value.z - z) * (at.Value.z - z) < 0.5f * 0.5f;
+            return at.HasValue && (at.Value.x - x) * (at.Value.x - x) + (at.Value.z - z) * (at.Value.z - z) < 0.9f * 0.9f;      // the nest and a ring round it, where the chicks run
         }
 
         void Nests(Vector3 cam, float dt)
