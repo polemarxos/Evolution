@@ -120,7 +120,8 @@ namespace Evolution.Game
                 }
                 var p = sim.Get(kv.Key);
                 bool wrap = p != null && p.alive && (world.TemperatureAt(p.pos) < 16f || p.wearsClothes || (sim.TribeOf(p)?.era ?? Era.OldStoneAge) >= Era.NewStoneAge);
-                if (!wrap || b.crawling) { if (b.swaddle != null && b.swaddle.activeSelf) b.swaddle.SetActive(false); continue; }
+                // (at the breast: skin to skin, not wrapped)
+                if (!wrap || b.crawling || b.cradled) { if (b.swaddle != null && b.swaddle.activeSelf) b.swaddle.SetActive(false); continue; }
                 if (b.swaddle == null)
                 {
                     if (swaddleMesh == null)
@@ -218,6 +219,13 @@ namespace Evolution.Game
         }
 
         /// <summary>For the visual test: turn an animal to face a point.</summary>
+        public void TestTurnPerson(int id, Vector3 dir)
+        {
+            if (!bodies.TryGetValue(id, out var b)) return;
+            dir.y = 0;
+            if (dir.sqrMagnitude > 0.01f) { b.rig.facing = Quaternion.LookRotation(dir); b.rig.root.transform.rotation = b.rig.facing; }
+        }
+
         public void TestFace(int animalId, Vector3 toward)
         {
             if (!beasts.TryGetValue(animalId, out var b)) return;

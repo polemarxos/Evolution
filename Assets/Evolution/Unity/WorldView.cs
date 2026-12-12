@@ -1202,7 +1202,7 @@ namespace Evolution.Game
                     case NodeKind.ObsidianRocks: simNodes.Add(ArtLibrary.Rock("stone_01", new Color(0.18f, 0.16f, 0.2f), "_obs"), Ground(p, 0.05f), yaw, 3.5f); break;
                     case NodeKind.PyriteRocks: simNodes.Add(ArtLibrary.Rock("stone_01", new Color(1.4f, 1.15f, 0.55f), "_pyr"), Ground(p, 0.05f), yaw, 3f); break;
                     case NodeKind.CopperRocks: simNodes.Add(ArtLibrary.Rock("namaqualand_boulder_02", new Color(0.65f, 1.05f, 0.85f), "_cu"), Ground(p, 0.25f), yaw, sc * 0.8f); break;
-                    case NodeKind.ClayBank: simNodes.Add(Proc(ref procClay, "clay", MeshFactory.Flat(1, new Color(0.5f, 0.32f, 0.2f), 2.2f)), Ground(p, 0.05f), yaw, 1f); break;
+                    case NodeKind.ClayBank: simNodes.Add(Proc(ref procClay, "clay", MeshFactory.Flat(1, new Color(0.4f, 0.29f, 0.21f), 2.2f)), Ground(p, 0.05f), yaw, 1f); break;
                     case NodeKind.ShellfishBed: if (n.amount >= 1) simNodes.Add(Proc(ref procShell, "shell", MeshFactory.Rocks(3, new Color(0.25f, 0.24f, 0.3f), 8, 0.18f)), Ground(p, 0f), yaw, 1f); break;
                     case NodeKind.Carcass:
                         {

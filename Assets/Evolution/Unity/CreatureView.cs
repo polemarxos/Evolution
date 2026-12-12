@@ -1612,7 +1612,7 @@ namespace Evolution.Game
                             if (nurse)
                             {
                                 // cradled across her lap, lying on its side with its face to her breast, head in the crook of her left arm
-                                b.seat = (mb.pelvis != null ? mb.pelvis.position : mb.spine.position) + mf * new Vector3(0.1f * ms, 0.2f * ms, 0.24f * ms);
+                                b.seat = (mb.pelvis != null ? mb.pelvis.position : mb.spine.position) + mf * new Vector3(0.12f * ms, 0.3f * ms, 0.22f * ms);
                                 rig.facing = Quaternion.LookRotation(mf * Vector3.back, mf * Vector3.left);
                                 b.cradled = true;
                             }

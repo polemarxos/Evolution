@@ -367,6 +367,9 @@ namespace Evolution.Game
                             tod.pos = mother.pos + new Vec2(2.6f, -2.2f);       // a few steps from her, so no one stands between her and the camera
                             GrassField.Pave(tod.pos.x, tod.pos.y, 2f); g.WorldView.ClearArea(tod.pos, 3f);
                             for (int i = 0; i < 8; i++) yield return null;
+                            // turned to the sun, so the face is lit (it was in its own shadow)
+                            if (RenderSettings.sun != null) { var ts = -RenderSettings.sun.transform.forward; g.Creatures.TestTurnPerson(tod.id, new Vector3(ts.x, 0f, ts.z)); }
+                            for (int i = 0; i < 2; i++) yield return null;
                             if (g.Creatures.HeadOf(tod.id, out var hpos, out var hfwd))
                             {
                                 g.WorldView.ClearArea(new Vec2(hpos.x, hpos.z), 2.5f);
@@ -395,6 +398,7 @@ namespace Evolution.Game
                             // a toddler holding its mother's hand (standing here; walking uses the same hold)
                             {
                                 var keepAct = mother.action;
+                                int keepMom = tbaby.motherId; tbaby.motherId = -1;      // her arms free: the baby is held by someone else for this one
                                 mother.action = new PersonAction { kind = ActionKind.Idle, target = mother.pos, arrived = true, workMinutes = 60 };
                                 CreatureView.TestHandInHand = true;
                                 tod.pos = mother.pos + new Vec2(0.4f, 0.2f);
@@ -410,7 +414,7 @@ namespace Evolution.Game
                                     yield return Shot("58l_hand_in_hand");
                                 }
                                 CreatureView.TestHandInHand = false;
-                                mother.action = keepAct;
+                                mother.action = keepAct; tbaby.motherId = keepMom;
                             }
                             // children of four, six, eight and ten in a row: their own bodies, hair, a loincloth or a tunic
                             {
@@ -489,7 +493,11 @@ namespace Evolution.Game
                                         for (int kq = 0; kq < 16; kq++)
                                         {
                                             var dir = new Vec2(Mathf.Cos(kq * Mathf.PI / 8f), Mathf.Sin(kq * Mathf.PI / 8f));
-                                            var q = pd.center + dir * (pd.radius + 1.6f);
+                                            // out from the middle to the first dry ground: the bank, wherever the water really ends
+                                            float rr = 0.5f;
+                                            while (rr < pd.radius * 2.5f + 6f && world.BiomeAt(pd.center + dir * rr) == Biome.Pond) rr += 0.4f;
+                                            if (rr < 1.5f || rr >= pd.radius * 2.5f + 6f) continue;
+                                            var q = pd.center + dir * (rr + 0.7f);
                                             if (world.IsWaterAt(q) || !world.IsWalkable(q) || Vec2.Dist(q, cs) > best) continue;
                                             bool treeNear = false;
                                             foreach (var tn in world.nodes) if (tn.alive && tn.kind == NodeKind.Tree && Vec2.SqrDist(tn.pos, q) < 10f * 10f) { treeNear = true; break; }
@@ -539,9 +547,14 @@ namespace Evolution.Game
                                 Vec2 nb = shore ? land : cs + new Vec2(25f, 25f);
                                 Birds.TestNests = true; Birds.TestNestStage = 1;
                                 Vector3 nestAt = default; bool nest = false;
-                                for (int cx = Mathf.FloorToInt(nb.x / 10f) - 6; cx <= Mathf.FloorToInt(nb.x / 10f) + 6 && !nest; cx++)
-                                    for (int cz = Mathf.FloorToInt(nb.y / 10f) - 6; cz <= Mathf.FloorToInt(nb.y / 10f) + 6 && !nest; cz++)
-                                        if (g.WorldView.GetComponent<Birds>() is Birds bz && bz.NestSpot(cx, cz, out nestAt)) nest = true;
+                                var birdsT = g.WorldView.GetComponent<Birds>();
+                                for (int pass = 0; pass < 2 && !nest && birdsT != null; pass++)
+                                {
+                                    if (pass == 1) nb = cs;      // nothing on grass by the water: near camp then
+                                    for (int cx = Mathf.FloorToInt(nb.x / 10f) - 8; cx <= Mathf.FloorToInt(nb.x / 10f) + 8 && !nest; cx++)
+                                        for (int cz = Mathf.FloorToInt(nb.y / 10f) - 8; cz <= Mathf.FloorToInt(nb.y / 10f) + 8 && !nest; cz++)
+                                            if (birdsT.NestSpot(cx, cz, out nestAt)) nest = true;
+                                }
                                 log.AppendLine($"nest found {nest}");
                                 if (nest)
                                 {
