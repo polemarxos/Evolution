@@ -33,7 +33,7 @@ namespace Evolution.Game
 
         /// <summary>Wet hair and cloth are darker and glossier; snow lies on hair and shoulders as a pale dusting.</summary>
         static Color Weathered(Color c, float wet, float snowy) =>
-            Color.Lerp(c * (1f - 0.35f * wet), new Color(0.92f, 0.94f, 0.97f, c.a), snowy * 0.45f);
+            Color.Lerp(c * (1f - 0.35f * wet), new Color(0.85f, 0.87f, 0.9f, c.a), snowy * 0.28f);
 
         /// <summary>A storm: walking into it head down, shoulders forward, a hand up to keep it out of the eyes.</summary>
         void StormPose(Body b, Person p, float t)

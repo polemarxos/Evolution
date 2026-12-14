@@ -420,12 +420,11 @@ namespace Evolution.Game
                                     // and in falling snow, walking off through it: snow on them, footprints behind
                                     CreatureView.TestSnowfall = true; float keepSnow = world.snow; world.snow = 1f;
                                     Vector3 walkDir = mf2; walkDir.y = 0; walkDir.Normalize();
-                                    for (int i = 0; i < 8; i++)
-                                    {
-                                        mother.pos += new Vec2(-walkDir.x, -walkDir.z) * 0.7f;
-                                        mother.action = new PersonAction { kind = ActionKind.Wander, target = mother.pos + new Vec2(-walkDir.x, -walkDir.z) * 20f, arrived = false };
-                                        yield return null;
-                                    }
+                                    // she really walks (the game at real time for a few frames), so her steps leave prints
+                                    mother.action = new PersonAction { kind = ActionKind.Wander, target = mother.pos + new Vec2(-walkDir.x, -walkDir.z) * 25f, arrived = false, workMinutes = 30 };
+                                    int keepSp = g.speedIndex; g.speedIndex = 1;
+                                    for (int i = 0; i < 8; i++) yield return null;
+                                    g.speedIndex = keepSp;
                                     Vector3 mnow = WorldView.ToWorld(world, mother.pos);
                                     cam.transform.position = mnow + walkDir * 7.5f + Vector3.up * 2.4f + hside * 1.2f;
                                     cam.transform.LookAt(mnow + walkDir * 2.5f);

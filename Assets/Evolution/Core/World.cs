@@ -528,7 +528,7 @@ namespace Evolution.Core
                 {
                     if (x < 0 || y < 0 || x > Grid || y > Grid) continue;
                     float d = Vec2.Dist(new Vec2(x * Cell, y * Cell), p);
-                    if (d < r * 1.02f || d > r * 1.6f) continue;
+                    if (d < r * 0.96f || d > r * 1.6f) continue;      // the ground rises from the pond's own edge, so the water ends there
                     float k = MathUtil.Clamp01((d - r * 1.2f) / (r * 0.4f));      // full height to 1.2 r, then easing out
                     float want = MathUtil.Lerp(lip, height[x, y], k * k * (3f - 2f * k));
                     if (want > height[x, y]) height[x, y] = want;

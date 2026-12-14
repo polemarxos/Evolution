@@ -46,7 +46,7 @@ Shader "Evolution/Textured"
             // wet: darker, shinier
             c.rgb *= 1.0 - _EvoWet * 0.3 * saturate(IN.up + 0.6);
             float snow = _EvoSnow * saturate(IN.up * 2.0 - 0.6);
-            o.Albedo = lerp(c.rgb, fixed3(0.92, 0.94, 0.98), snow);
+            o.Albedo = lerp(c.rgb, fixed3(0.8, 0.82, 0.86), snow);      // snow albedo ~0.8: at 0.92 with the sky light on top, flat snowy plates and kerbs glowed under bloom
             o.Emission = o.Albedo * lerp(_EvoAmbGround.rgb, _EvoAmbSky.rgb, saturate(IN.up * (IN.facing < 0 ? -0.5 : 0.5) + 0.5)) * _InstAmbient;
             o.Normal = UnpackScaleNormal(tex2D(_BumpMap, IN.uv_MainTex), _BumpScale);
             // two-sided tubes (generated trunks) are sometimes wound inside out: light the side we see, not its back

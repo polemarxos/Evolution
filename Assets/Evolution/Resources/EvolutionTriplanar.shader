@@ -44,7 +44,7 @@ Shader "Evolution/Triplanar"
             c = lerp(c, dot(c, fixed3(0.3, 0.59, 0.11)).xxx, _Desat);
             c *= _Color.rgb;
             float snow = _EvoSnow * saturate(n.y * 2.2 - 0.9);
-            o.Albedo = lerp(c, fixed3(0.92, 0.94, 0.98), snow);
+            o.Albedo = lerp(c, fixed3(0.8, 0.82, 0.86), snow);
             o.Specular = 0.1 + lerp(_Glossiness, 0.35, snow) * 0.5;
             o.Gloss = lerp(_Glossiness, 0.35, snow) * 0.5;
             // sky and ground light in the shade (Unity's own ambient light can be missing without baked lighting)
