@@ -302,6 +302,8 @@ namespace Evolution.Game
         readonly List<GameObject> lilyPads = new List<GameObject>();
         /// <summary>Each lily patch: its middle, the way out to the bank, and the bank behind it.</summary>
         public readonly List<(Vec2 at, Vec2 outward, Vec2 bank)> lilyPatches = new List<(Vec2, Vec2, Vec2)>();
+        /// <summary>The bigger lily pads, where frogs sit.</summary>
+        public readonly List<Vec2> lilyPads2 = new List<Vec2>();
         bool lilyShown = true;
 
         /// <summary>Water lilies in two or three patches near a pond's edge, where the water is shallow and still:
@@ -326,6 +328,7 @@ namespace Evolution.Game
                     Vec2 q = pc + new Vec2(((float)rnd.NextDouble() - 0.5f) * 6f, ((float)rnd.NextDouble() - 0.5f) * 6f);
                     if (world.BiomeAt(q) != Biome.Pond || world.HeightAt(q) > level - 0.08f) continue;
                     float pr = 0.12f + (float)rnd.NextDouble() * 0.16f, rot = (float)rnd.NextDouble() * 360f;
+                    if (pr > 0.2f) lilyPads2.Add(q);      // big enough for a frog to sit on
                     Color g = Color.Lerp(new Color(0.18f, 0.32f, 0.12f), new Color(0.3f, 0.42f, 0.16f), (float)rnd.NextDouble()).linear;
                     Vector3 o = new Vector3(q.x - c.x, 0.032f + k * 0.0004f, q.y - c.y);      // the pond disc is a flat cylinder whose top is 2 cm over the level
                     // a disc with a slit to the middle

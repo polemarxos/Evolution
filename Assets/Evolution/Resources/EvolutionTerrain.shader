@@ -139,7 +139,7 @@ Shader "Evolution/Terrain"
 
             o.Albedo = col;
             o.Normal = normalize(lerp(float3(0,0,1), n, 0.85));
-            o.Smoothness = saturate(0.05 + wet * 0.45 + snowW * 0.1 + puddle * 0.9) * (1 - burnt * 0.9);   // ash is matte
+            o.Smoothness = saturate(0.05 * (1 - snowW) + wet * 0.45 * (1 - snowW) + puddle * 0.9) * (1 - burnt * 0.9);   // ash is matte
             o.Metallic = 0;
         }
         ENDCG

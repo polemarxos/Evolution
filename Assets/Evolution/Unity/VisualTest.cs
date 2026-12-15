@@ -619,17 +619,16 @@ namespace Evolution.Game
                                     yield return Shot("59e_pond_still");
                                     // a frog on a lily pad, close
                                     Vector3 keepCamP = cam.transform.position; Quaternion keepCamR = cam.transform.rotation;
+                                    if (PondLife.FrogsShown > 0)
                                     {
-                                        Vector3 lilyW = cam.transform.position; float bestF = float.MaxValue; bool gotLily = false;
-                                        foreach (var lp in g.WorldView.lilyPatches) { float dl = Vec2.SqrDist(lp.at, land); if (dl < bestF) { bestF = dl; lilyW = new Vector3(lp.at.x, g.WorldView.WaterLevelAt(lp.at), lp.at.y); gotLily = true; } }
-                                        if (gotLily && !float.IsNaN(lilyW.y))
-                                        {
-                                            Vector3 fromL = cam.transform.position - lilyW; fromL.y = 0f; fromL = fromL.normalized;
-                                            cam.transform.position = lilyW + fromL * 2.6f + Vector3.up * 0.9f;
-                                            cam.transform.LookAt(lilyW);
-                                            for (int i = 0; i < 2; i++) yield return null;
-                                            yield return Shot("59h_frogs_on_pads");
-                                        }
+                                        Vector3 fr = PondLife.FirstFrog;
+                                        Vector3 fromL = cam.transform.position - fr; fromL.y = 0f; fromL = fromL.normalized;
+                                        cam.transform.position = fr + fromL * 1.1f + Vector3.up * 0.45f;
+                                        cam.transform.LookAt(fr);
+                                        float fovF = cam.fieldOfView; cam.fieldOfView = 35f;
+                                        for (int i = 0; i < 2; i++) yield return null;
+                                        yield return Shot("59h_frog_on_pad");
+                                        cam.fieldOfView = fovF;
                                     }
                                     // a dragonfly, close
                                     if (Birds.DragonfliesShown > 0)

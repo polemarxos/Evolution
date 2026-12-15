@@ -25,6 +25,7 @@ namespace Evolution.Game
         public static bool Test;                 // for the visual test: ducks, frogs and rises whatever the season and hour
         public static Vector3 TestCentre;        // and the ducks gathered here (a spot on the water in front of the camera)
         public static int DucksShown, FrogsShown, Rises;
+        public static Vector3 FirstFrog;      // for the visual test
 
         public void Init(World w)
         {
@@ -68,15 +69,12 @@ namespace Evolution.Game
                         var at = WaterSpot(pond);
                         pond.ducks.Add(new Duck { pos = at, to = at, yaw = (float)rnd.NextDouble() * 360f, male = k % 2 == 0, nextDabble = Time.time + (float)rnd.NextDouble() * 8f, speed = 0.25f });
                     }
-                    foreach (var lp in g.WorldView.lilyPatches)
+                    int fcount = 0;
+                    foreach (var pad in g.WorldView.lilyPads2)
                     {
-                        if (Vec2.Dist(lp.at, pd.center) > pd.radius * 1.3f) continue;
-                        int fn = 1 + rnd.Next(2);
-                        for (int k = 0; k < fn; k++)
-                        {
-                            var q = lp.at + new Vec2((float)rnd.NextDouble() * 2f - 1f, (float)rnd.NextDouble() * 2f - 1f) * 1.2f;
-                            pond.frogs.Add(new Frog { pos = new Vector3(q.x, level + 0.05f, q.y), yaw = (float)rnd.NextDouble() * 360f });
-                        }
+                        if (Vec2.Dist(pad, pd.center) > pd.radius * 1.3f || rnd.NextDouble() > 0.3 || fcount >= 6) continue;
+                        pond.frogs.Add(new Frog { pos = new Vector3(pad.x, level + 0.05f, pad.y), yaw = (float)rnd.NextDouble() * 360f });
+                        fcount++;
                     }
                     active[i] = pond;
                 }
@@ -173,6 +171,7 @@ namespace Evolution.Game
                     continue;
                 }
                 frogs.Add(Matrix4x4.TRS(new Vector3(f.pos.x, pond.level + 0.035f, f.pos.z), Quaternion.Euler(0f, f.yaw, 0f), Vector3.one));
+                if (FrogsShown == 0) FirstFrog = new Vector3(f.pos.x, pond.level + 0.035f, f.pos.z);
                 FrogsShown++;
             }
         }

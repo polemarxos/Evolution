@@ -133,7 +133,7 @@ namespace Evolution.Game
             Vector3 muzzle = bst.head.position + face * bst.height * 0.16f - Vector3.up * bst.height * 0.04f;
             for (int i = 0; i < (hard ? 3 : 2); i++)
             {
-                var ep = new ParticleSystem.EmitParams { position = muzzle, velocity = face * (hard ? 0.8f : 0.4f) + Vector3.down * 0.05f + Random.insideUnitSphere * 0.08f, startSize = 0.1f * big, applyShapeToPosition = false };
+                var ep = new ParticleSystem.EmitParams { position = muzzle, velocity = face * (hard ? 0.8f : 0.4f) + Vector3.down * 0.05f + Random.insideUnitSphere * 0.08f, startSize = 0.09f * big, startColor = new Color(0.95f, 0.96f, 1f, 0.14f), applyShapeToPosition = false };
                 breath.Emit(ep, 1);
             }
             BeastBreaths++;

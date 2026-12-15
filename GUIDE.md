@@ -129,7 +129,11 @@ Ponds are still water now, mirroring the sky and the trees, with reeds round the
 of autumn there are water lilies near the bank, some with white or pink flowers, and on warm summer days dragonflies
 hover over the water and dart about. The reeds go green in late spring and straw-coloured in autumn. In winter the
 ponds freeze: first thin plates with dark water between them, then a solid sheet that snow settles on. Stand near a
-frozen pond on a cold day and now and then you'll hear the ice crack and sing.
+frozen pond on a cold day and now and then you'll hear the ice crack and sing. Reeds and lily pads move with the wind.
+
+A few mallards live on most ponds. They paddle about, tip up to feed and swim off if you get too close. In summer
+there are frogs sitting on the lily pads that plop into the water when someone walks up, and at dawn and dusk you can
+see rings spreading where fish come up to feed.
 
 ## Crafts
 
@@ -175,8 +179,8 @@ shore: first a scrape of twigs with speckled eggs and the parent sitting on them
 it. The parent slips away if anyone comes close.
 
 Animals get the weather too. When a storm comes in, wild herds go and stand under the nearest trees with their backs
-to the wind until it passes. In a snowfall the snow builds up on their backs, and on cold days you can see their
-breath.
+to the wind until it passes. In a snowfall the snow builds up on their backs, on cold days you can see their
+breath, and in lying snow they leave tracks.
 
 ## Lives and names
 
