@@ -215,7 +215,7 @@ namespace Evolution.Game
                 float period = 2.2f + (i % 5) * 0.6f;
                 float ph = Mathf.Repeat(Time.time + flyPh[i], period) / period;
                 float glow = TestFireflies ? 1f : Mathf.Clamp01(1f - Mathf.Abs(ph - 0.06f) / 0.06f);
-                if (glow <= 0.01f) continue;
+                if (glow <= 0.01f || (flies[i] - cp).sqrMagnitude < 1.5f * 1.5f) continue;      // one right at the lens would bloom into a ball
                 var rp = new RenderParams(flyMat) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false, worldBounds = new Bounds(flies[i], Vector3.one) };
                 Graphics.RenderMesh(rp, flyQuad, 0, Matrix4x4.TRS(flies[i], Quaternion.LookRotation(flies[i] - cp), Vector3.one * (0.05f + 0.04f * glow)));
                 FirefliesLit++;

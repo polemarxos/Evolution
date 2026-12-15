@@ -167,7 +167,7 @@ namespace Evolution.Core
         }
 
         /// <summary>The river's surface level at a point if the point is within the river's channel (half its width plus
-        /// a metre), else NaN. Uses the same 16 m cell lookup as the floods.</summary>
+        /// three metres, as wide as the water mesh), else NaN. Uses the same 16 m cell lookup as the floods.</summary>
         public float RiverLevelAt(Vec2 p)
         {
             if (floodCell == null) BuildFloodCells();
@@ -182,7 +182,7 @@ namespace Evolution.Core
                 float d = Vec2.SqrDist(rvc.path[i], p);
                 if (d < best) { best = d; lvl = rvc.level[i]; w = rvc.width[i]; }
             }
-            if (best == float.MaxValue || best > (w * 0.5f + 1f) * (w * 0.5f + 1f)) return float.NaN;
+            if (best == float.MaxValue || best > (w * 0.5f + 3f) * (w * 0.5f + 3f)) return float.NaN;      // as wide as the river's water mesh
             return lvl;
         }
 

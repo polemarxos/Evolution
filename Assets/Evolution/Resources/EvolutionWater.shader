@@ -214,9 +214,9 @@ Shader "Evolution/Water"
                 {
                     float3 Hm = normalize(_EvoMoonDir.xyz + V);
                     float nhm = saturate(dot(n, Hm));
-                    float am2 = 0.0016;
+                    float am2 = 0.004;
                     float ddm = nhm * nhm * (am2 - 1) + 1;
-                    col += float3(0.75, 0.82, 1.0) * _EvoMoonDir.w * (am2 / (3.14159 * ddm * ddm)) * 0.006 * fres * 4 * saturate(_EvoMoonDir.y * 5) * (1 - _Ice);
+                    col += float3(0.75, 0.82, 1.0) * _EvoMoonDir.w * (am2 / (3.14159 * ddm * ddm)) * 0.08 * fres * 4 * saturate(_EvoMoonDir.y * 5) * (1 - _Ice);
                 }
 
                 // ---- shore: lines of breaking waves running in, foam on the beach, wet sheen at the edge
