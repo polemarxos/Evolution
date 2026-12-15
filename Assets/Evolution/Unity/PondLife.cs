@@ -73,7 +73,8 @@ namespace Evolution.Game
                     foreach (var pad in g.WorldView.lilyPads2)
                     {
                         if (Vec2.Dist(pad, pd.center) > pd.radius * 1.3f || rnd.NextDouble() > 0.3 || fcount >= 6) continue;
-                        pond.frogs.Add(new Frog { pos = new Vector3(pad.x, level + 0.05f, pad.y), yaw = (float)rnd.NextDouble() * 360f });
+                        float fa = (float)rnd.NextDouble() * Mathf.PI * 2f;      // off the middle, where a flower may stand
+                        pond.frogs.Add(new Frog { pos = new Vector3(pad.x + Mathf.Cos(fa) * 0.09f, level + 0.05f, pad.y + Mathf.Sin(fa) * 0.09f), yaw = fa * Mathf.Rad2Deg + 180f });
                         fcount++;
                     }
                     active[i] = pond;
