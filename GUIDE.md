@@ -135,6 +135,14 @@ A few mallards live on most ponds. They paddle about, tip up to feed and swim of
 there are frogs sitting on the lily pads that plop into the water when someone walks up, and at dawn and dusk you can
 see rings spreading where fish come up to feed.
 
+Rivers have their own life. Where the water runs shallow you can see the stones on the bottom. A grey heron often
+stands in the shallows, still as a post, and now and then stabs at the water; it flies off if anyone comes near.
+Otters swim along the rivers, mostly early and late in the day, diving and coming up again further on. Fish jump
+out of rivers and ponds, more often at dawn and dusk.
+
+On warm summer nights fireflies blink over the banks, a frog chorus starts up from the ponds, and when the moon is
+up you can see its path on still water.
+
 ## Crafts
 
 Get the camera close to someone making things and you can watch it happen. Flint chips fly off the hammerstone
@@ -181,6 +189,10 @@ it. The parent slips away if anyone comes close.
 Animals get the weather too. When a storm comes in, wild herds go and stand under the nearest trees with their backs
 to the wind until it passes. In a snowfall the snow builds up on their backs, on cold days you can see their
 breath, and in lying snow they leave tracks.
+
+In winter robins and tits come round the camps, hopping about near the people and flitting off when someone gets
+too close, and crows hang about the edge of camp for scraps. Watch a fox in the snow for a while and you may see
+it listening, then leaping high and diving nose first into the snow after a mouse.
 
 ## Lives and names
 

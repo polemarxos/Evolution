@@ -42,6 +42,7 @@ namespace Evolution.Game
         {
             if (!a.alive || ((world.snow < 0.3f || moving) && !TestFoxPounce)) { bst.pounceStart = -1f; return; }
             float now = Time.time;
+            if (bst.pounceStart < 0f && TestFoxPounce) bst.pounceStart = now;
             if (bst.pounceStart < 0f)
             {
                 if (bst.nextPounce == 0f) bst.nextPounce = now + 3f + (bst.idleSeed % 1f) * 6f;

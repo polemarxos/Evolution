@@ -192,14 +192,14 @@ namespace Evolution.Game
             foreach (var pd in world.ponds) if (Vec2.Dist(pd.center, c2) - pd.radius < 60f) { waterNear = true; break; }
             if (!waterNear) foreach (var rv in world.rivers) { for (int i = 0; i < rv.path.Count; i += 4) if (Vec2.SqrDist(rv.path[i], c2) < 60f * 60f) { waterNear = true; break; } if (waterNear) break; }
             if (!(season || Test && TestFireflies) || !waterNear || cp.y - world.HeightAt(c2) > 30f) { fliesOut = false; return; }
-            if (flyMat == null) { flyMat = CityView.Glow(new Color(0.75f, 1f, 0.25f) * 3f); }
+            if (flyMat == null) { flyMat = CityView.Glow(new Color(0.75f, 1f, 0.25f) * 14f); }
             for (int i = 0; i < flies.Length; i++)
             {
                 if (!fliesOut || (new Vector2(flies[i].x - cp.x, flies[i].z - cp.z)).sqrMagnitude > 30f * 30f)
                 {
                     for (int k = 0; k < 6; k++)
                     {
-                        float a = (float)rnd.NextDouble() * Mathf.PI * 2f, d = 2f + (float)rnd.NextDouble() * 24f;
+                        float a = (float)rnd.NextDouble() * Mathf.PI * 2f, d = TestFireflies ? 2f + (float)rnd.NextDouble() * 8f : 2f + (float)rnd.NextDouble() * 24f;
                         var q = c2 + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * d;
                         if (world.IsWaterAt(q)) continue;
                         flies[i] = new Vector3(q.x, world.HeightAt(q) + 0.3f + (float)rnd.NextDouble() * 1.6f, q.y);
@@ -217,7 +217,7 @@ namespace Evolution.Game
                 float glow = TestFireflies ? 1f : Mathf.Clamp01(1f - Mathf.Abs(ph - 0.06f) / 0.06f);
                 if (glow <= 0.01f) continue;
                 var rp = new RenderParams(flyMat) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false, worldBounds = new Bounds(flies[i], Vector3.one) };
-                Graphics.RenderMesh(rp, flyQuad, 0, Matrix4x4.TRS(flies[i], Quaternion.LookRotation(flies[i] - cp), Vector3.one * (0.035f + 0.025f * glow)));
+                Graphics.RenderMesh(rp, flyQuad, 0, Matrix4x4.TRS(flies[i], Quaternion.LookRotation(flies[i] - cp), Vector3.one * (0.05f + 0.04f * glow)));
                 FirefliesLit++;
             }
             fliesOut = true;

@@ -684,6 +684,15 @@ namespace Evolution.Game
                                         for (int i = 0; i < 5; i++) yield return null;
                                         log.AppendLine($"river life: otters {PondLife.OttersShown}, herons {PondLife.HeronsShown}, leaps {PondLife.Leaps}");
                                         yield return Shot("59l_river_life");
+                                        if (PondLife.OttersShown > 0)
+                                        {
+                                            Vector3 op = PondLife.FirstOtter;
+                                            Vector3 fromO = cam.transform.position - op; fromO.y = 0f; fromO = fromO.normalized;
+                                            cam.transform.position = op + fromO * 3.2f + Vector3.up * 1.1f;
+                                            cam.transform.LookAt(op);
+                                            for (int i = 0; i < 2; i++) yield return null;
+                                            yield return Shot("59m_otter");
+                                        }
                                     }
                                     cam.transform.SetPositionAndRotation(keepCamP, keepCamR);
                                     PondLife.Test = false; PondLife.TestCentre = Vector3.zero;
@@ -824,12 +833,13 @@ namespace Evolution.Game
                                         foreach (var an in world.animals) if (an.alive && an.species == Species.Fox) { fox = an; break; }
                                         if (fox != null)
                                         {
-                                            Vec2 foxAt = herdAt + new Vec2(-6f, 6f);
+                                            Vec2 foxAt = herdAt + new Vec2(-16f, 12f);
+                                            foreach (var an in herdNow) an.pos = an.pos + new Vec2(12f, -12f);      // the herd out of the way
                                             fox.pos = foxAt; fox.target = foxAt; fox.fleeUntil = 0;
                                             CreatureView.TestFoxPounce = true;
                                             g.Creatures.BeforeStep();
                                             for (int i = 0; i < 4; i++) yield return null;
-                                            Place(cam, world, foxAt + new Vec2(3.2f, -2.2f), 1.0f, foxAt, 0.5f);
+                                            Place(cam, world, foxAt + new Vec2(3.4f, -2.4f), 0.9f, foxAt, 0.6f);
                                             for (int i = 0; i < 3; i++) { fox.pos = foxAt; fox.target = foxAt; yield return null; }
                                             log.AppendLine($"fox pounces {CreatureView.FoxPounces}");
                                             yield return Shot("56d_fox_mousing");
