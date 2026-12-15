@@ -117,6 +117,65 @@ namespace Evolution.Game
             return b.Build("Flowers" + seed);
         }
 
+        /// <summary>A few mushrooms growing together on the forest floor: 0 brown ceps, 1 fly agarics (red caps with white
+        /// flecks), 2 a tuft of small pale caps on thin stems.</summary>
+        public static Mesh MushroomClump(int kind, int seed)
+        {
+            var b = new MeshBuilder(seed);
+            int n = kind == 2 ? 7 + seed % 5 : 2 + seed % 4;
+            Color stem = kind == 1 ? new Color(0.92f, 0.9f, 0.84f) : kind == 0 ? new Color(0.78f, 0.7f, 0.55f) : new Color(0.85f, 0.8f, 0.7f);
+            Color cap = kind == 1 ? new Color(0.78f, 0.12f, 0.06f) : kind == 0 ? new Color(0.42f, 0.27f, 0.14f) : new Color(0.75f, 0.62f, 0.45f);
+            for (int i = 0; i < n; i++)
+            {
+                float spread = kind == 2 ? 0.08f : 0.2f;
+                Vector3 root = new Vector3(b.R(-spread, spread), 0, b.R(-spread, spread));
+                float size = kind == 2 ? b.R(0.35f, 0.6f) : b.R(0.6f, 1.15f);
+                float h = (kind == 2 ? 0.07f : kind == 1 ? 0.13f : 0.08f) * size;
+                float sr = (kind == 0 ? 0.022f : kind == 1 ? 0.012f : 0.004f) * size;
+                Vector3 top = root + new Vector3(b.R(-0.01f, 0.01f), h, b.R(-0.01f, 0.01f));
+                b.Cylinder(root - Vector3.up * 0.01f, top, sr * (kind == 0 ? 1.3f : 1.1f), sr, 6, stem);
+                float cr = (kind == 0 ? 0.05f : kind == 1 ? 0.055f : 0.016f) * size;
+                // the cap: a flattened dome sitting on the stem, the gills' pale underside a disc below it
+                b.Blob(top + Vector3.up * cr * 0.15f, new Vector3(cr, cr * (kind == 1 ? 0.45f : 0.55f), cr), cap * b.R(0.9f, 1.08f), 0.04f, 4, 9, 0.05f);
+                b.Cylinder(top - Vector3.up * cr * 0.02f, top + Vector3.up * cr * 0.12f, cr * 0.92f, cr * 0.9f, 9, stem * 0.85f);
+                if (kind == 1)
+                    for (int k = 0; k < 7; k++)
+                    {
+                        float a = b.R(0f, 6.28f), rr = b.R(0.1f, 0.75f) * cr;
+                        Vector3 at = top + Vector3.up * (cr * 0.15f + cr * 0.45f * Mathf.Sqrt(1f - (rr / cr) * (rr / cr)) + 0.001f) + new Vector3(Mathf.Cos(a) * rr, 0, Mathf.Sin(a) * rr);
+                        b.Blob(at, new Vector3(0.005f, 0.002f, 0.005f) * size, new Color(0.95f, 0.94f, 0.9f), 0.1f, 2, 5, 0.02f);
+                    }
+            }
+            return b.Build("Mushrooms" + kind + "_" + seed);
+        }
+
+        /// <summary>A drift of bluebells: strap leaves and arching stems hung with little blue bells on one side.</summary>
+        public static Mesh Bluebells(int seed)
+        {
+            var b = new MeshBuilder(seed);
+            var leaf = new Color(0.2f, 0.38f, 0.14f);
+            Color bell = new Color(0.3f, 0.32f, 0.85f);
+            int n = 7 + seed % 5;
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 root = new Vector3(b.R(-0.3f, 0.3f), 0, b.R(-0.3f, 0.3f));
+                for (int k = 0; k < 3; k++) b.Blade(root + new Vector3(b.R(-0.03f, 0.03f), 0, b.R(-0.03f, 0.03f)), b.R(0.14f, 0.24f), 0.012f, 0.12f, leaf * b.R(0.85f, 1.1f));
+                float h = b.R(0.22f, 0.34f);
+                Vector3 lean = new Vector3(b.R(-1f, 1f), 0, b.R(-1f, 1f)).normalized * 0.07f;
+                Vector3 mid = root + Vector3.up * h * 0.7f, top = root + Vector3.up * h + lean;
+                b.Cylinder(root, mid, 0.004f, 0.003f, 4, leaf, false);
+                b.Cylinder(mid, top, 0.003f, 0.002f, 4, leaf, false);
+                // bells hanging along the arching top, all on the side it leans to
+                for (int k = 0; k < 5; k++)
+                {
+                    float t = 0.3f + k * 0.16f;
+                    Vector3 at = Vector3.Lerp(mid, top, t) + lean.normalized * 0.012f - Vector3.up * 0.012f;
+                    b.Cone(at + Vector3.up * 0.012f, at - Vector3.up * 0.006f, 0.007f, 6, bell * b.R(0.9f, 1.1f));
+                }
+            }
+            return b.Build("Bluebells" + seed);
+        }
+
         static Mesh log;
         /// <summary>A length of firewood trunk for the shoulder: 1.5 m, bark on the outside, pale cut ends (centre at the origin).</summary>
         public static Mesh Log()

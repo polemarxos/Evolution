@@ -683,6 +683,7 @@ namespace Evolution.Game
                                         cam.transform.LookAt(new Vector3(rvx.path[ri].x, rvx.level[ri], rvx.path[ri].y) + new Vector3(rdir.x, 0f, rdir.y) * 3f);
                                         for (int i = 0; i < 5; i++) yield return null;
                                         log.AppendLine($"river life: otters {PondLife.OttersShown}, herons {PondLife.HeronsShown}, leaps {PondLife.Leaps}");
+                                        log.AppendLine($"river bank: grass under water skipped {(g.WorldView.UnderWater(rvx.path[ri].x, rvx.path[ri].y) ? "yes" : "no")}");
                                         yield return Shot("59l_river_life");
                                         if (PondLife.OttersShown > 0)
                                         {
@@ -693,6 +694,53 @@ namespace Evolution.Game
                                             for (int i = 0; i < 2; i++) yield return null;
                                             yield return Shot("59m_otter");
                                         }
+                                    }
+                                    // the full moon's path on the pond
+                                    {
+                                        long keepM2 = world.minute;
+                                        long mpd = World.MinutesPerDay;
+                                        long dBase = world.minute / mpd + 120;
+                                        long dMoon = dBase;
+                                        for (long dd = dBase; dd < dBase + 40; dd++) { double ph = (dd % 29.53) / 29.53; if (System.Math.Abs(ph - 0.5) < 0.02) { dMoon = dd; break; } }
+                                        world.minute = dMoon * mpd + 23 * 60;
+                                        for (int i = 0; i < 3; i++) yield return null;
+                                        Vector4 md = Shader.GetGlobalVector("_EvoMoonDir");
+                                        Vector3 mxz = new Vector3(md.x, 0f, md.z); if (mxz.sqrMagnitude < 1e-4f) mxz = Vector3.forward; mxz.Normalize();
+                                        // the pond nearest the camera spot: stand on its far side from the moon, looking across at the glint
+                                        Vec2 pc0 = land; float pr0 = 8f; float pbest = float.MaxValue;
+                                        foreach (var pd in world.ponds) { float dd2 = Vec2.SqrDist(pd.center, land); if (dd2 < pbest) { pbest = dd2; pc0 = pd.center; pr0 = pd.radius; } }
+                                        float lvl0 = g.WorldView.WaterLevelAt(pc0);
+                                        Vector3 pcw = new Vector3(pc0.x, float.IsNaN(lvl0) ? world.HeightAt(pc0) : lvl0, pc0.y);
+                                        Vector3 camAt = pcw - mxz * pr0 * 0.95f + Vector3.up * 1.8f;
+                                        cam.transform.position = camAt;
+                                        cam.transform.rotation = Quaternion.LookRotation(new Vector3(md.x, -md.y, md.z).normalized * 0.7f + mxz * 0.3f);
+                                        for (int i = 0; i < 2; i++) yield return null;
+                                        log.AppendLine($"moon: dir {md}, phase day {dMoon % 29.53:0.0}");
+                                        yield return Shot("59n_moon_on_water");
+                                        world.minute = keepM2;
+                                        for (int i = 0; i < 2; i++) yield return null;
+                                    }
+                                    // the forest floor through the seasons: mushrooms and blowing leaves in autumn, bluebells in spring
+                                    {
+                                        long keepM3 = world.minute;
+                                        long yS = (world.minute / (World.MinutesPerDay * World.DaysPerYear)) * World.MinutesPerDay * World.DaysPerYear;
+                                        Vec2 wood = FindBiome(world, Biome.Forest, cs + new Vec2(40f, -30f));
+                                        WorldView.TestForestFloor = true;
+                                        foreach (var (dayN, name) in new[] { (225L, "59o_forest_autumn"), (60L, "59p_forest_spring") })
+                                        {
+                                            world.minute = yS + dayN * World.MinutesPerDay + 11 * 60;
+                                            WorldView.TestBlowingLeaves = dayN == 225L;
+                                            Place(cam, world, wood, 1.1f, wood + new Vec2(4f, 2.5f), 0f);
+                                            for (int i = 0; i < 3; i++) yield return null;
+                                            g.WorldView.TestRebuildGround();
+                                            for (int i = 0; i < 3; i++) yield return null;
+                                            yield return Shot(name);
+                                        }
+                                        log.AppendLine($"forest floor at {wood.x:0},{wood.y:0}, biome {world.BiomeAt(wood)}");
+                                        WorldView.TestForestFloor = false; WorldView.TestBlowingLeaves = false;
+                                        world.minute = keepM3;
+                                        g.WorldView.TestRebuildGround();
+                                        for (int i = 0; i < 2; i++) yield return null;
                                     }
                                     cam.transform.SetPositionAndRotation(keepCamP, keepCamR);
                                     PondLife.Test = false; PondLife.TestCentre = Vector3.zero;

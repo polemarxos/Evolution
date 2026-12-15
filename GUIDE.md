@@ -143,6 +143,13 @@ out of rivers and ponds, more often at dawn and dusk.
 On warm summer nights fireflies blink over the banks, a frog chorus starts up from the ponds, and when the moon is
 up you can see its path on still water.
 
+Grass doesn't grow under water any more; reeds line the river banks in runs, the same as round the ponds.
+
+The woods change with the year too. In spring bluebells carpet the forest floor, and in autumn mushrooms come up in
+patches (brown ceps, red fly agarics, clusters of small pale ones) while dry leaves skitter along the ground in the
+wind. The birds sing hardest at dawn, go quiet in the midday heat and pick up again in the evening; at night you'll
+hear owls in the woods, and in spring a cuckoo calling from somewhere off in the trees.
+
 ## Crafts
 
 Get the camera close to someone making things and you can watch it happen. Flint chips fly off the hammerstone

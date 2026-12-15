@@ -35,6 +35,8 @@ namespace Evolution.Game
         public static int PavedVersion;
         /// <summary>Small spots kept free of grass blades (a bird's nest); bump PavedVersion when they change.</summary>
         public static System.Func<float, float, bool> Hole;
+        /// <summary>Set by WorldView: where pond or river water covers the ground (no blades there).</summary>
+        public static System.Func<float, float, bool> UnderWater;
         public const float PaveCell = 3f;
         public static void Pave(float x, float z, float radius)
         {
@@ -143,6 +145,7 @@ namespace Evolution.Game
                     if (blocked) continue;
                     if (Paved.Count > 0 && Paved.Contains((Mathf.FloorToInt(px / PaveCell), Mathf.FloorToInt(pz / PaveCell)))) continue;
                     if (Hole != null && Hole(px, pz)) continue;
+                    if (UnderWater != null && UnderWater(px, pz)) continue;
                     float h = world.HeightAt(p);
                     if (h < World.SeaLevel + 0.6f) continue;
                     float s = 0.65f + Hash(x, y, 4) * 0.75f;

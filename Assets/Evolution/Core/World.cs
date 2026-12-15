@@ -166,6 +166,26 @@ namespace Evolution.Core
                 }
         }
 
+        /// <summary>The river's surface level at a point if the point is within the river's channel (half its width plus
+        /// a metre), else NaN. Uses the same 16 m cell lookup as the floods.</summary>
+        public float RiverLevelAt(Vec2 p)
+        {
+            if (floodCell == null) BuildFloodCells();
+            int cx = (int)(p.x / FloodCell), cy = (int)(p.y / FloodCell);
+            if (cx < 0 || cy < 0 || cx >= FloodCells || cy >= FloodCells) return float.NaN;
+            int code = floodCell[cy * FloodCells + cx];
+            if (code < 0) return float.NaN;
+            var rvc = rivers[code >> 16]; int pi = code & 0xFFFF;
+            float best = float.MaxValue, lvl = 0f, w = 0f;
+            for (int i = Math.Max(0, pi - 4); i < Math.Min(rvc.path.Count, pi + 5); i++)
+            {
+                float d = Vec2.SqrDist(rvc.path[i], p);
+                if (d < best) { best = d; lvl = rvc.level[i]; w = rvc.width[i]; }
+            }
+            if (best == float.MaxValue || best > (w * 0.5f + 1f) * (w * 0.5f + 1f)) return float.NaN;
+            return lvl;
+        }
+
         /// <summary>How deep the flood water stands here (m), 0 when dry. The river rises up to ~2 m and spreads over low ground beside it.</summary>
         public float FloodDepthAt(Vec2 p)
         {

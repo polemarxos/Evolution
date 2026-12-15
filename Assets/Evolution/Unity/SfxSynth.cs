@@ -144,6 +144,55 @@ namespace Evolution.Game
             }, 400 + variant);
         }
 
+        /// <summary>A tawny owl: a long hoot, a pause, then a wavering "hoo-hoo-hooo" (variant 1 is the female's sharp
+        /// "ke-wick").</summary>
+        public static AudioClip Owl(int variant)
+        {
+            float ph = 0f;
+            var breathy = new Filter(700f, 400f);
+            return Make("owl" + variant, variant == 1 ? 0.9f : 4.2f, (i, r) =>
+            {
+                float t = i / (float)Rate;
+                float f, env;
+                if (variant == 1)
+                {
+                    // ke-wick: two bright rising notes
+                    float k = t < 0.25f ? t / 0.25f : (t - 0.35f) / 0.35f;
+                    f = t < 0.25f ? 1200f + k * 500f : 1100f + k * 700f;
+                    env = t < 0.25f ? Mathf.Sin(Mathf.Clamp01(t / 0.25f) * Mathf.PI) : t > 0.35f && t < 0.7f ? Mathf.Sin(Mathf.Clamp01((t - 0.35f) / 0.35f) * Mathf.PI) : 0f;
+                }
+                else if (t < 0.9f) { f = 420f + 40f * Mathf.Sin(t * 3.4f); env = Mathf.Sin(t / 0.9f * Mathf.PI) * (t < 0.1f ? t * 10f : 1f); }
+                else if (t < 2.4f) { f = 400f; env = 0f; }
+                else
+                {
+                    // hoo-hoo-hoooo, the last long and wavering
+                    float u = t - 2.4f;
+                    f = 400f + (u > 0.6f ? 15f * Mathf.Sin(u * 38f) : 0f);
+                    env = u < 0.18f ? Mathf.Sin(u / 0.18f * Mathf.PI) : u < 0.25f ? 0f : u < 0.43f ? Mathf.Sin((u - 0.25f) / 0.18f * Mathf.PI) : u < 0.5f ? 0f : Mathf.Sin(Mathf.Clamp01((u - 0.5f) / 1.25f) * Mathf.PI);
+                }
+                ph += 2f * Mathf.PI * f / Rate;
+                return (Mathf.Sin(ph) + 0.15f * Mathf.Sin(ph * 2f)) * env + breathy.Run(Noise(r)) * env * 0.4f;
+            }, 4300 + variant);
+        }
+
+        /// <summary>A cuckoo in spring: the falling two-note "cuc-koo", four to seven times.</summary>
+        public static AudioClip Cuckoo(int variant)
+        {
+            int calls = 4 + variant * 2;
+            float ph = 0f;
+            return Make("cuckoo" + variant, calls * 0.85f + 0.3f, (i, r) =>
+            {
+                float t = i / (float)Rate;
+                float tc = t % 0.85f;
+                float f = 0f, env = 0f;
+                if (tc < 0.16f) { f = 690f; env = Mathf.Sin(tc / 0.16f * Mathf.PI); }
+                else if (tc > 0.2f && tc < 0.46f) { f = 575f - (tc - 0.2f) * 60f; env = Mathf.Sin((tc - 0.2f) / 0.26f * Mathf.PI); }
+                if (t > calls * 0.85f) env = 0f;
+                ph += 2f * Mathf.PI * f / Rate;
+                return (Mathf.Sin(ph) + 0.08f * Mathf.Sin(ph * 2f)) * env;
+            }, 4400 + variant);
+        }
+
         /// <summary>A pond full of frogs on a warm night: many voices croaking in overlapping trains of short ribbits,
         /// each frog at its own pitch and pace (loops seamlessly: every frog's rhythm divides the loop length).</summary>
         public static AudioClip FrogChorus()

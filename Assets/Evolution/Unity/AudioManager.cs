@@ -334,7 +334,9 @@ namespace Evolution.Game
             Fade(crowd, amb * spaceMute * townNear * 0.35f * day * (1f - altitude));
             amb *= spaceMute;                    // no birds, wind or surf in space
             amb *= 1f - townNear * 0.6f;         // the city drowns out the countryside
-            Fade(birds, amb * day * greenF * (winter ? 0.25f : 1f) * (world.raining ? 0.2f : 1f) * (1f - altitude) * 0.7f);
+            // the birds' day: a full dawn chorus, quieter in the midday heat, a little evensong
+            float chorus = hour > 4.3f && hour < 8f ? 1f + 0.8f * Mathf.Sin(Mathf.Clamp01((hour - 4.3f) / 3.7f) * Mathf.PI) : hour > 11.5f && hour < 15.5f ? 0.5f : hour > 18f && hour < 20.5f ? 1.15f : 1f;
+            Fade(birds, amb * day * greenF * chorus * (winter ? 0.25f : 1f) * (world.raining ? 0.2f : 1f) * (1f - altitude) * 0.7f);
             Fade(night, amb * (1f - day) * (winter ? 0.1f : 0.8f) * (1f - altitude) * (world.raining ? 0.3f : 1f));
             Fade(wind, amb * (0.12f + altitude * 0.6f + (world.storm ? 0.5f : 0f) + (snow ? 0.25f : 0f)));
             Fade(rain, amb * (world.raining && !snow ? (world.storm ? 1f : 0.7f) : 0f));
@@ -491,10 +493,43 @@ namespace Evolution.Game
                     if (a.alive && a.species == Species.Dog && Random.value < 0.15f && (WorldView.ToWorld(world, a.pos) - cp).sqrMagnitude < 40f * 40f) { PlayAt("sfx_barking_01", WorldView.ToWorld(world, a.pos, 0.6f), 0.7f); break; }
             }
 
+            NightAndSpringCalls(cp, c2, hour, day, paused, greenF, altitude);
             UpdateMusic(day);
         }
 
-        float iceTimer = 20f;
+        float iceTimer = 20f, owlTimer = 15f, cuckooTimer = 20f;
+
+        /// <summary>Tawny owls calling from the woods at night (all year, most in autumn), a cuckoo by day in spring.</summary>
+        void NightAndSpringCalls(Vector3 cp, Vec2 c2, float hour, float day, float paused, float greenF, float altitude)
+        {
+            if (paused < 0.9f || altitude > 0.6f) return;
+            int woods = 0;
+            for (int i = 0; i < 8; i++) if (world.BiomeAt(c2 + new Vec2(Mathf.Cos(i * 0.785f), Mathf.Sin(i * 0.785f)) * 60f) == Biome.Forest) woods++;
+            owlTimer -= Time.unscaledDeltaTime;
+            if (owlTimer <= 0f)
+            {
+                owlTimer = Random.Range(18f, 55f);
+                bool night = hour > 20.5f || hour < 5f;
+                if (night && woods >= 2 && !world.storm)
+                {
+                    float a = Random.Range(0f, Mathf.PI * 2f), d = Random.Range(40f, 120f);
+                    var at = new Vector3(cp.x + Mathf.Cos(a) * d, 0f, cp.z + Mathf.Sin(a) * d); at.y = world.HeightAt(new Vec2(at.x, at.z)) + 10f;
+                    PlaySynth(SfxSynth.Owl(Random.value < 0.3f ? 1 : 0), at, world.Season == Season.Autumn ? 0.5f : 0.38f, Random.Range(0.94f, 1.05f), 200f);
+                }
+            }
+            cuckooTimer -= Time.unscaledDeltaTime;
+            if (cuckooTimer <= 0f)
+            {
+                cuckooTimer = Random.Range(30f, 90f);
+                float doy = world.DayOfYear;
+                if (doy > 40f && doy < 125f && day > 0.6f && !world.raining && (woods >= 1 || greenF > 0.3f))
+                {
+                    float a = Random.Range(0f, Mathf.PI * 2f), d = Random.Range(60f, 160f);
+                    var at = new Vector3(cp.x + Mathf.Cos(a) * d, 0f, cp.z + Mathf.Sin(a) * d); at.y = world.HeightAt(new Vec2(at.x, at.z)) + 8f;
+                    PlaySynth(SfxSynth.Cuckoo(Random.Range(0, 2)), at, 0.4f, Random.Range(0.97f, 1.03f), 250f);
+                }
+            }
+        }
 
         void Fade(AudioSource s, float target)
         {

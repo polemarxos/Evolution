@@ -25,6 +25,10 @@ namespace Evolution.Game
         readonly Dictionary<(VisualAsset, int), List<Matrix4x4>> frame = new Dictionary<(VisualAsset, int), List<Matrix4x4>>();
         float rebuildTimer;
         bool groundSeason;
+        int groundForest;
+        public static bool TestForestFloor;      // for the visual test: mushrooms or bluebells all over the forest floor
+        public void TestRebuildGround() { var c = Camera.main; if (c != null) RebuildGround(c.transform.position); }
+        static int ForestSeason(int doy) => doy >= 190 && doy < 265 ? 2 : doy >= 25 && doy < 95 ? 1 : 0;      // mushrooms, bluebells, neither
         Vector3 groundCenter = new Vector3(-9999, 0, -9999);
 
         readonly Dictionary<int, GameObject> fireObjects = new Dictionary<int, GameObject>();
@@ -106,6 +110,7 @@ namespace Evolution.Game
             BuildSprings();
             gameObject.AddComponent<Birds>().Init(world);
             gameObject.AddComponent<PondLife>().Init(world);
+            GrassField.UnderWater = UnderWater;      // no grass blades under pond or river water
             gameObject.AddComponent<VillageView>().Init(sim);
             gameObject.AddComponent<CityView>().Init(sim);
             gameObject.AddComponent<SeaTrade>().Init(sim);
@@ -273,6 +278,8 @@ namespace Evolution.Game
                 var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = RiverMaterial; mr.shadowCastingMode = ShadowCastingMode.Off;
                 var bed = RiverStones(rv);
                 if (bed != null) bed.transform.SetParent(transform, true);
+                var rreeds = RiverReeds(rv);
+                if (rreeds != null) { rreeds.transform.SetParent(transform, true); reedBeds.Add(rreeds.GetComponent<MeshRenderer>()); }
             }
 
             foreach (var pd in world.ponds)
@@ -391,50 +398,88 @@ namespace Evolution.Game
                 for (float rr = r * 0.5f; rr < r * 1.8f; rr += 0.4f) if (world.HeightAt(c + dir * rr) > level - 0.05f) { shore = rr; break; }
                 if (shore < 0f) continue;
                 Vec2 cc = c + dir * (shore - 0.4f - (float)rnd.NextDouble() * 0.8f);      // standing in the shallows
-                bool bulrush = rnd.NextDouble() < 0.3;
-                int blades = 12 + rnd.Next(12);
-                for (int k = 0; k < blades; k++)
-                {
-                    Vec2 q = cc + new Vec2(((float)rnd.NextDouble() - 0.5f) * 1.3f, ((float)rnd.NextDouble() - 0.5f) * 1.3f);
-                    float gy = world.HeightAt(q);
-                    if (gy > level + 0.6f) continue;
-                    Vector3 b0 = new Vector3(q.x - c.x, Mathf.Min(gy, level) - 0.05f - level, q.y - c.y);
-                    float h = 0.9f + (float)rnd.NextDouble() * 1.0f, w = 0.018f + (float)rnd.NextDouble() * 0.014f;
-                    float yaw = (float)rnd.NextDouble() * Mathf.PI * 2f;
-                    Vector3 lean = new Vector3(Mathf.Cos(yaw), 0, Mathf.Sin(yaw)) * (0.08f + (float)rnd.NextDouble() * 0.3f);
-                    Vector3 across = new Vector3(-Mathf.Sin(yaw + 1.2f), 0, Mathf.Cos(yaw + 1.2f)) * w;
-                    float shade = 0.8f + (float)rnd.NextDouble() * 0.3f;
-                    Color cb = new Color(shade * 0.85f, shade * 0.85f, shade * 0.8f, 0f), ct = new Color(shade * 1.05f, shade * 1.05f, shade, 1f);
-                    Vector3 mid = b0 + Vector3.up * h * 0.55f + lean * 0.3f, tip = b0 + Vector3.up * h + lean;
-                    Blade(v, nrm, col, tr, b0, mid, tip, across, cb, ct); while (uv.Count < v.Count) uv.Add(Vector2.zero);
-                    if (bulrush && k % 5 == 0)
-                    {
-                        // a bulrush: a stiff stalk with a brown head near the top
-                        Vector3 top = b0 + Vector3.up * (h + 0.25f) + lean * 0.2f;
-                        Vector3 ac2 = across.normalized * 0.012f;
-                        Blade(v, nrm, col, tr, b0, Vector3.Lerp(b0, top, 0.5f), top, ac2, cb, ct); while (uv.Count < v.Count) uv.Add(Vector2.zero);
-                        Vector3 hb = Vector3.Lerp(b0, top, 0.78f), ht = Vector3.Lerp(b0, top, 0.93f);
-                        Color brown = new Color(0.28f, 0.17f, 0.09f).linear;
-                        for (int sdi = 0; sdi < 2; sdi++)
-                        {
-                            Vector3 ax = sdi == 0 ? across.normalized * 0.03f : Vector3.Cross(Vector3.up, across.normalized) * 0.03f;
-                            int i0 = v.Count;
-                            v.Add(hb - ax); v.Add(hb + ax); v.Add(ht + ax); v.Add(ht - ax);
-                            Vector3 nn = Vector3.Cross(ax, ht - hb).normalized;
-                            Color bh = brown; bh.a = 0.8f; Color bt = brown; bt.a = 0.93f;
-                            col.Add(bh); col.Add(bh); col.Add(bt); col.Add(bt);
-                            for (int z = 0; z < 4; z++) { nrm.Add(nn); uv.Add(new Vector2(1f, 0f)); }
-                            tr.Add(i0); tr.Add(i0 + 2); tr.Add(i0 + 1); tr.Add(i0); tr.Add(i0 + 3); tr.Add(i0 + 2);
-                            tr.Add(i0); tr.Add(i0 + 1); tr.Add(i0 + 2); tr.Add(i0); tr.Add(i0 + 2); tr.Add(i0 + 3);
-                        }
-                    }
-                }
+                ReedClump(v, nrm, col, tr, uv, cc, c, level, level, rnd);
             }
             if (tr.Count == 0) return null;
             var m = new Mesh { name = "Reeds", indexFormat = v.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
             m.SetVertices(v); m.SetNormals(nrm); m.SetColors(col); m.SetUVs(0, uv); m.SetTriangles(tr, 0); m.RecalculateBounds();
             var go = new GameObject("Reeds");
             go.transform.position = new Vector3(c.x, level, c.y);
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = ReedMaterial;
+            return go;
+        }
+
+        /// <summary>One clump of reeds standing round a point in the shallows, some with bulrush heads; positions relative
+        /// to (c, originY), the water surface there at level.</summary>
+        void ReedClump(List<Vector3> v, List<Vector3> nrm, List<Color> col, List<int> tr, List<Vector2> uv, Vec2 cc, Vec2 c, float originY, float level, System.Random rnd)
+        {
+            bool bulrush = rnd.NextDouble() < 0.3;
+            int blades = 12 + rnd.Next(12);
+            for (int k = 0; k < blades; k++)
+            {
+                Vec2 q = cc + new Vec2(((float)rnd.NextDouble() - 0.5f) * 1.3f, ((float)rnd.NextDouble() - 0.5f) * 1.3f);
+                float gy = world.HeightAt(q);
+                if (gy > level + 0.6f) continue;
+                Vector3 b0 = new Vector3(q.x - c.x, Mathf.Min(gy, level) - 0.05f - originY, q.y - c.y);
+                float h = 0.9f + (float)rnd.NextDouble() * 1.0f, w = 0.018f + (float)rnd.NextDouble() * 0.014f;
+                float yaw = (float)rnd.NextDouble() * Mathf.PI * 2f;
+                Vector3 lean = new Vector3(Mathf.Cos(yaw), 0, Mathf.Sin(yaw)) * (0.08f + (float)rnd.NextDouble() * 0.3f);
+                Vector3 across = new Vector3(-Mathf.Sin(yaw + 1.2f), 0, Mathf.Cos(yaw + 1.2f)) * w;
+                float shade = 0.8f + (float)rnd.NextDouble() * 0.3f;
+                Color cb = new Color(shade * 0.85f, shade * 0.85f, shade * 0.8f, 0f), ct = new Color(shade * 1.05f, shade * 1.05f, shade, 1f);
+                Vector3 mid = b0 + Vector3.up * h * 0.55f + lean * 0.3f, tip = b0 + Vector3.up * h + lean;
+                Blade(v, nrm, col, tr, b0, mid, tip, across, cb, ct); while (uv.Count < v.Count) uv.Add(Vector2.zero);
+                if (bulrush && k % 5 == 0)
+                {
+                    // a bulrush: a stiff stalk with a brown head near the top
+                    Vector3 top = b0 + Vector3.up * (h + 0.25f) + lean * 0.2f;
+                    Vector3 ac2 = across.normalized * 0.012f;
+                    Blade(v, nrm, col, tr, b0, Vector3.Lerp(b0, top, 0.5f), top, ac2, cb, ct); while (uv.Count < v.Count) uv.Add(Vector2.zero);
+                    Vector3 hb = Vector3.Lerp(b0, top, 0.78f), ht = Vector3.Lerp(b0, top, 0.93f);
+                    Color brown = new Color(0.28f, 0.17f, 0.09f).linear;
+                    for (int sdi = 0; sdi < 2; sdi++)
+                    {
+                        Vector3 ax = sdi == 0 ? across.normalized * 0.03f : Vector3.Cross(Vector3.up, across.normalized) * 0.03f;
+                        int i0 = v.Count;
+                        v.Add(hb - ax); v.Add(hb + ax); v.Add(ht + ax); v.Add(ht - ax);
+                        Vector3 nn = Vector3.Cross(ax, ht - hb).normalized;
+                        Color bh = brown; bh.a = 0.8f; Color bt = brown; bt.a = 0.93f;
+                        col.Add(bh); col.Add(bh); col.Add(bt); col.Add(bt);
+                        for (int z = 0; z < 4; z++) { nrm.Add(nn); uv.Add(new Vector2(1f, 0f)); }
+                        tr.Add(i0); tr.Add(i0 + 2); tr.Add(i0 + 1); tr.Add(i0); tr.Add(i0 + 3); tr.Add(i0 + 2);
+                        tr.Add(i0); tr.Add(i0 + 1); tr.Add(i0 + 2); tr.Add(i0); tr.Add(i0 + 2); tr.Add(i0 + 3);
+                    }
+                }
+            }
+        }
+
+        /// <summary>Reeds along a river's edges, in runs where the bank shelves into shallow water.</summary>
+        GameObject RiverReeds(World.River rv)
+        {
+            var rnd = new System.Random(rv.path.Count * 17 + (int)rv.path[0].y);
+            var v = new List<Vector3>(); var nrm = new List<Vector3>(); var col = new List<Color>(); var tr = new List<int>(); var uv = new List<Vector2>();
+            Vec2 c = rv.path[0];
+            float runSeed = (float)rnd.NextDouble() * 50f;
+            for (int i = 2; i < rv.path.Count - 2 && v.Count < 150000; i += 2)
+            {
+                Vec2 dir = (rv.path[i + 1] - rv.path[i - 1]).Normalized, side = new Vec2(dir.y, -dir.x);
+                for (int sd = -1; sd <= 1; sd += 2)
+                {
+                    if (Mathf.PerlinNoise(runSeed + sd * 13f, i * 0.09f) < 0.5f) continue;      // runs of reeds, open banks between
+                    float half = rv.width[i] * 0.5f + 2f;
+                    float edge = -1f;
+                    for (float s2 = 0f; s2 < half + 2f; s2 += 0.3f) if (world.HeightAt(rv.path[i] + side * (sd * s2)) > rv.level[i] - 0.05f) { edge = s2; break; }
+                    if (edge < 0.8f) continue;
+                    Vec2 cc = rv.path[i] + side * (sd * (edge - 0.3f - (float)rnd.NextDouble() * 0.5f));
+                    ReedClump(v, nrm, col, tr, uv, cc, c, 0f, rv.level[i], rnd);
+                }
+            }
+            if (tr.Count == 0) return null;
+            var m = new Mesh { name = "RiverReeds", indexFormat = v.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
+            m.SetVertices(v); m.SetNormals(nrm); m.SetColors(col); m.SetUVs(0, uv); m.SetTriangles(tr, 0); m.RecalculateBounds();
+            var go = new GameObject("RiverReeds");
+            go.transform.position = new Vector3(c.x, 0f, c.y);
             go.AddComponent<MeshFilter>().sharedMesh = m;
             var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = ReedMaterial;
             return go;
@@ -489,6 +534,16 @@ namespace Evolution.Game
             go.AddComponent<MeshFilter>().sharedMesh = m;
             var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = LitVertexMaterial; mr.shadowCastingMode = ShadowCastingMode.Off;
             return go;
+        }
+
+        /// <summary>True where a pond's or river's surface stands above the ground (no grass or weeds grow there).</summary>
+        public bool UnderWater(float x, float z)
+        {
+            var p = new Vec2(x, z);
+            float h = world.HeightAt(p);
+            foreach (var pl in pondLevels) if (Vec2.SqrDist(pl.center, p) < pl.radius * pl.radius * 1.69f) return pl.level > h;
+            float rl = world.RiverLevelAt(p);
+            return !float.IsNaN(rl) && rl > h;
         }
 
         /// <summary>Fresh water you can see at a point: inside a pond where its surface is above the ground, or a river.</summary>
@@ -630,6 +685,7 @@ namespace Evolution.Game
             sBloom = Mathf.Lerp(sBloom, bloom, k);
             Shader.SetGlobalFloat("_EvoBloom", sBloom);
             UpdateFallingLeaves(sAutumn * (1f - sBare * 0.6f) * (d >= 180 && d < 290 ? 1f : 0f));
+            UpdateBlowingLeaves((d >= 200 && d < 300 ? Mathf.Max(sAutumn, sBare) : 0f) * (1f - sSnow) * (world.raining ? 0.3f : 1f));
             UpdateFireflies();
             PondMaterial.SetFloat("_Ice", sIce);
             if (RiverMaterial != null) RiverMaterial.SetFloat("_Ice", sIce * 0.5f);
@@ -679,6 +735,52 @@ namespace Evolution.Game
             vel.x = new ParticleSystem.MinMaxCurve(Mathf.Cos(world.windDir) * world.wind * 2f); vel.y = new ParticleSystem.MinMaxCurve(-0.7f); vel.z = new ParticleSystem.MinMaxCurve(Mathf.Sin(world.windDir) * world.wind * 2f);
             if (amount > 0.05f && !leafFall.isPlaying) leafFall.Play();
             else if (amount <= 0.05f && leafFall.isPlaying) leafFall.Stop();
+        }
+
+        ParticleSystem leafSkitter;
+        public static bool TestBlowingLeaves;
+
+        /// <summary>Dry fallen leaves on the ground in autumn, lifted by gusts and skittering along with the wind, a hop
+        /// and a tumble at a time. Only near trees, and more the stronger the wind.</summary>
+        void UpdateBlowingLeaves(float amount)
+        {
+            var cam = Camera.main;
+            if (cam == null) return;
+            if (TestBlowingLeaves) amount = 1f;
+            if (leafSkitter == null)
+            {
+                leafSkitter = new GameObject("Blowing leaves").AddComponent<ParticleSystem>();
+                leafSkitter.transform.SetParent(transform);
+                var m = leafSkitter.main;
+                m.startLifetime = new ParticleSystem.MinMaxCurve(2.5f, 5f); m.startSpeed = 0f; m.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.11f);
+                m.startRotation3D = true; m.startRotationX = new ParticleSystem.MinMaxCurve(0f, 6.28f); m.startRotationY = new ParticleSystem.MinMaxCurve(0f, 6.28f); m.startRotationZ = new ParticleSystem.MinMaxCurve(0f, 6.28f);
+                m.startColor = new ParticleSystem.MinMaxGradient(new Color(0.5f, 0.28f, 0.1f), new Color(0.72f, 0.5f, 0.18f));
+                m.gravityModifier = 0.35f; m.maxParticles = 400; m.simulationSpace = ParticleSystemSimulationSpace.World;
+                var sh = leafSkitter.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(30f, 0.1f, 30f);
+                var rot = leafSkitter.rotationOverLifetime; rot.enabled = true; rot.separateAxes = true;
+                rot.x = new ParticleSystem.MinMaxCurve(-8f, 8f); rot.y = new ParticleSystem.MinMaxCurve(-5f, 5f); rot.z = new ParticleSystem.MinMaxCurve(-8f, 8f);
+                var noise = leafSkitter.noise; noise.enabled = true; noise.strength = 1.1f; noise.frequency = 0.8f;
+                var col = leafSkitter.collision; col.enabled = true; col.type = ParticleSystemCollisionType.World; col.mode = ParticleSystemCollisionMode.Collision3D; col.bounce = 0.3f; col.dampen = 0.3f; col.radiusScale = 0.4f;
+                var r = leafSkitter.GetComponent<ParticleSystemRenderer>();
+                r.sharedMaterial = LeafParticleMaterial();
+                r.alignment = ParticleSystemRenderSpace.World;
+            }
+            Vec2 c2 = new Vec2(cam.transform.position.x, cam.transform.position.z);
+            int trees = 0;
+            for (int i = 0; i < 8; i++) if (world.BiomeAt(c2 + new Vec2(Mathf.Cos(i * 0.785f), Mathf.Sin(i * 0.785f)) * 20f) == Biome.Forest) trees++;
+            if (world.BiomeAt(c2) == Biome.Forest) trees += 3;
+            float wind = TestBlowingLeaves ? 0.8f : world.wind;
+            float rate = amount * Mathf.Clamp01(trees / 6f) * Mathf.Clamp01((wind - 0.2f) * 2f) * 60f;
+            bool low = cam.transform.position.y - world.HeightAt(c2) < 25f;
+            var em = leafSkitter.emission; em.rateOverTime = low ? rate : 0f;
+            leafSkitter.transform.position = new Vector3(c2.x, Mathf.Max(world.HeightAt(c2), World.SeaLevel) + 0.15f, c2.y);
+            var vel = leafSkitter.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
+            float push = 1.5f + wind * 4f;
+            vel.x = new ParticleSystem.MinMaxCurve(Mathf.Cos(world.windDir) * push * 0.5f, Mathf.Cos(world.windDir) * push);
+            vel.y = new ParticleSystem.MinMaxCurve(0f, 1.4f);      // gusts lift them a little
+            vel.z = new ParticleSystem.MinMaxCurve(Mathf.Sin(world.windDir) * push * 0.5f, Mathf.Sin(world.windDir) * push);
+            if (rate > 0.5f && low && !leafSkitter.isPlaying) leafSkitter.Play();
+            else if ((rate <= 0.5f || !low) && leafSkitter.isPlaying) leafSkitter.Stop();
         }
 
         ParticleSystem fireflies;
@@ -1108,7 +1210,7 @@ namespace Evolution.Game
             // Wild flowers bloom from spring into early summer.
             int doy = world.DayOfYear;
             bool blooming = doy >= 20 && doy < 170;
-            groundSeason = blooming;
+            groundSeason = blooming; groundForest = ForestSeason(doy);
             var flowers = new[] { ArtLibrary.Plant("flower_empodium", 30f), ArtLibrary.Plant("flower_gazania", 30f), ArtLibrary.Plant("flower_heliophila", 30f), ArtLibrary.Plant("flower_ursinia", 30f) };
             float r2 = radius * radius;
             for (int x = ox - r; x <= ox + r; x++)
@@ -1121,7 +1223,7 @@ namespace Evolution.Game
                     if (roll > grassDensity) continue;
                     roll /= Mathf.Max(0.01f, grassDensity);
                     Vec2 p = new Vec2(px, py);
-                    if (AtCave(p, 10f) || GroundCleared(px, py)) continue;
+                    if (AtCave(p, 10f) || GroundCleared(px, py) || UnderWater(px, py)) continue;
                     var b = world.BiomeAt(p);
                     float yaw = H01(x, y, 14) * 360f, sc = 0.75f + H01(x, y, 15) * 0.6f;
                     switch (b)
@@ -1145,6 +1247,11 @@ namespace Evolution.Game
                             }
                             break;
                         case Biome.Forest:
+                            // autumn: mushrooms in rings and patches; spring: bluebells carpeting the lighter woods
+                            if (doy >= 190 && doy < 265 && (roll > 0.9f && Mathf.PerlinNoise(px * 0.07f + 4.1f, py * 0.07f + 8.3f) > 0.55f || TestForestFloor && roll > 0.55f))
+                            { ground.Add(Mushrooms()[(int)(H01(x / 3, y / 3, 51) * 3) % 3 * 2 + (int)(H01(x, y, 52) * 2)], Ground(p, 0.01f), yaw, sc * 1.2f); break; }
+                            if (doy >= 25 && doy < 95 && roll > 0.6f && (Mathf.PerlinNoise(px * 0.05f + 17.3f, py * 0.05f + 2.9f) > 0.5f || TestForestFloor))
+                            { ground.Add(BluebellAssets()[(int)(H01(x, y, 53) * 3) % 3], Ground(p, 0.01f), yaw, sc * 1.4f); break; }
                             if (roll < 0.26f && Mathf.PerlinNoise(px * 0.04f + 2.7f, py * 0.04f + 7.7f) > (roll < 0.18f ? 0.38f : 0.62f)) ground.Add(fern, Ground(p), yaw, sc * 1.15f);   // fern beds in the damp hollows
                             else if (roll < 0.26f) { }
                             else if (roll < 0.3f) ground.Add(shrub, Ground(p), yaw, sc * 1.5f);
@@ -1207,6 +1314,22 @@ namespace Evolution.Game
 
         /// <summary>Wild flowers made in code (the scanned ones had broken alpha): daisies, buttercups, cranesbill, poppies,
         /// cornflowers.</summary>
+        VisualAsset[] procMushrooms, procBluebells;
+        VisualAsset[] Mushrooms()
+        {
+            if (procMushrooms != null) return procMushrooms;
+            procMushrooms = new VisualAsset[6];
+            for (int i = 0; i < 6; i++) { VisualAsset slot = null; procMushrooms[i] = Proc(ref slot, "mushrooms" + i, ToolMeshes.MushroomClump(i / 2, 61 + i * 13)); }
+            return procMushrooms;
+        }
+        VisualAsset[] BluebellAssets()
+        {
+            if (procBluebells != null) return procBluebells;
+            procBluebells = new VisualAsset[3];
+            for (int i = 0; i < 3; i++) { VisualAsset slot = null; procBluebells[i] = Proc(ref slot, "bluebells" + i, ToolMeshes.Bluebells(71 + i * 11)); }
+            return procBluebells;
+        }
+
         VisualAsset[] Flowers()
         {
             if (procFlowers != null) return procFlowers;
@@ -1480,7 +1603,8 @@ namespace Evolution.Game
             if (cam == null) return;
             Vector3 cp = cam.transform.position;
             bool bloomNow = world.DayOfYear >= 20 && world.DayOfYear < 170;
-            if ((cp - groundCenter).sqrMagnitude > 18f * 18f || bloomNow != groundSeason) RebuildGround(cp);
+            int forestNow = ForestSeason(world.DayOfYear);
+            if ((cp - groundCenter).sqrMagnitude > 18f * 18f || bloomNow != groundSeason || forestNow != groundForest) RebuildGround(cp);
             foreach (var l in frame.Values) l.Clear();
             float detail = Mathf.Clamp(QualitySettings.lodBias / 1.4f, 0.8f, 1.6f);       // more detail further out at 1440p and 4K
             float lodScale = Mathf.Clamp(cam.fieldOfView / 60f, 0.4f, 1.5f) * detail;
