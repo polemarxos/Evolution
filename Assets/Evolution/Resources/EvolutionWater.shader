@@ -226,24 +226,26 @@ Shader "Evolution/Water"
                 // ---- ice on ponds in winter: pale, cracked, glossy, with snow settling on it
                 if (_Ice > 0.01)
                 {
-                    // plates a few metres across. Each plate freezes on its own once the cold has gone on long enough
-                    // (the shallows by the bank first), so a forming or thawing pond is a patchwork of plates and open
-                    // water. New ice is thin, dark and clear; it greys and whitens as it thickens. Fine cracks inside.
+                    // the sheet grows out from the bank (the shallows freeze first) with a ragged front, and thaws back
+                    // the same way. New ice is thin, dark and clear over the water; it greys as it thickens, with a faint
+                    // net of cracks (warped, so they wander like real ones). Snow covers thick ice in drifts.
+                    float2 wq = i.wp.xz * 0.3;
+                    wq += float2(vnoise(i.wp.xz * 0.11) - 0.5, vnoise(i.wp.xz * 0.11 + 17.3) - 0.5) * 1.6;
                     float cellR, cellR2;
-                    float e1 = IceEdge(i.wp.xz * 0.3, cellR);
-                    float e2 = IceEdge(i.wp.xz * 1.7 + 7.3, cellR2);
-                    float shallow = 1 - saturate(depthV * 0.5);
-                    float need = cellR * 0.85 - shallow * 0.3;
-                    float thick = saturate((_Ice - need) * 2.5);
-                    float plate = smoothstep(need, need + 0.06, _Ice) * smoothstep(0.004, 0.02, e1 - 0.02 * (1 - thick));
-                    float cracks = smoothstep(0.03, 0.0, e1) * 0.25 + smoothstep(0.012, 0.0, e2) * 0.12 * thick;
-                    float3 iceAlb = lerp(float3(0.1, 0.14, 0.16), float3(0.42, 0.48, 0.52), thick) * (1 - cracks);
-                    float3 ice = iceAlb * (ambient + lightCol * saturate(L.y) * 0.9);
-                    ice += lightCol * pow(saturate(dot(float3(0,1,0), H)), 300) * 0.8 * (1 - _EvoSnow * thick);
-                    // snow lies on thick ice (not in the cracks): about as bright as the snow on the ground round it
-                    float snowOn = saturate(_EvoSnow * 1.2) * thick * smoothstep(0.0, 0.05, e1);
-                    ice = lerp(ice, float3(0.6, 0.62, 0.65) * (ambient + lightCol * saturate(L.y) * 0.9), snowOn);
-                    col = lerp(col, ice, plate * lerp(0.7, 1.0, thick));
+                    float e1 = IceEdge(wq, cellR);
+                    float e2 = IceEdge(wq * 4.3 + 7.3, cellR2);
+                    float shallow = 1 - saturate(depthV * 0.4);
+                    float front = _Ice * 1.35 - (1 - shallow) * 0.9 + (vnoise(i.wp.xz * 0.35) - 0.5) * 0.35 + (cellR - 0.5) * 0.12;
+                    float plate = smoothstep(0.0, 0.05, front);
+                    float thick = saturate(front * 1.6);
+                    float cracks = smoothstep(0.018, 0.0, e1) * (0.35 + 0.25 * thick) + smoothstep(0.01, 0.0, e2) * 0.15 * thick;
+                    float3 lit = ambient + lightCol * saturate(L.y) * 0.9;
+                    float3 iceAlb = lerp(float3(0.08, 0.11, 0.13), float3(0.32, 0.37, 0.41), thick);
+                    float3 ice = lerp(col * 0.6, iceAlb * lit, lerp(0.45, 0.85, thick)) * (1 - cracks * 0.5);
+                    ice += lightCol * pow(saturate(dot(float3(0,1,0), H)), 300) * 0.6 * (1 - _EvoSnow);
+                    float drift = saturate(_EvoSnow * 1.4 - 0.15 + (vnoise(i.wp.xz * 0.6) - 0.5) * 0.5) * thick;
+                    ice = lerp(ice, float3(0.6, 0.62, 0.65) * lit * (0.92 + vnoise(i.wp.xz * 2.1) * 0.08), drift);
+                    col = lerp(col, ice, plate);
                 }
 
                 fixed4 o = fixed4(col, 1);

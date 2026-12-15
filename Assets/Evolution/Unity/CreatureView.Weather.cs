@@ -67,7 +67,9 @@ namespace Evolution.Game
         void Footprints(Person p, Body b, Vector3 camPos)
         {
             if (world.snow < 0.35f && !TestSnowfall) return;
-            if (p.onBoat || b.carried || b.rig.current == null || !(b.rig.current.StartsWith("Walk") || b.rig.current.StartsWith("Jog") || b.rig.current.StartsWith("Run") || b.rig.current.StartsWith("Sprint")))
+            // anyone on their feet who moves leaves prints (not carried, in a boat, lying or sitting); going by the
+            // movement, not the clip, since a long frame can carry someone the whole way while the clip says idle
+            if (p.onBoat || b.carried || b.rig.current == null || b.rig.current.StartsWith("Sitting") || b.rig.current == "LayToIdle" || b.rig.current.Contains("Swim"))
             { b.printLast = Vector3.zero; return; }
             Vector3 at = b.rig.root.transform.position;
             if ((at - camPos).sqrMagnitude > 45f * 45f) return;
