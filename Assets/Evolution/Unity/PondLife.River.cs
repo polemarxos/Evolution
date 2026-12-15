@@ -192,7 +192,7 @@ namespace Evolution.Game
             foreach (var pd in world.ponds) if (Vec2.Dist(pd.center, c2) - pd.radius < 60f) { waterNear = true; break; }
             if (!waterNear) foreach (var rv in world.rivers) { for (int i = 0; i < rv.path.Count; i += 4) if (Vec2.SqrDist(rv.path[i], c2) < 60f * 60f) { waterNear = true; break; } if (waterNear) break; }
             if (!(season || Test && TestFireflies) || !waterNear || cp.y - world.HeightAt(c2) > 30f) { fliesOut = false; return; }
-            if (flyMat == null) { flyMat = CityView.Glow(new Color(0.75f, 1f, 0.25f) * 14f); }
+            if (flyMat == null) { flyMat = CityView.Glow(new Color(0.75f, 1f, 0.25f) * 7f); }
             for (int i = 0; i < flies.Length; i++)
             {
                 if (!fliesOut || (new Vector2(flies[i].x - cp.x, flies[i].z - cp.z)).sqrMagnitude > 30f * 30f)
