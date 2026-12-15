@@ -24,7 +24,7 @@ namespace Evolution.Game
             else bst.snowy = Mathf.Max(0f, bst.snowy - gm / (temp > 1f ? 15f : 150f));
             SnowShell(bst);
             // rump to the wind while it stands out a storm
-            if (!moving && (world.storm && a.mood == "sheltering" || TestStormBeasts))
+            if (!moving && (world.storm && a.mood == "huddled" || TestStormBeasts))
             {
                 var down = Quaternion.LookRotation(new Vector3(Mathf.Cos(world.windDir), 0f, Mathf.Sin(world.windDir)));
                 rig.facing = Quaternion.Slerp(rig.facing, down, Mathf.Clamp01(dt * 0.8f));

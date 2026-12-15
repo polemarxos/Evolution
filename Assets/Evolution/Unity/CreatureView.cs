@@ -1963,7 +1963,8 @@ namespace Evolution.Game
             {
                 float ang = k * Mathf.PI / 4f;
                 var q = new Vec2(pos.x + Mathf.Cos(ang) * 3.5f, pos.z + Mathf.Sin(ang) * 3.5f);
-                if (world.BiomeAt(q) != Biome.Pond) continue;      // fresh water: ponds and rivers, not the sea
+                var wvw = EvolutionGame.Instance != null ? EvolutionGame.Instance.WorldView : null;
+                if (wvw == null ? world.BiomeAt(q) != Biome.Pond : !wvw.FreshWaterAt(q)) continue;      // fresh water you can see: ponds and rivers, not the sea
                 rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang))), Mathf.Clamp01(Time.deltaTime * 2f));
                 DrinkRipple(bst, pos, new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang)));
                 bst.drinking = true;

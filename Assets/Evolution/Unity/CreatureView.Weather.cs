@@ -67,7 +67,7 @@ namespace Evolution.Game
         void Footprints(Person p, Body b, Vector3 camPos)
         {
             if (world.snow < 0.35f && !TestSnowfall) return;
-            if (p.onBoat || b.carried || b.rig.current == null || !(b.rig.current.StartsWith("Walk") || b.rig.current.StartsWith("Jog") || b.rig.current.StartsWith("Run")))
+            if (p.onBoat || b.carried || b.rig.current == null || !(b.rig.current.StartsWith("Walk") || b.rig.current.StartsWith("Jog") || b.rig.current.StartsWith("Run") || b.rig.current.StartsWith("Sprint")))
             { b.printLast = Vector3.zero; return; }
             Vector3 at = b.rig.root.transform.position;
             if ((at - camPos).sqrMagnitude > 45f * 45f) return;
@@ -114,7 +114,7 @@ namespace Evolution.Game
             tex.SetPixels32(px); tex.Apply(true);
             prints = new GameObject("Footprints").AddComponent<ParticleSystem>();
             prints.transform.SetParent(transform);
-            var m = prints.main; m.startLifetime = 150f; m.startSpeed = 0f; m.gravityModifier = 0f; m.maxParticles = 4000;
+            var m = prints.main; m.startLifetime = 300f; m.startSpeed = 0f; m.gravityModifier = 0f; m.maxParticles = 6000;
             m.startColor = new Color(0.5f, 0.57f, 0.7f, 0.65f); m.simulationSpace = ParticleSystemSimulationSpace.World;
             m.startRotation3D = true; m.startSize3D = true;
             var e = prints.emission; e.enabled = false;

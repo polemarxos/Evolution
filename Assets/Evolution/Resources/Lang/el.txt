@@ -603,6 +603,7 @@ raid	raid
 afraid	φοβισμένο
 content	ήρεμο
 restless	ανήσυχο
+huddled	μαζεμένο κάτω από τα δέντρα
 {0} fought off a wolf and killed it with a spear.	{0} απέκρουσε έναν λύκο και τον σκότωσε με δόρυ.
 The grey hunter jumped at me... my spear was faster.	Ο γκρίζος κυνηγός πήδηξε πάνω μου... το δόρυ μου ήταν πιο γρήγορο.
 killwolf	killwolf

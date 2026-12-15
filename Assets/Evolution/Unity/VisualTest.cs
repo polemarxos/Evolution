@@ -420,11 +420,18 @@ namespace Evolution.Game
                                     // and in falling snow, walking off through it: snow on them, footprints behind
                                     CreatureView.TestSnowfall = true; float keepSnow = world.snow; world.snow = 1f;
                                     Vector3 walkDir = mf2; walkDir.y = 0; walkDir.Normalize();
-                                    // she really walks (the game at real time for a few frames), so her steps leave prints
+                                    // she walks a few metres: the game held still and her place moved a little each frame, so the
+                                    // body walks after it at its own pace (CI frames can be many seconds long)
                                     Vec2 walkFrom = mother.pos;
-                                    mother.action = new PersonAction { kind = ActionKind.Wander, target = mother.pos + new Vec2(-walkDir.x, -walkDir.z) * 9f, arrived = false, workMinutes = 30 };
-                                    int keepSp = g.speedIndex; g.speedIndex = 1;
-                                    for (int i = 0; i < 8; i++) yield return null;
+                                    Vec2 wstep = new Vec2(-walkDir.x, -walkDir.z);
+                                    int keepSp = g.speedIndex; g.speedIndex = 0;
+                                    for (int i = 0; i < 14; i++)
+                                    {
+                                        mother.pos = walkFrom + wstep * Mathf.Min(8f, 0.6f * (i + 1));
+                                        mother.action = new PersonAction { kind = ActionKind.Wander, target = walkFrom + wstep * 9f, arrived = false, workMinutes = 30 };
+                                        yield return null;
+                                        if (i % 4 == 1) log.AppendLine($"  walking: {g.Creatures.PersonClip(mother.id)}, prints {CreatureView.FootprintsMade}");
+                                    }
                                     g.speedIndex = keepSp;
                                     // from behind where she set off, looking along her trail to her
                                     Vector3 mnow = WorldView.ToWorld(world, mother.pos), mfrom = WorldView.ToWorld(world, walkFrom);
@@ -525,7 +532,7 @@ namespace Evolution.Game
                                             var dir = new Vec2(Mathf.Cos(kq * Mathf.PI / 8f), Mathf.Sin(kq * Mathf.PI / 8f));
                                             // out from the middle to the first dry ground: the bank, wherever the water really ends
                                             float rr = 0.5f;
-                                            while (rr < pd.radius * 2.5f + 6f && world.BiomeAt(pd.center + dir * rr) == Biome.Pond) rr += 0.4f;
+                                            while (rr < pd.radius * 2.5f + 6f && g.WorldView.FreshWaterAt(pd.center + dir * rr)) rr += 0.4f;
                                             if (rr < 1.5f || rr >= pd.radius * 2.5f + 6f) continue;
                                             var q = pd.center + dir * (rr + 0.7f);
                                             if (world.IsWaterAt(q) || !world.IsWalkable(q) || Vec2.Dist(q, cs) > best) continue;
@@ -548,7 +555,7 @@ namespace Evolution.Game
                                         for (int j = 0; j < 8; j++)
                                         {
                                             var dj = new Vec2(Mathf.Cos(j * Mathf.PI / 4f), Mathf.Sin(j * Mathf.PI / 4f));
-                                            if (world.BiomeAt(q + dj * 2.2f) == Biome.Pond && !float.IsNaN(g.WorldView.WaterLevelAt(q + dj * 2.2f))) { land = q; toW = dj; shore = true; break; }      // a pond: deer drink fresh water
+                                            if (g.WorldView.FreshWaterAt(q + dj * 1.6f) && !float.IsNaN(g.WorldView.WaterLevelAt(q + dj * 1.6f))) { land = q; toW = dj; shore = true; break; }      // a pond: deer drink fresh water
                                         }
                                     }
                                 log.AppendLine($"shore for the water shots: {shore} at {land.x:0},{land.y:0}");

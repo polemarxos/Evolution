@@ -228,6 +228,8 @@ namespace Evolution.Game
 
         public string BeastClip(int animalId) => beasts.TryGetValue(animalId, out var b) ? (b.rig.current ?? "") + (b.drinking ? " (drinking)" : "") : "not drawn";
 
+        public string PersonClip(int personId) => bodies.TryGetValue(personId, out var b) ? (b.rig.current ?? "") + $" at {b.rig.root.transform.position.x:0.0},{b.rig.root.transform.position.z:0.0}" : "not drawn";
+
         public void TestFace(int animalId, Vector3 toward)
         {
             if (!beasts.TryGetValue(animalId, out var b)) return;

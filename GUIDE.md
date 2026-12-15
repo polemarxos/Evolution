@@ -126,7 +126,10 @@ People feel the weather too. Caught out in the rain their hair and clothes go da
 on their hair and shoulders, and anyone walking through lying snow leaves a line of footprints that slowly fill in.
 
 Ponds are still water now, mirroring the sky and the trees, with reeds round the edge. From late spring to the middle
-of autumn there are water lilies near the bank, some with white or pink flowers. In winter the ponds freeze.
+of autumn there are water lilies near the bank, some with white or pink flowers, and on warm summer days dragonflies
+hover over the water and dart about. The reeds go green in late spring and straw-coloured in autumn. In winter the
+ponds freeze: first thin plates with dark water between them, then a solid sheet that snow settles on. Stand near a
+frozen pond on a cold day and now and then you'll hear the ice crack and sing.
 
 ## Crafts
 
@@ -170,6 +173,10 @@ Down by the water you can catch deer drinking at dawn and dusk, with little ring
 muzzles. Young animals keep right at their mother's side. In spring, plovers nest on the grass near ponds and the
 shore: first a scrape of twigs with speckled eggs and the parent sitting on them, then fluffy chicks running round
 it. The parent slips away if anyone comes close.
+
+Animals get the weather too. When a storm comes in, wild herds go and stand under the nearest trees with their backs
+to the wind until it passes. In a snowfall the snow builds up on their backs, and on cold days you can see their
+breath.
 
 ## Lives and names
 

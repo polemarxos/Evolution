@@ -444,6 +444,14 @@ namespace Evolution.Game
             }
         }
 
+        /// <summary>Fresh water you can see at a point: inside a pond where its surface is above the ground, or a river.</summary>
+        public bool FreshWaterAt(Vec2 q)
+        {
+            if (world.BiomeAt(q) != Biome.Pond) return false;
+            foreach (var pl in pondLevels) if (Vec2.Dist(pl.center, q) < pl.radius * 1.3f) return pl.level + 0.02f > world.HeightAt(q) + 0.03f;
+            return true;      // a river
+        }
+
         /// <summary>Water surface height near a point (pond or sea), or NaN if none.</summary>
         public float WaterLevelAt(Vec2 p)
         {
