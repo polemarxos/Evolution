@@ -144,6 +144,42 @@ namespace Evolution.Game
             }, 400 + variant);
         }
 
+        /// <summary>A pond full of frogs on a warm night: many voices croaking in overlapping trains of short ribbits,
+        /// each frog at its own pitch and pace (loops seamlessly: every frog's rhythm divides the loop length).</summary>
+        public static AudioClip FrogChorus()
+        {
+            const float len = 8f;
+            var rnd = new System.Random(4242);
+            int frogs = 9;
+            var pitch = new float[frogs]; var period = new float[frogs]; var offs = new float[frogs]; var gain = new float[frogs]; var burst = new int[frogs];
+            for (int k = 0; k < frogs; k++)
+            {
+                pitch[k] = 260f + (float)rnd.NextDouble() * 420f;
+                period[k] = len / (3 + rnd.Next(6));          // whole number of calls per loop
+                offs[k] = (float)rnd.NextDouble() * period[k];
+                gain[k] = 0.35f + (float)rnd.NextDouble() * 0.65f;
+                burst[k] = 2 + rnd.Next(3);                    // pulses in one call ("rib-bit", "rr-rr-rr")
+            }
+            var body = new Filter(900f, 900f);
+            return Make("frogchorus", len, (i, r) =>
+            {
+                float t = i / (float)Rate, sum = 0f;
+                for (int k = 0; k < frogs; k++)
+                {
+                    float tc = (t + offs[k]) % period[k];
+                    float callLen = burst[k] * 0.07f;
+                    if (tc > callLen) continue;
+                    float pulse = tc % 0.07f;
+                    float env = Mathf.Sin(Mathf.Clamp01(pulse / 0.05f) * Mathf.PI);
+                    float f = pitch[k] * (1f + 0.15f * (1f - pulse / 0.07f));
+                    // a buzzy croak: the tone and its harmonics, roughened
+                    float ph = 2f * Mathf.PI * f * t;
+                    sum += (Mathf.Sin(ph) + 0.5f * Mathf.Sin(ph * 2f) + 0.3f * Mathf.Sin(ph * 3f)) * env * gain[k];
+                }
+                return body.Run(sum) * 0.4f + sum * 0.6f + Noise(r) * 0.01f;
+            }, 4242);
+        }
+
         /// <summary>A small thing dropping into still water: a fish taking a fly, a frog jumping in.</summary>
         public static AudioClip Plip(int variant)
         {

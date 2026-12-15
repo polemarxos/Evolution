@@ -17,7 +17,7 @@ namespace Evolution.Game
         Simulation sim;
         World world;
         readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
-        AudioSource birds, night, wind, rain, sea, water, fire, music, insects, river;
+        AudioSource birds, night, wind, rain, sea, water, fire, music, insects, river, frogs;
         AudioSource traffic, factory, crowd, leaves;
         float animalTimer = 6f, crowTimer = 8f;
         /// <summary>The player's ambience volume (master × ambience), for sounds that live on moving things.</summary>
@@ -57,6 +57,7 @@ namespace Evolution.Game
             sea = Loop("amb_sea"); water = Loop("amb_water");
             fire = Loop("fire_loop"); fire.spatialBlend = 1f; fire.minDistance = 3f; fire.maxDistance = 45f; fire.rolloffMode = AudioRolloffMode.Linear;
             insects = gameObject.AddComponent<AudioSource>(); insects.clip = SfxSynth.Insects(); insects.loop = true; insects.volume = 0f; insects.playOnAwake = false; insects.Play();
+            frogs = gameObject.AddComponent<AudioSource>(); frogs.clip = SfxSynth.FrogChorus(); frogs.loop = true; frogs.volume = 0f; frogs.playOnAwake = false; frogs.Play();
             AudioSource Synth(AudioClip c) { var a = gameObject.AddComponent<AudioSource>(); a.clip = c; a.loop = true; a.volume = 0f; a.playOnAwake = false; a.Play(); return a; }
             traffic = Synth(SfxSynth.Traffic()); factory = Synth(SfxSynth.Factory()); crowd = Synth(SfxSynth.Crowd()); leaves = Synth(SfxSynth.Leaves());
             river = Loop("amb_water"); river.spatialBlend = 0.6f; river.minDistance = 6f; river.maxDistance = 120f; river.rolloffMode = AudioRolloffMode.Linear;
@@ -349,6 +350,10 @@ namespace Evolution.Game
             // summer insects in warm, green, dry daylight
             float warm = Mathf.Clamp01((world.TemperatureAt(c2) - 14f) / 10f);
             Fade(insects, amb * day * greenF * warm * (world.raining ? 0f : 1f) * (1f - altitude) * 0.35f);
+            // a frog chorus from a pond near by on warm spring and summer nights (and a little at dusk)
+            float frogSeason = world.DayOfYear > 30f && world.DayOfYear < 200f ? 1f : 0f;
+            float frogWarm = Mathf.Clamp01((world.TemperatureAt(c2) - 9f) / 8f);
+            Fade(frogs, amb * (1f - day * 0.85f) * pondF * frogSeason * frogWarm * (1f - altitude) * 0.4f);
             // the nearest river: its rush grows with a flood
             float rbest = float.MaxValue; Vector3 rpos = cp;
             foreach (var rv in world.rivers)

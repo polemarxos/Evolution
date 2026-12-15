@@ -40,6 +40,7 @@ Shader "Evolution/Water"
             float4 _Absorb;
             float _Ice, _WaveScale, _Surf, _Flow, _Calm;
             float _EvoSnow, _EvoWind;
+            float4 _EvoMoonDir;      // xyz towards the moon, w its light (0 by day)
             float4 _EvoWindDir;
             float4 _EvoSkyZenith, _EvoSkyHorizon;
             sampler2D _Swell, _Ripple, _WaterBG;
@@ -209,6 +210,14 @@ Shader "Evolution/Water"
                 float dd = nh * nh * (a2 - 1) + 1;
                 float ggx = a2 / (3.14159 * dd * dd);
                 col += lightCol * ggx * 0.25 * fres * 4 * saturate(L.y * 5);
+                // the moon's path on the water at night: a narrow glint broken up by the ripples
+                {
+                    float3 Hm = normalize(_EvoMoonDir.xyz + V);
+                    float nhm = saturate(dot(n, Hm));
+                    float am2 = 0.0016;
+                    float ddm = nhm * nhm * (am2 - 1) + 1;
+                    col += float3(0.75, 0.82, 1.0) * _EvoMoonDir.w * (am2 / (3.14159 * ddm * ddm)) * 0.006 * fres * 4 * saturate(_EvoMoonDir.y * 5) * (1 - _Ice);
+                }
 
                 // ---- shore: lines of breaking waves running in, foam on the beach, wet sheen at the edge
                 float shoreD = saturate(1 - depthV / 2.2);

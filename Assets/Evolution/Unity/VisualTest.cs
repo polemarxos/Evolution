@@ -642,6 +642,49 @@ namespace Evolution.Game
                                         yield return Shot("59i_dragonfly");
                                         cam.fieldOfView = fovD;
                                     }
+                                    // the pond's heron, close
+                                    if (PondLife.HeronsShown > 0)
+                                    {
+                                        Vector3 hp = PondLife.FirstHeron;
+                                        Vector3 fromH = keepCamP - hp; fromH.y = 0f; fromH = fromH.normalized;
+                                        cam.transform.position = hp + fromH * 4f + Vector3.up * 1.3f;
+                                        cam.transform.LookAt(hp + Vector3.up * 0.6f);
+                                        for (int i = 0; i < 2; i++) yield return null;
+                                        yield return Shot("59j_heron");
+                                    }
+                                    // fireflies over the bank on a summer night
+                                    {
+                                        long keepM = world.minute;
+                                        long y0 = (world.minute / (World.MinutesPerDay * World.DaysPerYear)) * World.MinutesPerDay * World.DaysPerYear;
+                                        world.minute = y0 + 130L * World.MinutesPerDay + 23 * 60;
+                                        PondLife.TestFireflies = true;
+                                        cam.transform.SetPositionAndRotation(keepCamP, keepCamR);
+                                        for (int i = 0; i < 4; i++) yield return null;
+                                        log.AppendLine($"fireflies lit {PondLife.FirefliesLit}, moon {Shader.GetGlobalVector("_EvoMoonDir")}");
+                                        yield return Shot("59k_fireflies_night");
+                                        PondLife.TestFireflies = false;
+                                        world.minute = keepM;
+                                        for (int i = 0; i < 2; i++) yield return null;
+                                    }
+                                    // a river: the otter, the stones on its bed, maybe a fish in the air
+                                    if (world.rivers.Count > 0)
+                                    {
+                                        float rb = float.MaxValue; int rr = 0, ri = 1;
+                                        for (int r2 = 0; r2 < world.rivers.Count; r2++)
+                                        {
+                                            var rv2 = world.rivers[r2];
+                                            for (int i2 = 2; i2 < rv2.path.Count - 2; i2++) { if (rv2.width[i2] < 3f) continue; float dd = Vec2.SqrDist(rv2.path[i2], cs); if (dd < rb) { rb = dd; rr = r2; ri = i2; } }
+                                        }
+                                        var rvx = world.rivers[rr];
+                                        Vec2 rdir = (rvx.path[ri + 1] - rvx.path[ri - 1]).Normalized, rside = new Vec2(rdir.y, -rdir.x);
+                                        Vec2 bank = rvx.path[ri] + rside * (rvx.width[ri] * 0.5f + 3f) - rdir * 4f;
+                                        g.WorldView.ClearArea(bank, 3f); GrassField.Pave(bank.x, bank.y, 2f);
+                                        cam.transform.position = new Vector3(bank.x, rvx.level[ri] + 2.2f, bank.y);
+                                        cam.transform.LookAt(new Vector3(rvx.path[ri].x, rvx.level[ri], rvx.path[ri].y) + new Vector3(rdir.x, 0f, rdir.y) * 3f);
+                                        for (int i = 0; i < 5; i++) yield return null;
+                                        log.AppendLine($"river life: otters {PondLife.OttersShown}, herons {PondLife.HeronsShown}, leaps {PondLife.Leaps}");
+                                        yield return Shot("59l_river_life");
+                                    }
                                     cam.transform.SetPositionAndRotation(keepCamP, keepCamR);
                                     PondLife.Test = false; PondLife.TestCentre = Vector3.zero;
                                     Birds.TestDragonflies = false;
@@ -774,6 +817,44 @@ namespace Evolution.Game
                                             yield return Shot("56c_breath_close");
                                             cam.fieldOfView = fovB; CreatureView.TestBreath = false;
                                         }
+                                    }
+                                    // a fox mousing: mid-leap, nose down at the snow
+                                    {
+                                        Animal fox = null;
+                                        foreach (var an in world.animals) if (an.alive && an.species == Species.Fox) { fox = an; break; }
+                                        if (fox != null)
+                                        {
+                                            Vec2 foxAt = herdAt + new Vec2(-6f, 6f);
+                                            fox.pos = foxAt; fox.target = foxAt; fox.fleeUntil = 0;
+                                            CreatureView.TestFoxPounce = true;
+                                            g.Creatures.BeforeStep();
+                                            for (int i = 0; i < 4; i++) yield return null;
+                                            Place(cam, world, foxAt + new Vec2(3.2f, -2.2f), 1.0f, foxAt, 0.5f);
+                                            for (int i = 0; i < 3; i++) { fox.pos = foxAt; fox.target = foxAt; yield return null; }
+                                            log.AppendLine($"fox pounces {CreatureView.FoxPounces}");
+                                            yield return Shot("56d_fox_mousing");
+                                            CreatureView.TestFoxPounce = false;
+                                        }
+                                    }
+                                    // robins and tits round the camp in the snow
+                                    {
+                                        Birds.TestWinterBirds = true;
+                                        Vec2 campAt = sim.tribes[0].home;
+                                        Place(cam, world, campAt + new Vec2(4f, -4f), 1.6f, campAt + new Vec2(0f, 0f), 0f);
+                                        for (int i = 0; i < 4; i++) yield return null;
+                                        if (Birds.HoppersShown > 0)
+                                        {
+                                            Vector3 hb = Birds.FirstHopper;
+                                            cam.transform.position = hb + new Vector3(1.2f, 0.45f, -1.0f);
+                                            cam.transform.LookAt(hb + Vector3.up * 0.05f);
+                                            float fovH = cam.fieldOfView; cam.fieldOfView = 40f;
+                                            for (int i = 0; i < 2; i++) yield return null;
+                                            log.AppendLine($"winter birds {Birds.HoppersShown}");
+                                            yield return Shot("56e_winter_birds");
+                                            cam.fieldOfView = fovH;
+                                        }
+                                        else log.AppendLine("winter birds: none");
+                                        Birds.TestWinterBirds = false;
                                     }
                                     CreatureView.TestSnowfall = false; CreatureView.TestStormBeasts = false; world.snow = keepSnowH;
                                 }

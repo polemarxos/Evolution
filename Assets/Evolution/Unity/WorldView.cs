@@ -271,6 +271,8 @@ namespace Evolution.Game
                 go.transform.SetParent(transform);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = RiverMaterial; mr.shadowCastingMode = ShadowCastingMode.Off;
+                var bed = RiverStones(rv);
+                if (bed != null) bed.transform.SetParent(transform, true);
             }
 
             foreach (var pd in world.ponds)
@@ -452,6 +454,41 @@ namespace Evolution.Game
                 if (face == 0) { tr.Add(i0); tr.Add(i0 + 2); tr.Add(i0 + 1); tr.Add(i0 + 1); tr.Add(i0 + 2); tr.Add(i0 + 3); tr.Add(i0 + 2); tr.Add(i0 + 4); tr.Add(i0 + 3); }
                 else { tr.Add(i0); tr.Add(i0 + 1); tr.Add(i0 + 2); tr.Add(i0 + 1); tr.Add(i0 + 3); tr.Add(i0 + 2); tr.Add(i0 + 2); tr.Add(i0 + 3); tr.Add(i0 + 4); }
             }
+        }
+
+        /// <summary>Cobbles and pebbles on the bed of a river where it runs shallow enough to see the bottom: rounded,
+        /// half sunk in the gravel, grey and brown. Seen through the water (the river shader looks through to them).</summary>
+        GameObject RiverStones(World.River rv)
+        {
+            var rnd = new System.Random(rv.path.Count * 31 + (int)rv.path[0].x);
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>();
+            Vector3 origin = new Vector3(rv.path[0].x, 0f, rv.path[0].y);
+            for (int i = 1; i < rv.path.Count - 1 && v.Count < 200000; i++)
+            {
+                Vec2 p = rv.path[i], dir = (rv.path[i + 1] - rv.path[i - 1]).Normalized;
+                Vec2 side = new Vec2(dir.y, -dir.x);
+                float lvl = rv.level[i], half = rv.width[i] * 0.5f;
+                int count = 2 + rnd.Next(4);
+                for (int k = 0; k < count; k++)
+                {
+                    Vec2 q = p + side * (((float)rnd.NextDouble() * 2f - 1f) * half) + dir * (((float)rnd.NextDouble() * 2f - 1f) * 1.5f);
+                    float gy = world.HeightAt(q);
+                    if (gy > lvl - 0.04f || gy < lvl - 1.3f) continue;      // only where the bottom can be seen
+                    float r0 = 0.06f + (float)rnd.NextDouble() * 0.18f;
+                    var rad = new Vector3(r0 * (0.8f + (float)rnd.NextDouble() * 0.5f), r0 * 0.45f, r0 * (0.8f + (float)rnd.NextDouble() * 0.6f));
+                    float g = 0.3f + (float)rnd.NextDouble() * 0.25f;
+                    Color sc = rnd.NextDouble() < 0.35 ? new Color(g * 1.05f, g * 0.88f, g * 0.7f) : new Color(g, g * 0.98f, g * 0.95f);
+                    float moss = (float)rnd.NextDouble() * 0.5f;
+                    PondLife.Ellipsoid(v, n, c, t, new Vector3(q.x, gy - rad.y * 0.35f, q.y) - origin, rad, u => Color.Lerp(sc, new Color(0.22f, 0.28f, 0.12f), u.y > 0.4f ? moss : 0f), 7, 4);
+                }
+            }
+            if (t.Count == 0) return null;
+            var m = PondLife.Build("RiverStones", v, n, c, t);
+            var go = new GameObject("RiverStones");
+            go.transform.position = origin;
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = LitVertexMaterial; mr.shadowCastingMode = ShadowCastingMode.Off;
+            return go;
         }
 
         /// <summary>Fresh water you can see at a point: inside a pond where its surface is above the ground, or a river.</summary>
@@ -983,6 +1020,7 @@ namespace Evolution.Game
             moon.transform.rotation = Quaternion.LookRotation(-moonDir);
             moon.intensity = (1f - day) * full * up * 0.22f * (1f - cloud * 0.85f);
             moon.enabled = moon.intensity > 0.005f;
+            Shader.SetGlobalVector("_EvoMoonDir", new Vector4(moonDir.x, moonDir.y, moonDir.z, moon.intensity * 4.5f));
             moon.shadows = shadowsOn ? LightShadows.Soft : LightShadows.None;
         }
 

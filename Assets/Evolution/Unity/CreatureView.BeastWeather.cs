@@ -33,6 +33,50 @@ namespace Evolution.Game
             BeastTracks(a, bst);
         }
 
+        public static bool TestFoxPounce;
+        public static int FoxPounces;
+
+        /// <summary>A fox mousing in snow: it stands listening, then leaps high and comes down nose first into the snow,
+        /// with a burst of powder where it lands.</summary>
+        void FoxPounce(Animal a, Beast bst, ref Vector3 pos, ref Quaternion tilt, bool moving)
+        {
+            if (!a.alive || ((world.snow < 0.3f || moving) && !TestFoxPounce)) { bst.pounceStart = -1f; return; }
+            float now = Time.time;
+            if (bst.pounceStart < 0f)
+            {
+                if (bst.nextPounce == 0f) bst.nextPounce = now + 3f + (bst.idleSeed % 1f) * 6f;
+                if (now < bst.nextPounce) return;
+                bst.pounceStart = now;
+            }
+            float k = (now - bst.pounceStart) / 1.1f;
+            if (TestFoxPounce) { k = 0.62f; if (!bst.pounceHit) { bst.pounceHit = true; SnowBurst(pos + bst.rig.facing * Vector3.forward * 0.9f); FoxPounces++; } }
+            if (k >= 1.6f) { bst.pounceStart = -1f; bst.nextPounce = now + (TestFoxPounce ? 1.5f : 8f + (bst.idleSeed % 1f) * 20f); return; }
+            if (k <= 1f)
+            {
+                float up = 4f * k * (1f - k);
+                pos += Vector3.up * up * 0.9f + bst.rig.facing * Vector3.forward * k * 0.8f;
+                tilt = Quaternion.Euler(Mathf.Lerp(-35f, 80f, k), 0f, 0f);      // nose up off the ground, nose down into the snow
+                if (k > 0.92f && !bst.pounceHit) { bst.pounceHit = true; SnowBurst(pos + bst.rig.facing * Vector3.forward * 0.25f); FoxPounces++; }
+            }
+            else
+            {
+                // head in the snow for a moment, then up again
+                pos += bst.rig.facing * Vector3.forward * 0.8f - Vector3.up * 0.08f * (1.6f - k) / 0.6f;
+                tilt = Quaternion.Euler(Mathf.Lerp(70f, 0f, (k - 1f) / 0.6f), 0f, 0f);
+                bst.pounceHit = false;
+            }
+        }
+
+        void SnowBurst(Vector3 at)
+        {
+            EnsureBreath();
+            for (int i = 0; i < 14; i++)
+            {
+                var ep = new ParticleSystem.EmitParams { position = at + Random.insideUnitSphere * 0.1f, velocity = Random.insideUnitSphere * 0.9f + Vector3.up * 1.2f, startSize = 0.12f, startColor = new Color(0.95f, 0.96f, 1f, 0.7f), applyShapeToPosition = false };
+                breath.Emit(ep, 1);
+            }
+        }
+
         /// <summary>Tracks in lying snow: hoof or paw prints in pairs along the way an animal walks, within 45 m.</summary>
         void BeastTracks(Animal a, Beast bst)
         {

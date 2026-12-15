@@ -8,7 +8,7 @@ namespace Evolution.Game
     /// <summary>Life on the ponds near the watcher: a few mallards paddling about and up-ending to feed, frogs sitting
     /// on the lily pads in summer (they plop in when someone comes close), and at dusk and dawn fish rising, each one
     /// a ring spreading on the still water. Only drawn and run near the camera; nothing of it is in the simulation.</summary>
-    public class PondLife : MonoBehaviour
+    public partial class PondLife : MonoBehaviour
     {
         World world;
         System.Random rnd;
@@ -19,7 +19,7 @@ namespace Evolution.Game
 
         class Duck { public Vector3 pos; public float yaw, turn; public Vector3 to; public bool male; public float dabbleUntil, nextDabble, speed; }
         class Frog { public Vector3 pos; public float yaw; public float hiddenUntil; }
-        class Pond { public Vec2 c; public float r, level; public List<Duck> ducks = new List<Duck>(); public List<Frog> frogs = new List<Frog>(); public float nextRise; }
+        class Pond { public Vec2 c; public float r, level; public List<Duck> ducks = new List<Duck>(); public List<Frog> frogs = new List<Frog>(); public float nextRise, nextLeap; public Heron heron; }
         readonly Dictionary<int, Pond> active = new Dictionary<int, Pond>();
 
         public static bool Test;                 // for the visual test: ducks, frogs and rises whatever the season and hour
@@ -32,6 +32,7 @@ namespace Evolution.Game
             world = w;
             rnd = new System.Random(w.seed + 77);
             drake = DuckMesh(true); hen = DuckMesh(false); frog = FrogMesh();
+            heronMesh = HeronMesh(); otterMesh = OtterMesh(); fishMesh = FishMesh(); flyQuad = Quad();
             mat = new Material(Shader.Find("Evolution/Lit")) { enableInstancing = true, name = "PondLife" };
             mat.SetFloat("_UseVertexColor", 1f); mat.SetColor("_Color", Color.white); mat.SetFloat("_Glossiness", 0.2f);
             props = new MaterialPropertyBlock(); props.SetFloat("_InstAmbient", 1f);
@@ -49,7 +50,7 @@ namespace Evolution.Game
             bool paused = speed <= 0f && !Test;
             float h = world.HourOfDay, day = world.DayOfYear;
             bool frozen = world.pondIce > 0.25f && !Test;
-            DucksShown = 0; FrogsShown = 0;
+            DucksShown = 0; FrogsShown = 0; HeronsShown = 0; OttersShown = 0; FirefliesLit = 0;
 
             // which ponds are near enough to bother with
             for (int i = 0; i < world.ponds.Count; i++)
@@ -85,6 +86,7 @@ namespace Evolution.Game
                 if (!frozen) Ducks(pond, cp, dt, paused, h);
                 bool frogTime = Test || (day > 50f && day < 230f && h > 7f && h < 21f && world.TemperatureAt(pond.c) > 10f && !frozen);
                 if (frogTime && d < 45f) Frogs(pond, cp, paused);
+                if (!frozen) { PondHeron(pond, cp, paused); if (d < 70f && !paused) MaybeLeap(ref pond.nextLeap, () => WaterSpot(pond), cp, h); }
                 bool riseTime = Test || ((h > 5f && h < 7.5f || h > 18f && h < 21.5f) && day > 40f && day < 240f && !frozen && !world.raining);
                 if (riseTime && d < 70f && !paused && Time.time > pond.nextRise)
                 {
@@ -95,7 +97,9 @@ namespace Evolution.Game
                     if ((at - cp).sqrMagnitude < 40f * 40f) AudioManager.Instance?.PlaySynthAt(SfxSynth.Plip(rnd.Next(2)), at, 0.25f, 0.9f + (float)rnd.NextDouble() * 0.2f, 40f);
                 }
             }
-            Draw(drake, drakes); Draw(hen, hens); Draw(frog, frogs);
+            Rivers(cp, dt, paused, h, day, frozen);
+            Fireflies(cp, dt, h, day);
+            Draw(drake, drakes); Draw(hen, hens); Draw(frog, frogs); Draw(heronMesh, herons); Draw(otterMesh, otters); Draw(fishMesh, fishes);
         }
 
         /// <summary>A random point on the pond where the water really is (not the dry bank inside the pond's circle).</summary>
@@ -187,7 +191,7 @@ namespace Evolution.Game
 
         // ------------------------------------------------------------ meshes
 
-        static void Ellipsoid(List<Vector3> v, List<Vector3> n, List<Color> c, List<int> t, Vector3 centre, Vector3 rad, System.Func<Vector3, Color> colour, int seg = 10, int rings = 7)
+        internal static void Ellipsoid(List<Vector3> v, List<Vector3> n, List<Color> c, List<int> t, Vector3 centre, Vector3 rad, System.Func<Vector3, Color> colour, int seg = 10, int rings = 7)
         {
             int i0 = v.Count;
             for (int r = 0; r <= rings; r++)
@@ -210,9 +214,9 @@ namespace Evolution.Game
                 }
         }
 
-        static Mesh Build(string name, List<Vector3> v, List<Vector3> n, List<Color> c, List<int> t)
+        internal static Mesh Build(string name, List<Vector3> v, List<Vector3> n, List<Color> c, List<int> t)
         {
-            var m = new Mesh { name = name };
+            var m = new Mesh { name = name, indexFormat = v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             m.SetVertices(v); m.SetNormals(n); m.SetColors(c); m.SetTriangles(t, 0); m.RecalculateBounds();
             return m;
         }

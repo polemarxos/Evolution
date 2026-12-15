@@ -12,7 +12,7 @@ namespace Evolution.Game
     /// </summary>
     public class Birds : MonoBehaviour
     {
-        enum Kind { Gull, Crow, Starling, Eagle, Goose, Butterfly, Dragonfly }
+        enum Kind { Gull, Crow, Starling, Eagle, Goose, Butterfly, Dragonfly, Robin, Tit }
 
         class Bird { public Vector3 pos, vel, ground; public float phase, flapUntil, offset, height, yaw, peck, hopAt; public bool down; }
 
@@ -45,12 +45,14 @@ namespace Evolution.Game
         {
             world = w;
             rnd = new System.Random(w.seed);
-            meshes = new Mesh[7][];
+            meshes = new Mesh[9][];
             meshes[(int)Kind.Gull] = BuildFrames(0.62f, 0.16f, new Color(0.92f, 0.93f, 0.95f), new Color(0.62f, 0.66f, 0.7f), new Color(0.12f, 0.12f, 0.13f));
             meshes[(int)Kind.Crow] = BuildFrames(0.46f, 0.15f, new Color(0.08f, 0.08f, 0.09f), new Color(0.06f, 0.06f, 0.07f), new Color(0.04f, 0.04f, 0.05f));
             meshes[(int)Kind.Starling] = BuildFrames(0.19f, 0.07f, new Color(0.16f, 0.14f, 0.15f), new Color(0.12f, 0.11f, 0.12f), new Color(0.1f, 0.09f, 0.1f));
             meshes[(int)Kind.Butterfly] = BuildFrames(0.035f, 0.008f, new Color(0.15f, 0.1f, 0.05f), new Color(0.95f, 0.55f, 0.12f), new Color(0.1f, 0.08f, 0.06f));
             meshes[(int)Kind.Dragonfly] = BuildFrames(0.045f, 0.022f, new Color(0.12f, 0.38f, 0.48f).linear, new Color(0.72f, 0.78f, 0.8f).linear, new Color(0.05f, 0.08f, 0.1f).linear);
+            meshes[(int)Kind.Robin] = BuildFrames(0.11f, 0.05f, new Color(0.42f, 0.33f, 0.24f).linear, new Color(0.38f, 0.3f, 0.21f).linear, new Color(0.85f, 0.42f, 0.18f).linear);
+            meshes[(int)Kind.Tit] = BuildFrames(0.1f, 0.045f, new Color(0.62f, 0.62f, 0.2f).linear, new Color(0.3f, 0.42f, 0.42f).linear, new Color(0.08f, 0.08f, 0.09f).linear);
             meshes[(int)Kind.Goose] = BuildFrames(0.8f, 0.26f, new Color(0.45f, 0.42f, 0.38f), new Color(0.38f, 0.35f, 0.32f), new Color(0.1f, 0.1f, 0.1f));
             meshes[(int)Kind.Eagle] = BuildFrames(1.05f, 0.3f, new Color(0.3f, 0.22f, 0.14f), new Color(0.24f, 0.17f, 0.1f), new Color(0.08f, 0.07f, 0.06f));
             mat = new Material(Shader.Find("Evolution/Lit")) { enableInstancing = true, name = "Birds" };
@@ -234,6 +236,7 @@ namespace Evolution.Game
             if (!grounded) flying += Migrants(camPos, dt);
             Butterflies(camPos, dt);
             Dragonflies(camPos, dt);
+            WinterBirds(camPos, dt);
             Nests(camPos, dt);
             Flying = flying; NearestFlock = nearestPos;
             Vector3 g0 = new Vector3(1e6f, 0, 0), c0 = g0; float gd = float.MaxValue, cd = float.MaxValue;
@@ -357,6 +360,15 @@ namespace Evolution.Game
             {
                 float a = (float)rnd.NextDouble() * Mathf.PI * 2f, d = (float)rnd.NextDouble() * 140f;
                 var q = new Vec2(f.anchor.x + Mathf.Cos(a) * d, f.anchor.z + Mathf.Sin(a) * d);
+                // in winter crows come in to the edge of a camp for the scraps
+                bool hungry = f.kind == Kind.Crow && (world.Season == Season.Winter || world.snow > 0.3f) && tries < 14;
+                if (hungry && CampNear(new Vector3(f.anchor.x, 0f, f.anchor.z), out var home))
+                {
+                    q = home + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * (20f + (float)rnd.NextDouble() * 14f);
+                    if (world.IsWaterAt(q) || PersonNear(new Vector3(q.x, 0, q.y), 18f)) continue;
+                    spot = new Vector3(q.x, world.HeightAt(q), q.y);
+                    return true;
+                }
                 if (world.IsWaterAt(q)) continue;
                 var bio = world.BiomeAt(q);
                 if (f.kind == Kind.Gull ? bio != Biome.Beach : bio != Biome.Grassland && bio != Biome.Hills) continue;
@@ -365,6 +377,16 @@ namespace Evolution.Game
                 return true;
             }
             return false;
+        }
+
+        static bool CampNear(Vector3 at, out Vec2 home)
+        {
+            home = default;
+            var g = EvolutionGame.Instance;
+            if (g == null || g.Sim == null) return false;
+            float best = 700f * 700f; bool found = false;
+            foreach (var t in g.Sim.tribes) { if (t.extinct) continue; float d = Vec2.SqrDist(t.home, new Vec2(at.x, at.z)); if (d < best) { best = d; home = t.home; found = true; } }
+            return found;
         }
 
         static bool PersonNear(Vector3 at, float r)
@@ -415,6 +437,78 @@ namespace Evolution.Game
             }
             fliesPlaced = true;
             Draw(Kind.Butterfly);
+        }
+
+        // ------------------------------------------------------------ small birds round the camp in winter
+
+        class Hopper { public Vector3 pos, ground; public float yaw, hopStart = -1f, nextHop, peckUntil; public bool robin, away; public Vector3 hopFrom, hopTo; }
+        readonly List<Hopper> hoppers = new List<Hopper>();
+        Vec2 hopperCamp; bool hoppersOut;
+        public static bool TestWinterBirds;
+        public static int HoppersShown;
+        public static Vector3 FirstHopper;
+
+        /// <summary>In winter and when snow lies, a few robins and tits come round a camp by day: they hop about on the
+        /// ground near the people, peck, look round, and flit off a few metres when someone comes too close.</summary>
+        void WinterBirds(Vector3 cam, float dt)
+        {
+            float h = world.HourOfDay;
+            bool season = (world.Season == Season.Winter || world.snow > 0.3f) && h > 7.5f && h < 16.5f && !world.storm;
+            HoppersShown = 0;
+            if (!(season || TestWinterBirds) || cam.y - world.HeightAt(new Vec2(cam.x, cam.z)) > 30f || !CampNear(cam, out var home) || Vec2.Dist(home, new Vec2(cam.x, cam.z)) > 60f) { hoppersOut = false; return; }
+            if (!hoppersOut || Vec2.SqrDist(home, hopperCamp) > 1f)
+            {
+                hoppers.Clear(); hopperCamp = home;
+                int n = 4 + rnd.Next(4);
+                for (int i = 0; i < n; i++) { var hp = new Hopper { robin = i % 3 == 0 }; hp.ground = Spot(home, 4f, 14f); hp.pos = hp.ground; hp.yaw = (float)rnd.NextDouble() * 360f; hp.nextHop = Time.time + (float)rnd.NextDouble() * 2f; hoppers.Add(hp); }
+                hoppersOut = true;
+            }
+            foreach (var hp in hoppers)
+            {
+                float now = Time.time;
+                // someone within 2.5 m: off a few metres in a quick flit
+                if (hp.hopStart < 0f && (PersonNear(hp.pos, 2.5f) || (new Vector2(hp.pos.x - cam.x, hp.pos.z - cam.z)).sqrMagnitude < 2.2f * 2.2f && !TestWinterBirds))
+                { hp.hopFrom = hp.pos; hp.hopTo = Spot(home, 5f, 16f); hp.hopStart = now; hp.away = true; }
+                else if (hp.hopStart < 0f && now > hp.nextHop)
+                {
+                    float a = hp.yaw * Mathf.Deg2Rad + ((float)rnd.NextDouble() - 0.5f) * 2f, d = 0.15f + (float)rnd.NextDouble() * 0.35f;
+                    var q = new Vec2(hp.pos.x + Mathf.Sin(a) * d, hp.pos.z + Mathf.Cos(a) * d);
+                    hp.hopFrom = hp.pos; hp.hopTo = new Vector3(q.x, world.HeightAt(q) + 0.02f, q.y); hp.hopStart = now; hp.away = false;
+                }
+                float dur = hp.away ? 1.2f : 0.18f;
+                if (hp.hopStart >= 0f)
+                {
+                    float k = Mathf.Clamp01((now - hp.hopStart) / dur);
+                    hp.pos = Vector3.Lerp(hp.hopFrom, hp.hopTo, k) + Vector3.up * ((hp.away ? 1.6f : 0.08f) * 4f * k * (1f - k));
+                    Vector3 dir = hp.hopTo - hp.hopFrom; dir.y = 0f;
+                    if (dir.sqrMagnitude > 1e-4f) hp.yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+                    if (k >= 1f) { hp.hopStart = -1f; hp.nextHop = now + 0.3f + (float)rnd.NextDouble() * 1.6f; if (rnd.NextDouble() < 0.4) hp.peckUntil = now + 0.25f; }
+                }
+                int fr = hp.hopStart >= 0f && hp.away ? ((int)(now * 30f) % 3) : 3;
+                float pitch = now < hp.peckUntil ? 40f : 0f;
+                var kind = hp.robin ? Kind.Robin : Kind.Tit;
+                hopBatch[(int)kind - (int)Kind.Robin][fr].Add(Matrix4x4.TRS(hp.pos + Vector3.up * 0.035f, Quaternion.Euler(pitch, hp.yaw, 0f), Vector3.one));
+                if (HoppersShown == 0) FirstHopper = hp.pos;
+                HoppersShown++;
+            }
+            for (int k = 0; k < 2; k++)
+            {
+                for (int fr = 0; fr < 4; fr++) { batch[fr].AddRange(hopBatch[k][fr]); hopBatch[k][fr].Clear(); }
+                Draw(k == 0 ? Kind.Robin : Kind.Tit);
+            }
+        }
+
+        readonly List<Matrix4x4>[][] hopBatch = { new[] { new List<Matrix4x4>(), new List<Matrix4x4>(), new List<Matrix4x4>(), new List<Matrix4x4>() }, new[] { new List<Matrix4x4>(), new List<Matrix4x4>(), new List<Matrix4x4>(), new List<Matrix4x4>() } };
+
+        Vector3 Spot(Vec2 home, float rMin, float rMax)
+        {
+            for (int k = 0; k < 10; k++)
+            {
+                float a = (float)rnd.NextDouble() * Mathf.PI * 2f, d = rMin + (float)rnd.NextDouble() * (rMax - rMin);
+                var q = home + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * d;
+                if (!world.IsWaterAt(q)) return new Vector3(q.x, world.HeightAt(q) + 0.02f, q.y);
+            }
+            return new Vector3(home.x, world.HeightAt(home) + 0.02f, home.y);
         }
 
         // ------------------------------------------------------------ dragonflies over ponds

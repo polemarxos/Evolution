@@ -1949,6 +1949,7 @@ namespace Evolution.Game
             public float snowy, snowShown;    // snow on its back (0-1) and what the shell shows
             public List<SkinnedMeshRenderer> snowShells;
             public Vector3 printLast; public bool printSide;      // tracks in snow
+            public float pounceStart = -1f, nextPounce; public bool pounceHit;      // a fox mousing in snow
         }
 
         /// <summary>What a standing animal does: grazes and looks up, drinks at the water's edge, rests with its head low at
@@ -2237,6 +2238,7 @@ namespace Evolution.Game
             }
             bst.lie = Mathf.MoveTowards(bst.lie, !moving && WantsToLie(a, bst, rig.current) ? 1f : 0f, dt * 0.6f);
             if (bst.lie > 0.001f) { pos.y -= bst.lie * LieDepth(a.species) * (rig.scale / Mathf.Max(0.001f, bst.baseScale)); tilt = Quaternion.identity; }
+            if (a.species == Species.Fox) FoxPounce(a, bst, ref pos, ref tilt, moving);
             rig.root.transform.SetPositionAndRotation(pos, rig.facing * tilt);
             ApplyAlpha(rig);
         }
