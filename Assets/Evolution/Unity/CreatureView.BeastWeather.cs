@@ -30,9 +30,50 @@ namespace Evolution.Game
                 rig.facing = Quaternion.Slerp(rig.facing, down, Mathf.Clamp01(dt * 0.8f));
             }
             BeastBreath(a, bst, t, moving, temp);
+            BeastTracks(a, bst);
         }
 
-        public static bool TestStormBeasts;
+        /// <summary>Tracks in lying snow: hoof or paw prints in pairs along the way an animal walks, within 45 m.</summary>
+        void BeastTracks(Animal a, Beast bst)
+        {
+            if ((world.snow < 0.35f && !TestSnowfall) || !a.alive || bst.lie > 0.3f || Camera.main == null) { bst.printLast = Vector3.zero; return; }
+            Vector3 at = bst.rig.root.transform.position;
+            if ((at - Camera.main.transform.position).sqrMagnitude > 45f * 45f) { bst.printLast = Vector3.zero; return; }
+            if (bst.printLast == Vector3.zero) { bst.printLast = at; return; }
+            float stride = bst.height * 0.45f * (bst.rig.scale / Mathf.Max(1e-4f, bst.baseScale));
+            Vector3 dir = at - bst.printLast; dir.y = 0f;
+            float run = dir.magnitude;
+            if (run < stride) return;
+            Vector3 from = bst.printLast; bst.printLast = at;
+            if (run > 60f) return;
+            dir /= run;
+            float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+            bool hoof = a.species != Species.Wolf && a.species != Species.Fox && a.species != Species.Dog && a.species != Species.Bear;
+            float w = Mathf.Clamp(bst.height * 0.05f, 0.04f, 0.1f);
+            Vector3 size = hoof ? new Vector3(w, 1f, w * 1.3f) : new Vector3(w * 1.1f, 1f, w * 1.2f);
+            float gauge = bst.height * 0.1f;
+            int steps = Mathf.Max(1, Mathf.FloorToInt(run / stride));
+            for (int k = 1; k <= steps; k++)
+            {
+                Vector3 p = Vector3.Lerp(from, at, k / (float)steps);
+                bst.printSide = !bst.printSide;
+                Vector3 side = Vector3.Cross(Vector3.up, dir) * (bst.printSide ? gauge : -gauge);
+                // fore and hind feet land close together on each side: two prints a hand apart
+                EmitPrint(p + side, yaw, size);
+                EmitPrint(p + side - dir * w * 1.8f, yaw, size);
+            }
+        }
+
+        public static bool TestStormBeasts, TestBreath;
+
+        /// <summary>For the visual test: where an animal's head is and which way it faces.</summary>
+        public bool BeastHead(int animalId, out Vector3 head, out Vector3 fwd)
+        {
+            head = Vector3.zero; fwd = Vector3.forward;
+            if (!beasts.TryGetValue(animalId, out var b) || b.head == null) return false;
+            head = b.head.position; fwd = b.rig.facing * Vector3.forward;
+            return true;
+        }
 
         void SnowShell(Beast bst)
         {
@@ -62,7 +103,9 @@ namespace Evolution.Game
                 BeastsSnowy++;
             }
             if (bst.snowShells == null) return;
-            float cover = Mathf.SmoothStep(0f, 1f, bst.snowy);
+            // fading in or out with the animal: the patches shrink away rather than blink off
+            float cover = Mathf.SmoothStep(0f, 1f, bst.snowy) * Mathf.Clamp01(bst.rig.alpha);
+            show = show && bst.rig.alpha > 0.02f;
             if (Mathf.Abs(cover - bst.snowShown) < 0.02f && (show == (bst.snowShown > 0f))) return;
             bst.snowShown = show ? cover : 0f;
             foreach (var s2 in bst.snowShells)
@@ -84,7 +127,7 @@ namespace Evolution.Game
             float big = Mathf.Clamp(bst.height / 1.6f, 0.5f, 1.3f);
             float period = (hard ? 1.1f : 3.8f) * (0.8f + big * 0.3f);
             float ph = (t + a.id * 0.613f) % period;
-            if (ph > Time.deltaTime * 1.01f) return;
+            if (ph > Time.deltaTime * 1.01f && !TestBreath) return;
             EnsureBreath();      // the same puffs as people's
             Vector3 face = bst.rig.facing * Vector3.forward;
             Vector3 muzzle = bst.head.position + face * bst.height * 0.16f - Vector3.up * bst.height * 0.04f;

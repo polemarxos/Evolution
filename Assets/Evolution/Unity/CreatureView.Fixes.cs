@@ -162,23 +162,9 @@ namespace Evolution.Game
         ParticleSystem ripples;
         public static int RipplesMade;
         /// <summary>An animal drinking, seen up close: small rings spread on the water where its muzzle touches it.</summary>
-        void DrinkRipple(Beast bst, Vector3 pos, Vector3 toWater)
+        void EnsureRipples()
         {
-            var cam = Camera.main;
-            if (cam == null || (cam.transform.position - pos).sqrMagnitude > 45f * 45f || Time.time < bst.nextRipple) return;
-            bst.nextRipple = Time.time + 0.9f + (bst.idleSeed % 1f) * 0.8f;
-            // the water's edge in front of it
-            Vec2 at = default; bool found = false;
-            for (float d = 0.4f; d <= 3.6f; d += 0.3f)
-            {
-                var q = new Vec2(pos.x + toWater.x * d, pos.z + toWater.z * d);
-                if (world.BiomeAt(q) == Biome.Pond) { at = q; found = true; break; }
-            }
-            if (!found) return;
-            var wv = EvolutionGame.Instance != null ? EvolutionGame.Instance.WorldView : null;
-            float level = wv != null ? wv.WaterLevelAt(at) : float.NaN;
-            if (float.IsNaN(level)) return;
-            if (ripples == null)
+            if (ripples != null) return;
             {
                 const int N = 64;
                 var tex = new Texture2D(N, N, TextureFormat.RGBA32, true) { name = "Ripple", wrapMode = TextureWrapMode.Clamp };
@@ -204,6 +190,33 @@ namespace Evolution.Game
                 pr.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
                 pr.sharedMaterial = new Material(WorldView.SmokeParticleMaterial) { name = "Ripple", mainTexture = tex };
             }
+        }
+
+        /// <summary>A ring spreading on the water at a point (a fish rising, a frog jumping in, a duck dabbling).</summary>
+        public void RingAt(Vector3 at, float size = 1f)
+        {
+            EnsureRipples();
+            var ep = new ParticleSystem.EmitParams { position = at, startSize = 0.12f * size, applyShapeToPosition = false };
+            ripples.Emit(ep, 1);
+        }
+
+        void DrinkRipple(Beast bst, Vector3 pos, Vector3 toWater)
+        {
+            var cam = Camera.main;
+            if (cam == null || (cam.transform.position - pos).sqrMagnitude > 45f * 45f || Time.time < bst.nextRipple) return;
+            bst.nextRipple = Time.time + 0.9f + (bst.idleSeed % 1f) * 0.8f;
+            // the water's edge in front of it
+            Vec2 at = default; bool found = false;
+            for (float d = 0.4f; d <= 3.6f; d += 0.3f)
+            {
+                var q = new Vec2(pos.x + toWater.x * d, pos.z + toWater.z * d);
+                if (world.BiomeAt(q) == Biome.Pond) { at = q; found = true; break; }
+            }
+            if (!found) return;
+            var wv = EvolutionGame.Instance != null ? EvolutionGame.Instance.WorldView : null;
+            float level = wv != null ? wv.WaterLevelAt(at) : float.NaN;
+            if (float.IsNaN(level)) return;
+            EnsureRipples();
             var ep = new ParticleSystem.EmitParams { position = new Vector3(at.x, level + 0.03f, at.y), applyShapeToPosition = false };
             ripples.Emit(ep, 1);
             RipplesMade++;

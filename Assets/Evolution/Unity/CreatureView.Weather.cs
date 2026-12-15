@@ -82,7 +82,6 @@ namespace Evolution.Game
             b.printLast = at;
             if (run < 1e-2f || run > 60f) return;      // a jump (teleport, load) leaves no trail
             dir /= run;
-            if (prints == null) MakePrints();
             float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
             // a slow frame can carry someone several strides: lay every print along the way
             int steps = Mathf.Max(1, Mathf.FloorToInt(run / stride));
@@ -91,11 +90,19 @@ namespace Evolution.Game
                 Vector3 at2 = Vector3.Lerp(from, at, k / (float)steps);
                 b.printSide = !b.printSide;
                 Vector3 side = Vector3.Cross(Vector3.up, dir) * (b.printSide ? 0.09f : -0.09f) * b.rig.scale;
-                Vector3 pp = at2 + side; pp.y = world.HeightAt(new Vec2(pp.x, pp.z)) + 0.03f;
-                var ep = new ParticleSystem.EmitParams { position = pp, rotation3D = new Vector3(0f, yaw, 0f), startSize3D = new Vector3(0.1f, 1f, 0.26f) * b.rig.scale, applyShapeToPosition = false };
-                prints.Emit(ep, 1);
+                EmitPrint(at2 + side, yaw, new Vector3(0.1f, 1f, 0.26f) * b.rig.scale);
                 FootprintsMade++;
             }
+        }
+
+        public static int TracksMade;
+        void EmitPrint(Vector3 pos, float yaw, Vector3 size)
+        {
+            if (prints == null) MakePrints();
+            pos.y = world.HeightAt(new Vec2(pos.x, pos.z)) + 0.03f;
+            var ep = new ParticleSystem.EmitParams { position = pos, rotation3D = new Vector3(0f, yaw, 0f), startSize3D = size, applyShapeToPosition = false };
+            prints.Emit(ep, 1);
+            TracksMade++;
         }
 
         void MakePrints()

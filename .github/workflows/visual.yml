@@ -1,9 +1,9 @@
 name: Visual test
 
-# Builds a Linux copy of the game once, then runs it on two virtual screens at the same time:
-# "early" takes everything up to the newest shots (cave, people, nature, crafts, children, animals),
-# "late" the later ages (floods, towns, cities, space, interiors, winter). Each half takes about an hour.
-# A commit message with [focus] runs only the early half.
+# Builds a Linux copy of the game once, then runs it on three virtual screens at the same time:
+# "early-a" takes the cave, people, nature and crafts, "early-b" the children, ponds and animals (the newest
+# shots), "late" the later ages (floods, towns, cities, space, interiors, winter). Each part takes about an
+# hour on a normal runner. A commit message with [focus] leaves out the late part.
 on:
   push:
     branches: [visual]
@@ -49,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        half: [early, late]
+        half: [early-a, early-b, late]
     steps:
       - name: Skip the late half on a focus run
         id: gate
@@ -70,7 +70,11 @@ jobs:
           cd "$(dirname "$GAME")"
           chmod +x Evolution.x86_64 || true
           mkdir -p "$GITHUB_WORKSPACE/shots"
-          if [ "${{ matrix.half }}" = "early" ]; then HALF=-evofocus; else HALF=-evolate; fi
+          case "${{ matrix.half }}" in
+            early-a) HALF="-evofocus -evopart a" ;;
+            early-b) HALF="-evofocus -evopart b" ;;
+            *) HALF=-evolate ;;
+          esac
           timeout 10800 xvfb-run -a -s "-screen 0 1280x720x24" ./Evolution.x86_64 -force-glcore -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -evoshots "$GITHUB_WORKSPACE/shots" $HALF -logFile "$GITHUB_WORKSPACE/shots/player.log" || true
           ls -la "$GITHUB_WORKSPACE/shots"
       - uses: actions/upload-artifact@v4

@@ -86,6 +86,7 @@ namespace Evolution.Game
             m.SetFloat("_Cutoff", 0.3f);
             m.SetFloat("_Deciduous", 0f);
             m.SetFloat("_Grassy", 0f);
+            m.SetFloat("_Outdoor", 0f);      // its own colour: the person's snow and wet looks are set by its tint
             return m;
         }
 

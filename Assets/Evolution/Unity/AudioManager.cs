@@ -219,6 +219,9 @@ namespace Evolution.Game
         }
 
         /// <summary>A one-off synthesized sound at a place.</summary>
+        /// <summary>A synthesised one-shot at a place (used by the pond life).</summary>
+        public void PlaySynthAt(AudioClip c, Vector3 pos, float volume, float pitch = 1f, float maxDist = 60f) => PlaySynth(c, pos, volume, pitch, maxDist);
+
         void PlaySynth(AudioClip c, Vector3 pos, float volume, float pitch = 1f, float maxDist = 60f)
         {
             var src = FreeVoice();

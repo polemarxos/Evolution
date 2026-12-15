@@ -144,6 +144,20 @@ namespace Evolution.Game
             }, 400 + variant);
         }
 
+        /// <summary>A small thing dropping into still water: a fish taking a fly, a frog jumping in.</summary>
+        public static AudioClip Plip(int variant)
+        {
+            float f0 = 1500f + variant * 350f, f1 = 520f + variant * 90f; float ph = 0f;
+            var splash = new Filter(3000f, 2500f);
+            return Make("plip" + variant, 0.35f, (i, r) =>
+            {
+                float t = i / (float)Rate;
+                float f = Mathf.Lerp(f0, f1, Mathf.Clamp01(t / 0.05f));
+                ph += 2f * Mathf.PI * f / Rate;
+                return Mathf.Sin(ph) * Mathf.Exp(-t * 45f) + splash.Run(Noise(r)) * Mathf.Exp(-t * 30f) * (variant == 2 ? 1.5f : 0.6f);
+            }, 950 + variant);
+        }
+
         /// <summary>Pond ice settling in the cold: a sharp crack, then the falling "pew" of the sound running through the
         /// sheet (high notes arrive first), and a soft boom under it.</summary>
         public static AudioClip IceCrack(int variant)

@@ -11,6 +11,7 @@ Shader "Evolution/Foliage"
         _Translucency ("Light through leaves", Range(0,1)) = 0.35
         _Deciduous ("Loses leaves in winter", Float) = 0
         _Grassy ("Grass (dries and browns)", Float) = 0
+        _Outdoor ("Takes snow and frost", Float) = 1
     }
     SubShader
     {
@@ -24,7 +25,7 @@ Shader "Evolution/Foliage"
 
         #include "EvolutionWeather.cginc"
         sampler2D _MainTex;
-        float _Wind, _WindHeight, _Translucency, _Deciduous, _Grassy;
+        float _Wind, _WindHeight, _Translucency, _Deciduous, _Grassy, _Outdoor;
         float _EvoAutumn, _EvoBare, _EvoSnow, _EvoDry, _EvoFrost;
         float _InstAmbient;
         fixed4 _EvoAmbSky, _EvoAmbGround;
@@ -100,10 +101,10 @@ Shader "Evolution/Foliage"
             c.rgb *= 1.0 - _EvoWet * 0.15;
             // Snow settles on the upper side of leaves and needles.
             fixed3 lit = c.rgb;    // emission (translucency, sky light) from the plant's own colour, so snow does not glow
-            float snow = _EvoSnow * saturate(IN.misc.y * 1.5 + 0.3) * (_Grassy > 0.5 ? 0.5 : 0.8);
+            float snow = _EvoSnow * saturate(IN.misc.y * 1.5 + 0.3) * (_Grassy > 0.5 ? 0.5 : 0.8) * _Outdoor;      // not on hair wisps or cave paintings
             c.rgb = lerp(c.rgb, fixed3(0.75, 0.77, 0.8), snow);
             // rime on grass blades and leaf edges on a frosty morning
-            c.rgb = lerp(c.rgb, fixed3(0.82, 0.86, 0.9), _EvoFrost * (_Grassy > 0.5 ? 0.55 : 0.3) * saturate(IN.misc.y + 0.6));
+            c.rgb = lerp(c.rgb, fixed3(0.82, 0.86, 0.9), _EvoFrost * (_Grassy > 0.5 ? 0.55 : 0.3) * saturate(IN.misc.y + 0.6) * _Outdoor);
             // Leaves that face down sit inside and under the crown: they get less light, which gives a tree depth.
             c.rgb *= lerp(1.0, lerp(0.62, 1.0, saturate(IN.misc.y * 0.6 + 0.6)), _Deciduous);
             o.Albedo = c.rgb;

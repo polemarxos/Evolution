@@ -16,6 +16,7 @@ namespace Evolution.Game
         float sFlood;
         public static bool TestLilies;     // for the visual test: lilies whatever the season
         public static Material LitMaterial, LitVertexMaterial, WaterMaterial, PondMaterial, SkyMaterial, FireParticleMaterial, SmokeParticleMaterial, SnowParticleMaterial, TerrainMaterial;
+        public static Material ReedMaterial;      // reeds and lilies: sway with the wind
         Light sun;
         GameObject skyDome;
         ParticleSystem rain;
@@ -43,6 +44,8 @@ namespace Evolution.Game
             var lit = Shader.Find("Evolution/Lit") ?? Shader.Find("Standard");
             LitVertexMaterial = new Material(lit) { enableInstancing = true, name = "EvoLitVC" };
             LitVertexMaterial.SetFloat("_UseVertexColor", 1f);
+            var reedSh = Shader.Find("Evolution/Reeds");
+            ReedMaterial = reedSh != null ? new Material(reedSh) { name = "EvoReeds" } : LitVertexMaterial;
             LitMaterial = new Material(lit) { enableInstancing = true, name = "EvoLit" };
             LitMaterial.SetFloat("_UseVertexColor", 0f);
             WaterMaterial = new Material(Shader.Find("Evolution/Water") ?? Shader.Find("Standard")) { name = "EvoWater" };
@@ -102,6 +105,7 @@ namespace Evolution.Game
             RebuildSimNodes();
             BuildSprings();
             gameObject.AddComponent<Birds>().Init(world);
+            gameObject.AddComponent<PondLife>().Init(world);
             gameObject.AddComponent<VillageView>().Init(sim);
             gameObject.AddComponent<CityView>().Init(sim);
             gameObject.AddComponent<SeaTrade>().Init(sim);
@@ -350,6 +354,7 @@ namespace Evolution.Game
                 }
             }
             if (tr.Count == 0) return null;
+            for (int i = 0; i < col.Count; i++) { var cc = col[i]; cc.a = 0.12f; col[i] = cc; }      // a little free: they rock on the water
             var m = new Mesh { name = "LilyPads" };
             m.SetVertices(v); m.SetColors(col); m.SetTriangles(tr, 0);
             var nrm = new Vector3[v.Count]; for (int i = 0; i < nrm.Length; i++) nrm[i] = Vector3.up; m.normals = nrm;
@@ -357,7 +362,7 @@ namespace Evolution.Game
             var go = new GameObject("LilyPads");
             go.transform.position = new Vector3(c.x, level, c.y);
             go.AddComponent<MeshFilter>().sharedMesh = m;
-            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = LitVertexMaterial; mr.shadowCastingMode = ShadowCastingMode.Off;
+            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = ReedMaterial; mr.shadowCastingMode = ShadowCastingMode.Off;
             return go;
         }
 
@@ -369,7 +374,7 @@ namespace Evolution.Game
         GameObject Reeds(Vec2 c, float r, float level)
         {
             var rnd = new System.Random((int)(c.x * 7 + c.y * 13) + 5);
-            var v = new List<Vector3>(); var nrm = new List<Vector3>(); var col = new List<Color>(); var tr = new List<int>();
+            var v = new List<Vector3>(); var nrm = new List<Vector3>(); var col = new List<Color>(); var tr = new List<int>(); var uv = new List<Vector2>();
             float runSeed = (float)rnd.NextDouble() * 50f;
             const int around = 48;
             for (int ai = 0; ai < around; ai++)
@@ -394,15 +399,15 @@ namespace Evolution.Game
                     Vector3 lean = new Vector3(Mathf.Cos(yaw), 0, Mathf.Sin(yaw)) * (0.08f + (float)rnd.NextDouble() * 0.3f);
                     Vector3 across = new Vector3(-Mathf.Sin(yaw + 1.2f), 0, Mathf.Cos(yaw + 1.2f)) * w;
                     float shade = 0.8f + (float)rnd.NextDouble() * 0.3f;
-                    Color cb = new Color(shade * 0.85f, shade * 0.85f, shade * 0.8f), ct = new Color(shade * 1.05f, shade * 1.05f, shade);
+                    Color cb = new Color(shade * 0.85f, shade * 0.85f, shade * 0.8f, 0f), ct = new Color(shade * 1.05f, shade * 1.05f, shade, 1f);
                     Vector3 mid = b0 + Vector3.up * h * 0.55f + lean * 0.3f, tip = b0 + Vector3.up * h + lean;
-                    Blade(v, nrm, col, tr, b0, mid, tip, across, cb, ct);
+                    Blade(v, nrm, col, tr, b0, mid, tip, across, cb, ct); while (uv.Count < v.Count) uv.Add(Vector2.zero);
                     if (bulrush && k % 5 == 0)
                     {
                         // a bulrush: a stiff stalk with a brown head near the top
                         Vector3 top = b0 + Vector3.up * (h + 0.25f) + lean * 0.2f;
                         Vector3 ac2 = across.normalized * 0.012f;
-                        Blade(v, nrm, col, tr, b0, Vector3.Lerp(b0, top, 0.5f), top, ac2, cb, ct);
+                        Blade(v, nrm, col, tr, b0, Vector3.Lerp(b0, top, 0.5f), top, ac2, cb, ct); while (uv.Count < v.Count) uv.Add(Vector2.zero);
                         Vector3 hb = Vector3.Lerp(b0, top, 0.78f), ht = Vector3.Lerp(b0, top, 0.93f);
                         Color brown = new Color(0.28f, 0.17f, 0.09f).linear;
                         for (int sdi = 0; sdi < 2; sdi++)
@@ -411,7 +416,9 @@ namespace Evolution.Game
                             int i0 = v.Count;
                             v.Add(hb - ax); v.Add(hb + ax); v.Add(ht + ax); v.Add(ht - ax);
                             Vector3 nn = Vector3.Cross(ax, ht - hb).normalized;
-                            for (int z = 0; z < 4; z++) { nrm.Add(nn); col.Add(brown); }
+                            Color bh = brown; bh.a = 0.8f; Color bt = brown; bt.a = 0.93f;
+                            col.Add(bh); col.Add(bh); col.Add(bt); col.Add(bt);
+                            for (int z = 0; z < 4; z++) { nrm.Add(nn); uv.Add(new Vector2(1f, 0f)); }
                             tr.Add(i0); tr.Add(i0 + 2); tr.Add(i0 + 1); tr.Add(i0); tr.Add(i0 + 3); tr.Add(i0 + 2);
                             tr.Add(i0); tr.Add(i0 + 1); tr.Add(i0 + 2); tr.Add(i0); tr.Add(i0 + 2); tr.Add(i0 + 3);
                         }
@@ -420,11 +427,11 @@ namespace Evolution.Game
             }
             if (tr.Count == 0) return null;
             var m = new Mesh { name = "Reeds", indexFormat = v.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
-            m.SetVertices(v); m.SetNormals(nrm); m.SetColors(col); m.SetTriangles(tr, 0); m.RecalculateBounds();
+            m.SetVertices(v); m.SetNormals(nrm); m.SetColors(col); m.SetUVs(0, uv); m.SetTriangles(tr, 0); m.RecalculateBounds();
             var go = new GameObject("Reeds");
             go.transform.position = new Vector3(c.x, level, c.y);
             go.AddComponent<MeshFilter>().sharedMesh = m;
-            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = LitVertexMaterial;
+            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = ReedMaterial;
             return go;
         }
 

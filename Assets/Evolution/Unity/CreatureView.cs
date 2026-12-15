@@ -385,7 +385,7 @@ namespace Evolution.Game
                 rig.fades = new List<FadeState>();
                 foreach (var r in rig.root.GetComponentsInChildren<Renderer>(true))
                 {
-                    if (r is ParticleSystemRenderer) continue;
+                    if (r is ParticleSystemRenderer || r.name == "SnowCover") continue;      // the snow on its back fades by itself (SnowShell)
                     var fs = new FadeState { r = r, orig = r.sharedMaterials };
                     var blk = new MaterialPropertyBlock(); r.GetPropertyBlock(blk);
                     if (blk.HasColor(ColorId)) { fs.hadColor = true; fs.color = blk.GetColor(ColorId); }
@@ -1765,7 +1765,7 @@ namespace Evolution.Game
             if (b.babyBody) hc = new Color(Mathf.Max(hc.r, 0.42f), Mathf.Max(hc.g, 0.31f), Mathf.Max(hc.b, 0.22f), 1f);      // black hair is dark brown in the light, not a black helmet
             hc = Weathered(hc, wetL, snowL);
             mpb.Clear(); mpb.SetColor(ColorId, hc);
-            if (wetL > 0f) mpb.SetFloat(GlossId, Mathf.Lerp(0.3f, 0.75f, wetL));      // soaked hair shines
+            if (wetL > 0f) mpb.SetFloat(GlossId, Mathf.Lerp(0.3f, b.babyBody ? 0.5f : 0.75f, wetL));      // soaked hair shines (a child's short cap less, or it reads as a helmet)
             if (b.hair != null) { b.hair.gameObject.SetActive(p.AgeYears >= 1.5f); b.hair.SetPropertyBlock(mpb); }
             if (b.hairFringe != null) { b.hairFringe.gameObject.SetActive(p.AgeYears >= 1.5f); b.hairFringe.SetPropertyBlock(mpb); }
             foreach (var hx in b.hairExtras) if (hx != null) { hx.gameObject.SetActive(p.AgeYears >= 6f); hx.SetPropertyBlock(mpb); }
@@ -1948,6 +1948,7 @@ namespace Evolution.Game
             public float height;              // standing height in metres when grown
             public float snowy, snowShown;    // snow on its back (0-1) and what the shell shows
             public List<SkinnedMeshRenderer> snowShells;
+            public Vector3 printLast; public bool printSide;      // tracks in snow
         }
 
         /// <summary>What a standing animal does: grazes and looks up, drinks at the water's edge, rests with its head low at

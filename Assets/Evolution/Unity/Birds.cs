@@ -424,6 +424,7 @@ namespace Evolution.Game
         Vec2 dfPond; float dfPondR = -1f;
         public static bool TestDragonflies;
         public static int DragonfliesShown;
+        public static Vector3 FirstDragonfly;      // for the visual test
 
         /// <summary>On warm summer days dragonflies hover over the nearest pond and dart from spot to spot, a hand or
         /// two above the water.</summary>
@@ -461,14 +462,14 @@ namespace Evolution.Game
                     dfWait[i] -= dt;      // hovering
                     if (dfWait[i] <= 0f) { dfTo[i] = rnd.NextDouble() < 0.5 ? dfPos[i] + new Vector3((float)rnd.NextDouble() * 6f - 3f, (float)rnd.NextDouble() * 0.6f - 0.3f, (float)rnd.NextDouble() * 6f - 3f) : Spot(); dfTo[i].y = Mathf.Clamp(dfTo[i].y, level + 0.2f, level + 1.4f); dfWait[i] = 0.4f + (float)rnd.NextDouble() * 2.2f; }
                 }
-                else dfPos[i] = Vector3.MoveTowards(dfPos[i], dfTo[i], dt * 5.5f);      // a quick dart
+                else if (!(TestDragonflies && i == 0)) dfPos[i] = Vector3.MoveTowards(dfPos[i], dfTo[i], dt * 5.5f);      // a quick dart (the test holds the first one still for its close-up)
                 Vector3 look = to.sqrMagnitude > 0.01f ? new Vector3(to.x, 0f, to.z) : new Vector3(Mathf.Cos(i * 1.7f), 0f, Mathf.Sin(i * 1.7f));
                 if (look.sqrMagnitude < 1e-4f) look = Vector3.forward;
                 int fr = ((int)(Time.time * 40f) + i) % 3;      // wings a blur
                 float bob = Mathf.Sin(Time.time * 3f + i) * 0.03f;
                 batch[fr].Add(Matrix4x4.TRS(dfPos[i] + Vector3.up * bob, Quaternion.LookRotation(look), Vector3.one * 1.3f));
             }
-            DragonfliesShown = n;
+            DragonfliesShown = n; FirstDragonfly = dfPos[0];
             Draw(Kind.Dragonfly);
         }
 

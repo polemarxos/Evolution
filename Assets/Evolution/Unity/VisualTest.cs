@@ -23,10 +23,13 @@ namespace Evolution.Game
         /// <summary>"-evolate": the other half, run in parallel on another machine. Everything up to the newest shots
         /// still runs (the later shots build on that world), but nothing is drawn and no shot is taken until then.</summary>
         static bool late;
+        /// <summary>"-evopart a" / "-evopart b": the early half split in two at the children's shots, on two machines.
+        /// Part a stops there; part b runs everything before it without drawing.</summary>
+        static char part;
         bool skipping;
         int keepMask; Rect keepRect;
-        void BeginSkip(Camera cam) { skipping = true; keepMask = cam.cullingMask; keepRect = cam.rect; cam.cullingMask = 0; cam.rect = new Rect(0, 0, 0.02f, 0.02f); log.AppendLine("late half: the early shots are run without drawing"); }
-        void EndSkip(Camera cam) { if (!skipping) return; skipping = false; cam.cullingMask = keepMask; cam.rect = keepRect; log.AppendLine("late half: drawing from here"); }
+        void BeginSkip(Camera cam) { skipping = true; keepMask = cam.cullingMask; keepRect = cam.rect; cam.cullingMask = 0; cam.rect = new Rect(0, 0, 0.02f, 0.02f); log.AppendLine("the shots before this part are run without drawing"); }
+        void EndSkip(Camera cam) { if (!skipping) return; skipping = false; cam.cullingMask = keepMask; cam.rect = keepRect; log.AppendLine("drawing from here"); }
 
         public static bool TryStart(GameObject host)
         {
@@ -38,6 +41,8 @@ namespace Evolution.Game
                     t.dir = args[i + 1];
                     focus = System.Array.IndexOf(args, "-evofocus") >= 0;
                     late = System.Array.IndexOf(args, "-evolate") >= 0;
+                    int pi = System.Array.IndexOf(args, "-evopart");
+                    if (pi >= 0 && pi + 1 < args.Length && args[pi + 1].Length > 0) part = char.ToLowerInvariant(args[pi + 1][0]);
                     return true;
                 }
             return false;
@@ -71,7 +76,7 @@ namespace Evolution.Game
 
             Vec2 home = sim.tribes[0].home;
             var cam = Camera.main;
-            if (late) BeginSkip(cam);
+            if (late || part == 'b') BeginSkip(cam);
 
             // 1: the cave from outside
             g.UI.SetHidden(true);
@@ -349,6 +354,16 @@ namespace Evolution.Game
                             Place(cam, world, mother.pos + away * 2.4f + new Vec2(-away.y, away.x) * 0.8f, 1.0f, mother.pos + new Vec2(0.5f, -0.2f), 0.45f);
                             for (int i = 0; i < 3; i++) yield return null;
                             yield return Shot("53b_baby_close");
+                            // the split between the two early parts
+                            if (part == 'a')
+                            {
+                                log.AppendLine("part a: stops here, part b takes the rest");
+                                Report(g);
+                                File.WriteAllText(Path.Combine(dir, "report.txt"), log.ToString());
+                                Application.Quit(0);
+                                yield break;
+                            }
+                            if (part == 'b') EndSkip(cam);
                             // the baby's own body, close up (and the toddler's)
                             foreach (var who in new[] { tbaby, tod })
                             {
@@ -591,9 +606,45 @@ namespace Evolution.Game
                                     }
                                     for (int i = 0; i < 2; i++) yield return null;
                                     Birds.TestDragonflies = true;
+                                    // ducks gathered out on the water in front, frogs on the pads
+                                    PondLife.Test = true;
+                                    {
+                                        Vector3 fw = cam.transform.forward; fw.y = 0f; fw.Normalize();
+                                        Vector3 tc = cam.transform.position + fw * 9f;
+                                        float lv = g.WorldView.WaterLevelAt(new Vec2(tc.x, tc.z));
+                                        PondLife.TestCentre = float.IsNaN(lv) ? Vector3.zero : new Vector3(tc.x, lv, tc.z);
+                                    }
                                     for (int i = 0; i < 3; i++) yield return null;
-                                    log.AppendLine($"dragonflies {Birds.DragonfliesShown}");
+                                    log.AppendLine($"dragonflies {Birds.DragonfliesShown}, ducks {PondLife.DucksShown}, frogs {PondLife.FrogsShown}, rises {PondLife.Rises}");
                                     yield return Shot("59e_pond_still");
+                                    // a frog on a lily pad, close
+                                    Vector3 keepCamP = cam.transform.position; Quaternion keepCamR = cam.transform.rotation;
+                                    {
+                                        Vector3 lilyW = cam.transform.position; float bestF = float.MaxValue; bool gotLily = false;
+                                        foreach (var lp in g.WorldView.lilyPatches) { float dl = Vec2.SqrDist(lp.at, land); if (dl < bestF) { bestF = dl; lilyW = new Vector3(lp.at.x, g.WorldView.WaterLevelAt(lp.at), lp.at.y); gotLily = true; } }
+                                        if (gotLily && !float.IsNaN(lilyW.y))
+                                        {
+                                            Vector3 fromL = cam.transform.position - lilyW; fromL.y = 0f; fromL = fromL.normalized;
+                                            cam.transform.position = lilyW + fromL * 2.6f + Vector3.up * 0.9f;
+                                            cam.transform.LookAt(lilyW);
+                                            for (int i = 0; i < 2; i++) yield return null;
+                                            yield return Shot("59h_frogs_on_pads");
+                                        }
+                                    }
+                                    // a dragonfly, close
+                                    if (Birds.DragonfliesShown > 0)
+                                    {
+                                        Vector3 df = Birds.FirstDragonfly;
+                                        Vector3 dsd = cam.transform.right;
+                                        cam.transform.position = df + dsd * 0.9f + Vector3.up * 0.25f;
+                                        cam.transform.LookAt(df);
+                                        float fovD = cam.fieldOfView; cam.fieldOfView = 35f;
+                                        for (int i = 0; i < 2; i++) yield return null;
+                                        yield return Shot("59i_dragonfly");
+                                        cam.fieldOfView = fovD;
+                                    }
+                                    cam.transform.SetPositionAndRotation(keepCamP, keepCamR);
+                                    PondLife.Test = false; PondLife.TestCentre = Vector3.zero;
                                     Birds.TestDragonflies = false;
                                     WorldView.TestLilies = false;
                                     // the same pond freezing over: plates of thin ice with dark water between, then a frozen sheet under snow
@@ -694,12 +745,37 @@ namespace Evolution.Game
                                     world.minute = ys + 300L * World.MinutesPerDay + 11 * 60;      // midwinter morning
                                     float keepSnowH = world.snow; world.snow = 1f;
                                     CreatureView.TestSnowfall = true; CreatureView.TestStormBeasts = true;
-                                    foreach (var an in world.animals) if (an.alive && Vec2.Dist(an.pos, herdAt) < 8f) an.target = an.pos;
-                                    for (int i = 0; i < 10; i++) yield return null;
+                                    // they walk a few metres through the snow first (tracks behind them), then stand
+                                    var herdNow = new List<Animal>();
+                                    foreach (var an in world.animals) if (an.alive && Vec2.Dist(an.pos, herdAt) < 8f) herdNow.Add(an);
+                                    for (int i = 0; i < 8; i++)
+                                    {
+                                        foreach (var an in herdNow) { an.pos = an.pos + new Vec2(-0.5f, 0.35f); an.target = an.pos; }
+                                        yield return null;
+                                    }
+                                    for (int i = 0; i < 6; i++) yield return null;
+                                    log.AppendLine($"animal tracks made {CreatureView.TracksMade - CreatureView.FootprintsMade}");
                                     Place(cam, world, herdAt + new Vec2(5.5f, -4.5f), 1.8f, herdAt + new Vec2(1f, 1f), 0.7f);
                                     for (int i = 0; i < 3; i++) yield return null;
                                     log.AppendLine($"herd in snow: snowy beasts {CreatureView.BeastsSnowy}, breaths {CreatureView.BeastBreaths}");
                                     yield return Shot("56b_herd_snow");
+                                    // close on one of them: breath smoking from the muzzle, snow on its back
+                                    {
+                                        Animal near1 = null; float nb1 = float.MaxValue;
+                                        foreach (var an in world.animals) if (an.alive && an.species != Species.Wolf && Vec2.Dist(an.pos, herdAt) < 8f) { float dd = Vec2.Dist(an.pos, herdAt); if (dd < nb1) { nb1 = dd; near1 = an; } }
+                                        if (near1 != null && g.Creatures.BeastHead(near1.id, out var bh, out var bf))
+                                        {
+                                            CreatureView.TestBreath = true;
+                                            Vector3 bside = Vector3.Cross(Vector3.up, bf);
+                                            cam.transform.position = bh + bf * 1.3f + bside * 0.9f - Vector3.up * 0.25f;
+                                            cam.transform.LookAt(bh + bf * 0.35f);
+                                            float fovB = cam.fieldOfView; cam.fieldOfView = 40f;
+                                            for (int i = 0; i < 3; i++) yield return null;
+                                            log.AppendLine($"breath close-up: breaths {CreatureView.BeastBreaths}");
+                                            yield return Shot("56c_breath_close");
+                                            cam.fieldOfView = fovB; CreatureView.TestBreath = false;
+                                        }
+                                    }
                                     CreatureView.TestSnowfall = false; CreatureView.TestStormBeasts = false; world.snow = keepSnowH;
                                 }
                                 world.minute = keep3;
