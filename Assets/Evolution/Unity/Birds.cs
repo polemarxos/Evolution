@@ -12,7 +12,7 @@ namespace Evolution.Game
     /// </summary>
     public class Birds : MonoBehaviour
     {
-        enum Kind { Gull, Crow, Starling, Eagle, Goose, Butterfly }
+        enum Kind { Gull, Crow, Starling, Eagle, Goose, Butterfly, Dragonfly }
 
         class Bird { public Vector3 pos, vel, ground; public float phase, flapUntil, offset, height, yaw, peck, hopAt; public bool down; }
 
@@ -45,11 +45,12 @@ namespace Evolution.Game
         {
             world = w;
             rnd = new System.Random(w.seed);
-            meshes = new Mesh[6][];
+            meshes = new Mesh[7][];
             meshes[(int)Kind.Gull] = BuildFrames(0.62f, 0.16f, new Color(0.92f, 0.93f, 0.95f), new Color(0.62f, 0.66f, 0.7f), new Color(0.12f, 0.12f, 0.13f));
             meshes[(int)Kind.Crow] = BuildFrames(0.46f, 0.15f, new Color(0.08f, 0.08f, 0.09f), new Color(0.06f, 0.06f, 0.07f), new Color(0.04f, 0.04f, 0.05f));
             meshes[(int)Kind.Starling] = BuildFrames(0.19f, 0.07f, new Color(0.16f, 0.14f, 0.15f), new Color(0.12f, 0.11f, 0.12f), new Color(0.1f, 0.09f, 0.1f));
             meshes[(int)Kind.Butterfly] = BuildFrames(0.035f, 0.008f, new Color(0.15f, 0.1f, 0.05f), new Color(0.95f, 0.55f, 0.12f), new Color(0.1f, 0.08f, 0.06f));
+            meshes[(int)Kind.Dragonfly] = BuildFrames(0.045f, 0.022f, new Color(0.12f, 0.38f, 0.48f).linear, new Color(0.72f, 0.78f, 0.8f).linear, new Color(0.05f, 0.08f, 0.1f).linear);
             meshes[(int)Kind.Goose] = BuildFrames(0.8f, 0.26f, new Color(0.45f, 0.42f, 0.38f), new Color(0.38f, 0.35f, 0.32f), new Color(0.1f, 0.1f, 0.1f));
             meshes[(int)Kind.Eagle] = BuildFrames(1.05f, 0.3f, new Color(0.3f, 0.22f, 0.14f), new Color(0.24f, 0.17f, 0.1f), new Color(0.08f, 0.07f, 0.06f));
             mat = new Material(Shader.Find("Evolution/Lit")) { enableInstancing = true, name = "Birds" };
@@ -232,6 +233,7 @@ namespace Evolution.Game
             }
             if (!grounded) flying += Migrants(camPos, dt);
             Butterflies(camPos, dt);
+            Dragonflies(camPos, dt);
             Nests(camPos, dt);
             Flying = flying; NearestFlock = nearestPos;
             Vector3 g0 = new Vector3(1e6f, 0, 0), c0 = g0; float gd = float.MaxValue, cd = float.MaxValue;
@@ -413,6 +415,61 @@ namespace Evolution.Game
             }
             fliesPlaced = true;
             Draw(Kind.Butterfly);
+        }
+
+        // ------------------------------------------------------------ dragonflies over ponds
+
+        readonly Vector3[] dfPos = new Vector3[8], dfTo = new Vector3[8];
+        readonly float[] dfWait = new float[8];
+        Vec2 dfPond; float dfPondR = -1f;
+        public static bool TestDragonflies;
+        public static int DragonfliesShown;
+
+        /// <summary>On warm summer days dragonflies hover over the nearest pond and dart from spot to spot, a hand or
+        /// two above the water.</summary>
+        void Dragonflies(Vector3 cam, float dt)
+        {
+            float d = world.DayOfYear, h = world.HourOfDay;
+            var c2 = new Vec2(cam.x, cam.z);
+            bool on = (d > 55f && d < 200f && h > 9f && h < 18.5f && !world.raining && world.TemperatureAt(c2) > 13f || TestDragonflies) && cam.y - world.HeightAt(c2) < 25f;
+            var wv = EvolutionGame.Instance != null ? EvolutionGame.Instance.WorldView : null;
+            if (!on || wv == null) { dfPondR = -1f; return; }
+            // the nearest pond within 70 m of the camera
+            Vec2 pc = default; float pr = -1f, best = float.MaxValue;
+            foreach (var pd in world.ponds) { float dd = Vec2.Dist(pd.center, c2) - pd.radius; if (dd < 70f && dd < best) { best = dd; pc = pd.center; pr = pd.radius; } }
+            if (pr < 0f) { dfPondR = -1f; return; }
+            float level = wv.WaterLevelAt(pc);
+            if (float.IsNaN(level)) return;
+            Vector3 Spot()
+            {
+                for (int k = 0; k < 6; k++)
+                {
+                    var q = pc + new Vec2((float)rnd.NextDouble() * 2f - 1f, (float)rnd.NextDouble() * 2f - 1f) * pr * 0.95f;
+                    if (world.HeightAt(q) < level - 0.05f) return new Vector3(q.x, level + 0.25f + (float)rnd.NextDouble() * 0.9f, q.y);
+                }
+                return new Vector3(pc.x, level + 0.6f, pc.y);
+            }
+            bool fresh = dfPondR < 0f || Vec2.SqrDist(dfPond, pc) > 1f;
+            dfPond = pc; dfPondR = pr;
+            int n = Mathf.Clamp((int)(pr / 3f), 3, dfPos.Length);
+            for (int i = 0; i < n; i++)
+            {
+                if (fresh) { dfPos[i] = Spot(); dfTo[i] = dfPos[i]; dfWait[i] = (float)rnd.NextDouble() * 2f; }
+                Vector3 to = dfTo[i] - dfPos[i];
+                if (to.sqrMagnitude < 0.01f)
+                {
+                    dfWait[i] -= dt;      // hovering
+                    if (dfWait[i] <= 0f) { dfTo[i] = rnd.NextDouble() < 0.5 ? dfPos[i] + new Vector3((float)rnd.NextDouble() * 6f - 3f, (float)rnd.NextDouble() * 0.6f - 0.3f, (float)rnd.NextDouble() * 6f - 3f) : Spot(); dfTo[i].y = Mathf.Clamp(dfTo[i].y, level + 0.2f, level + 1.4f); dfWait[i] = 0.4f + (float)rnd.NextDouble() * 2.2f; }
+                }
+                else dfPos[i] = Vector3.MoveTowards(dfPos[i], dfTo[i], dt * 5.5f);      // a quick dart
+                Vector3 look = to.sqrMagnitude > 0.01f ? new Vector3(to.x, 0f, to.z) : new Vector3(Mathf.Cos(i * 1.7f), 0f, Mathf.Sin(i * 1.7f));
+                if (look.sqrMagnitude < 1e-4f) look = Vector3.forward;
+                int fr = ((int)(Time.time * 40f) + i) % 3;      // wings a blur
+                float bob = Mathf.Sin(Time.time * 3f + i) * 0.03f;
+                batch[fr].Add(Matrix4x4.TRS(dfPos[i] + Vector3.up * bob, Quaternion.LookRotation(look), Vector3.one * 1.3f));
+            }
+            DragonfliesShown = n;
+            Draw(Kind.Dragonfly);
         }
 
         // ------------------------------------------------------------ nests on the ground by the water

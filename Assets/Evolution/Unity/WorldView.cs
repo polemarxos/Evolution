@@ -290,10 +290,14 @@ namespace Evolution.Game
                 mr.shadowCastingMode = ShadowCastingMode.Off;
                 var pads = LilyPads(pd.center, pd.radius, level);
                 if (pads != null) { pads.transform.SetParent(transform, true); lilyPads.Add(pads); }
+                var reeds = Reeds(pd.center, pd.radius, level);
+                if (reeds != null) { reeds.transform.SetParent(transform, true); reedBeds.Add(reeds.GetComponent<MeshRenderer>()); }
             }
         }
 
         readonly List<GameObject> lilyPads = new List<GameObject>();
+        /// <summary>Each lily patch: its middle, the way out to the bank, and the bank behind it.</summary>
+        public readonly List<(Vec2 at, Vec2 outward, Vec2 bank)> lilyPatches = new List<(Vec2, Vec2, Vec2)>();
         bool lilyShown = true;
 
         /// <summary>Water lilies in two or three patches near a pond's edge, where the water is shallow and still:
@@ -311,6 +315,7 @@ namespace Evolution.Game
                 float edge = r * 0.3f;
                 for (float rr = r * 0.3f; rr < r * 2.2f; rr += 1f) { if (world.BiomeAt(c + dir * rr) != Biome.Pond || world.HeightAt(c + dir * rr) > level - 0.1f) break; edge = rr; }
                 Vec2 pc = c + dir * Mathf.Max(r * 0.3f, edge - 3.5f);
+                lilyPatches.Add((pc, dir, c + dir * (edge + 1f)));
                 int n = 14 + rnd.Next(18);
                 for (int k = 0; k < n; k++)
                 {
@@ -318,7 +323,7 @@ namespace Evolution.Game
                     if (world.BiomeAt(q) != Biome.Pond || world.HeightAt(q) > level - 0.08f) continue;
                     float pr = 0.12f + (float)rnd.NextDouble() * 0.16f, rot = (float)rnd.NextDouble() * 360f;
                     Color g = Color.Lerp(new Color(0.18f, 0.32f, 0.12f), new Color(0.3f, 0.42f, 0.16f), (float)rnd.NextDouble()).linear;
-                    Vector3 o = new Vector3(q.x - c.x, 0.012f + k * 0.0004f, q.y - c.y);
+                    Vector3 o = new Vector3(q.x - c.x, 0.032f + k * 0.0004f, q.y - c.y);      // the pond disc is a flat cylinder whose top is 2 cm over the level
                     // a disc with a slit to the middle
                     int i0 = v.Count; v.Add(o); col.Add(g * 0.85f);
                     const int seg = 14;
@@ -356,10 +361,93 @@ namespace Evolution.Game
             return go;
         }
 
+        readonly List<MeshRenderer> reedBeds = new List<MeshRenderer>();
+        Color reedTint = new Color(-1, 0, 0);
+
+        /// <summary>Reed beds in runs along a pond's waterline: thin leaning blades a metre or two tall, some clumps with
+        /// brown bulrush heads. Green in summer, straw-coloured from autumn till the new shoots come in spring.</summary>
+        GameObject Reeds(Vec2 c, float r, float level)
+        {
+            var rnd = new System.Random((int)(c.x * 7 + c.y * 13) + 5);
+            var v = new List<Vector3>(); var nrm = new List<Vector3>(); var col = new List<Color>(); var tr = new List<int>();
+            float runSeed = (float)rnd.NextDouble() * 50f;
+            const int around = 48;
+            for (int ai = 0; ai < around; ai++)
+            {
+                float a = (ai + (float)rnd.NextDouble() * 0.6f) / around * Mathf.PI * 2f;
+                if (Mathf.PerlinNoise(runSeed, ai * 0.35f) < 0.42f) continue;      // in runs, with open banks between
+                Vec2 dir = new Vec2(Mathf.Cos(a), Mathf.Sin(a));
+                float shore = -1f;
+                for (float rr = r * 0.5f; rr < r * 1.8f; rr += 0.4f) if (world.HeightAt(c + dir * rr) > level - 0.05f) { shore = rr; break; }
+                if (shore < 0f) continue;
+                Vec2 cc = c + dir * (shore - 0.4f - (float)rnd.NextDouble() * 0.8f);      // standing in the shallows
+                bool bulrush = rnd.NextDouble() < 0.3;
+                int blades = 12 + rnd.Next(12);
+                for (int k = 0; k < blades; k++)
+                {
+                    Vec2 q = cc + new Vec2(((float)rnd.NextDouble() - 0.5f) * 1.3f, ((float)rnd.NextDouble() - 0.5f) * 1.3f);
+                    float gy = world.HeightAt(q);
+                    if (gy > level + 0.6f) continue;
+                    Vector3 b0 = new Vector3(q.x - c.x, Mathf.Min(gy, level) - 0.05f - level, q.y - c.y);
+                    float h = 0.9f + (float)rnd.NextDouble() * 1.0f, w = 0.018f + (float)rnd.NextDouble() * 0.014f;
+                    float yaw = (float)rnd.NextDouble() * Mathf.PI * 2f;
+                    Vector3 lean = new Vector3(Mathf.Cos(yaw), 0, Mathf.Sin(yaw)) * (0.08f + (float)rnd.NextDouble() * 0.3f);
+                    Vector3 across = new Vector3(-Mathf.Sin(yaw + 1.2f), 0, Mathf.Cos(yaw + 1.2f)) * w;
+                    float shade = 0.8f + (float)rnd.NextDouble() * 0.3f;
+                    Color cb = new Color(shade * 0.85f, shade * 0.85f, shade * 0.8f), ct = new Color(shade * 1.05f, shade * 1.05f, shade);
+                    Vector3 mid = b0 + Vector3.up * h * 0.55f + lean * 0.3f, tip = b0 + Vector3.up * h + lean;
+                    Blade(v, nrm, col, tr, b0, mid, tip, across, cb, ct);
+                    if (bulrush && k % 5 == 0)
+                    {
+                        // a bulrush: a stiff stalk with a brown head near the top
+                        Vector3 top = b0 + Vector3.up * (h + 0.25f) + lean * 0.2f;
+                        Vector3 ac2 = across.normalized * 0.012f;
+                        Blade(v, nrm, col, tr, b0, Vector3.Lerp(b0, top, 0.5f), top, ac2, cb, ct);
+                        Vector3 hb = Vector3.Lerp(b0, top, 0.78f), ht = Vector3.Lerp(b0, top, 0.93f);
+                        Color brown = new Color(0.28f, 0.17f, 0.09f).linear;
+                        for (int sdi = 0; sdi < 2; sdi++)
+                        {
+                            Vector3 ax = sdi == 0 ? across.normalized * 0.03f : Vector3.Cross(Vector3.up, across.normalized) * 0.03f;
+                            int i0 = v.Count;
+                            v.Add(hb - ax); v.Add(hb + ax); v.Add(ht + ax); v.Add(ht - ax);
+                            Vector3 nn = Vector3.Cross(ax, ht - hb).normalized;
+                            for (int z = 0; z < 4; z++) { nrm.Add(nn); col.Add(brown); }
+                            tr.Add(i0); tr.Add(i0 + 2); tr.Add(i0 + 1); tr.Add(i0); tr.Add(i0 + 3); tr.Add(i0 + 2);
+                            tr.Add(i0); tr.Add(i0 + 1); tr.Add(i0 + 2); tr.Add(i0); tr.Add(i0 + 2); tr.Add(i0 + 3);
+                        }
+                    }
+                }
+            }
+            if (tr.Count == 0) return null;
+            var m = new Mesh { name = "Reeds", indexFormat = v.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
+            m.SetVertices(v); m.SetNormals(nrm); m.SetColors(col); m.SetTriangles(tr, 0); m.RecalculateBounds();
+            var go = new GameObject("Reeds");
+            go.transform.position = new Vector3(c.x, level, c.y);
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = LitVertexMaterial;
+            return go;
+        }
+
+        /// <summary>One tapering blade in two segments, both faces, lit from the side it is seen.</summary>
+        static void Blade(List<Vector3> v, List<Vector3> nrm, List<Color> col, List<int> tr, Vector3 b0, Vector3 mid, Vector3 tip, Vector3 across, Color cb, Color ct)
+        {
+            Vector3 n = Vector3.Cross(across, tip - b0).normalized;
+            for (int face = 0; face < 2; face++)
+            {
+                int i0 = v.Count;
+                v.Add(b0 - across); v.Add(b0 + across); v.Add(mid - across * 0.7f); v.Add(mid + across * 0.7f); v.Add(tip);
+                Vector3 fn = face == 0 ? n : -n;
+                for (int z = 0; z < 5; z++) nrm.Add((fn + Vector3.up * 0.3f).normalized);
+                col.Add(cb); col.Add(cb); col.Add(Color.Lerp(cb, ct, 0.6f)); col.Add(Color.Lerp(cb, ct, 0.6f)); col.Add(ct);
+                if (face == 0) { tr.Add(i0); tr.Add(i0 + 2); tr.Add(i0 + 1); tr.Add(i0 + 1); tr.Add(i0 + 2); tr.Add(i0 + 3); tr.Add(i0 + 2); tr.Add(i0 + 4); tr.Add(i0 + 3); }
+                else { tr.Add(i0); tr.Add(i0 + 1); tr.Add(i0 + 2); tr.Add(i0 + 1); tr.Add(i0 + 3); tr.Add(i0 + 2); tr.Add(i0 + 2); tr.Add(i0 + 3); tr.Add(i0 + 4); }
+            }
+        }
+
         /// <summary>Water surface height near a point (pond or sea), or NaN if none.</summary>
         public float WaterLevelAt(Vec2 p)
         {
-            foreach (var pl in pondLevels) if (Vec2.Dist(pl.center, p) < pl.radius * 1.3f) return pl.level;
+            foreach (var pl in pondLevels) if (Vec2.Dist(pl.center, p) < pl.radius * 1.3f) return pl.level + 0.02f;      // the top of the disc
             if (world.HeightAt(p) < World.SeaLevel + 1f) return World.SeaLevel - 0.3f;
             return float.NaN;
         }
@@ -456,6 +544,18 @@ namespace Evolution.Game
             sDry = Mathf.Lerp(sDry, dry, k); sSnow = Mathf.Lerp(sSnow, world.snow, k); sIce = Mathf.Lerp(sIce, world.pondIce, k);
             bool lilies = (d >= 40 && d < 220 || TestLilies) && sIce < 0.1f;      // pads up in late spring, gone by mid-autumn and under ice
             if (lilies != lilyShown) { lilyShown = lilies; foreach (var lp in lilyPads) if (lp != null) lp.SetActive(lilies); }
+            // reeds: green from late spring, straw in autumn and winter, paler under snow
+            {
+                float dead = Mathf.Max(sAutumn, sBare);
+                Color tint = Color.Lerp(new Color(0.3f, 0.42f, 0.17f), new Color(0.58f, 0.48f, 0.3f), dead);
+                tint = Color.Lerp(tint, new Color(0.72f, 0.72f, 0.7f), sSnow * 0.35f);
+                if (Mathf.Abs(tint.r - reedTint.r) + Mathf.Abs(tint.g - reedTint.g) > 0.01f)
+                {
+                    reedTint = tint;
+                    var pb = new MaterialPropertyBlock(); pb.SetColor(ColorId, tint);
+                    foreach (var rb in reedBeds) if (rb != null) rb.SetPropertyBlock(pb);
+                }
+            }
             Shader.SetGlobalFloat("_EvoAutumn", sAutumn);
             Shader.SetGlobalFloat("_EvoBare", sBare);
             Shader.SetGlobalFloat("_EvoDry", sDry);

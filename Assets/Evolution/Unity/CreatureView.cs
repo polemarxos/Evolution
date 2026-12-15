@@ -968,16 +968,9 @@ namespace Evolution.Game
         ParticleSystem breath;
         /// <summary>On cold days each breath shows: a small white cloud from the mouth that drifts and fades, quicker and
         /// bigger when running.</summary>
-        void Breath(int id, Body b, float t)
+        void EnsureBreath()
         {
-            if (b.head == null || b.rig.current == null) return;
-            var hp = b.head.position;
-            if (world.TemperatureAt(new Vec2(hp.x, hp.z)) > 4f) return;
-            bool hard = b.rig.current == "Sprint_Loop" || b.rig.current == "Jog_Fwd_Loop" || b.rig.current == "TreeChopping_Loop";
-            float period = hard ? 1.4f : b.rig.current == "LayToIdle" ? 4.8f : 3.4f;
-            float ph = (t + id * 0.913f) % period;
-            if (ph > Time.deltaTime * 1.01f) return;       // once per breath
-            if (breath == null)
+            if (breath != null) return;
             {
                 breath = new GameObject("Breath").AddComponent<ParticleSystem>();
                 breath.transform.SetParent(transform);
@@ -990,6 +983,18 @@ namespace Evolution.Game
                 col.color = gr;
                 breath.GetComponent<ParticleSystemRenderer>().sharedMaterial = WorldView.SmokeParticleMaterial;
             }
+        }
+
+        void Breath(int id, Body b, float t)
+        {
+            if (b.head == null || b.rig.current == null) return;
+            var hp = b.head.position;
+            if (world.TemperatureAt(new Vec2(hp.x, hp.z)) > 4f) return;
+            bool hard = b.rig.current == "Sprint_Loop" || b.rig.current == "Jog_Fwd_Loop" || b.rig.current == "TreeChopping_Loop";
+            float period = hard ? 1.4f : b.rig.current == "LayToIdle" ? 4.8f : 3.4f;
+            float ph = (t + id * 0.913f) % period;
+            if (ph > Time.deltaTime * 1.01f) return;       // once per breath
+            EnsureBreath();
             Vector3 fwd = b.head.forward;
             Vector3 face = b.rig.facing * Vector3.forward;
             if (Vector3.Dot(fwd, face) < 0.3f) fwd = face;          // bones of this rig may point elsewhere: use the body's facing
@@ -1940,6 +1945,9 @@ namespace Evolution.Game
             public float carcassCheckAt; public bool carcassHere;
             public float nextRipple;          // drinking: rings spreading on the water
             public bool drinking;             // head down at the water (it doesn't look up to watch people then)
+            public float height;              // standing height in metres when grown
+            public float snowy, snowShown;    // snow on its back (0-1) and what the shell shows
+            public List<SkinnedMeshRenderer> snowShells;
         }
 
         /// <summary>What a standing animal does: grazes and looks up, drinks at the water's edge, rests with its head low at
@@ -2137,7 +2145,7 @@ namespace Evolution.Game
                     bool stag = a.id % 3 == 0;
                     prefab = stag ? stagPrefab : deerPrefab; h = stag ? 1.95f : 1.55f; break;
             }
-            var bst = new Beast { species = a.species, owned = a.ownerTribe >= 0, idleSeed = (a.id * 0.37f) % 7f, prefab = prefab };
+            var bst = new Beast { species = a.species, owned = a.ownerTribe >= 0, idleSeed = (a.id * 0.37f) % 7f, prefab = prefab, height = h };
             bst.rig = MakeRig(prefab, transform, a.species.ToString());
             bst.rig.root.AddComponent<AnimalTag>().animalId = a.id;
             { var col = bst.rig.root.AddComponent<BoxCollider>(); float hh = h; col.center = new Vector3(0, hh * 0.55f, 0); col.size = new Vector3(hh * 0.45f, hh * 0.8f, hh * 1.1f); }
@@ -2203,6 +2211,7 @@ namespace Evolution.Game
             else if (moving) rig.Play("Walk", Mathf.Clamp(vs / (StrideOr(bst.prefab, "Walk", 1.4f) * rig.scale), 0.25f, 3f));
             else if (WantsToLie(a, bst, "Idle") && (rig.Has("Idle_Headlow") || rig.Has("HeadLow"))) rig.Play(rig.Has("Idle_Headlow") ? "Idle_Headlow" : "HeadLow", 0.4f);   // bedded down, chewing
             else rig.Play(IdleClip(a, bst, pos), IdleSpeed(a));
+            BeastWeather(a, bst, dt, moving, Time.time);
             // the young are small and grow into their size over their first two years
             float grown = Mathf.Clamp01(a.ageDays / 700f);
             float young = 0.5f + 0.5f * grown;

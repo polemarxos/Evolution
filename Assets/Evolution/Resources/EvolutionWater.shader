@@ -70,6 +70,24 @@ Shader "Evolution/Water"
             }
 
             float hash(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+            float2 IceHash(float2 p) { p = float2(dot(p, float2(127.1, 311.7)), dot(p, float2(269.5, 183.3))); return frac(sin(p) * 43758.5453); }
+            // distance to the nearest border between Voronoi cells: the cracks between ice plates
+            float IceEdge(float2 x)
+            {
+                float2 n = floor(x), f = frac(x), mg = 0, mr = 0; float md = 8;
+                for (int j = -1; j <= 1; j++) for (int k = -1; k <= 1; k++)
+                {
+                    float2 g = float2(k, j), r = g + IceHash(n + g) - f; float d = dot(r, r);
+                    if (d < md) { md = d; mr = r; mg = g; }
+                }
+                md = 8;
+                for (int j2 = -2; j2 <= 2; j2++) for (int k2 = -2; k2 <= 2; k2++)
+                {
+                    float2 g = mg + float2(k2, j2), r = g + IceHash(n + g) - f;
+                    if (dot(mr - r, mr - r) > 1e-5) md = min(md, dot(0.5 * (mr + r), normalize(r - mr)));
+                }
+                return md;
+            }
             float vnoise(float2 p)
             {
                 float2 i = floor(p), f = frac(p);
@@ -207,12 +225,17 @@ Shader "Evolution/Water"
                 // ---- ice on ponds in winter: pale, cracked, glossy, with snow settling on it
                 if (_Ice > 0.01)
                 {
-                    float cracks = smoothstep(0.02, 0.0, abs(vnoise(i.wp.xz * 0.35) - 0.5)) * 0.25;
+                    // plates a couple of metres across with fine cracks inside; while it is thin (forming or thawing)
+                    // dark open water shows between the plates, and the edge near the bank freezes first
+                    float e1 = IceEdge(i.wp.xz * 0.45);
+                    float e2 = IceEdge(i.wp.xz * 1.7 + 7.3);
+                    float cracks = smoothstep(0.035, 0.0, e1) * 0.2 + smoothstep(0.015, 0.0, e2) * 0.09;
                     float3 ice = float3(0.72, 0.82, 0.88) * (ambient + lightCol * saturate(L.y) * 0.9) - cracks;
-                    ice += lightCol * pow(saturate(dot(float3(0,1,0), H)), 200) * 1.5;
-                    ice = lerp(ice, float3(0.95, 0.96, 1.0) * (ambient + lightCol * saturate(L.y)), saturate(_EvoSnow * 1.2));
+                    ice += lightCol * pow(saturate(dot(float3(0,1,0), H)), 200) * 1.5 * (1 - _EvoSnow);
+                    ice = lerp(ice, float3(0.8, 0.82, 0.86) * (ambient + lightCol * saturate(L.y)), saturate(_EvoSnow * 1.2) * smoothstep(0.0, 0.06, e1));      // snow lies on the plates, not in the cracks
                     float edge = saturate(_Ice * 1.3 - (1 - saturate(depthV * 0.5)) * 0.3);
-                    col = lerp(col, ice, edge);
+                    float open = smoothstep(0.0, 0.025, (1 - _Ice) * 0.28 - e1);      // gaps between plates while the sheet is thin
+                    col = lerp(col, ice, edge * (1 - open));
                 }
 
                 fixed4 o = fixed4(col, 1);

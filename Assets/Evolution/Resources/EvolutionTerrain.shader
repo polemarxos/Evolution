@@ -84,7 +84,7 @@ Shader "Evolution/Terrain"
             float snowW = saturate((wp.y - _SnowLine + (macro - 0.5) * 40) / 25) * saturate(wn.y * 2 - 0.6);
             float lowSnow = saturate(_EvoSnow * 1.3 - (1 - macro) * 0.35) * saturate(wn.y * 2.5 - 1.4) * saturate((wp.y - _SeaLevel - 0.5) / 2);
             snowW = max(snowW, lowSnow);
-            col = lerp(col, tex2D(_Snow, uv).rgb, snowW);
+            col = lerp(col, tex2D(_Snow, uv).rgb * float3(0.8, 0.82, 0.86), snowW);     // fresh snow, not a white plate under bloom
             // Spring: a sprinkle of wildflowers in the meadows (white daisies, yellow buttercups, blue speedwell, red poppies)
             if (_EvoBloom > 0.01)
             {
@@ -139,7 +139,7 @@ Shader "Evolution/Terrain"
 
             o.Albedo = col;
             o.Normal = normalize(lerp(float3(0,0,1), n, 0.85));
-            o.Smoothness = saturate(0.05 + wet * 0.45 + snowW * 0.2 + puddle * 0.9) * (1 - burnt * 0.9);   // ash is matte
+            o.Smoothness = saturate(0.05 + wet * 0.45 + snowW * 0.1 + puddle * 0.9) * (1 - burnt * 0.9);   // ash is matte
             o.Metallic = 0;
         }
         ENDCG

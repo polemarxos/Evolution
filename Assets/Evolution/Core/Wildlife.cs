@@ -70,9 +70,18 @@ namespace Evolution.Core
             float apart = Vec2.Dist(centre, a.pos);
             a.bond = MathUtil.Clamp01(1f - apart / 120f) * (a.species == Species.Fox ? 0.3f : 1f);
             a.calm = MathUtil.Clamp01(1f - Math.Max(Math.Max(a.cold, a.heat), Math.Max(a.fear, a.hunger)) * 0.9f + a.bond * 0.2f - 0.1f);
+            bool wasSheltering = a.mood == "sheltering";
             a.mood = a.fear > 0.5f ? "afraid" : a.cold > 0.5f ? "cold" : a.heat > 0.5f ? "hot" : a.hunger > 0.6f ? "hungry" : a.calm > 0.6f ? "content" : "restless";
+            if (wasSheltering && world.storm && a.fear < 0.5f) a.mood = "sheltering";
             if (world.minute < a.fleeUntil || a.species == Species.Dog) return;
-            if (a.cold > 0.5f && (world.minute + a.id) % 60 == 0)
+            if (world.storm && a.ownerTribe < 0 && a.species != Species.Wolf && a.species != Species.Bear && a.species != Species.Fox && (world.minute + a.id) % 30 == 0)
+            {
+                // a storm: the herd goes in under the nearest trees and stands it out there
+                ResourceNode tree = null; float bd = 220f * 220f;
+                foreach (var n in world.NodesNear(a.pos, 220)) if (n.alive && n.kind == NodeKind.Tree) { float d = Vec2.SqrDist(n.pos, a.pos); if (d < bd) { bd = d; tree = n; } }
+                if (tree != null) { Vec2 into = tree.pos + rng.InCircle(4f); if (world.IsWalkable(into)) { a.target = into; a.mood = "sheltering"; } }
+            }
+            else if (a.cold > 0.5f && (world.minute + a.id) % 60 == 0)
             {
                 // huddle: the whole herd draws in close, under the trees if there are any near
                 Vec2 into = centre + rng.InCircle(8f);
@@ -86,6 +95,8 @@ namespace Evolution.Core
                 if (best != null && world.IsWalkable(best.pos)) a.target = best.pos + rng.InCircle(5f);
             }
         }
+
+        bool Sheltering(Animal a) => world.storm && a.mood == "sheltering";
 
         /// <summary>A young animal keeps close to a grown one of its herd (its mother, as far as we can tell).</summary>
         Vec2 YoungFollow(Animal a, Vec2 t)
@@ -216,6 +227,7 @@ namespace Evolution.Core
                     }
                 }
             if (world.minute < d.fleeUntil) speed = 110f;
+            else if (Sheltering(d)) { }      // stays in under the trees till the storm passes
             else if (Vec2.SqrDist(d.pos, d.target) < 9 || world.minute % 240 == d.id % 240 || (d.ownerTribe >= 0 && (world.minute % 1440 == 390 + d.id % 20 || world.minute % 1440 == 1170 + d.id % 20)))
             {
                 // Graze near the herd; a tame herd goes out to its pasture in the morning and comes back to the pen at dusk

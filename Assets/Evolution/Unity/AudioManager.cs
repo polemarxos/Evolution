@@ -294,7 +294,21 @@ namespace Evolution.Game
             float greenF = green / (float)total, seaF = Mathf.Clamp01(seaCells / (float)total * 2.5f);
             float pondF = 0f;
             foreach (var pd in world.ponds) pondF = Mathf.Max(pondF, Mathf.Clamp01(1f - (Vec2.Dist(pd.center, c2) - pd.radius) / 90f));
+            float pondNear = pondF;
             pondF *= 1f - world.pondIce;
+            // ice on a pond near by sings and cracks now and then in the cold
+            iceTimer -= Time.unscaledDeltaTime;
+            if (iceTimer <= 0f)
+            {
+                iceTimer = Random.Range(12f, 45f);
+                if (pondNear > 0.2f && world.pondIce > 0.3f && paused > 0.9f)
+                {
+                    Vector3 at = cp;
+                    float bd = float.MaxValue;
+                    foreach (var pd in world.ponds) { float d = Vec2.SqrDist(pd.center, c2); if (d < bd) { bd = d; at = WorldView.ToWorld(world, pd.center + new Vec2(Random.Range(-1f, 1f), Random.Range(-1f, 1f)) * pd.radius * 0.6f); } }
+                    PlaySynth(SfxSynth.IceCrack(Random.Range(0, 3)), at, 0.6f, Random.Range(0.9f, 1.1f), 120f);
+                }
+            }
 
             float amb = ambienceVolume * master * paused;
             // the town: traffic in the motor age, the works while they burn coal, a crowd on the streets by day
@@ -471,6 +485,8 @@ namespace Evolution.Game
 
             UpdateMusic(day);
         }
+
+        float iceTimer = 20f;
 
         void Fade(AudioSource s, float target)
         {

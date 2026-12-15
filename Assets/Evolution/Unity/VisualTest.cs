@@ -422,19 +422,25 @@ namespace Evolution.Game
                                     Vector3 walkDir = mf2; walkDir.y = 0; walkDir.Normalize();
                                     // she really walks (the game at real time for a few frames), so her steps leave prints
                                     Vec2 walkFrom = mother.pos;
-                                    mother.action = new PersonAction { kind = ActionKind.Wander, target = mother.pos + new Vec2(-walkDir.x, -walkDir.z) * 25f, arrived = false, workMinutes = 30 };
+                                    mother.action = new PersonAction { kind = ActionKind.Wander, target = mother.pos + new Vec2(-walkDir.x, -walkDir.z) * 9f, arrived = false, workMinutes = 30 };
                                     int keepSp = g.speedIndex; g.speedIndex = 1;
                                     for (int i = 0; i < 8; i++) yield return null;
                                     g.speedIndex = keepSp;
                                     // from behind where she set off, looking along her trail to her
                                     Vector3 mnow = WorldView.ToWorld(world, mother.pos), mfrom = WorldView.ToWorld(world, walkFrom);
                                     Vector3 trail = mnow - mfrom; trail.y = 0; if (trail.sqrMagnitude < 0.01f) trail = -walkDir; trail.Normalize();
-                                    cam.transform.position = mfrom - trail * 2.5f + Vector3.up * 2.2f + Vector3.Cross(Vector3.up, trail) * 0.8f;
-                                    cam.transform.LookAt(Vector3.Lerp(mfrom, mnow, 0.5f));
+                                    // low beside the start of the trail, looking down it to her: the prints in front, her at the end
+                                    Vector3 tside = Vector3.Cross(Vector3.up, trail);
+                                    Vector3 cpos = mfrom - trail * 1.8f + tside * 0.9f; cpos.y = world.HeightAt(new Vec2(cpos.x, cpos.z)) + 1.5f;
+                                    cam.transform.position = cpos;
+                                    Vector3 look = mfrom + trail * 3.5f; look.y = world.HeightAt(new Vec2(look.x, look.z)) + 0.2f;
+                                    cam.transform.LookAt(look);
+                                    float fovP = cam.fieldOfView; cam.fieldOfView = 50f;
                                     log.AppendLine($"walked {Vec2.Dist(walkFrom, mother.pos):0.0} m");
                                     for (int i = 0; i < 2; i++) yield return null;
                                     log.AppendLine($"footprints made {CreatureView.FootprintsMade}");
                                     yield return Shot("58n_snow_footprints");
+                                    cam.fieldOfView = fovP;
                                     CreatureView.TestSnowfall = false; world.snow = keepSnow;
                                 }
                                 CreatureView.TestHandInHand = false;
@@ -564,10 +570,37 @@ namespace Evolution.Game
                                     // the pond itself: still water, lilies near the edge
                                     WorldView.TestLilies = true;
                                     for (int i = 0; i < 2; i++) yield return null;
-                                    Place(cam, world, land - toW * 1.5f, 2.6f, land + toW * 8f, 0f);
+                                    // from the bank behind the nearest lily patch, looking out over it
+                                    {
+                                        float bestL = float.MaxValue; Vec2 la = land + toW * 8f, lb = land - toW * 1.5f;
+                                        foreach (var lp in g.WorldView.lilyPatches)
+                                        {
+                                            float dl = Vec2.SqrDist(lp.at, land);
+                                            if (dl < bestL) { bestL = dl; la = lp.at; lb = lp.bank + lp.outward * 2.5f; }
+                                        }
+                                        log.AppendLine($"lily patches {g.WorldView.lilyPatches.Count}, nearest {Mathf.Sqrt(bestL):0} m");
+                                        GrassField.Pave(lb.x, lb.y, 2.5f); g.WorldView.ClearArea(lb, 4f);
+                                        Place(cam, world, lb, 2.4f, la, 0f);
+                                    }
                                     for (int i = 0; i < 2; i++) yield return null;
+                                    Birds.TestDragonflies = true;
+                                    for (int i = 0; i < 3; i++) yield return null;
+                                    log.AppendLine($"dragonflies {Birds.DragonfliesShown}");
                                     yield return Shot("59e_pond_still");
+                                    Birds.TestDragonflies = false;
                                     WorldView.TestLilies = false;
+                                    // the same pond freezing over: plates of thin ice with dark water between, then a frozen sheet under snow
+                                    {
+                                        float keepIce = world.pondIce, keepSnowP = world.snow;
+                                        world.pondIce = 0.55f; world.snow = 0f;
+                                        for (int i = 0; i < 4; i++) yield return null;
+                                        yield return Shot("59f_pond_ice_forming");
+                                        world.pondIce = 1f; world.snow = 0.7f;
+                                        for (int i = 0; i < 4; i++) yield return null;
+                                        yield return Shot("59g_pond_frozen");
+                                        world.pondIce = keepIce; world.snow = keepSnowP;
+                                        for (int i = 0; i < 2; i++) yield return null;
+                                    }
                                     if (deer != null) deer.pos = land + wside * 60f;
                                 }
                                 // a nest on grass (by the water if there is a shore, else near camp)
@@ -649,6 +682,19 @@ namespace Evolution.Game
                                 for (int i = 0; i < 10; i++) yield return null;
                                 log.AppendLine($"herd at rest: {placed} animals; " + g.Creatures.ClipAudit(cam.transform.position, 25f));
                                 yield return Shot("56_herd_resting");
+                                // the same herd in a winter storm: snow settling on their backs, breath smoking, rumps to the wind
+                                {
+                                    world.minute = ys + 300L * World.MinutesPerDay + 11 * 60;      // midwinter morning
+                                    float keepSnowH = world.snow; world.snow = 1f;
+                                    CreatureView.TestSnowfall = true; CreatureView.TestStormBeasts = true;
+                                    foreach (var an in world.animals) if (an.alive && Vec2.Dist(an.pos, herdAt) < 8f) an.target = an.pos;
+                                    for (int i = 0; i < 10; i++) yield return null;
+                                    Place(cam, world, herdAt + new Vec2(5.5f, -4.5f), 1.8f, herdAt + new Vec2(1f, 1f), 0.7f);
+                                    for (int i = 0; i < 3; i++) yield return null;
+                                    log.AppendLine($"herd in snow: snowy beasts {CreatureView.BeastsSnowy}, breaths {CreatureView.BeastBreaths}");
+                                    yield return Shot("56b_herd_snow");
+                                    CreatureView.TestSnowfall = false; CreatureView.TestStormBeasts = false; world.snow = keepSnowH;
+                                }
                                 world.minute = keep3;
                             }
                             // wolves' eyes in the dark beyond the fire

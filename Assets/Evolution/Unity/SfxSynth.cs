@@ -144,6 +144,27 @@ namespace Evolution.Game
             }, 400 + variant);
         }
 
+        /// <summary>Pond ice settling in the cold: a sharp crack, then the falling "pew" of the sound running through the
+        /// sheet (high notes arrive first), and a soft boom under it.</summary>
+        public static AudioClip IceCrack(int variant)
+        {
+            var low = new Filter(70f + variant * 15f, 60f); var snap = new Filter(2600f, 2000f);
+            float f0 = 2800f + variant * 500f, f1 = 180f + variant * 40f, sweep = 0.35f + variant * 0.12f;
+            float ph = 0f;
+            return Make("icecrack" + variant, 1.6f, (i, r) =>
+            {
+                float t = i / (float)Rate;
+                float n = Noise(r);
+                float crack = snap.Run(n) * Mathf.Exp(-t * 60f) * 3f;
+                float k = Mathf.Clamp01(t / sweep);
+                float f = Mathf.Lerp(f0, f1, 1f - (1f - k) * (1f - k));
+                ph += 2f * Mathf.PI * f / Rate;
+                float pew = Mathf.Sin(ph) * Mathf.Clamp01(t * 200f) * Mathf.Exp(-t * 4.5f) * 0.6f;
+                float boom = low.Run(n) * Mathf.Clamp01(t * 20f) * Mathf.Exp(-t * 3f) * 5f;
+                return crack + pew + boom;
+            }, 900 + variant);
+        }
+
         /// <summary>Boulders tumbling: thuds and grinding over a low roar.</summary>
         public static AudioClip Rumble(int variant)
         {

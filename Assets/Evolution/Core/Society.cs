@@ -270,6 +270,7 @@ namespace Evolution.Core
                     if (p.alive && p.Stage != LifeStage.Baby && Vec2.SqrDist(p.pos, a.pos) < 30 * 30 && p.action.kind != ActionKind.Hunt)
                     { a.target = a.pos + (a.pos - p.pos).Normalized * 140; a.fleeUntil = (int)world.minute + 10; break; }
             if (world.minute < a.fleeUntil) speed = a.species == Species.Horse ? 140f : 100f;
+            else if (Sheltering(a)) { }      // stays in under the trees till the storm passes
             else if (Vec2.SqrDist(a.pos, a.target) < 9 || world.minute % 300 == a.id % 300)
             {
                 // Tame herds graze by the camp; wild ones migrate with the seasons and keep away from people.

@@ -75,17 +75,25 @@ namespace Evolution.Game
             float stride = 0.72f * b.rig.scale;
             if ((at - b.printLast).sqrMagnitude < stride * stride) return;
             Vector3 dir = at - b.printLast; dir.y = 0;
+            float run = dir.magnitude;
+            Vector3 from = b.printLast;
             b.printLast = at;
-            if (dir.sqrMagnitude < 1e-4f) return;
-            dir.Normalize();
-            b.printSide = !b.printSide;
-            Vector3 side = Vector3.Cross(Vector3.up, dir) * (b.printSide ? 0.09f : -0.09f) * b.rig.scale;
-            Vector3 pp = at + side; pp.y = world.HeightAt(new Vec2(pp.x, pp.z)) + 0.03f;
+            if (run < 1e-2f || run > 60f) return;      // a jump (teleport, load) leaves no trail
+            dir /= run;
             if (prints == null) MakePrints();
-            float yaw = Mathf.Atan2(dir.x, dir.z);
-            var ep = new ParticleSystem.EmitParams { position = pp, rotation3D = new Vector3(0f, yaw * Mathf.Rad2Deg, 0f), startSize3D = new Vector3(0.1f, 1f, 0.26f) * b.rig.scale, applyShapeToPosition = false };
-            prints.Emit(ep, 1);
-            FootprintsMade++;
+            float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+            // a slow frame can carry someone several strides: lay every print along the way
+            int steps = Mathf.Max(1, Mathf.FloorToInt(run / stride));
+            for (int k = 1; k <= steps; k++)
+            {
+                Vector3 at2 = Vector3.Lerp(from, at, k / (float)steps);
+                b.printSide = !b.printSide;
+                Vector3 side = Vector3.Cross(Vector3.up, dir) * (b.printSide ? 0.09f : -0.09f) * b.rig.scale;
+                Vector3 pp = at2 + side; pp.y = world.HeightAt(new Vec2(pp.x, pp.z)) + 0.03f;
+                var ep = new ParticleSystem.EmitParams { position = pp, rotation3D = new Vector3(0f, yaw, 0f), startSize3D = new Vector3(0.1f, 1f, 0.26f) * b.rig.scale, applyShapeToPosition = false };
+                prints.Emit(ep, 1);
+                FootprintsMade++;
+            }
         }
 
         void MakePrints()
@@ -107,7 +115,7 @@ namespace Evolution.Game
             prints = new GameObject("Footprints").AddComponent<ParticleSystem>();
             prints.transform.SetParent(transform);
             var m = prints.main; m.startLifetime = 150f; m.startSpeed = 0f; m.gravityModifier = 0f; m.maxParticles = 4000;
-            m.startColor = new Color(0.55f, 0.62f, 0.75f, 0.5f); m.simulationSpace = ParticleSystemSimulationSpace.World;
+            m.startColor = new Color(0.5f, 0.57f, 0.7f, 0.65f); m.simulationSpace = ParticleSystemSimulationSpace.World;
             m.startRotation3D = true; m.startSize3D = true;
             var e = prints.emission; e.enabled = false;
             var col = prints.colorOverLifetime; col.enabled = true;
