@@ -555,7 +555,7 @@ namespace Evolution.Game
             // reeds: green from late spring, straw in autumn and winter, paler under snow
             {
                 float dead = Mathf.Max(sAutumn, sBare);
-                Color tint = Color.Lerp(new Color(0.3f, 0.42f, 0.17f), new Color(0.58f, 0.48f, 0.3f), dead);
+                Color tint = Color.Lerp(new Color(0.48f, 0.6f, 0.3f), new Color(0.8f, 0.68f, 0.46f), dead);      // material colours are gamma: these read as mid green and pale straw
                 tint = Color.Lerp(tint, new Color(0.72f, 0.72f, 0.7f), sSnow * 0.35f);
                 if (Mathf.Abs(tint.r - reedTint.r) + Mathf.Abs(tint.g - reedTint.g) > 0.01f)
                 {
