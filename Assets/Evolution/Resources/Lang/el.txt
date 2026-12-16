@@ -1852,3 +1852,6 @@ They say I am a woman now. I can choose a mate, and they listen when I speak.	Λ
 They say I am a man now. I go with the hunters, and they listen when I speak.	Λένε πως είμαι πια άντρας. Πάω με τους κυνηγούς, και με ακούνε όταν μιλάω.
 Eyes out there in the dark, going round and round. Keep the fire high.	Μάτια εκεί έξω στο σκοτάδι, γυρίζουν γύρω γύρω. Κρατήστε τη φωτιά ψηλά.
 The grey hunters are watching us. They will not come into the light.	Οι γκρίζοι κυνηγοί μάς παρακολουθούν. Δεν θα μπουν στο φως.
+Snowball! Got you!	Χιονόμπαλα! Σε πέτυχα!
+Watch out, {0}, a snowball!	Πρόσεχε, {0}, χιονόμπαλα!
+Let's make a snowman!	Άντε, να φτιάξουμε χιονάνθρωπο!

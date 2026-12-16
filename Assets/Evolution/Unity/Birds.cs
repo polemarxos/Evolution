@@ -569,7 +569,9 @@ namespace Evolution.Game
 
         // ------------------------------------------------------------ nests on the ground by the water
 
-        Mesh nestMesh, eggMesh, chickMesh; Mesh[] sitter;
+        Mesh nestMesh, eggMesh, chickMesh, twigMesh; Mesh[] sitter;
+        readonly List<Matrix4x4> flyDraw = new List<Matrix4x4>(), twigDraw = new List<Matrix4x4>();
+        public static int TwigsCarried;
         Material nestMat;
         readonly List<Matrix4x4> nestDraw = new List<Matrix4x4>(), eggDraw = new List<Matrix4x4>(), chickDraw = new List<Matrix4x4>(), sitDraw = new List<Matrix4x4>();
         public static int NestsShown, ChicksShown;
@@ -612,20 +614,21 @@ namespace Evolution.Game
 
         void Nests(Vector3 cam, float dt)
         {
-            NestsShown = 0; ChicksShown = 0;
+            NestsShown = 0; ChicksShown = 0; TwigsCarried = 0;
             int doy = world.DayOfYear;
-            bool eggs = doy >= 35 && doy < 72, chicks = doy >= 72 && doy < 110;
-            if (TestNests) { eggs = TestNestStage == 1; chicks = TestNestStage == 2; }
+            bool building = doy >= 24 && doy < 35, eggs = doy >= 35 && doy < 72, chicks = doy >= 72 && doy < 110;
+            if (TestNests) { building = TestNestStage == 0; eggs = TestNestStage == 1; chicks = TestNestStage == 2; }
             if (!nestHoleSet) { GrassField.Hole = NestHole; nestHoleSet = true; }
-            bool nesting = eggs || chicks;
+            bool nesting = building || eggs || chicks;
             if (nesting != nestingNow || (TestNests && nestCells.Count > 0 && !testCells)) { nestingNow = nesting; nestCells.Clear(); testCells = TestNests; GrassField.PavedVersion++; }
             if (!TestNests && testCells) { testCells = false; nestCells.Clear(); GrassField.PavedVersion++; }
             float groundY = world.HeightAt(new Vec2(cam.x, cam.z));
-            if ((!eggs && !chicks) || cam.y - groundY > 30f) return;
+            if (!nesting || cam.y - groundY > 30f) return;
             if (nestMesh == null)
             {
                 nestMesh = NestMesh(); eggMesh = Blob(0.022f, 0.03f, new Color(0.74f, 0.72f, 0.58f), new Color(0.3f, 0.25f, 0.18f), 1);
                 chickMesh = Blob(0.035f, 0.035f, new Color(0.62f, 0.55f, 0.4f), new Color(0.2f, 0.17f, 0.12f), 2);
+                twigMesh = Blob(0.005f, 0.09f, new Color(0.36f, 0.27f, 0.17f), new Color(0.3f, 0.22f, 0.14f), 3);
                 sitter = BuildFrames(0.24f, 0.1f, new Color(0.45f, 0.38f, 0.28f), new Color(0.35f, 0.3f, 0.22f), new Color(0.1f, 0.1f, 0.1f));
                 nestMat = mat;
             }
@@ -639,6 +642,29 @@ namespace Evolution.Game
                     float dc = (at - cam).sqrMagnitude;
                     if (dc > 40f * 40f) continue;
                     float yaw = Hash(cx, cz, 8) * 360f;
+                    if (building)
+                    {
+                        // the nest half made, and a parent flying in from the grass with a twig, laying it, and off for the next
+                        float made = TestNests ? 0.6f : Mathf.Clamp01((doy - 24 + (float)world.HourOfDay / 24f) / 11f);
+                        nestDraw.Add(Matrix4x4.TRS(at, Quaternion.Euler(0, yaw, 0), new Vector3(0.5f + 0.5f * made, 0.3f + 0.7f * made, 0.5f + 0.5f * made)));
+                        NestsShown++;
+                        if ((at - cam).sqrMagnitude < 5f * 5f) continue;      // too close: it won't come in
+                        float cyc = 7f + Hash(cx, cz, 10) * 3f, ph = (t + Hash(cx, cz, 11) * 20f) % cyc;
+                        float ang = Hash(cx, cz, 12) * 6.283f + Mathf.Floor((t + Hash(cx, cz, 11) * 20f) / cyc) * 1.9f;
+                        Vector3 far = at + new Vector3(Mathf.Cos(ang) * 14f, 0f, Mathf.Sin(ang) * 14f);
+                        far.y = world.HeightAt(new Vec2(far.x, far.z));
+                        Vector3 bp; Vector3 dir; bool flying = true, carrying;
+                        if (ph < 3f) { float k = ph / 3f; bp = Vector3.Lerp(far, at, k) + Vector3.up * (0.08f + Mathf.Sin(k * Mathf.PI) * 2.2f); dir = at - far; carrying = true; }
+                        else if (ph < 4.6f) { bp = at + Vector3.up * 0.07f; dir = at - far; flying = false; carrying = ph < 4f; }
+                        else { float k = Mathf.Clamp01((ph - 4.6f) / 3f); bp = Vector3.Lerp(at, far, k) + Vector3.up * (0.08f + Mathf.Sin(k * Mathf.PI) * 2.2f); dir = far - at; carrying = false; }
+                        dir.y = 0f;
+                        var rot = Quaternion.LookRotation(dir.sqrMagnitude > 0.001f ? dir : Vector3.forward);
+                        if (flying) flyDraw.Add(Matrix4x4.TRS(bp, rot, Vector3.one));
+                        else { sitDraw.Add(Matrix4x4.TRS(bp, rot, Vector3.one)); }
+                        if (carrying) twigDraw.Add(Matrix4x4.TRS(bp + rot * new Vector3(0f, 0.01f, 0.13f), rot * Quaternion.Euler(0f, 80f, 0f), Vector3.one));
+                        TwigsCarried++;
+                        continue;
+                    }
                     nestDraw.Add(Matrix4x4.TRS(at, Quaternion.Euler(0, yaw, 0), Vector3.one));
                     NestsShown++;
                     // anyone near? the parent slips off
@@ -677,7 +703,9 @@ namespace Evolution.Game
             if (eggDraw.Count > 0) Graphics.RenderMeshInstanced(rp, eggMesh, 0, eggDraw);
             if (chickDraw.Count > 0) Graphics.RenderMeshInstanced(rp, chickMesh, 0, chickDraw);
             if (sitDraw.Count > 0) Graphics.RenderMeshInstanced(rp, sitter[3], 0, sitDraw);
-            nestDraw.Clear(); eggDraw.Clear(); chickDraw.Clear(); sitDraw.Clear();
+            if (flyDraw.Count > 0) Graphics.RenderMeshInstanced(rp, sitter[(int)(t * 14f) % 4], 0, flyDraw);
+            if (twigDraw.Count > 0) Graphics.RenderMeshInstanced(rp, twigMesh, 0, twigDraw);
+            nestDraw.Clear(); eggDraw.Clear(); chickDraw.Clear(); sitDraw.Clear(); flyDraw.Clear(); twigDraw.Clear();
         }
 
         /// <summary>A shallow scrape lined with a ring of twigs and dry grass.</summary>
@@ -735,6 +763,7 @@ namespace Evolution.Game
                     }
             }
             if (kind == 1) Ball(Vector3.zero, rx, ry, rx, main, dark, 0.3f);
+            else if (kind == 3) Ball(Vector3.zero, rx, rx, ry, main, dark, 0.3f);      // a twig, long along z
             else
             {
                 Ball(new Vector3(0, ry, 0), rx, ry * 0.85f, rx * 1.15f, main, dark, 0.15f);                    // body

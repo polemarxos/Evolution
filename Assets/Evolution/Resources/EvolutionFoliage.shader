@@ -26,7 +26,7 @@ Shader "Evolution/Foliage"
         #include "EvolutionWeather.cginc"
         sampler2D _MainTex;
         float _Wind, _WindHeight, _Translucency, _Deciduous, _Grassy, _Outdoor;
-        float _EvoAutumn, _EvoBare, _EvoSnow, _EvoDry, _EvoFrost;
+        float _EvoAutumn, _EvoBare, _EvoSnow, _EvoDry, _EvoFrost, _EvoBlossom;
         float _InstAmbient;
         fixed4 _EvoAmbSky, _EvoAmbGround;
 
@@ -87,8 +87,16 @@ Shader "Evolution/Foliage"
             float turn = saturate(_EvoAutumn * 1.4 - IN.misc.x * 0.4) * _Deciduous;
             fixed3 fall = lerp(fixed3(0.95, 0.75, 0.15), fixed3(0.85, 0.22, 0.08), IN.misc.x) * lum * 2.2;
             c.rgb = lerp(c.rgb, fall, turn);
+            // Spring: about one broadleaf tree in four flowers (blackthorn, wild cherry, hawthorn), white or pale pink,
+            // in clusters over the crown before its leaves are full.
+            float blossomTree = step(frac(IN.misc.x * 13.71), 0.27) * _Deciduous;
+            float2 cell = floor(IN.uv_MainTex * 5.0);
+            float clusterH = frac(sin(dot(cell + IN.misc.x * 17.0, float2(27.13, 61.7))) * 43758.5453);
+            float bloom = _EvoBlossom * blossomTree * step(clusterH, 0.75) * (1.0 - turn);
+            fixed3 petal = lerp(fixed3(0.95, 0.94, 0.92), fixed3(0.96, 0.82, 0.86), step(frac(IN.misc.x * 5.3), 0.4)) * (0.75 + lum * 0.6);
+            c.rgb = lerp(c.rgb, petal, bloom * 0.9);
             // Winter: leaves drop (cut away), earliest trees first.
-            c.a -= saturate(_EvoBare * 1.3 - IN.misc.x * 0.3) * _Deciduous * 1.2;
+            c.a -= saturate(_EvoBare * 1.3 - IN.misc.x * 0.3) * _Deciduous * 1.2 * (1.0 - bloom);      // blossom comes before the leaves
             // Grass dries to straw in hot summers and dies back in winter.
             fixed3 straw = fixed3(0.78, 0.68, 0.42) * (lum * 1.6 + 0.2);
             c.rgb = lerp(c.rgb, straw, saturate(_EvoDry + _EvoBare * 0.8) * _Grassy * (0.6 + IN.misc.x * 0.4));

@@ -29,6 +29,7 @@ namespace Evolution.Game
             if (!covered && Snowfall(p)) b.snowy = Mathf.Min(1f, b.snowy + gm / 20f);
             else b.snowy = Mathf.Max(0f, b.snowy - gm / (nearFire || world.TemperatureAt(p.pos) > 1f ? 10f : 120f));
             if (b.snowy > 0.3f && world.TemperatureAt(p.pos) > 1f) b.wet = Mathf.Max(b.wet, b.snowy * 0.6f);      // melting snow soaks in
+            SeasonOnSkin(p, b, gm);
         }
 
         /// <summary>Wet hair and cloth are darker and glossier; snow lies on hair and shoulders as a pale dusting.</summary>

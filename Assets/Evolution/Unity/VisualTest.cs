@@ -534,6 +534,44 @@ namespace Evolution.Game
                                 log.AppendLine($"cloak shoulders ratio {CreatureView.WrapShouldersNow:0.000}");
                                 yield return Shot("58i_children_cloaks");
                                 CreatureView.TestCold = false;
+                                // children in the snow: a snowball fight, and the snowman by the camp
+                                {
+                                    float keepSnowK = world.snow; world.snow = 1f; CreatureView.TestSnowfall = true; CreatureView.TestCold = true; CreatureView.TestSnowPlay = true;
+                                    int keepSpK = g.speedIndex; g.speedIndex = 0;
+                                    for (int kk = 0; kk < kids.Count; kk++)
+                                    {
+                                        kids[kk].pos = row + new Vec2((kk % 2) * 3.2f - 1.6f, (kk / 2) * 2.6f - 1.3f);
+                                        kids[kk].action = new PersonAction { kind = ActionKind.Wander, target = kids[kk].pos, arrived = true, workMinutes = 120, reason = kk % 2 == 0 ? "Snowball! Got you!" : "Watch out, " + kids[(kk + 1) % kids.Count].name + ", a snowball!" };
+                                    }
+                                    g.Creatures.BeforeStep();
+                                    for (int i = 0; i < 10; i++) yield return null;
+                                    Place(cam, world, row + new Vec2(4.5f, -4.5f), 1.3f, row, 0.6f);
+                                    for (int i = 0; i < 3; i++) yield return null;
+                                    log.AppendLine($"snowballs thrown {CreatureView.SnowballsThrown}, snowmen {CreatureView.SnowmenBuilt}");
+                                    yield return Shot("60d_snowball_fight");
+                                    Vec2 sm = sim.tribes[mother.tribe].home + new Vec2(9f, 6f);
+                                    Place(cam, world, sm + new Vec2(2.2f, -2.4f), 1.2f, sm, 0.8f);
+                                    for (int i = 0; i < 3; i++) yield return null;
+                                    yield return Shot("60e_snowman");
+                                    foreach (var ch in kids) ch.action = new PersonAction { kind = ActionKind.Idle, target = ch.pos, arrived = true, workMinutes = 120 };
+                                    CreatureView.TestSnowPlay = false; CreatureView.TestSnowfall = false; CreatureView.TestCold = false; world.snow = keepSnowK; g.speedIndex = keepSpK;
+                                }
+                                // summer heat on a grown-up's face: flushed, shining with sweat, and fair skin sunburnt
+                                {
+                                    long keepMh = world.minute;
+                                    world.minute = (world.minute / (World.MinutesPerDay * 360L)) * World.MinutesPerDay * 360L + 120L * World.MinutesPerDay + 13 * 60;
+                                    CreatureView.TestHeat = true; CreatureView.TestSunburn = true;
+                                    for (int i = 0; i < 4; i++) yield return null;
+                                    if (g.Creatures.HeadOf(mother.id, out var hh, out var hf2))
+                                    {
+                                        cam.transform.position = hh + hf2 * 0.8f + Vector3.Cross(Vector3.up, hf2) * 0.3f;
+                                        cam.transform.LookAt(hh - Vector3.up * 0.05f);
+                                        for (int i = 0; i < 2; i++) yield return null;
+                                        log.AppendLine($"heat look: {g.Creatures.SkinOf(mother.id)}");
+                                        yield return Shot("60f_summer_heat_face");
+                                    }
+                                    CreatureView.TestHeat = false; CreatureView.TestSunburn = false; world.minute = keepMh;
+                                }
                             }
                             // by the water: a deer drinking (rings on the water), a plover's nest with eggs, then chicks
                             {
@@ -784,7 +822,89 @@ namespace Evolution.Game
                                                 yield return Shot("59t_squirrel");
                                                 cam.fieldOfView = fovQ;
                                             }
+                                            // the squirrel down on the ground, dashing between trunks
+                                            SmallLife.TestSquirrelGround = true;
+                                            for (int i = 0; i < 3; i++) yield return null;
+                                            if (SmallLife.SquirrelsShown > 0)
+                                            {
+                                                Vector3 sq2 = SmallLife.FirstSquirrel;
+                                                cam.transform.position = sq2 + new Vector3(0.9f, 0.45f, -0.7f); cam.transform.LookAt(sq2 + Vector3.up * 0.06f);
+                                                float fovQ2 = cam.fieldOfView; cam.fieldOfView = 30f;
+                                                for (int i = 0; i < 2; i++) yield return null;
+                                                yield return Shot("59t2_squirrel_ground");
+                                                cam.fieldOfView = fovQ2;
+                                            }
+                                            SmallLife.TestSquirrelGround = false;
+                                            // the hedgehog close up, in daylight
+                                            world.minute = yS + 150L * World.MinutesPerDay + 16 * 60 + 30;
+                                            Place(cam, world, mead, 1.2f, mead + new Vec2(3f, 0f), 0f);
+                                            for (int i = 0; i < 3; i++) yield return null;
+                                            if (SmallLife.HogsShown > 0)
+                                            {
+                                                Vector3 hp3 = SmallLife.FirstHog;
+                                                cam.transform.position = hp3 + new Vector3(0.35f, 0.45f, -0.3f); cam.transform.LookAt(hp3 + Vector3.up * 0.05f);
+                                                float fovH = cam.fieldOfView; cam.fieldOfView = 24f;
+                                                for (int i = 0; i < 2; i++) yield return null;
+                                                yield return Shot("59s2_hedgehog_close");
+                                                cam.fieldOfView = fovH;
+                                            }
                                             log.AppendLine($"small life: bees {SmallLife.BeesShown}, hedgehogs {SmallLife.HogsShown}, squirrels {SmallLife.SquirrelsShown}");
+                                            // animals of the night: bats over the water at dusk, the badger, moths at a camp fire
+                                            SmallLife.TestNight = true;
+                                            world.minute = yS + 150L * World.MinutesPerDay + 18 * 60 + 20;
+                                            cam.transform.SetPositionAndRotation(keepCamP, keepCamR);
+                                            for (int i = 0; i < 4; i++) yield return null;
+                                            if (SmallLife.BatsShown > 0)
+                                            {
+                                                Vector3 bt = SmallLife.FirstBat;
+                                                cam.transform.position = bt + new Vector3(1.6f, -0.6f, -1.2f); cam.transform.LookAt(bt);
+                                                float fovB = cam.fieldOfView; cam.fieldOfView = 30f;
+                                                for (int i = 0; i < 1; i++) yield return null;
+                                                bt = SmallLife.FirstBat; cam.transform.LookAt(bt);
+                                                yield return Shot("60a_bats_dusk");
+                                                cam.fieldOfView = fovB;
+                                            }
+                                            Place(cam, world, mead, 1.4f, mead + new Vec2(3f, 0f), 0f);
+                                            for (int i = 0; i < 3; i++) yield return null;
+                                            if (SmallLife.BadgersShown > 0)
+                                            {
+                                                Vector3 bd2 = SmallLife.FirstBadger;
+                                                cam.transform.position = bd2 + new Vector3(1.6f, 0.8f, -1.3f); cam.transform.LookAt(bd2 + Vector3.up * 0.15f);
+                                                for (int i = 0; i < 2; i++) yield return null;
+                                                yield return Shot("60b_badger");
+                                            }
+                                            Fire campFire = null;
+                                            foreach (var fz in world.fires) if (fz.alive && fz.kind == FireKind.Camp) { campFire = fz; break; }
+                                            if (campFire != null)
+                                            {
+                                                world.minute = yS + 150L * World.MinutesPerDay + 22 * 60;
+                                                Place(cam, world, campFire.pos + new Vec2(1.4f, -1.1f), 1.1f, campFire.pos, 0.7f);
+                                                for (int i = 0; i < 4; i++) yield return null;
+                                                yield return Shot("60c_moths_at_fire");
+                                            }
+                                            log.AppendLine($"night: bats {SmallLife.BatsShown}, badgers {SmallLife.BadgersShown}, moths {SmallLife.MothsShown}, camp fire {(campFire != null)}");
+                                            SmallLife.TestNight = false;
+                                            // spring: blossom at the wood's edge, frog spawn in the pond
+                                            WorldView.TestBlossom = true;
+                                            world.minute = yS + 40L * World.MinutesPerDay + 12 * 60;
+                                            Place(cam, world, wood + new Vec2(-14f, -10f), 1.7f, wood, 4f);
+                                            for (int i = 0; i < 6; i++) yield return null;
+                                            yield return Shot("60g_blossom");
+                                            WorldView.TestBlossom = false;
+                                            PondLife.TestSpawn = true;
+                                            cam.transform.SetPositionAndRotation(keepCamP, keepCamR);
+                                            for (int i = 0; i < 3; i++) yield return null;
+                                            if (PondLife.SpawnShown > 0)
+                                            {
+                                                Vector3 fs = PondLife.FirstSpawn;
+                                                cam.transform.position = fs + new Vector3(0.5f, 0.6f, -0.45f); cam.transform.LookAt(fs);
+                                                float fovF = cam.fieldOfView; cam.fieldOfView = 35f;
+                                                for (int i = 0; i < 2; i++) yield return null;
+                                                yield return Shot("60h_frog_spawn");
+                                                cam.fieldOfView = fovF;
+                                            }
+                                            log.AppendLine($"frog spawn clumps {PondLife.SpawnShown}");
+                                            PondLife.TestSpawn = false;
                                         }
                                         SmallLife.Test = false;
                                         // weather on the land and water: morning mist on the pond, rain in the puddles and on the water, frozen puddles
@@ -863,6 +983,13 @@ namespace Evolution.Game
                                 {
                                     Vec2 n2 = new Vec2(nestAt.x, nestAt.z);
                                     g.WorldView.ClearArea(n2, 2.5f);       // no ferns between the camera and the nest
+                                    // first the nest being built: a parent flying in with a twig
+                                    Birds.TestNestStage = 0;
+                                    Place(cam, world, n2 + new Vec2(3.5f, -3.5f), 1.4f, n2, 0.3f);
+                                    for (int i = 0; i < 3; i++) yield return null;
+                                    log.AppendLine($"nest building: twigs carried {Birds.TwigsCarried}");
+                                    yield return Shot("60i_nest_building");
+                                    Birds.TestNestStage = 1;
                                     Place(cam, world, n2 + new Vec2(0.7f, -0.4f), 1.3f, n2, 0.02f);      // close and from above, over the grass
                                     for (int i = 0; i < 3; i++) yield return null;
                                     log.AppendLine($"nests shown {Birds.NestsShown}");
@@ -925,6 +1052,31 @@ namespace Evolution.Game
                                 for (int i = 0; i < 10; i++) yield return null;
                                 log.AppendLine($"herd at rest: {placed} animals; " + g.Creatures.ClipAudit(cam.transform.position, 25f));
                                 yield return Shot("56_herd_resting");
+                                // spring: a young one feeding from its mother
+                                {
+                                    Animal mom = null, calf = null;
+                                    foreach (var an in world.animals)
+                                    {
+                                        if (!an.alive || Vec2.Dist(an.pos, herdAt) > 6f) continue;
+                                        if (mom == null) { mom = an; continue; }
+                                        if (an.species == mom.species) { calf = an; break; }
+                                    }
+                                    if (mom != null && calf != null)
+                                    {
+                                        world.minute = ys + 40L * World.MinutesPerDay + 9 * 60;
+                                        float keepAge = calf.ageDays, keepMomAge = mom.ageDays; calf.ageDays = 40f; mom.ageDays = Mathf.Max(mom.ageDays, 900f);
+                                        calf.followCache = mom; calf.followMinute = world.minute; calf.pos = mom.pos + new Vec2(1f, 0.5f); calf.target = calf.pos;
+                                        CreatureView.TestSuckle = true;
+                                        for (int i = 0; i < 10; i++) yield return null;
+                                        Vector3 sk = CreatureView.FirstSuckle;
+                                        if (sk == Vector3.zero) sk = WorldView.ToWorld(world, mom.pos);
+                                        cam.transform.position = sk + new Vector3(2.4f, 0.9f, -1.6f); cam.transform.LookAt(sk + Vector3.up * 0.5f);
+                                        for (int i = 0; i < 2; i++) yield return null;
+                                        log.AppendLine($"suckling {CreatureView.Suckling_Shown} ({mom.species})");
+                                        yield return Shot("60j_young_feeding");
+                                        CreatureView.TestSuckle = false; calf.ageDays = keepAge; mom.ageDays = keepMomAge;
+                                    }
+                                }
                                 // the same herd in a winter storm: snow settling on their backs, breath smoking, rumps to the wind
                                 {
                                     world.minute = ys + 300L * World.MinutesPerDay + 11 * 60;      // midwinter morning

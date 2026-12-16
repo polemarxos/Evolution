@@ -188,6 +188,7 @@ namespace Evolution.Game
             public bool rocking;              // a mother rocking a crying child
             public int handWith = -1;         // a toddler walking hand in hand with this grown-up
             public float wet, snowy, hunch;   // the weather on them (see CreatureView.Weather)
+            public float heat, sun, lastThrow = -99f;      // summer heat and sunburn, the last snowball (CreatureView.Seasons)
             public Vector3 printLast; public bool printSide;
             public GameObject swaddle;        // a fur round a baby
             public Vector3[] limbRest;        // rest scales of thighs and upper arms (children's limbs are shortened)
@@ -529,6 +530,9 @@ namespace Evolution.Game
         {
             string key = "skin" + female + tone + variant;
             if (skinMats.TryGetValue(key, out var m)) return m;
+            string look = "";
+            int hash = variant.IndexOf('#');
+            if (hash >= 0) { look = variant.Substring(hash + 1); variant = variant.Substring(0, hash); }
             m = new Material(Shader.Find("Standard")) { name = key };
             string toneName = tone == 0 ? "Light" : tone == 1 ? "Medium" : "Dark";
             bool baby = variant == "Baby";
@@ -540,6 +544,7 @@ namespace Evolution.Game
             if (nor != null && !baby) { m.SetTexture("_BumpMap", nor); m.EnableKeyword("_NORMALMAP"); }
             if (!variant.StartsWith("Aged")) m.SetFloat("_Glossiness", baby ? 0.24f : 0.32f);
             if (baby) m.color = new Color(1.04f, 0.95f, 0.94f);        // a little rosier
+            if (look.Length > 0) SkinWeatherTint(m, look);
             skinMats[key] = m;
             return m;
         }
@@ -1741,7 +1746,7 @@ namespace Evolution.Game
         /// <summary>Beard, hair colour, greying and clothes follow age, genes and what the tribe has invented.</summary>
         void UpdateLooks(Person p, Body b)
         {
-            string sv = SkinVariant(p);
+            string sv = SkinVariant(p) + SkinWeather(p, b);
             if (sv != b.skinVariant && b.rig.fades == null && !b.babyBody)      // not while fading: the fade keeps a copy of the materials
             {
                 b.skinVariant = sv;
@@ -1941,7 +1946,7 @@ namespace Evolution.Game
             public Rig rig; public Species species; public bool owned; public float idleSeed; public GameObject prefab; public float diedAt = -1f; public float baseScale;
             public Transform head, neck, tail; public bool bonesFound; public Vector3 watch; public bool watching; public float watchLevel;
             public GameObject eyes;           // eyeshine in the dark
-            public float lie;                 // 0 standing, 1 bedded down
+            public float lie, suckle;               // 0 standing, 1 bedded down
             public float carcassCheckAt; public bool carcassHere;
             public float nextRipple;          // drinking: rings spreading on the water
             public bool drinking;             // head down at the water (it doesn't look up to watch people then)
@@ -2185,6 +2190,32 @@ namespace Evolution.Game
             return bst;
         }
 
+        public static bool TestSuckle; public static int Suckling_Shown; public static Vector3 FirstSuckle;
+        /// <summary>A young one in its first months goes to its mother now and then when both stand still: at her flank,
+        /// turned the other way, head up under her belly to feed, tail flicking.</summary>
+        void Suckling(Animal a, Beast bst, ref Vector3 pos, bool moving)
+        {
+            if (!a.alive || a.ageDays > 120f || moving || a.ownerTribe >= 0 && a.species != Species.Goat) { bst.suckle = Mathf.MoveTowards(bst.suckle, 0f, Time.deltaTime * 1.5f); return; }
+            var mom = a.followCache;
+            bool want = mom != null && mom.alive && beasts.TryGetValue(mom.id, out var mb) && mb.rig.visSpeed < 0.18f && mb.lie < 0.1f
+                        && (TestSuckle || ((Time.time * 0.05f + bst.idleSeed) % 4f) < 1.3f) && world.HourOfDay > 5f && world.HourOfDay < 21.5f;
+            Beast m2 = want ? beasts[mom.id] : null;
+            if (m2 != null && (m2.rig.root.transform.position - pos).sqrMagnitude > 3f * 3f && !TestSuckle) { m2 = null; want = false; }
+            bst.suckle = Mathf.MoveTowards(bst.suckle, want ? 1f : 0f, Time.deltaTime * 0.8f);
+            if (bst.suckle < 0.01f || m2 == null) return;
+            var mf = m2.rig.facing;
+            float ms = m2.rig.scale / Mathf.Max(0.001f, m2.baseScale);
+            float len = a.species == Species.Goat ? 0.5f : 0.85f;       // the mother's half length, roughly
+            Quaternion yf = mf * Quaternion.Euler(0f, 165f, 0f);
+            Vector3 udder = m2.rig.root.transform.position + mf * new Vector3(0.12f, 0f, -len * 0.45f) * ms;
+            Vector3 at = udder - yf * Vector3.forward * len * 0.55f + mf * Vector3.right * 0.18f * ms;
+            at.y = world.HeightAt(new Vec2(at.x, at.z));
+            pos = Vector3.Lerp(pos, at, bst.suckle);
+            bst.rig.facing = Quaternion.Slerp(bst.rig.facing, yf, bst.suckle);
+            if (bst.suckle > 0.6f && bst.rig.Has("Idle")) bst.rig.Play("Idle", 1f);
+            Suckling_Shown++; FirstSuckle = pos;
+        }
+
         void UpdateBeast(Animal a, Beast bst, float dt)
         {
             Vec2 sp = Smoothed(-a.id, a.pos);
@@ -2239,6 +2270,7 @@ namespace Evolution.Game
             bst.lie = Mathf.MoveTowards(bst.lie, !moving && WantsToLie(a, bst, rig.current) ? 1f : 0f, dt * 0.6f);
             if (bst.lie > 0.001f) { pos.y -= bst.lie * LieDepth(a.species) * (rig.scale / Mathf.Max(0.001f, bst.baseScale)); tilt = Quaternion.identity; }
             if (a.species == Species.Fox) FoxPounce(a, bst, ref pos, ref tilt, moving);
+            Suckling(a, bst, ref pos, moving);
             rig.root.transform.SetPositionAndRotation(pos, rig.facing * tilt);
             ApplyAlpha(rig);
         }
@@ -2449,8 +2481,9 @@ namespace Evolution.Game
             {
                 if (!kv.Value.rig.root.activeSelf) continue;
                 var sp = sim.Get(kv.Key);
-                if (sp != null && sp.alive) StormPose(kv.Value, sp, t);
+                if (sp != null && sp.alive) { StormPose(kv.Value, sp, t); if ((kv.Value.rig.root.transform.position - camPos).sqrMagnitude < 60f * 60f) SnowPlay(sp, kv.Value, t); }
             }
+            UpdateSnowballs();
             // 3. arms and heads: holding the baby, hand to mouth when eating and drinking, looking at the person talked to
             foreach (var kv in bodies)
             {

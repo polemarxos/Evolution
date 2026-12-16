@@ -338,6 +338,12 @@ namespace Evolution.Core
                         Person mate = null; float md = 25f * 25f;
                         foreach (var o in alivePeople) if (o != p && o.tribe == p.tribe && o.AgeYears >= 3f && o.AgeYears < 12f) { float dd = Vec2.SqrDist(o.pos, p.pos); if (dd < md) { md = dd; mate = o; } }
                         if (mate != null && p.hunger < 0.4f && p.thirst < 0.4f && p.cold < 0.2f && world.Season != Season.Winter) Add(idle * 0.5f, ActionKind.Wander, mate.pos + rng.InCircle(2f), rng.Chance(0.5f) ? "Tag! You're it!" : $"I'll catch you, {mate.name}!", 3);
+                        // snow on the ground: snowballs, and a snowman by the camp
+                        else if (mate != null && world.snow >= 0.35f && p.hunger < 0.45f && p.thirst < 0.45f && p.cold < 0.5f && distHome < 120)
+                        {
+                            if (rng.Chance(0.6f)) Add(idle * 0.55f, ActionKind.Wander, mate.pos + rng.InCircle(5f), rng.Chance(0.5f) ? "Snowball! Got you!" : $"Watch out, {mate.name}, a snowball!", 4);
+                            else Add(idle * 0.5f, ActionKind.Wander, tribe.home + new Vec2(9f, 6f) + rng.InCircle(1.5f), "Let's make a snowman!", 8);
+                        }
                     }
                 }
                 int knownFood = p.knownNodes.Count;

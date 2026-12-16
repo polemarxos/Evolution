@@ -12,14 +12,16 @@ namespace Evolution.Game
     {
         World world;
         System.Random rnd;
-        Mesh drake, hen, frog;
+        Mesh drake, hen, frog, spawnMesh;
+        readonly List<Matrix4x4> spawnClumps = new List<Matrix4x4>();
+        public static bool TestSpawn; public static int SpawnShown; public static Vector3 FirstSpawn;
         Material mat;
         MaterialPropertyBlock props;
         readonly List<Matrix4x4> drakes = new List<Matrix4x4>(), hens = new List<Matrix4x4>(), frogs = new List<Matrix4x4>();
 
         class Duck { public Vector3 pos; public float yaw, turn; public Vector3 to; public bool male; public float dabbleUntil, nextDabble, speed; }
         class Frog { public Vector3 pos; public float yaw; public float hiddenUntil; }
-        class Pond { public Vec2 c; public float r, level; public List<Duck> ducks = new List<Duck>(); public List<Frog> frogs = new List<Frog>(); public float nextRise, nextLeap; public Heron heron; }
+        class Pond { public Vec2 c; public float r, level; public List<Duck> ducks = new List<Duck>(); public List<Frog> frogs = new List<Frog>(); public float nextRise, nextLeap; public Heron heron; public List<Vector3> spawn; }
         readonly Dictionary<int, Pond> active = new Dictionary<int, Pond>();
 
         public static bool Test;                 // for the visual test: ducks, frogs and rises whatever the season and hour
@@ -31,7 +33,7 @@ namespace Evolution.Game
         {
             world = w;
             rnd = new System.Random(w.seed + 77);
-            drake = DuckMesh(true); hen = DuckMesh(false); frog = FrogMesh();
+            drake = DuckMesh(true); hen = DuckMesh(false); frog = FrogMesh(); spawnMesh = SpawnMesh();
             heronMesh = HeronMesh(); otterMesh = OtterMesh(); fishMesh = FishMesh(); flyQuad = Quad();
             mat = new Material(Shader.Find("Evolution/Lit")) { enableInstancing = true, name = "PondLife" };
             mat.SetFloat("_UseVertexColor", 1f); mat.SetColor("_Color", Color.white); mat.SetFloat("_Glossiness", 0.2f);
@@ -50,7 +52,7 @@ namespace Evolution.Game
             bool paused = speed <= 0f && !Test;
             float h = world.HourOfDay, day = world.DayOfYear;
             bool frozen = world.pondIce > 0.25f && !Test;
-            DucksShown = 0; FrogsShown = 0; HeronsShown = 0; OttersShown = 0; FirefliesLit = 0;
+            DucksShown = 0; FrogsShown = 0; SpawnShown = 0; HeronsShown = 0; OttersShown = 0; FirefliesLit = 0;
 
             // which ponds are near enough to bother with
             for (int i = 0; i < world.ponds.Count; i++)
@@ -84,6 +86,8 @@ namespace Evolution.Game
                     foreach (var dk in pond.ducks) if ((dk.pos - TestCentre).sqrMagnitude > 64f) { dk.pos = TestCentre + new Vector3((float)rnd.NextDouble() * 5f - 2.5f, 0f, (float)rnd.NextDouble() * 5f - 2.5f); dk.pos.y = pond.level; dk.to = dk.pos; }
 
                 if (!frozen) Ducks(pond, cp, dt, paused, h);
+                // frog spawn in the early spring shallows, a few clumps by the bank
+                if ((TestSpawn || day > 15f && day < 75f && world.pondIce < 0.1f) && d < 60f) FrogSpawn(pond);
                 bool frogTime = Test || (day > 50f && day < 230f && h > 7f && h < 21f && world.TemperatureAt(pond.c) > 10f && !frozen);
                 if (frogTime && d < 45f) Frogs(pond, cp, paused);
                 if (!frozen) { PondHeron(pond, cp, paused); if (d < 70f && !paused) MaybeLeap(ref pond.nextLeap, () => WaterSpot(pond), cp, h); }
@@ -100,7 +104,45 @@ namespace Evolution.Game
             Rivers(cp, dt, paused, h, day, frozen);
             Fireflies(cp, dt, h, day);
             WeatherOnWater(cp, dt, h);
-            Draw(drake, drakes); Draw(hen, hens); Draw(frog, frogs); Draw(heronMesh, herons); Draw(otterMesh, otters); Draw(fishMesh, fishes);
+            Draw(drake, drakes); Draw(hen, hens); Draw(frog, frogs); Draw(spawnMesh, spawnClumps); Draw(heronMesh, herons); Draw(otterMesh, otters); Draw(fishMesh, fishes);
+        }
+
+        void FrogSpawn(Pond pond)
+        {
+            if (pond.spawn == null)
+            {
+                pond.spawn = new List<Vector3>();
+                var wv = EvolutionGame.Instance.WorldView;
+                var sr = new System.Random((int)(pond.c.x * 13 + pond.c.y * 7));
+                for (int k = 0; k < 200 && pond.spawn.Count < 3; k++)
+                {
+                    float a = (float)sr.NextDouble() * Mathf.PI * 2f, r = pond.r * (0.6f + (float)sr.NextDouble() * 0.6f);
+                    var q = pond.c + new Vec2(Mathf.Cos(a) * r, Mathf.Sin(a) * r);
+                    float depth = pond.level - world.HeightAt(q);
+                    if (depth < 0.06f || depth > 0.35f || !wv.FreshWaterAt(q)) continue;      // shallow, still water by the bank
+                    pond.spawn.Add(new Vector3(q.x, pond.level - 0.012f, q.y));
+                }
+            }
+            for (int i = 0; i < pond.spawn.Count; i++)
+            {
+                spawnClumps.Add(Matrix4x4.TRS(pond.spawn[i], Quaternion.Euler(0f, i * 97f + pond.c.x, 0f), Vector3.one * (0.8f + i * 0.15f)));
+                if (SpawnShown == 0) FirstSpawn = pond.spawn[i];
+                SpawnShown++;
+            }
+        }
+
+        /// <summary>A clump of frog spawn: a raft of jelly eggs, each a clear grey bead with a black egg at its heart.</summary>
+        static Mesh SpawnMesh()
+        {
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>();
+            var sr = new System.Random(77);
+            for (int i = 0; i < 160; i++)
+            {
+                float a = (float)sr.NextDouble() * Mathf.PI * 2f, r = Mathf.Sqrt((float)sr.NextDouble()) * 0.16f;
+                var at = new Vector3(Mathf.Cos(a) * r, -0.012f * (float)sr.NextDouble() + (0.16f - r) * 0.06f, Mathf.Sin(a) * r * 0.8f);
+                Ellipsoid(v, n, c, t, at, Vector3.one * 0.0075f, u => u.y > 0.55f && Mathf.Abs(u.x) < 0.45f ? new Color(0.04f, 0.04f, 0.035f) : new Color(0.55f, 0.6f, 0.55f), 6, 4);
+            }
+            return Build("FrogSpawn", v, n, c, t);
         }
 
         /// <summary>A random point on the pond where the water really is (not the dry bank inside the pond's circle).</summary>

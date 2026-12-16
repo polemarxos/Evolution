@@ -667,6 +667,8 @@ namespace Evolution.Game
                     foreach (var rb in reedBeds) if (rb != null) rb.SetPropertyBlock(pb);
                 }
             }
+            float blossom = TestBlossom ? 1f : Smooth(16, 28, d) * (1f - Smooth(48, 64, d));
+            Shader.SetGlobalFloat("_EvoBlossom", blossom);
             Shader.SetGlobalFloat("_EvoAutumn", sAutumn);
             Shader.SetGlobalFloat("_EvoBare", sBare);
             Shader.SetGlobalFloat("_EvoDry", sDry);
@@ -741,7 +743,7 @@ namespace Evolution.Game
 
         ParticleSystem leafSkitter;
         public static bool TestBlowingLeaves, TestPuddleRain, TestFrost;
-        public static bool SnapWeather;      // for the visual test: weather shows at once instead of easing in
+        public static bool SnapWeather, TestBlossom;      // for the visual test: weather shows at once instead of easing in
 
         /// <summary>Dry fallen leaves on the ground in autumn, lifted by gusts and skittering along with the wind, a hop
         /// and a tumble at a time. Only near trees, and more the stronger the wind.</summary>

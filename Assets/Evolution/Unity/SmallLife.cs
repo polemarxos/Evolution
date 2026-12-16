@@ -8,7 +8,7 @@ namespace Evolution.Game
     /// <summary>The small life near the watcher: bees working the flowers on warm days, a hedgehog snuffling through
     /// the grass at dusk (it rolls into a ball when someone comes close), and squirrels in the trees that run across
     /// the ground, dash up a trunk and sit there. Looks only; nothing of it is in the simulation.</summary>
-    public class SmallLife : MonoBehaviour
+    public partial class SmallLife : MonoBehaviour
     {
         World world;
         System.Random rnd;
@@ -28,7 +28,7 @@ namespace Evolution.Game
         readonly List<Squirrel> squirrelsOut = new List<Squirrel>();
         Vector3 squirrelCentre; bool squirrelsPlaced;
 
-        public static bool Test;      // for the visual test: everything out whatever the season and hour
+        public static bool Test, TestSquirrelGround;      // for the visual test: everything out whatever the season and hour
         public static int BeesShown, HogsShown, SquirrelsShown;
         public static Vector3 FirstBee, FirstHog, FirstSquirrel;
 
@@ -36,7 +36,7 @@ namespace Evolution.Game
         {
             world = w;
             rnd = new System.Random(w.seed + 313);
-            bee = BeeMesh(); beeWings = WingsMesh(); hedgehog = HogMesh(false); hedgeBall = HogMesh(true); squirrel = SquirrelMesh();
+            bee = BeeMesh(); beeWings = WingsMesh(); hedgehog = HogMesh(false); hedgeBall = HogMesh(true); squirrel = SquirrelMesh(); InitNight();
             mat = new Material(Shader.Find("Evolution/Lit")) { enableInstancing = true, name = "SmallLife" };
             mat.SetFloat("_UseVertexColor", 1f); mat.SetColor("_Color", Color.white); mat.SetFloat("_Glossiness", 0.15f);
             props = new MaterialPropertyBlock(); props.SetFloat("_InstAmbient", 1f);
@@ -51,7 +51,7 @@ namespace Evolution.Game
             var c2 = new Vec2(cp.x, cp.z);
             if (cp.y - world.HeightAt(c2) > 30f) { beesOut = false; return; }
             float dt = Mathf.Min(Time.deltaTime, 0.5f);
-            bool paused = g.CurrentSpeed() <= 0f && !Test;
+            bool paused = g.CurrentSpeed() <= 0f && !Test && !TestNight;
             float h = world.HourOfDay, d = world.DayOfYear;
             float temp = world.TemperatureAt(c2);
             BeesShown = HogsShown = SquirrelsShown = 0;
@@ -64,6 +64,7 @@ namespace Evolution.Game
             if (squirrelTime) Squirrels(cp, dt, paused); else squirrelsPlaced = false;
 
             Draw(bee, bees); Draw(beeWings, wings); Draw(hedgehog, hogs); Draw(hedgeBall, balls); Draw(squirrel, squirrels);
+            Night(cp, dt, paused, h, d, temp);
         }
 
         bool PersonNear(Vector3 at, float r)
@@ -202,6 +203,7 @@ namespace Evolution.Game
             foreach (var s in squirrelsOut)
             {
                 float now = Time.time;
+                if (TestSquirrelGround && s.mode != 0) { s.mode = 0; s.climb = 0f; s.pos = s.tree + new Vector3(1.4f, 0f, 0.8f); s.pos.y = world.HeightAt(new Vec2(s.pos.x, s.pos.z)); s.until = 0f; }
                 bool scared = !Test && PersonNear(s.pos, 6f);
                 if (!paused)
                 {

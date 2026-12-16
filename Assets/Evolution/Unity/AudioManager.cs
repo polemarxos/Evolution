@@ -470,7 +470,8 @@ namespace Evolution.Game
                 foreach (var p in sim.people)
                 {
                     if (!p.alive || p.AgeYears < 3f || p.AgeYears >= 12f || p.action.kind != ActionKind.Wander || p.action.reason == null) continue;
-                    if (!(p.action.reason.StartsWith("Tag") || p.action.reason.StartsWith("I'll catch"))) continue;
+                    string rr = p.action.reason;
+                    if (!(rr.StartsWith("Tag") || rr.StartsWith("I'll catch") || rr.StartsWith("Snowball") || rr.StartsWith("Watch out") || rr.StartsWith("Let's make a snowman"))) continue;
                     float d = (WorldView.ToWorld(world, p.pos) - cp).sqrMagnitude;
                     if (d < kd) { kd = d; kid = p; }
                 }

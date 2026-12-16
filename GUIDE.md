@@ -154,6 +154,17 @@ Look closely and there's small life everywhere. Bees work the flowers on warm da
 woodland floor and up the trunks, and at dusk a hedgehog may come snuffling through the grass (it rolls into a ball
 if someone gets close).
 
+After dark it's a different crowd. Bats come out over the water at dusk and again before dawn, moths flutter round
+the camp fires on warm nights, and a badger does its rounds through the grass (it hurries off if you get too close).
+
+Spring has its own signs. Frog spawn floats in the shallows of the ponds, a few of the broadleaf trees flower white or
+pink before their leaves are out, the plovers fly in with twigs to build their nests, and the young deer and kids
+go to their mothers to feed when the herd stands still.
+
+The seasons show on people too. In summer heat they flush and shine with sweat, and fair skin goes red after long
+days in the sun; in hard cold their cheeks go rosy. When snow lies, the children throw snowballs at each other and
+build a snowman by the camp, which melts away when the thaw comes.
+
 The weather leaves its mark on the land. Rain makes rings in the puddles and all over the ponds and rivers, and the
 puddles slowly dry up afterwards. On a cold, clear morning they freeze over with feathery frost on the ice, and on
 still, cool mornings mist lies on the water and drifts off it.
