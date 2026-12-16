@@ -571,7 +571,7 @@ namespace Evolution.Game
 
         Mesh nestMesh, eggMesh, chickMesh, twigMesh; Mesh[] sitter;
         readonly List<Matrix4x4> flyDraw = new List<Matrix4x4>(), twigDraw = new List<Matrix4x4>();
-        public static int TwigsCarried;
+        public static int TwigsCarried; public static float TestTwigPhase = -1f;
         Material nestMat;
         readonly List<Matrix4x4> nestDraw = new List<Matrix4x4>(), eggDraw = new List<Matrix4x4>(), chickDraw = new List<Matrix4x4>(), sitDraw = new List<Matrix4x4>();
         public static int NestsShown, ChicksShown;
@@ -649,7 +649,7 @@ namespace Evolution.Game
                         nestDraw.Add(Matrix4x4.TRS(at, Quaternion.Euler(0, yaw, 0), new Vector3(0.5f + 0.5f * made, 0.3f + 0.7f * made, 0.5f + 0.5f * made)));
                         NestsShown++;
                         if ((at - cam).sqrMagnitude < 5f * 5f) continue;      // too close: it won't come in
-                        float cyc = 7f + Hash(cx, cz, 10) * 3f, ph = (t + Hash(cx, cz, 11) * 20f) % cyc;
+                        float cyc = 7f + Hash(cx, cz, 10) * 3f, ph = TestTwigPhase >= 0f ? TestTwigPhase : (t + Hash(cx, cz, 11) * 20f) % cyc;
                         float ang = Hash(cx, cz, 12) * 6.283f + Mathf.Floor((t + Hash(cx, cz, 11) * 20f) / cyc) * 1.9f;
                         Vector3 far = at + new Vector3(Mathf.Cos(ang) * 14f, 0f, Mathf.Sin(ang) * 14f);
                         far.y = world.HeightAt(new Vec2(far.x, far.z));

@@ -287,13 +287,41 @@ namespace Evolution.Game
                 float speck = Mathf.PerlinNoise(u.x * 9f + 3f, u.z * 9f + u.y * 7f);
                 return speck > 0.62f ? new Color(0.6f, 0.53f, 0.43f) : new Color(0.27f, 0.21f, 0.15f);      // brown spines with paler tips, not cream
             };
-            if (curled) { PondLife.Ellipsoid(v, n, c, t, Vector3.zero, new Vector3(0.075f, 0.07f, 0.08f), spines, 12, 8); return PondLife.Build("HedgehogBall", v, n, c, t); }
+            if (curled) { PondLife.Ellipsoid(v, n, c, t, Vector3.zero, new Vector3(0.075f, 0.07f, 0.08f), spines, 12, 8); Spines(v, n, c, t, Vector3.zero, new Vector3(0.075f, 0.07f, 0.08f), true); return PondLife.Build("HedgehogBall", v, n, c, t); }
             PondLife.Ellipsoid(v, n, c, t, new Vector3(0f, 0.055f, 0f), new Vector3(0.075f, 0.06f, 0.11f), u => u.y < -0.3f ? new Color(0.5f, 0.42f, 0.32f) : spines(u), 12, 8);
+            Spines(v, n, c, t, new Vector3(0f, 0.055f, 0f), new Vector3(0.075f, 0.06f, 0.11f), false);
             PondLife.Ellipsoid(v, n, c, t, new Vector3(0f, 0.04f, 0.115f), new Vector3(0.028f, 0.026f, 0.045f), u => new Color(0.55f, 0.45f, 0.35f), 8, 5);
             PondLife.Ellipsoid(v, n, c, t, new Vector3(0f, 0.038f, 0.16f), Vector3.one * 0.008f, u => new Color(0.05f, 0.04f, 0.04f), 5, 3);
             for (int s = -1; s <= 1; s += 2) PondLife.Ellipsoid(v, n, c, t, new Vector3(s * 0.016f, 0.05f, 0.125f), Vector3.one * 0.005f, u => new Color(0.03f, 0.03f, 0.03f), 5, 3);
             for (int s = -1; s <= 1; s += 2) for (int f = -1; f <= 1; f += 2) PondLife.Ellipsoid(v, n, c, t, new Vector3(s * 0.04f, 0.008f, f * 0.05f), new Vector3(0.012f, 0.008f, 0.016f), u => new Color(0.2f, 0.15f, 0.12f), 5, 3);
             return PondLife.Build("Hedgehog", v, n, c, t);
+        }
+
+        /// <summary>The spines: a few hundred thin spikes standing out of the back, swept backwards, dark with pale tips.</summary>
+        static void Spines(List<Vector3> v, List<Vector3> n, List<Color> c, List<int> t, Vector3 centre, Vector3 rad, bool all)
+        {
+            var sr = new System.Random(5);
+            Color dark = new Color(0.24f, 0.18f, 0.13f).linear, pale = new Color(0.72f, 0.66f, 0.55f).linear;
+            for (int i = 0; i < 420; i++)
+            {
+                // a point on the shell (above the flanks only, unless rolled up), its outward normal
+                var u = new Vector3((float)sr.NextDouble() * 2f - 1f, (float)sr.NextDouble() * 2f - 1f, (float)sr.NextDouble() * 2f - 1f);
+                if (u.sqrMagnitude > 1f || u.sqrMagnitude < 0.01f) { i--; continue; }
+                u.Normalize();
+                if (!all && (u.y < -0.15f || u.z > 0.75f)) continue;       // not on the belly or the face
+                Vector3 at = centre + Vector3.Scale(u, rad) * 0.97f;
+                Vector3 nrm = new Vector3(u.x / rad.x, u.y / rad.y, u.z / rad.z).normalized;
+                Vector3 dir = (nrm + (all ? Vector3.zero : Vector3.back * 0.9f)).normalized;      // swept back over the body
+                float len = 0.016f + (float)sr.NextDouble() * 0.008f, w = 0.0016f;
+                Vector3 side = Vector3.Cross(dir, Mathf.Abs(dir.y) < 0.9f ? Vector3.up : Vector3.right).normalized * w, up2 = Vector3.Cross(dir, side).normalized * w;
+                int i0 = v.Count;
+                v.Add(at + side); v.Add(at - side * 0.5f + up2); v.Add(at - side * 0.5f - up2); v.Add(at + dir * len);
+                n.Add(side.normalized); n.Add((up2 - side * 0.5f).normalized); n.Add((-up2 - side * 0.5f).normalized); n.Add(dir);
+                bool tipPale = sr.NextDouble() < 0.6;
+                c.Add(dark); c.Add(dark); c.Add(dark); c.Add(tipPale ? pale : dark);
+                t.AddRange(new[] { i0, i0 + 1, i0 + 3, i0 + 1, i0 + 2, i0 + 3, i0 + 2, i0, i0 + 3 });
+                t.AddRange(new[] { i0, i0 + 3, i0 + 1, i0 + 1, i0 + 3, i0 + 2, i0 + 2, i0 + 3, i0 });      // both faces: they are thin
+            }
         }
 
         /// <summary>A red squirrel, nose along +z, feet at y = 0: slim russet body, pale belly, tufted ears and a big

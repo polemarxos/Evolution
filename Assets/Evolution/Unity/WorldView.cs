@@ -667,7 +667,7 @@ namespace Evolution.Game
                     foreach (var rb in reedBeds) if (rb != null) rb.SetPropertyBlock(pb);
                 }
             }
-            float blossom = TestBlossom ? 1f : Smooth(16, 28, d) * (1f - Smooth(48, 64, d));
+            float blossom = TestBlossom ? 2f : Smooth(16, 28, d) * (1f - Smooth(48, 64, d));
             Shader.SetGlobalFloat("_EvoBlossom", blossom);
             Shader.SetGlobalFloat("_EvoAutumn", sAutumn);
             Shader.SetGlobalFloat("_EvoBare", sBare);

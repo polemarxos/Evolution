@@ -116,7 +116,7 @@ namespace Evolution.Game
                 var sr = new System.Random((int)(pond.c.x * 13 + pond.c.y * 7));
                 for (int k = 0; k < 200 && pond.spawn.Count < 3; k++)
                 {
-                    float a = (float)sr.NextDouble() * Mathf.PI * 2f, r = pond.r * (0.6f + (float)sr.NextDouble() * 0.6f);
+                    float a = (float)sr.NextDouble() * Mathf.PI * 2f, r = pond.r * (0.5f + (float)sr.NextDouble() * 0.42f);      // inside the water disc
                     var q = pond.c + new Vec2(Mathf.Cos(a) * r, Mathf.Sin(a) * r);
                     float depth = pond.level - world.HeightAt(q);
                     if (depth < 0.06f || depth > 0.35f || !wv.FreshWaterAt(q)) continue;      // shallow, still water by the bank
@@ -140,7 +140,7 @@ namespace Evolution.Game
             {
                 float a = (float)sr.NextDouble() * Mathf.PI * 2f, r = Mathf.Sqrt((float)sr.NextDouble()) * 0.16f;
                 var at = new Vector3(Mathf.Cos(a) * r, -0.012f * (float)sr.NextDouble() + (0.16f - r) * 0.06f, Mathf.Sin(a) * r * 0.8f);
-                Ellipsoid(v, n, c, t, at, Vector3.one * 0.0075f, u => u.y > 0.55f && Mathf.Abs(u.x) < 0.45f ? new Color(0.04f, 0.04f, 0.035f) : new Color(0.55f, 0.6f, 0.55f), 6, 4);
+                Ellipsoid(v, n, c, t, at, Vector3.one * 0.0075f, u => u.y > 0.75f && Mathf.Abs(u.x) < 0.3f ? new Color(0.05f, 0.05f, 0.045f) : new Color(0.74f, 0.77f, 0.72f), 6, 4);      // clear jelly round a small black egg
             }
             return Build("FrogSpawn", v, n, c, t);
         }

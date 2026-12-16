@@ -8,6 +8,7 @@ namespace Evolution.Game
     /// camp fires on warm nights, and a badger on its rounds through the dark.</summary>
     public partial class SmallLife
     {
+        Material mothMat;
         Mesh batBody, batWingL, batWingR, moth, badger;
         readonly List<Matrix4x4> batBodies = new List<Matrix4x4>(), batWingsL = new List<Matrix4x4>(), batWingsR = new List<Matrix4x4>(), moths = new List<Matrix4x4>(), badgers = new List<Matrix4x4>();
 
@@ -36,6 +37,7 @@ namespace Evolution.Game
 
         void InitNight()
         {
+            mothMat = new Material(mat) { name = "Moth" }; mothMat.SetColor("_Emission", new Color(0.32f, 0.2f, 0.1f));      // pale wings lit by the flames
             batBody = BatBodyMesh(); batWingL = BatWingMesh(-1); batWingR = BatWingMesh(1); moth = MothMesh(); badger = BadgerMesh();
         }
 
@@ -50,7 +52,7 @@ namespace Evolution.Game
             if (mothTime) Moths(cp, dt, paused); else mothsOut.Clear();
             bool badgerTime = TestNight || ((h > 20.5f || h < 4f) && d > 60f && d < 300f && temp > 2f && world.snow < 0.5f);
             if (badgerTime) BadgerRounds(cp, dt, paused); else brock.placed = false;
-            Draw(batBody, batBodies); Draw(batWingL, batWingsL); Draw(batWingR, batWingsR); Draw(moth, moths); Draw(badger, badgers);
+            Draw(batBody, batBodies); Draw(batWingL, batWingsL); Draw(batWingR, batWingsR); DrawMoths(); Draw(badger, badgers);
         }
 
         // ------------------------------------------------------------ bats
@@ -136,10 +138,18 @@ namespace Evolution.Game
                 var p = c + new Vector3(Mathf.Cos(a) * r, mo.height + Mathf.Sin(t * 3.1f + mo.wob) * 0.25f + Mathf.PerlinNoise(t * 4f, mo.wob) * 0.2f, Mathf.Sin(a) * r);
                 var tangent = new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a)) * Mathf.Sign(mo.speed);
                 float flap = ((int)(t * 40f + mo.wob * 7f) % 2 == 0) ? 1f : 0.35f;      // fluttering wings: a blur of two angles
-                moths.Add(Matrix4x4.TRS(p, Quaternion.LookRotation(tangent), new Vector3(flap, 1f, 1f)));
+                moths.Add(Matrix4x4.TRS(p, Quaternion.LookRotation(tangent), new Vector3(flap, 1f, 1f) * 1.4f));
                 if (MothsShown == 0) FirstMoth = p;
                 MothsShown++;
             }
+        }
+
+        void DrawMoths()
+        {
+            if (moths.Count == 0) return;
+            var rp = new RenderParams(mothMat) { shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off, receiveShadows = false, matProps = props, worldBounds = new Bounds(Vector3.zero, Vector3.one * 100000f) };
+            Graphics.RenderMeshInstanced(rp, moth, 0, moths);
+            moths.Clear();
         }
 
         // ------------------------------------------------------------ badger

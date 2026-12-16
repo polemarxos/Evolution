@@ -545,7 +545,7 @@ namespace Evolution.Game
                                     }
                                     g.Creatures.BeforeStep();
                                     for (int i = 0; i < 10; i++) yield return null;
-                                    Place(cam, world, row + new Vec2(4.5f, -4.5f), 1.3f, row, 0.6f);
+                                    Place(cam, world, row + new Vec2(2.6f, -2.8f), 1.2f, row, 0.7f);
                                     for (int i = 0; i < 3; i++) yield return null;
                                     log.AppendLine($"snowballs thrown {CreatureView.SnowballsThrown}, snowmen {CreatureView.SnowmenBuilt}");
                                     yield return Shot("60d_snowball_fight");
@@ -842,7 +842,7 @@ namespace Evolution.Game
                                             if (SmallLife.HogsShown > 0)
                                             {
                                                 Vector3 hp3 = SmallLife.FirstHog;
-                                                cam.transform.position = hp3 + new Vector3(0.35f, 0.45f, -0.3f); cam.transform.LookAt(hp3 + Vector3.up * 0.05f);
+                                                cam.transform.position = hp3 + new Vector3(0.3f, 0.6f, -0.25f); cam.transform.LookAt(hp3 + Vector3.up * 0.05f);
                                                 float fovH = cam.fieldOfView; cam.fieldOfView = 24f;
                                                 for (int i = 0; i < 2; i++) yield return null;
                                                 yield return Shot("59s2_hedgehog_close");
@@ -851,13 +851,13 @@ namespace Evolution.Game
                                             log.AppendLine($"small life: bees {SmallLife.BeesShown}, hedgehogs {SmallLife.HogsShown}, squirrels {SmallLife.SquirrelsShown}");
                                             // animals of the night: bats over the water at dusk, the badger, moths at a camp fire
                                             SmallLife.TestNight = true;
-                                            world.minute = yS + 150L * World.MinutesPerDay + 18 * 60 + 20;
+                                            world.minute = yS + 150L * World.MinutesPerDay + 17 * 60 + 45;      // the last light: sunset is at six
                                             cam.transform.SetPositionAndRotation(keepCamP, keepCamR);
                                             for (int i = 0; i < 4; i++) yield return null;
                                             if (SmallLife.BatsShown > 0)
                                             {
                                                 Vector3 bt = SmallLife.FirstBat;
-                                                cam.transform.position = bt + new Vector3(1.6f, -0.6f, -1.2f); cam.transform.LookAt(bt);
+                                                cam.transform.position = bt + new Vector3(1.8f, -1.1f, -1.3f); cam.transform.LookAt(bt);      // from below, against the evening sky
                                                 float fovB = cam.fieldOfView; cam.fieldOfView = 30f;
                                                 for (int i = 0; i < 1; i++) yield return null;
                                                 bt = SmallLife.FirstBat; cam.transform.LookAt(bt);
@@ -880,17 +880,21 @@ namespace Evolution.Game
                                                 world.minute = yS + 150L * World.MinutesPerDay + 22 * 60;
                                                 Place(cam, world, campFire.pos + new Vec2(1.4f, -1.1f), 1.1f, campFire.pos, 0.7f);
                                                 for (int i = 0; i < 4; i++) yield return null;
+                                                if (SmallLife.MothsShown > 0) { cam.transform.position = SmallLife.FirstMoth + new Vector3(0.45f, 0.1f, -0.35f); cam.transform.LookAt(SmallLife.FirstMoth); }
                                                 yield return Shot("60c_moths_at_fire");
                                             }
                                             log.AppendLine($"night: bats {SmallLife.BatsShown}, badgers {SmallLife.BadgersShown}, moths {SmallLife.MothsShown}, camp fire {(campFire != null)}");
                                             SmallLife.TestNight = false;
                                             // spring: blossom at the wood's edge, frog spawn in the pond
-                                            WorldView.TestBlossom = true;
+                                            WorldView.TestBlossom = true; WorldView.SnapWeather = true;
                                             world.minute = yS + 40L * World.MinutesPerDay + 12 * 60;
-                                            Place(cam, world, wood + new Vec2(-14f, -10f), 1.7f, wood, 4f);
+                                            Place(cam, world, mead, 1.7f, mead + new Vec2(14f, 6f), 3f);
                                             for (int i = 0; i < 6; i++) yield return null;
                                             yield return Shot("60g_blossom");
-                                            WorldView.TestBlossom = false;
+                                            Place(cam, world, wood + new Vec2(-8f, 12f), 1.7f, wood, 4f);
+                                            for (int i = 0; i < 4; i++) yield return null;
+                                            yield return Shot("60g2_blossom_wood");
+                                            WorldView.TestBlossom = false; WorldView.SnapWeather = false;
                                             PondLife.TestSpawn = true;
                                             cam.transform.SetPositionAndRotation(keepCamP, keepCamR);
                                             for (int i = 0; i < 3; i++) yield return null;
@@ -984,11 +988,12 @@ namespace Evolution.Game
                                     Vec2 n2 = new Vec2(nestAt.x, nestAt.z);
                                     g.WorldView.ClearArea(n2, 2.5f);       // no ferns between the camera and the nest
                                     // first the nest being built: a parent flying in with a twig
-                                    Birds.TestNestStage = 0;
-                                    Place(cam, world, n2 + new Vec2(3.5f, -3.5f), 1.4f, n2, 0.3f);
+                                    Birds.TestNestStage = 0; Birds.TestTwigPhase = 2.4f;      // on the last stretch in, the twig in its bill
+                                    Place(cam, world, n2 + new Vec2(2.6f, -2.2f), 1.0f, n2, 0.5f);
                                     for (int i = 0; i < 3; i++) yield return null;
                                     log.AppendLine($"nest building: twigs carried {Birds.TwigsCarried}");
                                     yield return Shot("60i_nest_building");
+                                    Birds.TestTwigPhase = -1f;
                                     Birds.TestNestStage = 1;
                                     Place(cam, world, n2 + new Vec2(0.7f, -0.4f), 1.3f, n2, 0.02f);      // close and from above, over the grass
                                     for (int i = 0; i < 3; i++) yield return null;

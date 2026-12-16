@@ -89,10 +89,10 @@ Shader "Evolution/Foliage"
             c.rgb = lerp(c.rgb, fall, turn);
             // Spring: about one broadleaf tree in four flowers (blackthorn, wild cherry, hawthorn), white or pale pink,
             // in clusters over the crown before its leaves are full.
-            float blossomTree = step(frac(IN.misc.x * 13.71), 0.27) * _Deciduous;
+            float blossomTree = step(frac(IN.misc.x * 13.71), 0.27 + saturate(_EvoBlossom - 1.0)) * _Deciduous;      // (above 1: the test, every broadleaf)
             float2 cell = floor(IN.uv_MainTex * 5.0);
             float clusterH = frac(sin(dot(cell + IN.misc.x * 17.0, float2(27.13, 61.7))) * 43758.5453);
-            float bloom = _EvoBlossom * blossomTree * step(clusterH, 0.75) * (1.0 - turn);
+            float bloom = saturate(_EvoBlossom) * blossomTree * step(clusterH, 0.75) * (1.0 - turn);
             fixed3 petal = lerp(fixed3(0.95, 0.94, 0.92), fixed3(0.96, 0.82, 0.86), step(frac(IN.misc.x * 5.3), 0.4)) * (0.75 + lum * 0.6);
             c.rgb = lerp(c.rgb, petal, bloom * 0.9);
             // Winter: leaves drop (cut away), earliest trees first.
