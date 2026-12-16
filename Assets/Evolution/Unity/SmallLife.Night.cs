@@ -18,7 +18,7 @@ namespace Evolution.Game
 
         class Moth { public Fire fire; public float radius, height, speed, phase, wob; }
         readonly List<Moth> mothsOut = new List<Moth>();
-        float mothScan;
+        float mothScan, mothClock;
 
         class Badger { public Vector3 pos; public float yaw, pause, fleeUntil; public bool placed; }
         readonly Badger brock = new Badger();
@@ -127,7 +127,8 @@ namespace Evolution.Game
                 }
                 mothsOut.Clear(); mothsOut.AddRange(keep);
             }
-            float t = Time.time;
+            if (!paused) mothClock += dt;
+            float t = mothClock;
             foreach (var mo in mothsOut)
             {
                 if (!mo.fire.alive) continue;

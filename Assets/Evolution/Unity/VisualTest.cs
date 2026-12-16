@@ -850,7 +850,7 @@ namespace Evolution.Game
                                             }
                                             log.AppendLine($"small life: bees {SmallLife.BeesShown}, hedgehogs {SmallLife.HogsShown}, squirrels {SmallLife.SquirrelsShown}");
                                             // animals of the night: bats over the water at dusk, the badger, moths at a camp fire
-                                            SmallLife.TestNight = true;
+                                            SmallLife.TestNight = true; SmallLife.TestHold = true;      // held still for the shots: bats fly 2 m in one CI frame
                                             world.minute = yS + 150L * World.MinutesPerDay + 17 * 60 + 45;      // the last light: sunset is at six
                                             cam.transform.SetPositionAndRotation(keepCamP, keepCamR);
                                             for (int i = 0; i < 4; i++) yield return null;
@@ -869,7 +869,7 @@ namespace Evolution.Game
                                             if (SmallLife.BadgersShown > 0)
                                             {
                                                 Vector3 bd2 = SmallLife.FirstBadger;
-                                                cam.transform.position = bd2 + new Vector3(1.6f, 0.8f, -1.3f); cam.transform.LookAt(bd2 + Vector3.up * 0.15f);
+                                                cam.transform.position = bd2 + new Vector3(1.0f, 1.3f, -0.9f); cam.transform.LookAt(bd2 + Vector3.up * 0.15f);      // from above the grass
                                                 for (int i = 0; i < 2; i++) yield return null;
                                                 yield return Shot("60b_badger");
                                             }
@@ -880,11 +880,11 @@ namespace Evolution.Game
                                                 world.minute = yS + 150L * World.MinutesPerDay + 22 * 60;
                                                 Place(cam, world, campFire.pos + new Vec2(1.4f, -1.1f), 1.1f, campFire.pos, 0.7f);
                                                 for (int i = 0; i < 4; i++) yield return null;
-                                                if (SmallLife.MothsShown > 0) { cam.transform.position = SmallLife.FirstMoth + new Vector3(0.45f, 0.1f, -0.35f); cam.transform.LookAt(SmallLife.FirstMoth); }
+                                                if (SmallLife.MothsShown > 0) { cam.transform.position = SmallLife.FirstMoth + new Vector3(0.6f, 0.25f, -0.5f); cam.transform.LookAt(SmallLife.FirstMoth); for (int i = 0; i < 1; i++) yield return null; }
                                                 yield return Shot("60c_moths_at_fire");
                                             }
                                             log.AppendLine($"night: bats {SmallLife.BatsShown}, badgers {SmallLife.BadgersShown}, moths {SmallLife.MothsShown}, camp fire {(campFire != null)}");
-                                            SmallLife.TestNight = false;
+                                            SmallLife.TestNight = false; SmallLife.TestHold = false;
                                             // spring: blossom at the wood's edge, frog spawn in the pond
                                             WorldView.TestBlossom = true; WorldView.SnapWeather = true;
                                             world.minute = yS + 40L * World.MinutesPerDay + 12 * 60;
@@ -988,7 +988,7 @@ namespace Evolution.Game
                                     Vec2 n2 = new Vec2(nestAt.x, nestAt.z);
                                     g.WorldView.ClearArea(n2, 2.5f);       // no ferns between the camera and the nest
                                     // first the nest being built: a parent flying in with a twig
-                                    Birds.TestNestStage = 0; Birds.TestTwigPhase = 2.4f;      // on the last stretch in, the twig in its bill
+                                    Birds.TestNestStage = 0; Birds.TestTwigPhase = 3.5f;      // just landed at the nest      // on the last stretch in, the twig in its bill
                                     Place(cam, world, n2 + new Vec2(2.6f, -2.2f), 1.0f, n2, 0.5f);
                                     for (int i = 0; i < 3; i++) yield return null;
                                     log.AppendLine($"nest building: twigs carried {Birds.TwigsCarried}");

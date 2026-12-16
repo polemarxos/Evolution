@@ -28,7 +28,7 @@ namespace Evolution.Game
         readonly List<Squirrel> squirrelsOut = new List<Squirrel>();
         Vector3 squirrelCentre; bool squirrelsPlaced;
 
-        public static bool Test, TestSquirrelGround;      // for the visual test: everything out whatever the season and hour
+        public static bool Test, TestSquirrelGround, TestHold;      // for the visual test: everything out whatever the season and hour
         public static int BeesShown, HogsShown, SquirrelsShown;
         public static Vector3 FirstBee, FirstHog, FirstSquirrel;
 
@@ -52,7 +52,7 @@ namespace Evolution.Game
             var c2 = new Vec2(cp.x, cp.z);
             if (cp.y - world.HeightAt(c2) > 30f) { beesOut = false; return; }
             float dt = Mathf.Min(Time.deltaTime, 0.5f);
-            bool paused = g.CurrentSpeed() <= 0f && !Test && !TestNight;
+            bool paused = TestHold || g.CurrentSpeed() <= 0f && !Test && !TestNight;
             float h = world.HourOfDay, d = world.DayOfYear;
             float temp = world.TemperatureAt(c2);
             BeesShown = HogsShown = SquirrelsShown = 0;
