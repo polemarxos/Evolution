@@ -283,7 +283,7 @@ namespace Evolution.Game
             System.Func<Vector3, Color> spines = u =>
             {
                 float speck = Mathf.PerlinNoise(u.x * 9f + 3f, u.z * 9f + u.y * 7f);
-                return speck > 0.55f ? new Color(0.78f, 0.72f, 0.6f) : new Color(0.3f, 0.24f, 0.18f);
+                return speck > 0.62f ? new Color(0.6f, 0.53f, 0.43f) : new Color(0.27f, 0.21f, 0.15f);      // brown spines with paler tips, not cream
             };
             if (curled) { PondLife.Ellipsoid(v, n, c, t, Vector3.zero, new Vector3(0.075f, 0.07f, 0.08f), spines, 12, 8); return PondLife.Build("HedgehogBall", v, n, c, t); }
             PondLife.Ellipsoid(v, n, c, t, new Vector3(0f, 0.055f, 0f), new Vector3(0.075f, 0.06f, 0.11f), u => u.y < -0.3f ? new Color(0.5f, 0.42f, 0.32f) : spines(u), 12, 8);
@@ -299,7 +299,7 @@ namespace Evolution.Game
         static Mesh SquirrelMesh()
         {
             var v = new List<Vector3>(); var n = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>();
-            Color fur = new Color(0.62f, 0.3f, 0.13f), belly = new Color(0.9f, 0.85f, 0.75f);
+            Color fur = new Color(0.46f, 0.26f, 0.14f), belly = new Color(0.9f, 0.85f, 0.75f);
             PondLife.Ellipsoid(v, n, c, t, new Vector3(0f, 0.055f, 0f), new Vector3(0.035f, 0.04f, 0.075f), u => u.y < -0.3f ? belly : fur, 9, 6);
             PondLife.Ellipsoid(v, n, c, t, new Vector3(0f, 0.085f, 0.075f), new Vector3(0.026f, 0.026f, 0.03f), u => u.y < -0.4f ? belly : fur, 8, 5);
             for (int s = -1; s <= 1; s += 2)
