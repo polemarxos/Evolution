@@ -36,10 +36,11 @@ namespace Evolution.Game
         {
             world = w;
             rnd = new System.Random(w.seed + 313);
-            bee = BeeMesh(); beeWings = WingsMesh(); hedgehog = HogMesh(false); hedgeBall = HogMesh(true); squirrel = SquirrelMesh(); InitNight();
+            bee = BeeMesh(); beeWings = WingsMesh(); hedgehog = HogMesh(false); hedgeBall = HogMesh(true); squirrel = SquirrelMesh();
             mat = new Material(Shader.Find("Evolution/Lit")) { enableInstancing = true, name = "SmallLife" };
             mat.SetFloat("_UseVertexColor", 1f); mat.SetColor("_Color", Color.white); mat.SetFloat("_Glossiness", 0.15f);
             props = new MaterialPropertyBlock(); props.SetFloat("_InstAmbient", 1f);
+            InitNight();      // after the material: the moths' material is made from it
         }
 
         void Update()
