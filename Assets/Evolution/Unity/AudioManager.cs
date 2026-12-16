@@ -164,8 +164,12 @@ namespace Evolution.Game
             stepBudget -= 1f;
             var at = new Vec2(pos.x, pos.z);
             var b = world.BiomeAt(at);
-            SfxSynth.Surface surf = world.snow > 0.3f && b != Biome.Beach ? SfxSynth.Surface.Snow
-                : world.IsWaterAt(at) || world.FloodDepthAt(at) > 0.05f ? SfxSynth.Surface.Water
+            bool paved = GrassField.Paved.Count > 0 && GrassField.Paved.Contains((Mathf.FloorToInt(pos.x / GrassField.PaveCell), Mathf.FloorToInt(pos.z / GrassField.PaveCell)));
+            bool wading = g.WorldView != null && g.WorldView.UnderWater(pos.x, pos.z);
+            bool puddly = world.wet > 0.75f && Random.value < 0.35f;      // after heavy rain some steps land in puddles
+            SfxSynth.Surface surf = world.snow > 0.3f && b != Biome.Beach && !paved ? SfxSynth.Surface.Snow
+                : world.IsWaterAt(at) || world.FloodDepthAt(at) > 0.05f || wading || puddly ? SfxSynth.Surface.Water
+                : paved ? SfxSynth.Surface.Stone
                 : b == Biome.Beach ? SfxSynth.Surface.Sand
                 : b == Biome.Hills ? SfxSynth.Surface.Stone
                 : world.wet > 0.5f || b == Biome.Forest ? SfxSynth.Surface.Earth : SfxSynth.Surface.Grass;
@@ -397,6 +401,8 @@ namespace Evolution.Game
                     if ((at - cp).sqrMagnitude > 28f * 28f) continue;
                     var k = p.action.kind;
                     if (k == ActionKind.Build || (k == ActionKind.Gather && p.action.node != null && p.action.node.kind == NodeKind.Tree)) { PlaySynth(SfxSynth.Chop(Random.Range(0, 3)), at, 0.6f, Random.Range(0.9f, 1.1f), 40f); break; }
+                    if (k == ActionKind.Plant || (k == ActionKind.Gather && p.action.node != null && p.action.node.kind == NodeKind.RootPatch)) { if (Random.value < 0.6f) { PlaySynth(SfxSynth.Dig(Random.Range(0, 3)), WorldView.ToWorld(world, p.pos, 0.1f), 0.45f, Random.Range(0.9f, 1.1f), 25f); break; } }
+                    if (k == ActionKind.MakeFire && Random.value < 0.5f) { PlaySynth(SfxSynth.FireMaking(sim.TribeHas(p.tribe, Idea.FireBySparks) && Random.value < 0.5f ? 1 : 0), WorldView.ToWorld(world, p.pos, 0.4f), 0.45f, Random.Range(0.92f, 1.08f), 22f); break; }
                 }
             }
             // gulls crying over the shore, crows cawing over the fields
@@ -455,6 +461,48 @@ namespace Evolution.Game
                 }
             }
 
+            // children at play: shrieks and laughter while they chase each other
+            playTimer -= Time.unscaledDeltaTime;
+            if (playTimer <= 0f && paused > 0.9f)
+            {
+                playTimer = Random.Range(1.8f, 5f);
+                Person kid = null; float kd = 30f * 30f;
+                foreach (var p in sim.people)
+                {
+                    if (!p.alive || p.AgeYears < 3f || p.AgeYears >= 12f || p.action.kind != ActionKind.Wander || p.action.reason == null) continue;
+                    if (!(p.action.reason.StartsWith("Tag") || p.action.reason.StartsWith("I'll catch"))) continue;
+                    float d = (WorldView.ToWorld(world, p.pos) - cp).sqrMagnitude;
+                    if (d < kd) { kd = d; kid = p; }
+                }
+                if (kid != null)
+                {
+                    string[] calls = { "hahaha", "aaah", "wheee", "heehee", "hahah", "eee" };
+                    var c = VoiceSynth.Word(calls[Random.Range(0, calls.Length)], 2, kid.id % 5);
+                    if (c != null) PlaySynth(c, WorldView.ToWorld(world, kid.pos, 1.1f), 0.6f * voiceVolume / Mathf.Max(0.01f, ambienceVolume), Random.Range(1.05f, 1.3f), 40f);
+                }
+            }
+            // people sitting together by day talk among themselves
+            chatTimer -= Time.unscaledDeltaTime;
+            if (chatTimer <= 0f && paused > 0.9f && day > 0.3f)
+            {
+                chatTimer = Random.Range(4f, 10f);
+                Person who = null; int n = 0;
+                foreach (var p in sim.people)
+                {
+                    if (!p.alive || p.AgeYears < 6f || p.action.kind != ActionKind.Socialize || !p.action.arrived) continue;
+                    if ((WorldView.ToWorld(world, p.pos) - cp).sqrMagnitude > 25f * 25f) continue;
+                    n++;
+                    if (Random.Range(0, n) == 0) who = p;
+                }
+                if (who != null && n >= 2)
+                {
+                    string w = null; int k = 0;
+                    foreach (var wd in sim.TribeOf(who).lexicon.words.Values) { k++; if (Random.Range(0, k) == 0) w = wd.sound; }
+                    lastSpoke.Remove(who.id);
+                    OnSpeech(who, w);
+                }
+            }
+
             // small children near the camera: a baby crying for its mother, or a toddler's giggle
             babyTimer -= Time.unscaledDeltaTime;
             if (babyTimer <= 0f && paused > 0.9f)
@@ -497,7 +545,7 @@ namespace Evolution.Game
             UpdateMusic(day);
         }
 
-        float iceTimer = 20f, owlTimer = 15f, cuckooTimer = 20f;
+        float iceTimer = 20f, owlTimer = 15f, cuckooTimer = 20f, playTimer = 3f, chatTimer = 6f;
 
         /// <summary>Tawny owls calling from the woods at night (all year, most in autumn), a cuckoo by day in spring.</summary>
         void NightAndSpringCalls(Vector3 cp, Vec2 c2, float hour, float day, float paused, float greenF, float altitude)

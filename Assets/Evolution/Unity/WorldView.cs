@@ -110,6 +110,7 @@ namespace Evolution.Game
             BuildSprings();
             gameObject.AddComponent<Birds>().Init(world);
             gameObject.AddComponent<PondLife>().Init(world);
+            gameObject.AddComponent<SmallLife>().Init(world);
             GrassField.UnderWater = UnderWater;      // no grass blades under pond or river water
             gameObject.AddComponent<VillageView>().Init(sim);
             gameObject.AddComponent<CityView>().Init(sim);
@@ -673,6 +674,7 @@ namespace Evolution.Game
             // frost: a clear, still night below freezing leaves rime that the morning sun melts
             float hr = world.HourOfDay, tAir = world.TemperatureAt(world.caveEntrance);
             float frostWant = !world.raining && hr > 2.5f && hr < 10.5f ? Mathf.Clamp01((1.5f - tAir) / 4f) * Mathf.Clamp01((10.5f - hr) / 2.5f) * (1f - world.wind * 0.6f) : 0f;
+            if (TestFrost) frostWant = 1f;
             sFrost = Mathf.Lerp(sFrost, frostWant * (1f - sSnow), k);
             Shader.SetGlobalFloat("_EvoFrost", sFrost);
             // leaves lie on the ground from the first fall until the snow and rot take them in late winter
@@ -738,7 +740,7 @@ namespace Evolution.Game
         }
 
         ParticleSystem leafSkitter;
-        public static bool TestBlowingLeaves;
+        public static bool TestBlowingLeaves, TestPuddleRain, TestFrost;
 
         /// <summary>Dry fallen leaves on the ground in autumn, lifted by gusts and skittering along with the wind, a hop
         /// and a tumble at a time. Only near trees, and more the stronger the wind.</summary>
@@ -771,9 +773,13 @@ namespace Evolution.Game
             if (world.BiomeAt(c2) == Biome.Forest) trees += 3;
             float wind = TestBlowingLeaves ? 0.8f : world.wind;
             float rate = amount * Mathf.Clamp01(trees / 6f) * Mathf.Clamp01((wind - 0.2f) * 2f) * 60f;
+            if (TestBlowingLeaves) rate = 320f;      // the test has a few frames to show them
             bool low = cam.transform.position.y - world.HeightAt(c2) < 25f;
             var em = leafSkitter.emission; em.rateOverTime = low ? rate : 0f;
-            leafSkitter.transform.position = new Vector3(c2.x, Mathf.Max(world.HeightAt(c2), World.SeaLevel) + 0.15f, c2.y);
+            Vector3 ahead = cam.transform.forward; ahead.y = 0f;
+            Vec2 at = TestBlowingLeaves && ahead.sqrMagnitude > 1e-4f ? c2 + new Vec2(ahead.x, ahead.z).Normalized * 6f : c2;
+            var lsh = leafSkitter.shape; lsh.scale = TestBlowingLeaves ? new Vector3(12f, 0.1f, 12f) : new Vector3(30f, 0.1f, 30f);
+            leafSkitter.transform.position = new Vector3(at.x, Mathf.Max(world.HeightAt(at), World.SeaLevel) + 0.15f, at.y);
             var vel = leafSkitter.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
             float push = 1.5f + wind * 4f;
             vel.x = new ParticleSystem.MinMaxCurve(Mathf.Cos(world.windDir) * push * 0.5f, Mathf.Cos(world.windDir) * push);
@@ -853,6 +859,7 @@ namespace Evolution.Game
             Shader.SetGlobalFloat("_EvoWind", sWind);
             Shader.SetGlobalVector("_EvoWindDir", new Vector4(Mathf.Cos(world.windDir), 0, Mathf.Sin(world.windDir), 0));
             Shader.SetGlobalFloat("_EvoWet", sWet);
+            Shader.SetGlobalFloat("_EvoRainNow", world.raining && !(world.TemperatureAt(world.caveEntrance) < 0.5f) || TestPuddleRain ? (world.storm ? 1f : 0.6f) : 0f);      // rain (not snow) falling now: rings in the puddles
             // burned land: paint the scars into a small map of the island every few seconds
             scarTimer -= Time.unscaledDeltaTime;
             if (scarTex == null || scarTimer <= 0f)

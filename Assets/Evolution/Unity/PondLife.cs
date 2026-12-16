@@ -99,6 +99,7 @@ namespace Evolution.Game
             }
             Rivers(cp, dt, paused, h, day, frozen);
             Fireflies(cp, dt, h, day);
+            WeatherOnWater(cp, dt, h);
             Draw(drake, drakes); Draw(hen, hens); Draw(frog, frogs); Draw(heronMesh, herons); Draw(otterMesh, otters); Draw(fishMesh, fishes);
         }
 

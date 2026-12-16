@@ -26,7 +26,7 @@ Shader "Evolution/Terrain"
         float4 _TrampleScale;   // x: 1 / world size
         sampler2D _Grass, _GrassN, _Forest, _ForestN, _Sand, _SandN, _Dirt, _DirtN, _Rock, _RockN, _Snow;
         float _Tile, _SnowLine, _SeaLevel;
-        float _EvoSnow, _EvoDry, _EvoBare, _EvoFrost, _EvoLitter, _EvoBloom;
+        float _EvoSnow, _EvoDry, _EvoBare, _EvoFrost, _EvoLitter, _EvoBloom, _EvoRainNow;
 
         struct Input { float3 worldPos; float4 color : COLOR; float3 wn; float2 scar; };
 
@@ -135,6 +135,28 @@ Shader "Evolution/Terrain"
             col = lerp(col, col * 0.55 + float3(0.05, 0.035, 0.02), mud);      // brown, not black
             puddle = max(puddle, mud * 0.75);
             n = lerp(n, float3(0, 0, 1), puddle);
+            // raindrops falling into the puddles: rings spreading from scattered points, each starting at its own moment
+            if (_EvoRainNow > 0.01 && puddle > 0.01)
+            {
+                float2 rp = wp.xz * 2.2;
+                float2 rc = floor(rp);
+                float2 rf = frac(rp) - 0.5 + (float2(hash(rc), hash(rc + 7.1)) - 0.5) * 0.6;
+                float ph = frac(_Time.y * 1.4 + hash(rc + 3.3));
+                float rr = length(rf);
+                float front = ph * 0.45;
+                float ring = sin((rr - front) * 70.0) * saturate(1.0 - abs(rr - front) * 14.0) * (1.0 - ph) * step(hash(rc + 11.0), _EvoRainNow);
+                n.xy += (rf / max(rr, 1e-3)) * ring * 0.35 * puddle;
+            }
+            // a hard frost: the puddles freeze over, pale and dull, with feathery frost patterns on the ice
+            float puddleIce = saturate((_EvoFrost - 0.25) * 3.0) * puddle;
+            if (puddleIce > 0.01)
+            {
+                float fern = vnoise(wp.xz * 6.0) * 0.5 + vnoise(wp.xz * 17.0 + 3.1) * 0.3 + vnoise(wp.xz * 41.0) * 0.2;
+                float feathers = saturate((abs(fern - 0.5) < 0.06 ? 1.0 : 0.0) + saturate((fern - 0.62) * 4.0));
+                float3 iceCol = lerp(float3(0.42, 0.47, 0.52), float3(0.78, 0.82, 0.86), feathers);
+                col = lerp(col, iceCol, puddleIce);
+                puddle *= 1.0 - puddleIce * feathers * 0.7;      // frosted feathers are matte, the clear ice between them shines
+            }
             wet = max(wet, soak * 0.6);
 
             o.Albedo = col;

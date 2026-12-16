@@ -182,6 +182,72 @@ namespace Evolution.Game
             OttersShown++;
         }
 
+        // ------------------------------------------------------------ weather on the water
+
+        ParticleSystem mist;
+        public static bool TestMist, TestRainRings;
+        public static int RainRings;
+
+        /// <summary>The water surface at a point: a pond's level, a river's, or NaN on dry land.</summary>
+        float SurfaceAt(Vec2 q)
+        {
+            var wv = EvolutionGame.Instance.WorldView;
+            if (!wv.UnderWater(q.x, q.y)) return float.NaN;
+            float rl = world.RiverLevelAt(q);
+            if (!float.IsNaN(rl)) return rl;
+            return wv.WaterLevelAt(q);
+        }
+
+        /// <summary>Rain falling on ponds and rivers near the camera: rings everywhere on the water. On still, cool
+        /// mornings mist lies on the water and drifts slowly off it with the air.</summary>
+        void WeatherOnWater(Vector3 cp, float dt, float h)
+        {
+            var c2 = new Vec2(cp.x, cp.z);
+            float temp = world.TemperatureAt(c2);
+            bool rain = world.raining && temp > 0.5f || TestRainRings;
+            if (rain && cp.y - world.HeightAt(c2) < 30f)
+            {
+                int n = Mathf.Min(40, Mathf.CeilToInt(dt * (world.storm ? 60f : 35f)));
+                for (int i = 0; i < n; i++)
+                {
+                    var q = c2 + new Vec2((float)rnd.NextDouble() * 2f - 1f, (float)rnd.NextDouble() * 2f - 1f) * 22f;
+                    float lv = SurfaceAt(q);
+                    if (float.IsNaN(lv)) continue;
+                    EvolutionGame.Instance.Creatures.RingAt(new Vector3(q.x, lv + 0.03f, q.y), 0.35f + (float)rnd.NextDouble() * 0.25f);
+                    RainRings++;
+                }
+            }
+            // morning mist on the water
+            float morning = Mathf.Clamp01(1f - Mathf.Abs(h - 6.5f) / 3f);
+            float misty = TestMist ? 1f : morning * Mathf.Clamp01((15f - temp) / 8f) * Mathf.Clamp01((0.4f - world.wind) * 4f) * (world.raining ? 0f : 1f) * (world.pondIce > 0.6f ? 0.3f : 1f);
+            if (misty < 0.05f || cp.y - world.HeightAt(c2) > 120f) { if (mist != null && mist.isPlaying) mist.Stop(); return; }
+            if (mist == null)
+            {
+                mist = new GameObject("Water mist").AddComponent<ParticleSystem>();
+                mist.transform.SetParent(transform);
+                var m = mist.main; m.startLifetime = new ParticleSystem.MinMaxCurve(10f, 18f); m.startSpeed = 0f; m.startSize = new ParticleSystem.MinMaxCurve(4f, 8f);
+                m.startColor = new Color(0.86f, 0.88f, 0.9f, 0.16f); m.maxParticles = 600; m.simulationSpace = ParticleSystemSimulationSpace.World;
+                m.startRotation = new ParticleSystem.MinMaxCurve(0f, 6.28f);
+                var e = mist.emission; e.enabled = false;
+                var sz = mist.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.7f, 1f, 1.4f));
+                var col = mist.colorOverLifetime; col.enabled = true;
+                var gr = new Gradient(); gr.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.3f), new GradientAlphaKey(1f, 0.7f), new GradientAlphaKey(0f, 1f) });
+                col.color = gr;
+                var r = mist.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = WorldView.SmokeParticleMaterial; r.sortMode = ParticleSystemSortMode.Distance;
+                mist.Play();
+            }
+            if (!mist.isPlaying) mist.Play();
+            int want = Mathf.CeilToInt(dt * 14f * misty);
+            for (int i = 0; i < want; i++)
+            {
+                var q = c2 + new Vec2((float)rnd.NextDouble() * 2f - 1f, (float)rnd.NextDouble() * 2f - 1f) * 70f;
+                float lv = SurfaceAt(q);
+                if (float.IsNaN(lv)) continue;
+                var ep = new ParticleSystem.EmitParams { position = new Vector3(q.x, lv + 0.3f + (float)rnd.NextDouble() * 0.9f, q.y), velocity = new Vector3(Mathf.Cos(world.windDir), 0.02f, Mathf.Sin(world.windDir)) * (0.15f + world.wind * 0.6f), applyShapeToPosition = false };
+                mist.Emit(ep, 1);
+            }
+        }
+
         // ------------------------------------------------------------ fireflies
 
         void Fireflies(Vector3 cp, float dt, float h, float day)

@@ -144,6 +144,37 @@ namespace Evolution.Game
             }, 400 + variant);
         }
 
+        /// <summary>A digging stick going into soil: a dull thud and the crumble of earth turned over.</summary>
+        public static AudioClip Dig(int variant)
+        {
+            var thud = new Filter(140f + variant * 25f, 120f); var crumble = new Filter(1800f, 2200f);
+            return Make("dig" + variant, 0.5f, (i, r) =>
+            {
+                float t = i / (float)Rate;
+                float n = Noise(r);
+                float hit = thud.Run(n) * Mathf.Exp(-t * 35f) * 6f;
+                float soil = crumble.Run(n) * Mathf.Clamp01((t - 0.05f) * 20f) * Mathf.Exp(-(t - 0.05f) * 9f) * (0.6f + 0.4f * Mathf.PerlinNoise(t * 60f, variant)) * 1.4f;
+                return hit + (t > 0.05f ? soil : 0f);
+            }, 4600 + variant);
+        }
+
+        /// <summary>Making fire: variant 0 the squeak and hiss of a bow drill, 1 a flint struck on pyrite (click and fizz).</summary>
+        public static AudioClip FireMaking(int variant)
+        {
+            var hiss = new Filter(3500f, 3000f); float ph = 0f;
+            return Make("firemake" + variant, variant == 0 ? 1.4f : 0.35f, (i, r) =>
+            {
+                float t = i / (float)Rate;
+                float n = Noise(r);
+                if (variant == 1) return n * Mathf.Exp(-t * 90f) * 1.2f + hiss.Run(n) * Mathf.Exp(-t * 14f) * 0.8f;
+                // the bow going back and forth: a rubbing squeal that rises and falls with each stroke
+                float stroke = Mathf.Abs(Mathf.Sin(t * Mathf.PI * 2.6f));
+                float f = 600f + stroke * 500f;
+                ph += 2f * Mathf.PI * f / Rate;
+                return (Mathf.Sin(ph) * 0.25f + hiss.Run(n) * 1.3f) * stroke * Mathf.Clamp01(t * 10f) * Mathf.Clamp01((1.4f - t) * 6f);
+            }, 4700 + variant);
+        }
+
         /// <summary>A tawny owl: a long hoot, a pause, then a wavering "hoo-hoo-hooo" (variant 1 is the female's sharp
         /// "ke-wick").</summary>
         public static AudioClip Owl(int variant)

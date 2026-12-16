@@ -737,6 +737,87 @@ namespace Evolution.Game
                                             yield return Shot(name);
                                         }
                                         log.AppendLine($"forest floor at {wood.x:0},{wood.y:0}, biome {world.BiomeAt(wood)}");
+                                        // autumn leaves skittering along the ground, from low down
+                                        {
+                                            world.minute = yS + 225L * World.MinutesPerDay + 11 * 60;
+                                            WorldView.TestBlowingLeaves = true;
+                                            Place(cam, world, wood + new Vec2(-2f, -1f), 0.45f, wood + new Vec2(4f, 2f), 0.1f);
+                                            for (int i = 0; i < 12; i++) yield return null;
+                                            yield return Shot("59q_leaves_blowing");
+                                            WorldView.TestBlowingLeaves = false;
+                                        }
+                                        // small life: a bee at the flowers, a hedgehog at dusk, a squirrel on a trunk
+                                        SmallLife.Test = true;
+                                        {
+                                            Vec2 mead = FindBiome(world, Biome.Grassland, cs + new Vec2(-30f, 30f));
+                                            world.minute = yS + 120L * World.MinutesPerDay + 13 * 60;
+                                            Place(cam, world, mead, 1.4f, mead + new Vec2(3f, 0f), 0f);
+                                            for (int i = 0; i < 4; i++) yield return null;
+                                            if (SmallLife.BeesShown > 0)
+                                            {
+                                                Vector3 bp = SmallLife.FirstBee;
+                                                cam.transform.position = bp + new Vector3(0.18f, 0.06f, -0.14f); cam.transform.LookAt(bp);
+                                                float fovS = cam.fieldOfView; cam.fieldOfView = 30f;
+                                                for (int i = 0; i < 2; i++) yield return null;
+                                                yield return Shot("59r_bee");
+                                                cam.fieldOfView = fovS;
+                                            }
+                                            world.minute = yS + 150L * World.MinutesPerDay + 20 * 60 + 30;      // a summer dusk
+                                            Place(cam, world, mead, 1.2f, mead + new Vec2(3f, 0f), 0f);
+                                            for (int i = 0; i < 4; i++) yield return null;
+                                            if (SmallLife.HogsShown > 0)
+                                            {
+                                                Vector3 hp2 = SmallLife.FirstHog;
+                                                cam.transform.position = hp2 + new Vector3(0.6f, 0.4f, -0.5f); cam.transform.LookAt(hp2 + Vector3.up * 0.05f);
+                                                for (int i = 0; i < 2; i++) yield return null;
+                                                yield return Shot("59s_hedgehog");
+                                            }
+                                            world.minute = yS + 160L * World.MinutesPerDay + 10 * 60;
+                                            Place(cam, world, wood, 1.6f, wood + new Vec2(4f, 0f), 1.5f);
+                                            for (int i = 0; i < 4; i++) yield return null;
+                                            if (SmallLife.SquirrelsShown > 0)
+                                            {
+                                                Vector3 sq = SmallLife.FirstSquirrel;
+                                                cam.transform.position = sq + new Vector3(1.6f, -0.3f, -1.4f); cam.transform.LookAt(sq);
+                                                float fovQ = cam.fieldOfView; cam.fieldOfView = 40f;
+                                                for (int i = 0; i < 2; i++) yield return null;
+                                                yield return Shot("59t_squirrel");
+                                                cam.fieldOfView = fovQ;
+                                            }
+                                            log.AppendLine($"small life: bees {SmallLife.BeesShown}, hedgehogs {SmallLife.HogsShown}, squirrels {SmallLife.SquirrelsShown}");
+                                        }
+                                        SmallLife.Test = false;
+                                        // weather on the land and water: morning mist on the pond, rain in the puddles and on the water, frozen puddles
+                                        {
+                                            world.minute = yS + 200L * World.MinutesPerDay + 6 * 60;
+                                            PondLife.TestMist = true;
+                                            cam.transform.SetPositionAndRotation(keepCamP, keepCamR);
+                                            for (int i = 0; i < 12; i++) yield return null;
+                                            yield return Shot("59u_morning_mist");
+                                            PondLife.TestMist = false;
+                                            world.minute = yS + 150L * World.MinutesPerDay + 14 * 60;
+                                            bool keepRain = world.raining; float keepWet = world.wet;
+                                            world.raining = true; world.wet = 1f;
+                                            PondLife.TestRainRings = true; WorldView.TestPuddleRain = true;
+                                            Vec2 flat = FlatSpot(world, FindBiome(world, Biome.Grassland, cs + new Vec2(20f, -25f)));
+                                            Place(cam, world, flat, 1.5f, flat + new Vec2(4f, 0f), 0f);
+                                            for (int i = 0; i < 6; i++) yield return null;
+                                            yield return Shot("59v_rain_puddles");
+                                            cam.transform.SetPositionAndRotation(keepCamP, keepCamR);
+                                            for (int i = 0; i < 4; i++) yield return null;
+                                            log.AppendLine($"rain rings on water {PondLife.RainRings}");
+                                            yield return Shot("59w_rain_on_pond");
+                                            PondLife.TestRainRings = false; WorldView.TestPuddleRain = false;
+                                            world.raining = false; world.wet = 1f;
+                                            world.minute = yS + 300L * World.MinutesPerDay + 8 * 60;
+                                            float keepSnowF = world.snow; world.snow = 0f;
+                                            WorldView.TestFrost = true;
+                                            Place(cam, world, flat, 1.5f, flat + new Vec2(4f, 0f), 0f);
+                                            for (int i = 0; i < 6; i++) yield return null;
+                                            yield return Shot("59x_frozen_puddles");
+                                            WorldView.TestFrost = false; world.snow = keepSnowF;
+                                            world.raining = keepRain; world.wet = keepWet;
+                                        }
                                         WorldView.TestForestFloor = false; WorldView.TestBlowingLeaves = false;
                                         world.minute = keepM3;
                                         g.WorldView.TestRebuildGround();

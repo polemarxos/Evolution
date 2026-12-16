@@ -150,6 +150,18 @@ patches (brown ceps, red fly agarics, clusters of small pale ones) while dry lea
 wind. The birds sing hardest at dawn, go quiet in the midday heat and pick up again in the evening; at night you'll
 hear owls in the woods, and in spring a cuckoo calling from somewhere off in the trees.
 
+Look closely and there's small life everywhere. Bees work the flowers on warm days, squirrels dash across the
+woodland floor and up the trunks, and at dusk a hedgehog may come snuffling through the grass (it rolls into a ball
+if someone gets close).
+
+The weather leaves its mark on the land. Rain makes rings in the puddles and all over the ponds and rivers, and the
+puddles slowly dry up afterwards. On a cold, clear morning they freeze over with feathery frost on the ice, and on
+still, cool mornings mist lies on the water and drifts off it.
+
+You can hear what people are doing: footsteps that sound different on grass, sand, snow, stone paving and through
+water, the thud of a digging stick, the squeak of a fire drill, children shrieking and laughing as they chase each
+other, and people chatting when they sit together.
+
 ## Crafts
 
 Get the camera close to someone making things and you can watch it happen. Flint chips fly off the hammerstone
