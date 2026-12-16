@@ -650,7 +650,7 @@ namespace Evolution.Game
             float autumn = d >= 180 ? Smooth(185, 240, d) : 0f;           // leaves turn, then fall; spring leaves come out green
             float bare = d >= 180 ? Smooth(245, 290, d) : 1f - Smooth(15, 50, d);
             float dry = (world.drought ? 0.85f : 0.3f) * Smooth(110, 160, d) * (1f - Smooth(200, 240, d));
-            float k = Mathf.Clamp01(Time.unscaledDeltaTime * 0.8f);
+            float k = SnapWeather ? 1f : Mathf.Clamp01(Time.unscaledDeltaTime * 0.8f);
             sAutumn = Mathf.Lerp(sAutumn, autumn, k); sBare = Mathf.Lerp(sBare, bare, k);
             sDry = Mathf.Lerp(sDry, dry, k); sSnow = Mathf.Lerp(sSnow, world.snow, k); sIce = Mathf.Lerp(sIce, world.pondIce, k);
             bool lilies = (d >= 40 && d < 220 || TestLilies) && sIce < 0.1f;      // pads up in late spring, gone by mid-autumn and under ice
@@ -674,7 +674,7 @@ namespace Evolution.Game
             // frost: a clear, still night below freezing leaves rime that the morning sun melts
             float hr = world.HourOfDay, tAir = world.TemperatureAt(world.caveEntrance);
             float frostWant = !world.raining && hr > 2.5f && hr < 10.5f ? Mathf.Clamp01((1.5f - tAir) / 4f) * Mathf.Clamp01((10.5f - hr) / 2.5f) * (1f - world.wind * 0.6f) : 0f;
-            if (TestFrost) frostWant = 1f;
+            if (TestFrost) frostWant = 0.7f;
             sFrost = Mathf.Lerp(sFrost, frostWant * (1f - sSnow), k);
             Shader.SetGlobalFloat("_EvoFrost", sFrost);
             // leaves lie on the ground from the first fall until the snow and rot take them in late winter
@@ -741,6 +741,7 @@ namespace Evolution.Game
 
         ParticleSystem leafSkitter;
         public static bool TestBlowingLeaves, TestPuddleRain, TestFrost;
+        public static bool SnapWeather;      // for the visual test: weather shows at once instead of easing in
 
         /// <summary>Dry fallen leaves on the ground in autumn, lifted by gusts and skittering along with the wind, a hop
         /// and a tumble at a time. Only near trees, and more the stronger the wind.</summary>

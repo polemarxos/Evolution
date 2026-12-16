@@ -756,13 +756,13 @@ namespace Evolution.Game
                                             if (SmallLife.BeesShown > 0)
                                             {
                                                 Vector3 bp = SmallLife.FirstBee;
-                                                cam.transform.position = bp + new Vector3(0.18f, 0.06f, -0.14f); cam.transform.LookAt(bp);
-                                                float fovS = cam.fieldOfView; cam.fieldOfView = 30f;
+                                                cam.transform.position = bp + new Vector3(0.45f, 0.35f, -0.4f); cam.transform.LookAt(bp);      // from above the grass tops, so no blade is in front
+                                                float fovS = cam.fieldOfView; cam.fieldOfView = 18f;
                                                 for (int i = 0; i < 2; i++) yield return null;
                                                 yield return Shot("59r_bee");
                                                 cam.fieldOfView = fovS;
                                             }
-                                            world.minute = yS + 150L * World.MinutesPerDay + 20 * 60 + 30;      // a summer dusk
+                                            world.minute = yS + 150L * World.MinutesPerDay + 18 * 60 + 15;      // early evening light (the test lets it out before dusk)
                                             Place(cam, world, mead, 1.2f, mead + new Vec2(3f, 0f), 0f);
                                             for (int i = 0; i < 4; i++) yield return null;
                                             if (SmallLife.HogsShown > 0)
@@ -789,14 +789,14 @@ namespace Evolution.Game
                                         SmallLife.Test = false;
                                         // weather on the land and water: morning mist on the pond, rain in the puddles and on the water, frozen puddles
                                         {
-                                            world.minute = yS + 200L * World.MinutesPerDay + 6 * 60;
+                                            world.minute = yS + 170L * World.MinutesPerDay + 7 * 60 + 30;
                                             PondLife.TestMist = true;
                                             cam.transform.SetPositionAndRotation(keepCamP, keepCamR);
                                             for (int i = 0; i < 12; i++) yield return null;
                                             yield return Shot("59u_morning_mist");
                                             PondLife.TestMist = false;
                                             world.minute = yS + 150L * World.MinutesPerDay + 14 * 60;
-                                            bool keepRain = world.raining; float keepWet = world.wet;
+                                            bool keepRain = world.raining; float keepWet = world.wet; WorldView.SnapWeather = true;
                                             world.raining = true; world.wet = 1f;
                                             PondLife.TestRainRings = true; WorldView.TestPuddleRain = true;
                                             Vec2 flat = FlatSpot(world, FindBiome(world, Biome.Grassland, cs + new Vec2(20f, -25f)));
@@ -805,7 +805,7 @@ namespace Evolution.Game
                                             yield return Shot("59v_rain_puddles");
                                             cam.transform.SetPositionAndRotation(keepCamP, keepCamR);
                                             for (int i = 0; i < 4; i++) yield return null;
-                                            log.AppendLine($"rain rings on water {PondLife.RainRings}");
+                                            log.AppendLine($"rain rings on water {PondLife.RainRings}, wet shown {Shader.GetGlobalFloat("_EvoWet"):0.00}");
                                             yield return Shot("59w_rain_on_pond");
                                             PondLife.TestRainRings = false; WorldView.TestPuddleRain = false;
                                             world.raining = false; world.wet = 1f;
@@ -815,7 +815,8 @@ namespace Evolution.Game
                                             Place(cam, world, flat, 1.5f, flat + new Vec2(4f, 0f), 0f);
                                             for (int i = 0; i < 6; i++) yield return null;
                                             yield return Shot("59x_frozen_puddles");
-                                            WorldView.TestFrost = false; world.snow = keepSnowF;
+                                            log.AppendLine($"frost shown {Shader.GetGlobalFloat("_EvoFrost"):0.00}, snow {Shader.GetGlobalFloat("_EvoSnow"):0.00}");
+                                            WorldView.TestFrost = false; world.snow = keepSnowF; WorldView.SnapWeather = false;
                                             world.raining = keepRain; world.wet = keepWet;
                                         }
                                         WorldView.TestForestFloor = false; WorldView.TestBlowingLeaves = false;

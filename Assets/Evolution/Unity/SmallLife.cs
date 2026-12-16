@@ -24,7 +24,7 @@ namespace Evolution.Game
         class Hog { public Vector3 pos; public float yaw, pause, curledUntil; public bool placed; }
         readonly Hog hog = new Hog();
 
-        class Squirrel { public Vector3 pos; public Vector3 tree; public float yaw, state, until, climb, height; public int mode; }      // mode 0 on the ground, 1 going up, 2 sitting up the trunk, 3 coming down
+        class Squirrel { public Vector3 pos; public Vector3 tree; public float trunk = 0.2f, yaw, state, until, climb, height; public int mode; }      // mode 0 on the ground, 1 going up, 2 sitting up the trunk, 3 coming down
         readonly List<Squirrel> squirrelsOut = new List<Squirrel>();
         Vector3 squirrelCentre; bool squirrelsPlaced;
 
@@ -177,14 +177,25 @@ namespace Evolution.Game
             if (!squirrelsPlaced || (new Vector2(squirrelCentre.x - cp.x, squirrelCentre.z - cp.z)).sqrMagnitude > 30f * 30f)
             {
                 squirrelsOut.Clear(); squirrelsPlaced = true; squirrelCentre = cp;
-                var trees = new List<Vector3>();
-                foreach (var n in world.NodesNear(new Vec2(cp.x, cp.z), 40)) if (n.alive && n.kind == NodeKind.Tree) { trees.Add(GroundAt(n.pos, 0f)); if (trees.Count > 30) break; }
+                var trees = new List<Vector3>(); radii.Clear();
+                // the trunks of the woods as drawn: obstacles of trunk size standing in forest
+                ObstacleMap.Near(cp.x, cp.z, 40f, obstacles);
+                foreach (var o in obstacles)
+                {
+                    if (o.z < 0.12f || o.z > 0.45f) continue;      // trunk-sized, not a boulder
+                    var q = new Vec2(o.x, o.y);
+                    if (world.BiomeAt(q) != Biome.Forest) continue;
+                    var gp = GroundAt(q, 0f);
+                    trees.Add(new Vector3(gp.x, gp.y, gp.z)); radii.Add(o.z);
+                    if (trees.Count >= 30) break;
+                }
+                foreach (var n in world.NodesNear(new Vec2(cp.x, cp.z), 40)) { if (trees.Count >= 30) break; if (n.alive && n.kind == NodeKind.Tree) { trees.Add(GroundAt(n.pos, 0f)); radii.Add(0.25f); } }
                 if (trees.Count < 2) return;
                 int count = Mathf.Min(trees.Count / 4 + 1, 3);
                 for (int i = 0; i < count; i++)
                 {
-                    var t = trees[rnd.Next(trees.Count)];
-                    squirrelsOut.Add(new Squirrel { tree = t, pos = t + new Vector3(0.25f, 0f, 0f), mode = 2, height = 2f + (float)rnd.NextDouble() * 3f, climb = 2f, until = Time.time + 2f + (float)rnd.NextDouble() * 6f });
+                    int ti = rnd.Next(trees.Count); var t = trees[ti];
+                    squirrelsOut.Add(new Squirrel { tree = t, trunk = radii[ti], pos = t + new Vector3(0.25f, 0f, 0f), mode = 2, height = 2f + (float)rnd.NextDouble() * 3f, climb = 2f, until = Time.time + 2f + (float)rnd.NextDouble() * 6f });
                 }
                 treeList = trees;
             }
@@ -215,7 +226,7 @@ namespace Evolution.Game
                             break;
                         case 3:
                             s.climb = Mathf.MoveTowards(s.climb, 0f, dt * 2.6f);
-                            if (s.climb <= 0f && treeList != null && treeList.Count > 0) { s.mode = 0; s.tree = treeList[rnd.Next(treeList.Count)]; s.until = now + 0.5f; }
+                            if (s.climb <= 0f && treeList != null && treeList.Count > 0) { s.mode = 0; int ti = rnd.Next(treeList.Count); s.tree = treeList[ti]; s.trunk = radii[ti]; s.until = now + 0.5f; }
                             break;
                     }
                 }
@@ -224,7 +235,7 @@ namespace Evolution.Game
                 else
                 {
                     // on the trunk: head up (or down coming down), clinging to the bark on the side away from the tree's middle
-                    Vector3 at = s.tree + new Vector3(0.22f, s.climb, 0f);
+                    Vector3 at = s.tree + new Vector3(s.trunk + 0.05f, s.climb, 0f);      // clinging to the bark, not inside the trunk
                     m = Matrix4x4.TRS(at, Quaternion.Euler(0f, -90f, 0f) * Quaternion.Euler(s.mode == 3 ? 80f : -80f, 0f, 0f), Vector3.one);
                     s.pos = at;
                 }
@@ -233,7 +244,7 @@ namespace Evolution.Game
                 SquirrelsShown++;
             }
         }
-        List<Vector3> treeList;
+        List<Vector3> treeList; readonly List<float> radii = new List<float>(); readonly List<Vector3> obstacles = new List<Vector3>();
 
         void Draw(Mesh mesh, List<Matrix4x4> list)
         {

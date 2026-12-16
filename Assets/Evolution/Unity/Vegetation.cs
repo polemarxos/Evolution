@@ -263,6 +263,19 @@ namespace Evolution.Game
                     if (grid.TryGetValue(Key(i, j), out var l)) l.RemoveAll(e => e.owner == owner && (e.c.x - x) * (e.c.x - x) + (e.c.y - z) * (e.c.y - z) < r2);
         }
 
+        /// <summary>Obstacles (trunks, rocks) whose centres lie within a radius: (x, z, their radius) each, no duplicates.</summary>
+        public static void Near(float x, float z, float radius, List<Vector3> into)
+        {
+            into.Clear();
+            int x0 = Mathf.FloorToInt((x - radius) / Cell), x1 = Mathf.FloorToInt((x + radius) / Cell), z0 = Mathf.FloorToInt((z - radius) / Cell), z1 = Mathf.FloorToInt((z + radius) / Cell);
+            var seen = new HashSet<Vector3>();
+            for (int i = x0; i <= x1; i++)
+                for (int j = z0; j <= z1; j++)
+                    if (grid.TryGetValue(Key(i, j), out var l))
+                        foreach (var e in l)
+                            if ((e.c.x - x) * (e.c.x - x) + (e.c.y - z) * (e.c.y - z) < radius * radius && seen.Add(e.c)) into.Add(e.c);
+        }
+
         public static void Add(float x, float z, float r, int owner)
         {
             if (r < 0.12f) return;
