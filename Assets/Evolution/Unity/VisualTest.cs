@@ -762,13 +762,13 @@ namespace Evolution.Game
                                                 yield return Shot("59r_bee");
                                                 cam.fieldOfView = fovS;
                                             }
-                                            world.minute = yS + 150L * World.MinutesPerDay + 18 * 60 + 15;      // early evening light (the test lets it out before dusk)
+                                            world.minute = yS + 150L * World.MinutesPerDay + 16 * 60 + 30;      // afternoon light (the test lets it out before dusk)
                                             Place(cam, world, mead, 1.2f, mead + new Vec2(3f, 0f), 0f);
                                             for (int i = 0; i < 4; i++) yield return null;
                                             if (SmallLife.HogsShown > 0)
                                             {
                                                 Vector3 hp2 = SmallLife.FirstHog;
-                                                cam.transform.position = hp2 + new Vector3(0.6f, 0.4f, -0.5f); cam.transform.LookAt(hp2 + Vector3.up * 0.05f);
+                                                cam.transform.position = hp2 + new Vector3(0.55f, 0.75f, -0.5f); cam.transform.LookAt(hp2 + Vector3.up * 0.05f);      // from above the grass
                                                 for (int i = 0; i < 2; i++) yield return null;
                                                 yield return Shot("59s_hedgehog");
                                             }
@@ -778,8 +778,8 @@ namespace Evolution.Game
                                             if (SmallLife.SquirrelsShown > 0)
                                             {
                                                 Vector3 sq = SmallLife.FirstSquirrel;
-                                                cam.transform.position = sq + new Vector3(1.6f, -0.3f, -1.4f); cam.transform.LookAt(sq);
-                                                float fovQ = cam.fieldOfView; cam.fieldOfView = 40f;
+                                                cam.transform.position = sq + new Vector3(1.1f, -0.25f, 0.15f); cam.transform.LookAt(sq);      // square on to the side of the trunk it clings to
+                                                float fovQ = cam.fieldOfView; cam.fieldOfView = 32f;
                                                 for (int i = 0; i < 2; i++) yield return null;
                                                 yield return Shot("59t_squirrel");
                                                 cam.fieldOfView = fovQ;
@@ -800,7 +800,10 @@ namespace Evolution.Game
                                             world.raining = true; world.wet = 1f;
                                             PondLife.TestRainRings = true; WorldView.TestPuddleRain = true;
                                             Vec2 flat = FlatSpot(world, FindBiome(world, Biome.Grassland, cs + new Vec2(20f, -25f)));
-                                            Place(cam, world, flat, 1.5f, flat + new Vec2(4f, 0f), 0f);
+                                            Vec2 pud = PuddleSpot(world, flat, out float pudM, out float pudNy);
+                                            log.AppendLine($"puddle spot mask {pudM:0.00}, ground normal y {pudNy:0.000}");
+                                            Place(cam, world, pud + new Vec2(-3.5f, -1.5f), 1.6f, pud, 0f);
+                                            cam.transform.LookAt(new Vector3(pud.x, world.HeightAt(pud), pud.y));
                                             for (int i = 0; i < 6; i++) yield return null;
                                             yield return Shot("59v_rain_puddles");
                                             cam.transform.SetPositionAndRotation(keepCamP, keepCamR);
@@ -812,7 +815,8 @@ namespace Evolution.Game
                                             world.minute = yS + 300L * World.MinutesPerDay + 8 * 60;
                                             float keepSnowF = world.snow; world.snow = 0f;
                                             WorldView.TestFrost = true;
-                                            Place(cam, world, flat, 1.5f, flat + new Vec2(4f, 0f), 0f);
+                                            Place(cam, world, pud + new Vec2(-3.5f, -1.5f), 1.6f, pud, 0f);
+                                            cam.transform.LookAt(new Vector3(pud.x, world.HeightAt(pud), pud.y));
                                             for (int i = 0; i < 6; i++) yield return null;
                                             yield return Shot("59x_frozen_puddles");
                                             log.AppendLine($"frost shown {Shader.GetGlobalFloat("_EvoFrost"):0.00}, snow {Shader.GetGlobalFloat("_EvoSnow"):0.00}");
@@ -1525,6 +1529,29 @@ namespace Evolution.Game
         }
 
         /// <summary>The flattest walkable ground within 60 m (for set pieces that must not sit on a steep hillside).</summary>
+        // the terrain shader's puddle mask, worked out on the CPU, so the test can look where water would stand
+        static float ShHash(float x, float y) { double v = System.Math.Sin(x * 127.1 + y * 311.7) * 43758.5453; return (float)(v - System.Math.Floor(v)); }
+        static float ShNoise(float x, float y)
+        {
+            float ix = Mathf.Floor(x), iy = Mathf.Floor(y), fx = x - ix, fy = y - iy, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+            return Mathf.Lerp(Mathf.Lerp(ShHash(ix, iy), ShHash(ix + 1, iy), ux), Mathf.Lerp(ShHash(ix, iy + 1), ShHash(ix + 1, iy + 1), ux), uy);
+        }
+        static Vec2 PuddleSpot(World w, Vec2 near, out float best, out float bestNy)
+        {
+            Vec2 at = near; best = -1f; bestNy = 0f;
+            for (int i = 0; i < 900; i++)
+            {
+                float a = i * 2.39996f, r = 2f + i * 0.09f;
+                var q = near + new Vec2(Mathf.Cos(a) * r, Mathf.Sin(a) * r);
+                if (!w.IsWalkable(q) || w.BiomeAt(q) == Biome.Beach) continue;
+                float dx = w.HeightAt(q + new Vec2(0.5f, 0f)) - w.HeightAt(q - new Vec2(0.5f, 0f)), dz = w.HeightAt(q + new Vec2(0f, 0.5f)) - w.HeightAt(q - new Vec2(0f, 0.5f));
+                float ny = 1f / Mathf.Sqrt(1f + dx * dx + dz * dz);
+                float m = Mathf.Clamp01((ShNoise(q.x * 0.11f, q.y * 0.11f) * 0.6f + ShNoise(q.x * 0.43f, q.y * 0.43f) * 0.4f - 0.5f) * 8f) * Mathf.Clamp01((ny - 0.978f) * 70f);
+                if (m > best) { best = m; at = q; bestNy = ny; }
+            }
+            return at;
+        }
+
         static Vec2 FlatSpot(World w, Vec2 near)
         {
             Vec2 best = near; float bestSlope = float.MaxValue;

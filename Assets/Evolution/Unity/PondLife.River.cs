@@ -184,7 +184,7 @@ namespace Evolution.Game
 
         // ------------------------------------------------------------ weather on the water
 
-        ParticleSystem mist;
+        ParticleSystem mist; bool mistWarmed;
         public static bool TestMist, TestRainRings;
         public static int RainRings;
 
@@ -237,15 +237,19 @@ namespace Evolution.Game
                 mist.Play();
             }
             if (!mist.isPlaying) mist.Play();
-            int want = Mathf.CeilToInt(dt * 14f * misty);
-            for (int i = 0; i < want; i++)
+            bool warm = TestMist && !mistWarmed;      // the test shows a morning that has been misty for a while
+            int want = warm ? 260 : Mathf.CeilToInt(dt * 18f * misty);
+            for (int i = 0, tries = 0; i < want && tries < want * 12; tries++)
             {
                 var q = c2 + new Vec2((float)rnd.NextDouble() * 2f - 1f, (float)rnd.NextDouble() * 2f - 1f) * 70f;
                 float lv = SurfaceAt(q);
                 if (float.IsNaN(lv)) continue;
+                i++;
                 var ep = new ParticleSystem.EmitParams { position = new Vector3(q.x, lv + 0.3f + (float)rnd.NextDouble() * 0.9f, q.y), velocity = new Vector3(Mathf.Cos(world.windDir), 0.02f, Mathf.Sin(world.windDir)) * (0.15f + world.wind * 0.6f), applyShapeToPosition = false };
                 mist.Emit(ep, 1);
             }
+            if (warm) { mist.Simulate(5f, true, false, false); mist.Play(); mistWarmed = true; }
+            if (!TestMist) mistWarmed = false;
         }
 
         // ------------------------------------------------------------ fireflies

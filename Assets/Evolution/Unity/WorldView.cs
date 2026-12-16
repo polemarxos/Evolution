@@ -674,7 +674,7 @@ namespace Evolution.Game
             // frost: a clear, still night below freezing leaves rime that the morning sun melts
             float hr = world.HourOfDay, tAir = world.TemperatureAt(world.caveEntrance);
             float frostWant = !world.raining && hr > 2.5f && hr < 10.5f ? Mathf.Clamp01((1.5f - tAir) / 4f) * Mathf.Clamp01((10.5f - hr) / 2.5f) * (1f - world.wind * 0.6f) : 0f;
-            if (TestFrost) frostWant = 0.7f;
+            if (TestFrost) frostWant = 0.5f;
             sFrost = Mathf.Lerp(sFrost, frostWant * (1f - sSnow), k);
             Shader.SetGlobalFloat("_EvoFrost", sFrost);
             // leaves lie on the ground from the first fall until the snow and rot take them in late winter
