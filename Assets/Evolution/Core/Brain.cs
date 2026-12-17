@@ -338,6 +338,15 @@ namespace Evolution.Core
                         Person mate = null; float md = 25f * 25f;
                         foreach (var o in alivePeople) if (o != p && o.tribe == p.tribe && o.AgeYears >= 3f && o.AgeYears < 12f) { float dd = Vec2.SqrDist(o.pos, p.pos); if (dd < md) { md = dd; mate = o; } }
                         if (mate != null && p.hunger < 0.4f && p.thirst < 0.4f && p.cold < 0.2f && world.Season != Season.Winter) Add(idle * 0.5f, ActionKind.Wander, mate.pos + rng.InCircle(2f), rng.Chance(0.5f) ? "Tag! You're it!" : $"I'll catch you, {mate.name}!", 3);
+                        // the tame goats (or other herded grazers) near camp: hold out a handful of greens to one
+                        if (mate == null || rng.Chance(0.25f))
+                        {
+                            Animal pet = null; float pd = 40f * 40f;
+                            foreach (var an in world.animals)
+                                if (an.alive && an.ownerTribe == p.tribe && an.species != Species.Dog && an.species != Species.Horse) { float dd = Vec2.SqrDist(an.pos, p.pos); if (dd < pd) { pd = dd; pet = an; } }
+                            if (pet != null && p.hunger < 0.5f && distHome < 150)
+                                Add(idle * 0.4f, ActionKind.Wander, pet.pos + new Vec2(1.1f, 0.4f), pet.species == Species.Goat ? "Here, little goat, eat this!" : "Here, little one, eat this!", 6);
+                        }
                         // snow on the ground: snowballs, and a snowman by the camp
                         else if (mate != null && world.snow >= 0.35f && p.hunger < 0.45f && p.thirst < 0.45f && p.cold < 0.5f && distHome < 120)
                         {

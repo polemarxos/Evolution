@@ -233,7 +233,7 @@ namespace Evolution.Game
                 }
                 Draw(f.kind);
             }
-            if (!grounded) flying += Migrants(camPos, dt);
+            if (!grounded) flying += Migrants(camPos, dt); else SkeinVisible = false;
             Butterflies(camPos, dt);
             Dragonflies(camPos, dt);
             WinterBirds(camPos, dt);
@@ -571,7 +571,7 @@ namespace Evolution.Game
 
         Mesh nestMesh, eggMesh, chickMesh, twigMesh; Mesh[] sitter;
         readonly List<Matrix4x4> flyDraw = new List<Matrix4x4>(), twigDraw = new List<Matrix4x4>();
-        public static int TwigsCarried; public static float TestTwigPhase = -1f;
+        public static int TwigsCarried; public static float TestTwigPhase = -1f; public static Vector3 FirstTwigBird;
         Material nestMat;
         readonly List<Matrix4x4> nestDraw = new List<Matrix4x4>(), eggDraw = new List<Matrix4x4>(), chickDraw = new List<Matrix4x4>(), sitDraw = new List<Matrix4x4>();
         public static int NestsShown, ChicksShown;
@@ -661,6 +661,7 @@ namespace Evolution.Game
                         var rot = Quaternion.LookRotation(dir.sqrMagnitude > 0.001f ? dir : Vector3.forward);
                         if (flying) flyDraw.Add(Matrix4x4.TRS(bp, rot, Vector3.one));
                         else { sitDraw.Add(Matrix4x4.TRS(bp, rot, Vector3.one)); }
+                        if (carrying) FirstTwigBird = bp;
                         if (carrying) twigDraw.Add(Matrix4x4.TRS(bp + rot * new Vector3(0f, 0.01f, 0.13f), rot * Quaternion.Euler(0f, 80f, 0f), Vector3.one));
                         TwigsCarried++;
                         continue;
@@ -783,10 +784,19 @@ namespace Evolution.Game
 
         /// <summary>In autumn skeins of geese pass over high in a V, heading south; in spring they come back north.
         /// One every few minutes of watching, at about 18 m/s and 90 m up.</summary>
+        /// <summary>Where the passing skein is now, for people to look up at it (SkeinVisible false when none).</summary>
+        public static Vector3 SkeinNow; public static bool SkeinVisible, TestSkeinOverhead;
         int Migrants(Vector3 cam, float dt)
         {
             var season = world.Season;
-            bool passage = season == Season.Autumn || season == Season.Spring;
+            bool passage = season == Season.Autumn || season == Season.Spring || TestSkeinOverhead;
+            if (TestSkeinOverhead && (!skeinOn || (new Vector2(skeinPos.x - cam.x, skeinPos.z - cam.z)).magnitude > 60f))
+            {
+                // the test: a skein right over the watcher, flying on
+                skeinOn = true; skeinDir = new Vector3(0.25f, 0, -1f).normalized;
+                skeinPos = cam - skeinDir * 40f; skeinPos.y = world.HeightAt(new Vec2(cam.x, cam.z)) + 45f;
+            }
+            SkeinVisible = false;
             if (!skeinOn)
             {
                 if (!passage || Time.time < nextSkein) return 0;
@@ -797,6 +807,7 @@ namespace Evolution.Game
                 skeinPos.y = Mathf.Max(world.HeightAt(new Vec2(cam.x, cam.z)), World.SeaLevel) + 90f;
             }
             skeinPos += skeinDir * 18f * dt;
+            SkeinNow = skeinPos; SkeinVisible = true;
             if (Vector3.Dot(skeinPos - cam, skeinDir) > 800f) { skeinOn = false; nextSkein = Time.time + 150f + (float)rnd.NextDouble() * 200f; return 0; }
             var right = Vector3.Cross(Vector3.up, skeinDir);
             var rot = Quaternion.LookRotation(skeinDir);

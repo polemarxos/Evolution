@@ -12,16 +12,18 @@ namespace Evolution.Game
     {
         World world;
         System.Random rnd;
-        Mesh drake, hen, frog, spawnMesh;
+        Mesh drake, hen, frog, spawnMesh, gooseMesh;
+        readonly List<Matrix4x4> geeseDraw = new List<Matrix4x4>();
+        public static bool TestGeese; public static int GeeseShown; public static Vector3 FirstGoose;
         readonly List<Matrix4x4> spawnClumps = new List<Matrix4x4>();
         public static bool TestSpawn; public static int SpawnShown; public static Vector3 FirstSpawn;
         Material mat;
         MaterialPropertyBlock props;
         readonly List<Matrix4x4> drakes = new List<Matrix4x4>(), hens = new List<Matrix4x4>(), frogs = new List<Matrix4x4>();
 
-        class Duck { public Vector3 pos; public float yaw, turn; public Vector3 to; public bool male; public float dabbleUntil, nextDabble, speed; }
+        class Duck { public Vector3 pos; public float yaw, turn; public Vector3 to; public bool male, goose; public float dabbleUntil, nextDabble, speed; }
         class Frog { public Vector3 pos; public float yaw; public float hiddenUntil; }
-        class Pond { public Vec2 c; public float r, level; public List<Duck> ducks = new List<Duck>(); public List<Frog> frogs = new List<Frog>(); public float nextRise, nextLeap; public Heron heron; public List<Vector3> spawn; }
+        class Pond { public Vec2 c; public float r, level; public List<Duck> ducks = new List<Duck>(); public List<Frog> frogs = new List<Frog>(); public float nextRise, nextLeap; public Heron heron; public List<Vector3> spawn; public List<Duck> geese; }
         readonly Dictionary<int, Pond> active = new Dictionary<int, Pond>();
 
         public static bool Test;                 // for the visual test: ducks, frogs and rises whatever the season and hour
@@ -33,7 +35,7 @@ namespace Evolution.Game
         {
             world = w;
             rnd = new System.Random(w.seed + 77);
-            drake = DuckMesh(true); hen = DuckMesh(false); frog = FrogMesh(); spawnMesh = SpawnMesh();
+            drake = DuckMesh(true); hen = DuckMesh(false); frog = FrogMesh(); spawnMesh = SpawnMesh(); gooseMesh = GooseMesh();
             heronMesh = HeronMesh(); otterMesh = OtterMesh(); fishMesh = FishMesh(); flyQuad = Quad();
             mat = new Material(Shader.Find("Evolution/Lit")) { enableInstancing = true, name = "PondLife" };
             mat.SetFloat("_UseVertexColor", 1f); mat.SetColor("_Color", Color.white); mat.SetFloat("_Glossiness", 0.2f);
@@ -52,7 +54,7 @@ namespace Evolution.Game
             bool paused = speed <= 0f && !Test;
             float h = world.HourOfDay, day = world.DayOfYear;
             bool frozen = world.pondIce > 0.25f && !Test;
-            DucksShown = 0; FrogsShown = 0; SpawnShown = 0; HeronsShown = 0; OttersShown = 0; FirefliesLit = 0;
+            DucksShown = 0; FrogsShown = 0; SpawnShown = 0; GeeseShown = 0; HeronsShown = 0; OttersShown = 0; FirefliesLit = 0;
 
             // which ponds are near enough to bother with
             for (int i = 0; i < world.ponds.Count; i++)
@@ -86,6 +88,20 @@ namespace Evolution.Game
                     foreach (var dk in pond.ducks) if ((dk.pos - TestCentre).sqrMagnitude > 64f) { dk.pos = TestCentre + new Vector3((float)rnd.NextDouble() * 5f - 2.5f, 0f, (float)rnd.NextDouble() * 5f - 2.5f); dk.pos.y = pond.level; dk.to = dk.pos; }
 
                 if (!frozen) Ducks(pond, cp, dt, paused, h);
+                // autumn (and early spring): greylag geese gather on the ponds before and after their passage
+                bool geeseTime = TestGeese || (day > 195f && day < 262f || day > 18f && day < 48f) && !frozen;
+                if (geeseTime && d < 200f)
+                {
+                    if (pond.geese == null)
+                    {
+                        pond.geese = new List<Duck>();
+                        int ng = TestGeese ? 16 : 8 + (i * 5 + world.seed) % 14;
+                        for (int k = 0; k < ng; k++) { var at = WaterSpot(pond); pond.geese.Add(new Duck { pos = at, to = at, yaw = (float)rnd.NextDouble() * 360f, goose = true, nextDabble = Time.time + (float)rnd.NextDouble() * 10f, speed = 0.3f }); }
+                    }
+                    if (Test && TestCentre != Vector3.zero) foreach (var gs in pond.geese) if ((gs.pos - TestCentre).sqrMagnitude > 100f) { gs.pos = TestCentre + new Vector3((float)rnd.NextDouble() * 8f - 4f, 0f, (float)rnd.NextDouble() * 8f - 4f); gs.to = gs.pos; }
+                    Ducks(pond, pond.geese, cp, dt, paused, h);
+                }
+                else pond.geese = null;
                 // frog spawn in the early spring shallows, a few clumps by the bank
                 if ((TestSpawn || day > 15f && day < 75f && world.pondIce < 0.1f) && d < 60f) FrogSpawn(pond);
                 bool frogTime = Test || (day > 50f && day < 230f && h > 7f && h < 21f && world.TemperatureAt(pond.c) > 10f && !frozen);
@@ -104,7 +120,7 @@ namespace Evolution.Game
             Rivers(cp, dt, paused, h, day, frozen);
             Fireflies(cp, dt, h, day);
             WeatherOnWater(cp, dt, h);
-            Draw(drake, drakes); Draw(hen, hens); Draw(frog, frogs); Draw(spawnMesh, spawnClumps); Draw(heronMesh, herons); Draw(otterMesh, otters); Draw(fishMesh, fishes);
+            Draw(drake, drakes); Draw(hen, hens); Draw(frog, frogs); Draw(spawnMesh, spawnClumps); Draw(gooseMesh, geeseDraw); Draw(heronMesh, herons); Draw(otterMesh, otters); Draw(fishMesh, fishes);
         }
 
         void FrogSpawn(Pond pond)
@@ -157,11 +173,13 @@ namespace Evolution.Game
             return new Vector3(pond.c.x, pond.level, pond.c.y);
         }
 
-        void Ducks(Pond pond, Vector3 cp, float dt, bool paused, float h)
+        void Ducks(Pond pond, Vector3 cp, float dt, bool paused, float h) => Ducks(pond, pond.ducks, cp, dt, paused, h);
+
+        void Ducks(Pond pond, List<Duck> flock, Vector3 cp, float dt, bool paused, float h)
         {
             bool night = (h < 5f || h > 21f) && !Test;
             var g = EvolutionGame.Instance;
-            foreach (var dk in pond.ducks)
+            foreach (var dk in flock)
             {
                 if (!paused && !night)
                 {
@@ -197,8 +215,8 @@ namespace Evolution.Game
                 float bob = Mathf.Sin(Time.time * 1.7f + dk.pos.x) * 0.006f;
                 float tip = Time.time < dk.dabbleUntil && !night ? 70f : 0f;
                 var m = Matrix4x4.TRS(dk.pos + Vector3.up * bob, Quaternion.Euler(0f, dk.yaw, 0f) * Quaternion.Euler(tip, 0f, 0f), Vector3.one);
-                (dk.male ? drakes : hens).Add(m);
-                DucksShown++;
+                if (dk.goose) { geeseDraw.Add(m); GeeseShown++; if (GeeseShown == 1) FirstGoose = dk.pos; }
+                else { (dk.male ? drakes : hens).Add(m); DucksShown++; }
             }
         }
 
@@ -285,6 +303,21 @@ namespace Evolution.Game
             Ellipsoid(v, n, c, t, new Vector3(0.036f, 0.195f, 0.18f), Vector3.one * 0.007f, u => new Color(0.03f, 0.03f, 0.03f), 5, 3);
             Ellipsoid(v, n, c, t, new Vector3(-0.036f, 0.195f, 0.18f), Vector3.one * 0.007f, u => new Color(0.03f, 0.03f, 0.03f), 5, 3);
             return Build(male ? "Drake" : "Hen", v, n, c, t);
+        }
+
+        /// <summary>A greylag goose, about 80 cm: grey-brown with pale-edged feathers, a white stern, orange bill.</summary>
+        static Mesh GooseMesh()
+        {
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>();
+            Color grey = new Color(0.47f, 0.44f, 0.4f), dark = new Color(0.33f, 0.3f, 0.27f), pale = new Color(0.72f, 0.7f, 0.66f);
+            Ellipsoid(v, n, c, t, new Vector3(0f, 0.05f, 0f), new Vector3(0.19f, 0.14f, 0.36f), u => u.z < -0.7f && u.y < 0.2f ? new Color(0.9f, 0.9f, 0.88f) : u.y > 0.2f && Mathf.Sin(u.z * 30f) > 0.6f ? pale : u.y > 0.35f ? dark : grey, 12, 8);
+            Ellipsoid(v, n, c, t, new Vector3(0f, 0.13f, -0.34f), new Vector3(0.07f, 0.04f, 0.09f), u => new Color(0.88f, 0.88f, 0.86f), 6, 4);       // the white stern
+            Ellipsoid(v, n, c, t, new Vector3(0f, 0.25f, 0.27f), new Vector3(0.045f, 0.16f, 0.05f), u => grey * 1.05f, 7, 6);       // long neck
+            Ellipsoid(v, n, c, t, new Vector3(0f, 0.42f, 0.31f), new Vector3(0.05f, 0.05f, 0.07f), u => grey, 8, 6);
+            Ellipsoid(v, n, c, t, new Vector3(0f, 0.405f, 0.4f), new Vector3(0.022f, 0.018f, 0.05f), u => new Color(0.9f, 0.52f, 0.22f), 6, 4);    // orange bill
+            Ellipsoid(v, n, c, t, new Vector3(0.042f, 0.43f, 0.34f), Vector3.one * 0.008f, u => new Color(0.03f, 0.03f, 0.03f), 5, 3);
+            Ellipsoid(v, n, c, t, new Vector3(-0.042f, 0.43f, 0.34f), Vector3.one * 0.008f, u => new Color(0.03f, 0.03f, 0.03f), 5, 3);
+            return Build("Goose", v, n, c, t);
         }
 
         /// <summary>A frog squatting on a pad, about 7 cm long: green-brown back, paler throat, two bulging eyes.</summary>

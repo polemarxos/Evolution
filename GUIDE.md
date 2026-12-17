@@ -165,6 +165,14 @@ The seasons show on people too. In summer heat they flush and shine with sweat, 
 days in the sun; in hard cold their cheeks go rosy. When snow lies, the children throw snowballs at each other and
 build a snowman by the camp, which melts away when the thaw comes.
 
+Autumn brings its own small things: greylag geese gather on the ponds, squirrels stop on the woodland floor to bury
+nuts for the winter, and on still mornings the grass is strung with spider webs beaded with dew. (The stags were
+already roaring in the rut.)
+
+People and animals get along, too. Children take handfuls of greens to the tame goats, which turn to the outstretched
+hand; the dogs join in when the children chase each other; and when a skein of geese goes over, people look up and
+the little ones point.
+
 The weather leaves its mark on the land. Rain makes rings in the puddles and all over the ponds and rivers, and the
 puddles slowly dry up afterwards. On a cold, clear morning they freeze over with feathery frost on the ice, and on
 still, cool mornings mist lies on the water and drifts off it.

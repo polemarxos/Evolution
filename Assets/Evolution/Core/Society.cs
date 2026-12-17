@@ -248,11 +248,29 @@ namespace Evolution.Core
                 d.ownerId = newOwner.id; owner = newOwner;
             }
             float dist = Vec2.Dist(d.pos, owner.pos);
-            if (dist > 6) d.target = owner.pos + new Vec2((d.id % 5) - 2, (d.id % 3) - 1);
-            float speed = dist > 30 ? 90f : 40f;
-            if (dist > 400) d.pos = owner.pos;   // caught up while out of sight
-            Vec2 next = Vec2.MoveTowards(d.pos, d.target, speed);
-            if (world.IsWalkable(next) || dist > 30) d.pos = next;
+            // children chasing each other near by: the dog joins in and runs with them
+            Person playmate = null; float pmd = 30f * 30f;
+            foreach (var k in alivePeople)
+            {
+                if (k.tribe != d.ownerTribe || k.AgeYears < 3f || k.AgeYears >= 12f || k.action == null || k.action.kind != ActionKind.Wander || k.action.reason == null) continue;
+                string r = k.action.reason;
+                if (!(r.StartsWith("Tag") || r.StartsWith("I'll catch") || r.StartsWith("Snowball") || r.StartsWith("Watch out"))) continue;
+                float kd = Vec2.SqrDist(k.pos, d.pos); if (kd < pmd) { pmd = kd; playmate = k; }
+            }
+            if (playmate != null && dist < 120)
+            {
+                d.target = playmate.pos + new Vec2(((d.id + world.minute / 3) % 5) - 2, ((d.id + world.minute / 2) % 3) - 1);
+                Vec2 run = Vec2.MoveTowards(d.pos, d.target, 70f);
+                if (world.IsWalkable(run)) d.pos = run;
+            }
+            else
+            {
+                if (dist > 6) d.target = owner.pos + new Vec2((d.id % 5) - 2, (d.id % 3) - 1);
+                float speed = dist > 30 ? 90f : 40f;
+                if (dist > 400) d.pos = owner.pos;   // caught up while out of sight
+                Vec2 next = Vec2.MoveTowards(d.pos, d.target, speed);
+                if (world.IsWalkable(next) || dist > 30) d.pos = next;
+            }
             if (d.ageDays > 13 * World.DaysPerYear) { d.alive = false; return; }     // old age
             if (world.minute % 1440 == 0 && world.Season == Season.Spring && rng.Chance(0.01f) &&
                 world.animals.Count(x => x.alive && x.species == Species.Dog && x.ownerTribe == d.ownerTribe) < Members(d.ownerTribe).Count / 3 + 2)

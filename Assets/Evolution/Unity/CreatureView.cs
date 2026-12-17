@@ -2271,6 +2271,13 @@ namespace Evolution.Game
             if (bst.lie > 0.001f) { pos.y -= bst.lie * LieDepth(a.species) * (rig.scale / Mathf.Max(0.001f, bst.baseScale)); tilt = Quaternion.identity; }
             if (a.species == Species.Fox) FoxPounce(a, bst, ref pos, ref tilt, moving);
             Suckling(a, bst, ref pos, moving);
+            if (!moving && a.alive && FedBy(a, pos, out var feeder))
+            {
+                // a child holding out food: turn to the hand and reach for it
+                Vector3 tf = feeder - pos; tf.y = 0f;
+                if (tf.sqrMagnitude > 0.01f) rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(tf), Mathf.Clamp01(dt * 3f));
+                if (rig.Has("Idle")) rig.Play("Idle", 1f);
+            }
             rig.root.transform.SetPositionAndRotation(pos, rig.facing * tilt);
             ApplyAlpha(rig);
         }
@@ -2481,8 +2488,9 @@ namespace Evolution.Game
             {
                 if (!kv.Value.rig.root.activeSelf) continue;
                 var sp = sim.Get(kv.Key);
-                if (sp != null && sp.alive) { StormPose(kv.Value, sp, t); if ((kv.Value.rig.root.transform.position - camPos).sqrMagnitude < 60f * 60f) SnowPlay(sp, kv.Value, t); }
+                if (sp != null && sp.alive) { StormPose(kv.Value, sp, t); if ((kv.Value.rig.root.transform.position - camPos).sqrMagnitude < 60f * 60f) { SnowPlay(sp, kv.Value, t); FeedAnimal(sp, kv.Value); } }
             }
+            SwapFeeders();
             UpdateSnowballs();
             // 3. arms and heads: holding the baby, hand to mouth when eating and drinking, looking at the person talked to
             foreach (var kv in bodies)
@@ -2560,6 +2568,7 @@ namespace Evolution.Game
                 if (b.neck != null && b.grief > 0.4f) b.neck.rotation = Quaternion.AngleAxis(22f * Mathf.Clamp01((b.grief - 0.4f) * 2.5f), f * Vector3.right) * b.neck.rotation;
                 if (b.spine != null && b.cold > 0.35f) b.spine.rotation = Quaternion.AngleAxis(Mathf.Sin(t * 38f + kv.Key) * 1.6f * Mathf.Clamp01((b.cold - 0.35f) * 3f), f * Vector3.forward) * b.spine.rotation;
                 if (b.spine != null && b.fear > 0.5f) b.spine.rotation = Quaternion.AngleAxis(10f * Mathf.Clamp01((b.fear - 0.5f) * 2f), f * Vector3.right) * b.spine.rotation;
+                WatchBirds(sim.Get(kv.Key), b, t);
                 if (b.hasLook && b.head != null)
                 {
                     Vector3 to = b.lookAt - b.head.position; to.y *= 0.5f;

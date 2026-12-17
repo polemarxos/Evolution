@@ -12,10 +12,10 @@ namespace Evolution.Game
     {
         World world;
         System.Random rnd;
-        Mesh bee, beeWings, hedgehog, hedgeBall, squirrel;
+        Mesh bee, beeWings, hedgehog, hedgeBall, squirrel, nut;
         Material mat;
         MaterialPropertyBlock props;
-        readonly List<Matrix4x4> bees = new List<Matrix4x4>(), wings = new List<Matrix4x4>(), hogs = new List<Matrix4x4>(), balls = new List<Matrix4x4>(), squirrels = new List<Matrix4x4>();
+        readonly List<Matrix4x4> nuts = new List<Matrix4x4>(), bees = new List<Matrix4x4>(), wings = new List<Matrix4x4>(), hogs = new List<Matrix4x4>(), balls = new List<Matrix4x4>(), squirrels = new List<Matrix4x4>();
 
         class Bee { public Vector3 pos, to; public float rest; }
         readonly List<Bee> swarm = new List<Bee>();
@@ -28,7 +28,9 @@ namespace Evolution.Game
         readonly List<Squirrel> squirrelsOut = new List<Squirrel>();
         Vector3 squirrelCentre; bool squirrelsPlaced;
 
-        public static bool Test, TestSquirrelGround, TestHold;      // for the visual test: everything out whatever the season and hour
+        public static bool Test, TestSquirrelGround, TestHold, TestCache;
+        public static int NutsCached;
+        bool Caching => TestCache || world.DayOfYear > 180f && world.DayOfYear < 262f;      // for the visual test: everything out whatever the season and hour
         public static int BeesShown, HogsShown, SquirrelsShown;
         public static Vector3 FirstBee, FirstHog, FirstSquirrel;
 
@@ -36,7 +38,7 @@ namespace Evolution.Game
         {
             world = w;
             rnd = new System.Random(w.seed + 313);
-            bee = BeeMesh(); beeWings = WingsMesh(); hedgehog = HogMesh(false); hedgeBall = HogMesh(true); squirrel = SquirrelMesh();
+            bee = BeeMesh(); beeWings = WingsMesh(); hedgehog = HogMesh(false); hedgeBall = HogMesh(true); squirrel = SquirrelMesh(); nut = NutMesh();
             mat = new Material(Shader.Find("Evolution/Lit")) { enableInstancing = true, name = "SmallLife" };
             mat.SetFloat("_UseVertexColor", 1f); mat.SetColor("_Color", Color.white); mat.SetFloat("_Glossiness", 0.15f);
             props = new MaterialPropertyBlock(); props.SetFloat("_InstAmbient", 1f);
@@ -64,8 +66,9 @@ namespace Evolution.Game
             bool squirrelTime = Test || (h > 6.5f && h < 18.5f && !world.storm && world.snow < 0.6f);
             if (squirrelTime) Squirrels(cp, dt, paused); else squirrelsPlaced = false;
 
-            Draw(bee, bees); Draw(beeWings, wings); Draw(hedgehog, hogs); Draw(hedgeBall, balls); Draw(squirrel, squirrels);
+            Draw(bee, bees); Draw(beeWings, wings); Draw(hedgehog, hogs); Draw(hedgeBall, balls); Draw(squirrel, squirrels); Draw(nut, nuts);
             Night(cp, dt, paused, h, d, temp);
+            Webs(cp, h, d);
         }
 
         bool PersonNear(Vector3 at, float r)
@@ -204,7 +207,7 @@ namespace Evolution.Game
             foreach (var s in squirrelsOut)
             {
                 float now = Time.time;
-                if (TestSquirrelGround && s.mode != 0) { s.mode = 0; s.climb = 0f; s.pos = s.tree + new Vector3(1.4f, 0f, 0.8f); s.pos.y = world.HeightAt(new Vec2(s.pos.x, s.pos.z)); s.until = 0f; }
+                if (TestSquirrelGround && s.mode != 0 && s.mode != 4) { s.mode = 0; s.climb = 0f; s.pos = s.tree + new Vector3(1.4f, 0f, 0.8f); s.pos.y = world.HeightAt(new Vec2(s.pos.x, s.pos.z)); s.until = 0f; }
                 bool scared = !Test && PersonNear(s.pos, 6f);
                 if (!paused)
                 {
@@ -215,6 +218,8 @@ namespace Evolution.Game
                             {
                                 Vector3 to = s.tree - s.pos; to.y = 0f;
                                 if (to.magnitude < 0.3f) { s.mode = 1; break; }
+                                // autumn: stopping to bury a nut for the winter
+                                if (Caching && now > s.until && (TestCache || rnd.NextDouble() < dt * 0.2)) { s.mode = 4; s.until = now + 2f + (float)rnd.NextDouble() * 2f; break; }
                                 // bounding across the ground in short dashes
                                 if (now > s.until) { s.pos += to.normalized * Mathf.Min(to.magnitude, 2.6f * dt); s.yaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg; if (rnd.NextDouble() < dt * 0.8) s.until = now + 0.4f + (float)rnd.NextDouble(); }
                                 s.pos.y = world.HeightAt(new Vec2(s.pos.x, s.pos.z));
@@ -227,6 +232,9 @@ namespace Evolution.Game
                         case 2:
                             if (now > s.until && !scared) s.mode = 3;
                             break;
+                        case 4:
+                            if (now > s.until && !TestCache) { s.mode = 0; s.until = now + 0.3f; }
+                            break;
                         case 3:
                             s.climb = Mathf.MoveTowards(s.climb, 0f, dt * 2.6f);
                             if (s.climb <= 0f && treeList != null && treeList.Count > 0) { s.mode = 0; int ti = rnd.Next(treeList.Count); s.tree = treeList[ti]; s.trunk = radii[ti]; s.until = now + 0.5f; }
@@ -235,6 +243,15 @@ namespace Evolution.Game
                 }
                 Matrix4x4 m;
                 if (s.mode == 0) m = Matrix4x4.TRS(s.pos, Quaternion.Euler(0f, s.yaw, 0f), Vector3.one);
+                else if (s.mode == 4)
+                {
+                    // nose down, scrabbling at the ground with a nut in front of it
+                    m = Matrix4x4.TRS(s.pos, Quaternion.Euler(0f, s.yaw, 0f) * Quaternion.Euler(22f + Mathf.Sin(now * 16f) * 7f, 0f, 0f), Vector3.one);
+                    var fwd = Quaternion.Euler(0f, s.yaw, 0f) * Vector3.forward;
+                    var nutAt = s.pos + fwd * 0.12f; nutAt.y = world.HeightAt(new Vec2(nutAt.x, nutAt.z)) + 0.008f;
+                    nuts.Add(Matrix4x4.TRS(nutAt, Quaternion.Euler(0f, s.yaw * 2f, 0f), Vector3.one));
+                    NutsCached++;
+                }
                 else
                 {
                     // on the trunk: head up (or down coming down), clinging to the bark on the side away from the tree's middle
@@ -296,6 +313,14 @@ namespace Evolution.Game
             for (int s = -1; s <= 1; s += 2) PondLife.Ellipsoid(v, n, c, t, new Vector3(s * 0.016f, 0.05f, 0.125f), Vector3.one * 0.005f, u => new Color(0.03f, 0.03f, 0.03f), 5, 3);
             for (int s = -1; s <= 1; s += 2) for (int f = -1; f <= 1; f += 2) PondLife.Ellipsoid(v, n, c, t, new Vector3(s * 0.04f, 0.008f, f * 0.05f), new Vector3(0.012f, 0.008f, 0.016f), u => new Color(0.2f, 0.15f, 0.12f), 5, 3);
             return PondLife.Build("Hedgehog", v, n, c, t);
+        }
+
+        /// <summary>A hazelnut: a brown shell with a paler cap where it sat in its husk.</summary>
+        static Mesh NutMesh()
+        {
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>();
+            PondLife.Ellipsoid(v, n, c, t, new Vector3(0f, 0.008f, 0f), new Vector3(0.008f, 0.009f, 0.008f), u => u.y < -0.5f ? new Color(0.62f, 0.52f, 0.38f) : new Color(0.42f, 0.27f, 0.13f), 7, 5);
+            return PondLife.Build("Nut", v, n, c, t);
         }
 
         /// <summary>The spines: a few hundred thin spikes standing out of the back, swept backwards, dark with pale tips.</summary>

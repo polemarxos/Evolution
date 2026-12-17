@@ -8,7 +8,7 @@ namespace Evolution.Game
     /// (fair skin only), rosy in the cold; and children in the snow throwing snowballs and building a snowman by camp.</summary>
     public partial class CreatureView
     {
-        public static bool TestHeat, TestSunburn, TestSnowPlay;      // for the visual test
+        public static bool TestHeat, TestSunburn, TestSnowPlay, TestFreezeSnowballs; public static Vector3 FirstSnowball; public static int SnowballsInAir;      // for the visual test
         public static int SnowballsThrown, SnowmenBuilt;
 
         /// <summary>Heat and sun build up and fade by game time. Hard work in the heat makes it come on faster.</summary>
@@ -124,10 +124,12 @@ namespace Evolution.Game
                 for (int i = snowballs.Count - 1; i >= 0; i--)
                 {
                     var s = snowballs[i];
-                    s.t += Time.deltaTime / s.dur;
+                    if (TestFreezeSnowballs) s.t = Mathf.Max(s.t, 0.45f); else s.t += Time.deltaTime / s.dur;      // the test holds them in mid-air
                     if (s.t >= 1f) { Puff(s.to); snowballs.RemoveAt(i); continue; }
                     Vector3 p = Vector3.Lerp(s.from, s.to, s.t) + Vector3.up * Mathf.Sin(s.t * Mathf.PI) * (0.35f + s.dur * 0.8f);
                     Graphics.DrawMesh(snowballMesh, Matrix4x4.TRS(p, Quaternion.identity, Vector3.one * 0.09f), snowMat, 0);
+                    if (i == snowballs.Count - 1) FirstSnowball = p;
+                    SnowballsInAir = snowballs.Count;
                 }
             }
             // snowmen

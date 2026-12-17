@@ -1855,3 +1855,5 @@ The grey hunters are watching us. They will not come into the light.	Οι γκρ
 Snowball! Got you!	Χιονόμπαλα! Σε πέτυχα!
 Watch out, {0}, a snowball!	Πρόσεχε, {0}, χιονόμπαλα!
 Let's make a snowman!	Άντε, να φτιάξουμε χιονάνθρωπο!
+Here, little goat, eat this!	Έλα, κατσικούλα, φάε αυτό!
+Here, little one, eat this!	Έλα, μικρούλι, φάε αυτό!
