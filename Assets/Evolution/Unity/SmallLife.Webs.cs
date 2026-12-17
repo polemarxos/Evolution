@@ -27,7 +27,7 @@ namespace Evolution.Game
                 var sr = new System.Random((int)(cp.x * 3f) ^ (int)(cp.z * 7f));
                 for (int k = 0; k < 40 && websPlaced.Count < 9; k++)
                 {
-                    float a = (float)sr.NextDouble() * Mathf.PI * 2f, r = (TestWebs ? 1.5f : 3f) + (float)sr.NextDouble() * 11f;
+                    float a = (float)sr.NextDouble() * Mathf.PI * 2f, r = TestWebs ? 1.5f + (float)sr.NextDouble() * 3f : 3f + (float)sr.NextDouble() * 11f;
                     var q = new Vec2(cp.x + Mathf.Cos(a) * r, cp.z + Mathf.Sin(a) * r);
                     var bi = world.BiomeAt(q);
                     if ((bi != Biome.Grassland && bi != Biome.Forest) || world.IsWaterAt(q) || Wet(q.x, q.y)) continue;

@@ -975,6 +975,9 @@ namespace Evolution.Game
                                             if (SmallLife.NutsCached > 0)
                                             {
                                                 Vector3 sq3 = SmallLife.FirstSquirrel;
+                                                GrassField.Pave(sq3.x, sq3.z, 2.5f); g.WorldView.ClearArea(new Vec2(sq3.x, sq3.z), 2.5f);
+                                                for (int i = 0; i < 2; i++) yield return null;
+                                                sq3 = SmallLife.FirstSquirrel;
                                                 cam.transform.position = sq3 + new Vector3(0.7f, 0.4f, -0.55f); cam.transform.LookAt(sq3 + Vector3.up * 0.05f);
                                                 float fovN = cam.fieldOfView; cam.fieldOfView = 30f;
                                                 for (int i = 0; i < 2; i++) yield return null;
@@ -984,6 +987,7 @@ namespace Evolution.Game
                                             log.AppendLine($"nuts cached {SmallLife.NutsCached}");
                                             SmallLife.TestCache = false; SmallLife.TestSquirrelGround = false; SmallLife.Test = false;
                                             SmallLife.TestWebs = true;
+                                            GrassField.Pave(mead.x, mead.y, 6f); g.WorldView.ClearArea(mead, 6f);      // no grass blade between the camera and the web
                                             Place(cam, world, mead, 1.2f, mead + new Vec2(3f, 0f), 0.4f);
                                             for (int i = 0; i < 3; i++) yield return null;
                                             if (SmallLife.WebsShown > 0)
