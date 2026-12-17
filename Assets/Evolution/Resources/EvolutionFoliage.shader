@@ -90,16 +90,20 @@ Shader "Evolution/Foliage"
             // Spring: about one broadleaf tree in four flowers (blackthorn, wild cherry, hawthorn), white or pale pink,
             // in clusters over the crown before its leaves are full.
             float blossomTree = step(frac(IN.misc.x * 13.71), 0.27 + saturate(_EvoBlossom - 1.0)) * _Deciduous;      // (above 1: the test, every broadleaf)
-            // flowers are small: a fine speckle of petals over the leaves (bigger clusters look like blocks of paint)
-            float2 cell = floor(IN.uv_MainTex * 46.0);
-            float clusterH = frac(sin(dot(cell + IN.misc.x * 17.0, float2(27.13, 61.7))) * 43758.5453);
-            float2 big = floor(IN.uv_MainTex * 7.0);
-            float sprayH = frac(sin(dot(big + IN.misc.x * 5.0, float2(12.7, 78.3))) * 43758.5453);
-            float bloom = saturate(_EvoBlossom) * blossomTree * step(clusterH, 0.3 + 0.35 * sprayH) * (1.0 - turn);
+            // flowers are small: a fine grain of petals over the leaves, thicker in soft, rounded sprays. No square
+            // cells (on dense leaf cards they showed as a white checkerboard), and the leaves' own shape is kept.
+            float2 fuv = IN.uv_MainTex * 150.0 + IN.misc.x * 31.0;
+            float grain = frac(sin(dot(floor(fuv), float2(27.13, 61.7))) * 43758.5453);
+            float2 suv = IN.uv_MainTex * 5.0 + IN.misc.x * 9.0;
+            float2 si = floor(suv), sf = frac(suv); sf = sf * sf * (3 - 2 * sf);
+            float h00 = frac(sin(dot(si, float2(12.7, 78.3))) * 43758.5453), h10 = frac(sin(dot(si + float2(1, 0), float2(12.7, 78.3))) * 43758.5453);
+            float h01 = frac(sin(dot(si + float2(0, 1), float2(12.7, 78.3))) * 43758.5453), h11 = frac(sin(dot(si + float2(1, 1), float2(12.7, 78.3))) * 43758.5453);
+            float spray = lerp(lerp(h00, h10, sf.x), lerp(h01, h11, sf.x), sf.y);
+            float bloom = saturate(_EvoBlossom) * blossomTree * step(grain, 0.15 + 0.5 * spray) * (1.0 - turn);
             fixed3 petal = lerp(fixed3(0.95, 0.94, 0.92), fixed3(0.96, 0.82, 0.86), step(frac(IN.misc.x * 5.3), 0.4)) * (0.75 + lum * 0.6);
             c.rgb = lerp(c.rgb, petal, bloom * 0.9);
             // Winter: leaves drop (cut away), earliest trees first.
-            c.a -= saturate(_EvoBare * 1.3 - IN.misc.x * 0.3) * _Deciduous * 1.2 * (1.0 - bloom);      // blossom comes before the leaves
+            c.a -= saturate(_EvoBare * 1.3 - IN.misc.x * 0.3) * _Deciduous * 1.2;
             // Grass dries to straw in hot summers and dies back in winter.
             fixed3 straw = fixed3(0.78, 0.68, 0.42) * (lum * 1.6 + 0.2);
             c.rgb = lerp(c.rgb, straw, saturate(_EvoDry + _EvoBare * 0.8) * _Grassy * (0.6 + IN.misc.x * 0.4));
