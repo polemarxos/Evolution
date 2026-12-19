@@ -103,7 +103,7 @@ namespace Evolution.Game
             const int N = 512, C = 64;
             var tex = new Texture2D(N, N, TextureFormat.RGBA32, true) { name = "Facade" + s, wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
             var em = new Texture2D(N, N, TextureFormat.RGBA32, true) { name = "FacadeLit" + s, wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear };
-            var px = new Color[N * N]; var ex = new Color[N * N];
+            var px = new Color[N * N]; var ex = new Color[N * N]; var hgt = new float[N * N];
             var rnd = new System.Random((int)s * 77 + 5);
             Color wall = s switch { Style.Brick => new Color(0.5f, 0.26f, 0.19f), Style.Concrete => new Color(0.68f, 0.66f, 0.62f), Style.Glass => new Color(0.5f, 0.53f, 0.55f), _ => new Color(0.9f, 0.91f, 0.92f) };
             Color pane = s switch { Style.Brick => new Color(0.1f, 0.11f, 0.13f), Style.Concrete => new Color(0.13f, 0.16f, 0.19f), Style.Glass => new Color(0.18f, 0.27f, 0.33f), _ => new Color(0.12f, 0.2f, 0.25f) };
@@ -139,18 +139,53 @@ namespace Evolution.Game
                                 if (on) e = lit * warm * (fy > win.y1 - (win.y1 - win.y0) * 0.4f && blind < 0.25f ? 0.5f : 1f);
                             }
                             px[i] = c; ex[i] = e;
+                            // depth: windows set back in the wall, a sill below each, brick courses in relief
+                            float hv = inWin ? -1f : 0f;
+                            if (!inWin && fx > win.x0 - 0.04f && fx < win.x1 + 0.04f && fy < win.y0 && fy > win.y0 - 0.06f) hv = 0.5f;
+                            if (s == Style.Brick && !inWin && (y % 8 == 0 || (x + (y / 8 % 2) * 8) % 16 == 0)) hv -= 0.25f;
+                            if (inWin && s != Style.Glass && (Mathf.Abs(fx - (win.x0 + win.x1) * 0.5f) < 0.012f || Mathf.Abs(fy - (win.y0 + win.y1) * 0.5f) < 0.012f)) hv = -0.4f;   // glazing bars
+                            hgt[i] = hv;
                         }
                 }
             tex.SetPixels(px); tex.Apply(true);
             em.SetPixels(ex); em.Apply(true);
             m = new Material(Shader.Find("Standard")) { name = "Facade" + s, mainTexture = tex, enableInstancing = true };
             m.SetTexture("_EmissionMap", em);
+            // a normal map from the depths: recesses catch the light on one edge and shade on the other
+            {
+                var nm = new Texture2D(N, N, TextureFormat.RGBA32, true, true) { name = "FacadeNormal" + s, wrapMode = TextureWrapMode.Repeat };
+                var np = new Color[N * N];
+                float k = s == Style.Glass ? 1.2f : 3f;
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++)
+                    {
+                        float dx = (hgt[y * N + (x + 1) % N] - hgt[y * N + (x + N - 1) % N]) * k;
+                        float dy = (hgt[((y + 1) % N) * N + x] - hgt[((y + N - 1) % N) * N + x]) * k;
+                        var nv = new Vector3(-dx, -dy, 1f).normalized;
+                        np[y * N + x] = new Color(nv.x * 0.5f + 0.5f, nv.y * 0.5f + 0.5f, nv.z * 0.5f + 0.5f, 1f);
+                    }
+                nm.SetPixels(np); nm.Apply(true);
+                m.SetTexture("_BumpMap", nm); m.SetFloat("_BumpScale", 1f); m.EnableKeyword("_NORMALMAP");
+            }
             m.EnableKeyword("_EMISSION");
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             m.SetColor("_EmissionColor", Color.black);
             m.SetFloat("_Glossiness", s == Style.Glass ? 0.85f : s == Style.Future ? 0.6f : 0.15f);
             m.SetFloat("_Metallic", s == Style.Glass ? 0.3f : 0f);
             facades[s] = m; nightMaterials.Add(m); nightGlow[s] = Color.white * 1.3f;
+            return m;
+        }
+
+        static Material shopGlassMat;
+        /// <summary>Shop windows: dark reflective glass by day, warmly lit at night (on the night-glow list).</summary>
+        static Material ShopGlass()
+        {
+            if (shopGlassMat != null) return shopGlassMat;
+            var m = new Material(Shader.Find("Standard")) { name = "ShopGlass", color = new Color(0.08f, 0.1f, 0.11f), enableInstancing = true };
+            m.SetFloat("_Glossiness", 0.9f); m.SetFloat("_Metallic", 0.2f);
+            m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", Color.black);
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            shopGlassMat = m; nightMaterials.Add(m);
             return m;
         }
 
@@ -236,7 +271,7 @@ namespace Evolution.Game
             foreach (var g in townGlows) { g.light.intensity = g.strength * night; g.light.enabled = night > 0.02f; }
             Shader.SetGlobalFloat("_EvoCityGlow", night * Mathf.Clamp01(cities.Count * 0.6f));
             foreach (var m in nightMaterials)
-                if (m != null) m.SetColor("_EmissionColor", Color.white * 1.2f * night);
+                if (m != null) m.SetColor("_EmissionColor", m == shopGlassMat ? new Color(1f, 0.74f, 0.45f) * 0.8f * night : Color.white * 1.2f * night);
             if (glowMat != null) glowMat.SetColor("_Color", Color.Lerp(new Color(0.75f, 0.74f, 0.7f), new Color(1f, 0.85f, 0.6f) * 3f, night));
         }
         float lastNight = -1f, lastSnow = -1f;
@@ -380,6 +415,8 @@ namespace Evolution.Game
             var builders = new Dictionary<Style, Builder>();
             var roof = new Builder();
             var oldRoofs = new[] { roof, new Builder(), new Builder() };
+            // street-level and rooftop detail: shop windows, awnings, parapets, plant rooms
+            var shopGlass = new Builder(); var trim = new Builder(); var awnings = new[] { new Builder(), new Builder(), new Builder() };
             float maxR = Mathf.Sqrt(want) * cell * 0.6f + cell;
             // the school, the clinic and the works on their own blocks (Simulation.CivicSpot sends people there)
             foreach (Simulation.Civic kind in System.Enum.GetValues(typeof(Simulation.Civic)))
@@ -450,6 +487,27 @@ namespace Evolution.Game
                 else
                 {
                     b.Box(new Vector3(c.x, lo - 3f, c.y), w, d, floors * storey + 3f, 0f, storey, roof);
+                    float top = lo + floors * storey;
+                    // shops on the ground floor: a glazed front set in a dark frame, an awning over the pavement on two sides
+                    if (dist < 0.75f && rnd.NextDouble() < 0.7)
+                    {
+                        shopGlass.Box(new Vector3(c.x, lo - 1f, c.y), w + 0.24f, d + 0.24f, 4.0f, 0f, storey, null);
+                        trim.Box(new Vector3(c.x, lo + 3.0f, c.y), w + 0.4f, d + 0.4f, 0.45f, 0f, storey, null);
+                        var aw = awnings[rnd.Next(3)];
+                        if (rnd.NextDouble() < 0.6) { aw.Box(new Vector3(c.x, lo + 2.75f, c.y + d * 0.5f + 0.8f), w * 0.85f, 1.4f, 0.12f, 0f, storey, null); aw.Box(new Vector3(c.x, lo + 2.75f, c.y - d * 0.5f - 0.8f), w * 0.85f, 1.4f, 0.12f, 0f, storey, null); }
+                    }
+                    // a parapet round the flat roof and the plant on it
+                    float pw2 = 0.3f;
+                    trim.Box(new Vector3(c.x, top, c.y + d * 0.5f - pw2 * 0.5f), w, pw2, 1.0f, 0f, storey, null);
+                    trim.Box(new Vector3(c.x, top, c.y - d * 0.5f + pw2 * 0.5f), w, pw2, 1.0f, 0f, storey, null);
+                    trim.Box(new Vector3(c.x + w * 0.5f - pw2 * 0.5f, top, c.y), pw2, d, 1.0f, 0f, storey, null);
+                    trim.Box(new Vector3(c.x - w * 0.5f + pw2 * 0.5f, top, c.y), pw2, d, 1.0f, 0f, storey, null);
+                    if (floors <= 25)
+                    {
+                        int units = 1 + rnd.Next(3);
+                        for (int u = 0; u < units; u++)
+                            trim.Box(new Vector3(c.x + ((float)rnd.NextDouble() - 0.5f) * w * 0.5f, top, c.y + ((float)rnd.NextDouble() - 0.5f) * d * 0.5f), 1.6f + (float)rnd.NextDouble() * 2.5f, 1.4f + (float)rnd.NextDouble() * 2f, 1.2f + (float)rnd.NextDouble() * 1.8f, 0f, storey, null);
+                    }
                     // a slimmer tower stage on the tallest
                     if (floors > 25) b.Box(new Vector3(c.x, lo - 3f + floors * storey + 3f, c.y), w * 0.7f, d * 0.7f, floors * 0.2f * storey, 0f, storey, roof);
                 }
@@ -457,6 +515,10 @@ namespace Evolution.Game
             GetComponent<WorldView>()?.ClearLots(lots, foot * 0.5f + 1f);
             foreach (var kv in builders) Holder(root.transform, "Buildings " + kv.Key, kv.Value.Make("City" + kv.Key), Facade(kv.Key));
             Holder(root.transform, "Roofs", roof.Make("Roofs"), roofMat);
+            if (shopGlass.v.Count > 0) Holder(root.transform, "Shop windows", shopGlass.Make("ShopWindows"), ShopGlass());
+            if (trim.v.Count > 0) Holder(root.transform, "Parapets and plant", trim.Make("Trim"), Plain("Trim", new Color(0.42f, 0.42f, 0.41f), 0.12f));
+            var awCols = new[] { new Color(0.55f, 0.12f, 0.1f), new Color(0.12f, 0.3f, 0.22f), new Color(0.2f, 0.25f, 0.45f) };
+            for (int k = 0; k < 3; k++) if (awnings[k].v.Count > 0) Holder(root.transform, "Awnings", awnings[k].Make("Awnings" + k), Plain("Awning" + k, awCols[k], 0.1f));
             Holder(root.transform, "Roofs clay", oldRoofs[1].Make("RoofsClay"), Plain("ClayRoof", new Color(0.4f, 0.22f, 0.17f), 0.08f));
             Holder(root.transform, "Roofs felt", oldRoofs[2].Make("RoofsFelt"), Plain("FeltRoof", new Color(0.22f, 0.21f, 0.2f), 0.05f));
 
@@ -794,8 +856,24 @@ namespace Evolution.Game
                 {
                     var kind = VehicleMaker.KindFor(era, i);
                     var go = VehicleMaker.Make(kind, era, t.id * 1000 + i, out var wheels, out var lamps, out float len, out float wr, out float vmax);
-                    net.Add(go, wheels, lamps, vmax * (0.9f + (float)rnd.NextDouble() * 0.2f), len, wr);
+                    net.Add(go, wheels, lamps, vmax * (0.9f + (float)rnd.NextDouble() * 0.2f), len, wr, null, 1.4f, kind == VehicleMaker.Kind.Bus);
                 }
+                // cyclists keeping to the kerb side of the lane, a rider on each
+                var cvb = EvolutionGame.Instance != null ? EvolutionGame.Instance.Creatures : null;
+                int bikes = era >= Era.Modern ? Mathf.Clamp(edges.Count / 8, 3, 16) : Mathf.Clamp(edges.Count / 14, 2, 8);
+                for (int i = 0; i < bikes; i++)
+                {
+                    var go = VehicleMaker.Make(VehicleMaker.Kind.Bicycle, era, t.id * 3000 + i, out var wheels, out var lamps, out float len, out float wr, out float vmax);
+                    if (cvb != null)
+                    {
+                        var rider = cvb.MakeExtra(t.id * 7000 + i, (int)era, go.transform);
+                        if (rider != null) { rider.transform.localPosition = new Vector3(0f, 0.42f, -0.22f); cvb.PlayExtra(rider, "Sitting_Idle_Loop", (float)rnd.NextDouble()); }
+                    }
+                    net.Add(go, wheels, lamps, vmax * (0.8f + (float)rnd.NextDouble() * 0.4f), len + 0.5f, wr, null, 1.4f, false, true);
+                }
+                if (era >= Era.EnginesAndWires) net.AddBusStops(t.id * 17 + 5, (int)era);
+                if (sim.TribeHas(t.id, Idea.Electricity)) Tramway.Build(root, world, net.LongestStraight(), net.LaneOffset, era, t.id * 41 + 2, t.id);
+                if (era >= Era.Modern) net.Dress(t.id * 23 + 9);
                 // flying cars above the streets in the space age
                 if (sim.TribeHas(t.id, Idea.Superconductors) && era >= Era.SpaceAge && lines.Count > 0)
                     for (int i = 0; i < 14; i++)
@@ -1089,6 +1167,7 @@ namespace Evolution.Game
     {
         public bool reusable, big;
         GameObject rocket; ParticleSystem flame, smoke; Light glow;
+        float stageFoot;
         Transform booster, upper, arm; bool parted; Vector3 fallV; float fallT; float armOpen;
         public bool Parted => parted;
         public static bool TestHold;
@@ -1102,6 +1181,7 @@ namespace Evolution.Game
             rocket = new GameObject("Rocket"); rocket.transform.SetParent(transform, false);
             roar = AudioManager.Spatial(rocket, SfxSynth.Rocket(), 200f, 9000f);
             float H = big ? 110f : 55f, R = big ? 9f : 3.7f;
+            stageFoot = H * 0.7f + 2f;
             var body = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(body.GetComponent<Collider>());
             body.transform.SetParent(rocket.transform, false); body.transform.localPosition = new Vector3(0, H * 0.5f + 2f, 0); body.transform.localScale = new Vector3(R, H * 0.5f, R);
             body.GetComponent<MeshRenderer>().sharedMaterial = white;
@@ -1162,6 +1242,9 @@ namespace Evolution.Game
         void Separate()
         {
             parted = true; fallT = 0f;
+            // the upper stage's own engine takes over: the flame moves up to its foot
+            if (flame != null) flame.transform.localPosition = new Vector3(0, stageFoot, 0);
+            if (glow != null) glow.transform.localPosition = new Vector3(0, stageFoot - 5f, 0);
             if (reusable) { booster.gameObject.SetActive(false); return; }
             fallV = rocket.transform.up * v * 0.9f;
             booster.SetParent(transform, true);
@@ -1169,6 +1252,8 @@ namespace Evolution.Game
         void Restack()
         {
             parted = false;
+            if (flame != null) flame.transform.localPosition = Vector3.zero;
+            if (glow != null) glow.transform.localPosition = new Vector3(0, -5f, 0);
             booster.SetParent(rocket.transform, false); booster.localPosition = Vector3.zero; booster.localRotation = Quaternion.identity;
             booster.gameObject.SetActive(true); upper.gameObject.SetActive(true);
         }

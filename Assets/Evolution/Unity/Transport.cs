@@ -901,4 +901,151 @@ namespace Evolution.Game
             hook.localRotation = Quaternion.Euler(0, Mathf.Sin(t * 0.3f) * 15f, 0);
         }
     }
+
+    /// <summary>
+    /// A tram line down the longest straight street: rails set in the road, a wire overhead on poles, and a two-part
+    /// tram running end to end, stopping at the stops along the way and reversing at the ends (it has a cab at each).
+    /// </summary>
+    public class Tramway : MonoBehaviour
+    {
+        readonly List<Vector3> line = new List<Vector3>(); readonly List<float> at = new List<float>();
+        float length, s, v, dirSign = 1f, wait; readonly List<float> stops = new List<float>();
+        Transform carA, carB; readonly List<Transform> wheels = new List<Transform>();
+        const float VMax = 8f;
+        public static Tramway Any; public Transform Tram => carA;
+        static readonly Dictionary<int, Tramway> byTribe = new Dictionary<int, Tramway>();
+        public static Tramway For(int tribe) => byTribe.TryGetValue(tribe, out var r) && r != null ? r : null;
+
+        public static Tramway Build(Transform root, World world, List<Vector3> nodes, float lane, Era era, int seed, int tribe)
+        {
+            if (nodes == null || nodes.Count < 4) return null;
+            var go = new GameObject("Tramway"); go.transform.SetParent(root, false);
+            var tw = go.AddComponent<Tramway>();
+            // along the line, in the right-hand lane of the way out
+            Vector3 d = nodes[nodes.Count - 1] - nodes[0]; d.y = 0f; d.Normalize();
+            Vector3 right = Vector3.Cross(Vector3.up, d);
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                var p = nodes[i] + right * lane; p.y = world.HeightAt(new Vec2(p.x, p.z)) + 0.04f;
+                tw.line.Add(p);
+            }
+            tw.at.Add(0f); for (int i = 1; i < tw.line.Count; i++) tw.at.Add(tw.at[i - 1] + (tw.line[i] - tw.line[i - 1]).magnitude);
+            tw.length = tw.at[tw.at.Count - 1];
+            for (float x = 60f; x < tw.length - 30f; x += 130f) tw.stops.Add(x);
+            tw.Lay(world, era, seed);
+            Any = tw; byTribe[tribe] = tw;
+            return tw;
+        }
+
+        Vector3 Pos(float x, out Vector3 f)
+        {
+            x = Mathf.Clamp(x, 0f, length);
+            int i = 1; while (i < at.Count - 1 && at[i] < x) i++;
+            float u = Mathf.InverseLerp(at[i - 1], at[i], x);
+            f = (line[i] - line[i - 1]).normalized;
+            return Vector3.Lerp(line[i - 1], line[i], u);
+        }
+
+        void Lay(World world, Era era, int seed)
+        {
+            var steel = Kit.Mat("TramRail", new Color(0.5f, 0.49f, 0.47f), 0.7f, 0.9f);
+            var dark = Kit.Mat("TramGroove", new Color(0.12f, 0.12f, 0.12f), 0.2f);
+            var pole = Kit.Mat("TramPole", new Color(0.18f, 0.22f, 0.2f), 0.4f, 0.5f);
+            var wire = Kit.Mat("Wire", new Color(0.12f, 0.1f, 0.08f), 0.4f, 0.8f);
+            var rails = new GameObject("Tram rails").transform; rails.SetParent(transform, false);
+            Vector3 lastW = default; bool hasW = false;
+            for (float x = 0f; x < length; x += 8f)
+            {
+                var a = Pos(x, out var f); var b = Pos(Mathf.Min(length, x + 8f), out _);
+                var r = Vector3.Cross(Vector3.up, f).normalized;
+                foreach (float side in new[] { -0.7175f, 0.7175f })
+                {
+                    Kit.Bar(rails, dark, a + r * side, b + r * side, 0.09f).transform.localScale = new Vector3(0.1f, 0.012f, (b - a).magnitude);
+                    Kit.Bar(rails, steel, a + r * (side + 0.03f) + Vector3.up * 0.006f, b + r * (side + 0.03f) + Vector3.up * 0.006f, 0.03f).transform.localScale = new Vector3(0.035f, 0.008f, (b - a).magnitude);
+                }
+            }
+            for (float x = 0f; x <= length; x += 30f)
+            {
+                var p = Pos(x, out var f); var r = Vector3.Cross(Vector3.up, f).normalized;
+                var foot = p + r * 4.2f; foot.y = world.HeightAt(new Vec2(foot.x, foot.z));
+                Kit.Bar(transform, pole, foot, foot + Vector3.up * 6.6f, 0.2f);
+                Kit.Bar(transform, pole, foot + Vector3.up * 6.3f, p + Vector3.up * 6.3f - r * 0.4f, 0.07f);
+                var wp = p + Vector3.up * 6.0f;
+                if (hasW) Kit.Bar(transform, wire, lastW, wp, 0.025f);
+                lastW = wp; hasW = true;
+            }
+            foreach (var x in stops)
+            {
+                var p = Pos(x, out var f); var r = Vector3.Cross(Vector3.up, f).normalized;
+                var sign = Kit.Part(transform, PrimitiveType.Cube, Kit.Mat("TramStop", new Color(0.85f, 0.7f, 0.1f), 0.3f), p + r * 3.6f + Vector3.up * 2.4f, new Vector3(0.06f, 0.4f, 0.5f));
+                sign.transform.rotation = Quaternion.LookRotation(f);
+                Kit.Bar(transform, pole, p + r * 3.6f, p + r * 3.6f + Vector3.up * 2.2f, 0.07f);
+            }
+            bool old = era < Era.Modern;
+            var bodyM = Kit.Mat(old ? "TramCream" : "TramRed", old ? new Color(0.82f, 0.76f, 0.58f) : new Color(0.7f, 0.1f, 0.08f), 0.5f);
+            var lowerM = Kit.Mat(old ? "TramGreen" : "TramWhite", old ? new Color(0.15f, 0.3f, 0.2f) : new Color(0.88f, 0.88f, 0.86f), 0.5f);
+            var glass = Kit.Mat("TramGlass", new Color(0.07f, 0.09f, 0.1f), 0.9f);
+            Transform Car(string nm, bool cab)
+            {
+                var c = new GameObject(nm).transform; c.SetParent(transform, false);
+                Kit.Part(c, PrimitiveType.Cube, lowerM, new Vector3(0, 0.9f, 0), new Vector3(2.4f, 1.1f, 10f));
+                Kit.Part(c, PrimitiveType.Cube, bodyM, new Vector3(0, 2.2f, 0), new Vector3(2.4f, 1.5f, 10f));
+                Kit.Part(c, PrimitiveType.Cube, glass, new Vector3(0, 2.3f, 0), new Vector3(2.42f, 0.95f, 9.2f));
+                Kit.Part(c, PrimitiveType.Cube, Kit.Mat("TramRoof", new Color(0.3f, 0.3f, 0.32f), 0.3f), new Vector3(0, 3.05f, 0), new Vector3(2.2f, 0.2f, 9.8f));
+                if (cab) Kit.Part(c, PrimitiveType.Cube, glass, new Vector3(0, 2.25f, 5.01f), new Vector3(2.1f, 1.1f, 0.05f));
+                foreach (float z in new[] { -3.6f, 3.6f })
+                    foreach (float x in new[] { -0.72f, 0.72f })
+                    {
+                        var piv = new GameObject("Wheel").transform; piv.SetParent(c, false); piv.localPosition = new Vector3(x, 0.34f, z);
+                        Kit.Part(piv, PrimitiveType.Cylinder, Kit.Mat("TramWheel", new Color(0.15f, 0.15f, 0.15f), 0.5f, 0.6f), Vector3.zero, new Vector3(0.68f, 0.04f, 0.68f), new Vector3(0, 0, 90));
+                        Kit.Part(piv, PrimitiveType.Cube, steel, new Vector3(Mathf.Sign(x) * 0.03f, 0, 0), new Vector3(0.02f, 0.6f, 0.05f));
+                        wheels.Add(piv);
+                    }
+                foreach (float x in new[] { -0.8f, 0.8f }) Kit.Part(c, PrimitiveType.Sphere, CityView.Glow(new Color(1f, 0.92f, 0.75f) * 2.5f), new Vector3(x, 1.2f, 5.02f), new Vector3(0.2f, 0.2f, 0.05f), default, false);
+                return c;
+            }
+            carA = Car("Tram", true); carB = Car("Tram rear", true);
+            carB.GetChild(carB.childCount - 1).localPosition = new Vector3(0.8f, 1.2f, -5.02f);
+            // the pantograph on the front car, up to the wire
+            Kit.Bar(carA, steel, new Vector3(0, 3.15f, 1.5f), new Vector3(0, 4.6f, 0.4f), 0.06f);
+            Kit.Bar(carA, steel, new Vector3(0, 4.6f, 0.4f), new Vector3(0, 5.95f, 1.2f), 0.06f);
+            Kit.Part(carA, PrimitiveType.Cube, steel, new Vector3(0, 5.97f, 1.2f), new Vector3(1.4f, 0.04f, 0.1f));
+            s = new System.Random(seed).Next(0, Mathf.Max(1, (int)length));
+        }
+
+        /// <summary>For the visual test: the tram waiting at its first stop.</summary>
+        public void Snap() { if (stops.Count > 0) { s = stops[0]; v = 0f; wait = 8f; dirSign = 1f; Place(); } }
+
+        void Update()
+        {
+            if (carA == null) return;
+            float dt = Kit.Dt;
+            if (wait > 0f) { wait -= dt; v = 0f; }
+            else
+            {
+                // the next stop or the end of the line ahead
+                float target = dirSign > 0 ? length - 1f : 11.5f;
+                foreach (var x in stops) if ((x - s) * dirSign > 0.5f && Mathf.Abs(x - s) < Mathf.Abs(target - s)) target = x;
+                float ahead = Mathf.Abs(target - s);
+                float want = Mathf.Min(VMax, Mathf.Sqrt(2f * 0.9f * ahead) + 0.3f);
+                v = Mathf.MoveTowards(v, want, 1.1f * dt);
+                s += dirSign * v * dt;
+                if (Mathf.Abs(target - s) < 0.4f)
+                {
+                    s = target; v = 0f; wait = 10f;
+                    if (target <= 11.51f || target >= length - 1.01f) dirSign = -dirSign;      // drive from the other cab
+                }
+            }
+            Place();
+        }
+
+        void Place()
+        {
+            // the cab car at s, the second car coupled behind it; going back, it simply leads
+            var pa = Pos(s, out var f); var pb = Pos(s - 10.4f, out var fb);
+            carA.SetPositionAndRotation(pa, Quaternion.LookRotation(f));
+            carB.SetPositionAndRotation(pb, Quaternion.LookRotation(fb));
+            foreach (var w in wheels) if (w != null) w.Rotate(Vector3.right, v * Kit.Dt / 0.34f * Mathf.Rad2Deg, Space.Self);
+        }
+    }
 }

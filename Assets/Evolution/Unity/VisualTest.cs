@@ -601,6 +601,7 @@ namespace Evolution.Game
                                             yield return Shot("60d3_sledging");
                                         }
                                         kids[0].action = new PersonAction { kind = ActionKind.Idle, target = kids[0].pos, arrived = true, workMinutes = 120 };
+                                        { var ht = sim.tribes[kids[0].tribe].home; Place(cam, world, ht + new Vec2(7f, -7f), 2.2f, ht, 1.5f); }      // among the huts
                                         WorldView.TestIcicles = true;
                                         for (int i = 0; i < 6; i++) yield return null;
                                         log.AppendLine($"icicles: near {WorldView.IcicleNear}, {WorldView.IcicleWhy}");
@@ -1278,7 +1279,7 @@ namespace Evolution.Game
                                     // grazing through the snow: pawing it away, dark craters of grass left behind
                                     {
                                         CreatureView.TestDig = true; bool keepStorm = CreatureView.TestStormBeasts; CreatureView.TestStormBeasts = false; CreatureView.TestSnowfall = false;
-                                        for (int i = 0; i < 10; i++) yield return null;
+                                        for (int i = 0; i < 24 && CreatureView.DigsMade == 0; i++) yield return null;
                                         if (CreatureView.DigsMade > 0)
                                         {
                                             Vector3 dg = CreatureView.FirstDig;
@@ -1757,7 +1758,51 @@ namespace Evolution.Game
                         yield return Shot(tag + "_building_site");
                     }
                 }
+                // the street furniture: bus stop, traffic lights, tram, a cyclist
+                IEnumerator StreetExtras(string tag)
+                {
+                    var net = TrafficNet.For(tA.id);
+                    var tram = Tramway.For(tA.id);
+                    log.AppendLine($"{tag}: signals {(net != null && net.MySignal != Vector3.zero)}, bus stop {(net != null && net.MyStop != Vector3.zero)}, tram {(tram != null)}, buses at stops {TrafficNet.BusesAtStops}, signal stops {TrafficNet.SignalStops}");
+                    void Look(Vector3 from, Vector3 at2) { float gy = world.HeightAt(new Vec2(from.x, from.z)) + 1.6f; if (from.y < gy) from.y = gy; cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(at2 - from)); }
+                    if (net == null) yield break;
+                    TrafficNet.TestRush = true;
+                    for (int i = 0; i < 4; i++) yield return null;
+                    if (net.MyStop != Vector3.zero)
+                    {
+                        var st = net.MyStop; var toC = (net.Middle - st); toC.y = 0f; toC.Normalize();
+                        Look(st + toC * 9f + Vector3.Cross(Vector3.up, toC) * 4f + Vector3.up * 1.7f, st + Vector3.up * 1.2f);
+                        for (int i = 0; i < 1; i++) yield return null;
+                        yield return Shot(tag + "_bus_stop");
+                    }
+                    if (net.MySignal != Vector3.zero)
+                    {
+                        var sg = net.MySignal;
+                        Look(sg + new Vector3(14f, 4.5f, -11f), sg + Vector3.up * 1.5f);
+                        for (int i = 0; i < 1; i++) yield return null;
+                        yield return Shot(tag + "_traffic_lights");
+                    }
+                    if (tram != null && tram.Tram != null)
+                    {
+                        tram.Snap();
+                        for (int i = 0; i < 1; i++) yield return null;
+                        var tt = tram.Tram; var tr = tt.right;
+                        Look(tt.position + tr * 7f + tt.forward * 12f + Vector3.up * 1.8f, tt.position + Vector3.up * 2f - tt.forward * 4f);
+                        for (int i = 0; i < 1; i++) yield return null;
+                        yield return Shot(tag + "_tram");
+                    }
+                    TrafficNet.TestHold = true;
+                    if (net.NearestBike(net.Middle, out var ba, out var bf))
+                    {
+                        var bs2 = Vector3.Cross(Vector3.up, bf).normalized;
+                        Look(ba + bf * 5f + bs2 * 2.2f + Vector3.up * 1.4f, ba + Vector3.up * 0.9f);
+                        for (int i = 0; i < 1; i++) yield return null;
+                        yield return Shot(tag + "_cyclist");
+                    }
+                    TrafficNet.TestHold = false; TrafficNet.TestRush = false;
+                }
                 yield return CityShot("21_industrial_town", Era.EnginesAndWires, 20000f, 0.8f, 11f, 70f, 170f);
+                yield return StreetExtras("66");
                 yield return TransportShots("64");
                 yield return StreetShot("63a_horse_traffic");
                 // 32/33: into the school and the works with the roof lifted off
@@ -1826,6 +1871,7 @@ namespace Evolution.Game
                     else log.AppendLine("no steamer on the trade road");
                 }
                 yield return CityShot("22_modern_city", Era.Modern, 150000f, 0.5f, 15f, 110f, 260f);
+                yield return StreetExtras("67");
                 yield return TransportShots("65");
                 yield return StreetShot("62a_street_modern");
                 // a townsperson at the wheel of their own car

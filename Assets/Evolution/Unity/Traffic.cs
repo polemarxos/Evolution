@@ -28,6 +28,7 @@ namespace Evolution.Game
             public int a, b, next = -1; public float s, len, speed, maxSpeed, length, wheelR, spin, waited;
             public bool parked; public float parkS; public Vector3 vis; public Quaternion rot; public bool placed;
             public CreatureView.Steed horse; public float stride;      // a horse in the shafts
+            public bool bus, bike; public float dwell; public (int, int) lastStop = (-1, -1);
         }
         readonly List<Veh> vehicles = new List<Veh>();
         readonly Dictionary<int, (Veh who, float t)> reserved = new Dictionary<int, (Veh, float)>();
@@ -65,17 +66,196 @@ namespace Evolution.Game
         }
 
         public int NodeCount => nodePos.Count;
+
+        // ---------------------------------------------------------------- bus stops
+        readonly Dictionary<(int, int), float> busStops = new Dictionary<(int, int), float>();
+        public static int BusesAtStops; public static Vector3 FirstBusStop;
+        /// <summary>Bus stops on some of the longer streets: a shelter on the kerb with a bench, a sign and people waiting.</summary>
+        public void AddBusStops(int seed, int era)
+        {
+            var r = new System.Random(seed);
+            var frame = Kit.Mat("ShelterFrame", new Color(0.2f, 0.22f, 0.24f), 0.4f, 0.6f);
+            var pane = Kit.Mat("ShelterGlass", new Color(0.55f, 0.62f, 0.66f), 0.9f, 0.1f);
+            var sign = Kit.Mat("StopSign", new Color(0.85f, 0.7f, 0.1f), 0.3f);
+            var cv = EvolutionGame.Instance != null ? EvolutionGame.Instance.Creatures : null;
+            int made = 0;
+            for (int a = 0; a < nodePos.Count && made < 10; a++)
+                foreach (int b in links[a])
+                {
+                    if (made >= 10 || r.NextDouble() > 0.25) continue;
+                    float len = Vector3.Distance(nodePos[a], nodePos[b]); if (len < 30f) continue;
+                    float sp = len * 0.5f; busStops[(a, b)] = sp;
+                    Vector3 dir = (nodePos[b] - nodePos[a]) / len; Vector3 right = Vector3.Cross(Vector3.up, new Vector3(dir.x, 0, dir.z)).normalized;
+                    Vector3 at = nodePos[a] + dir * sp + right * (kerbW + 1.6f); at.y = world.HeightAt(new Vec2(at.x, at.z));
+                    var sh = new GameObject("Bus stop").transform; sh.SetParent(transform, true);
+                    sh.SetPositionAndRotation(at, Quaternion.LookRotation(new Vector3(dir.x, 0, dir.z)));      // x to the road's far side is -right... local -x faces the road
+                    if (made == 0) { FirstBusStop = at; MyStop = at; }
+                    foreach (float z in new[] { -1.6f, 1.6f }) Kit.Part(sh, PrimitiveType.Cube, frame, new Vector3(0.6f, 1.2f, z), new Vector3(0.08f, 2.4f, 0.08f));
+                    Kit.Part(sh, PrimitiveType.Cube, frame, new Vector3(0.1f, 2.45f, 0), new Vector3(1.6f, 0.08f, 3.5f));
+                    Kit.Part(sh, PrimitiveType.Cube, pane, new Vector3(0.62f, 1.3f, 0), new Vector3(0.03f, 1.9f, 3.2f));
+                    Kit.Part(sh, PrimitiveType.Cube, frame, new Vector3(0.35f, 0.45f, 0), new Vector3(0.4f, 0.06f, 2.4f));
+                    Kit.Part(sh, PrimitiveType.Cylinder, frame, new Vector3(-0.9f, 1.3f, 2.2f), new Vector3(0.07f, 1.3f, 0.07f));
+                    Kit.Part(sh, PrimitiveType.Cube, sign, new Vector3(-0.9f, 2.6f, 2.2f), new Vector3(0.06f, 0.45f, 0.45f));
+                    if (cv != null)
+                        for (int k = 0; k < 2; k++)
+                        {
+                            var man = cv.MakeExtra(seed * 3 + made * 7 + k, era, sh);
+                            if (man == null) continue;
+                            man.transform.localPosition = k == 0 ? new Vector3(0.35f, 0.18f, -0.6f) : new Vector3(-0.3f, 0f, 0.8f);
+                            man.transform.localRotation = Quaternion.Euler(0, -90f, 0);       // looking out at the road
+                            cv.PlayExtra(man, k == 0 ? "Sitting_Idle_Loop" : "Idle_Loop", (float)r.NextDouble());
+                        }
+                    made++;
+                }
+        }
+
+        // ---------------------------------------------------------------- lights and paint
+        readonly Dictionary<int, float> signalOffset = new Dictionary<int, float>();
+        readonly List<(int node, Renderer[] heads, bool xAxis)> signalHeads = new List<(int, Renderer[], bool)>();
+        float signalClock;
+        static Material redOn, amberOn, greenOn, lampOff;
+        public static int SignalStops; public static Vector3 FirstSignal; public static bool HasSignals;
+        public Vector3 MySignal, MyStop; public float LaneOffset => laneW;
+
+        /// <summary>The longest run of streets in one straight line through the grid (for a tram line).</summary>
+        public List<Vector3> LongestStraight()
+        {
+            List<Vector3> best = new List<Vector3>();
+            for (int a = 0; a < nodePos.Count; a++)
+                foreach (int b0 in links[a])
+                {
+                    Vector3 d = (nodePos[b0] - nodePos[a]); d.y = 0f; d.Normalize();
+                    // only start at the end of a line
+                    bool hasPrev = false; foreach (int p in links[a]) { var dp = nodePos[a] - nodePos[p]; dp.y = 0f; if (Vector3.Dot(dp.normalized, d) > 0.98f) hasPrev = true; }
+                    if (hasPrev) continue;
+                    var run = new List<Vector3> { nodePos[a] }; int cur = a, nxt = b0;
+                    while (nxt >= 0 && run.Count < 60)
+                    {
+                        run.Add(nodePos[nxt]);
+                        int found = -1;
+                        foreach (int q in links[nxt]) { var dq = nodePos[q] - nodePos[nxt]; dq.y = 0f; if (q != cur && Vector3.Dot(dq.normalized, d) > 0.98f) found = q; }
+                        cur = nxt; nxt = found;
+                    }
+                    if (run.Count > best.Count) best = run;
+                }
+            return best;
+        }
+
+        /// <summary>0 green, 1 amber, 2 red for traffic running along x (or along z) into a signalled junction.</summary>
+        int SignalFor(int node, bool xAxis)
+        {
+            if (!signalOffset.TryGetValue(node, out float off)) return 0;
+            float t = Mathf.Repeat(signalClock + off, 30f);
+            if (!xAxis) t = Mathf.Repeat(t + 15f, 30f);
+            return t < 12f ? 0 : t < 15f ? 1 : 2;
+        }
+
+        /// <summary>The modern street: a dashed centre line, stop lines and zebra crossings at the busy junctions, and
+        /// traffic lights there that the cars obey.</summary>
+        public void Dress(int seed)
+        {
+            var r = new System.Random(seed);
+            // the junctions nearest the middle with three or four ways get lights
+            var cand = new List<int>();
+            for (int i = 0; i < nodePos.Count; i++) if (links[i].Count >= 3) cand.Add(i);
+            cand.Sort((a, b) => (nodePos[a] - centre).sqrMagnitude.CompareTo((nodePos[b] - centre).sqrMagnitude));
+            for (int k = 0; k < cand.Count && k < 20; k++) signalOffset[cand[k]] = (float)r.NextDouble() * 30f;
+            HasSignals = signalOffset.Count > 0;
+
+            var paintV = new List<Vector3>(); var paintT = new List<int>();
+            void Flat(Vector3 c, Vector3 along, float len, float wid)
+            {
+                var side = Vector3.Cross(Vector3.up, along).normalized * wid * 0.5f; var f = along.normalized * len * 0.5f;
+                int b = paintV.Count;
+                foreach (var q in new[] { c - f - side, c - f + side, c + f + side, c + f - side })
+                { var qq = q; qq.y = world.HeightAt(new Vec2(qq.x, qq.z)) + 0.045f; paintV.Add(qq - transform.position); }
+                paintT.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3 });
+            }
+            var done = new HashSet<(int, int)>();
+            for (int a = 0; a < nodePos.Count; a++)
+                foreach (int b in links[a])
+                {
+                    if (done.Contains((b, a))) continue; done.Add((a, b));
+                    Vector3 A = nodePos[a], B = nodePos[b]; float len = Vector3.Distance(A, B); if (len < 16f) continue;
+                    Vector3 dir = (B - A) / len; dir.y = 0f; dir.Normalize();
+                    for (float d = 8f; d < len - 8f; d += 6f) Flat(A + dir * (d + 1.5f), dir, 3f, 0.14f);
+                    // at a signalled end: a stop line across the incoming lane and a zebra across the whole road
+                    foreach (var (node, from, sign) in new[] { (b, B, -1f), (a, A, 1f) })
+                    {
+                        if (!signalOffset.ContainsKey(node)) continue;
+                        Vector3 inward = dir * sign;      // from the junction back along this street
+                        Vector3 rightIn = Vector3.Cross(Vector3.up, -inward).normalized;      // the incoming lane is on the right of traffic heading for the node
+                        Flat(from + inward * 7.2f + rightIn * laneW, rightIn, laneW * 2f, 0.35f);
+                        for (float x = -kerbW; x <= kerbW; x += 0.9f) Flat(from + inward * 5f + rightIn * x, inward, 2.6f, 0.45f);
+                    }
+                }
+            if (paintV.Count > 0)
+            {
+                var pm = new Mesh { name = "Road paint", indexFormat = IndexFormat.UInt32 };
+                var nrm = new List<Vector3>(); for (int i = 0; i < paintV.Count; i++) nrm.Add(Vector3.up);
+                pm.SetVertices(paintV); pm.SetNormals(nrm); pm.SetTriangles(paintT, 0); pm.RecalculateBounds();
+                var go = new GameObject("Road paint"); go.transform.SetParent(transform, false);
+                go.AddComponent<MeshFilter>().sharedMesh = pm;
+                var mr = go.AddComponent<MeshRenderer>(); mr.shadowCastingMode = ShadowCastingMode.Off;
+                var mat = new Material(Shader.Find("Standard")) { name = "RoadPaint", color = new Color(0.86f, 0.86f, 0.82f) };
+                mat.SetFloat("_Glossiness", 0.1f); mr.sharedMaterial = mat;
+            }
+            // the lights: a post on the near-side corner of each arm, a head of three lamps facing the oncoming cars
+            redOn = CityView.Glow(new Color(1f, 0.08f, 0.04f) * 3f); amberOn = CityView.Glow(new Color(1f, 0.55f, 0.05f) * 3f);
+            greenOn = CityView.Glow(new Color(0.1f, 1f, 0.45f) * 3f);
+            lampOff = Kit.Mat("LampOff", new Color(0.06f, 0.06f, 0.06f), 0.7f);
+            var postM = Kit.Mat("SignalPost", new Color(0.14f, 0.15f, 0.15f), 0.4f, 0.5f);
+            foreach (var kv in signalOffset)
+            {
+                int node = kv.Key; var np = nodePos[node];
+                if (FirstSignal == Vector3.zero) FirstSignal = np;
+                if (MySignal == Vector3.zero) MySignal = np;
+                foreach (int o in links[node])
+                {
+                    Vector3 toward = nodePos[o] - np; toward.y = 0f; toward.Normalize();          // out along this arm
+                    Vector3 incomingDir = -toward;                                             // cars on this arm drive towards the node
+                    Vector3 theirRight = Vector3.Cross(Vector3.up, incomingDir).normalized;
+                    Vector3 at = np + toward * 6.5f + theirRight * (kerbW + 0.6f);
+                    at.y = world.HeightAt(new Vec2(at.x, at.z));
+                    var post = new GameObject("Traffic light").transform; post.SetParent(transform, true);
+                    post.SetPositionAndRotation(at, Quaternion.LookRotation(-incomingDir));        // the lamps face the cars coming in
+                    Kit.Part(post, PrimitiveType.Cylinder, postM, new Vector3(0, 1.6f, 0), new Vector3(0.12f, 1.6f, 0.12f));
+                    Kit.Part(post, PrimitiveType.Cube, postM, new Vector3(0, 3.55f, 0), new Vector3(0.32f, 0.95f, 0.26f));
+                    var heads = new Renderer[3];
+                    for (int k = 0; k < 3; k++)
+                    {
+                        var l = Kit.Part(post, PrimitiveType.Sphere, lampOff, new Vector3(0, 3.85f - k * 0.3f, 0.14f), new Vector3(0.2f, 0.2f, 0.06f), default, false);
+                        heads[k] = l.GetComponent<MeshRenderer>();
+                    }
+                    signalHeads.Add((node, heads, Mathf.Abs(incomingDir.x) > Mathf.Abs(incomingDir.z)));
+                }
+            }
+        }
+
+        void UpdateSignals(float dt)
+        {
+            if (signalHeads.Count == 0) return;
+            signalClock += dt;
+            foreach (var (node, heads, xAxis) in signalHeads)
+            {
+                int st = SignalFor(node, xAxis);
+                var want0 = st == 2 ? redOn : lampOff; var want1 = st == 1 ? amberOn : lampOff; var want2 = st == 0 ? greenOn : lampOff;
+                if (heads[0].sharedMaterial != want0) heads[0].sharedMaterial = want0;
+                if (heads[1].sharedMaterial != want1) heads[1].sharedMaterial = want1;
+                if (heads[2].sharedMaterial != want2) heads[2].sharedMaterial = want2;
+            }
+        }
         public float Reach => radius; public Vector3 Middle => centre;
 
         /// <summary>Puts a vehicle on a random street, driving or parked.</summary>
-        public void Add(GameObject go, Transform[] wheels, Renderer[] lamps, float maxSpeed, float length, float wheelR, CreatureView.Steed horse = null, float stride = 1.4f)
+        public void Add(GameObject go, Transform[] wheels, Renderer[] lamps, float maxSpeed, float length, float wheelR, CreatureView.Steed horse = null, float stride = 1.4f, bool bus = false, bool bike = false)
         {
             if (nodePos.Count < 2) { Destroy(go); return; }
             int a, guard = 0;
             do a = rnd.Next(nodePos.Count); while (links[a].Count == 0 && ++guard < 50);
             if (links[a].Count == 0) { Destroy(go); return; }
             int b = links[a][rnd.Next(links[a].Count)];
-            var v = new Veh { go = go, wheels = wheels, lamps = lamps, a = a, b = b, maxSpeed = maxSpeed, length = length, wheelR = wheelR, horse = horse, stride = stride };
+            var v = new Veh { go = go, wheels = wheels, lamps = lamps, a = a, b = b, maxSpeed = maxSpeed, length = length, wheelR = wheelR, horse = horse, stride = stride, bus = bus, bike = bike };
             v.len = Vector3.Distance(nodePos[a], nodePos[b]);
             v.s = (float)rnd.NextDouble() * v.len; v.parkS = v.s;
             go.transform.SetParent(transform, true);
@@ -110,6 +290,7 @@ namespace Evolution.Game
             var cam = Camera.main;
             bool near = cam != null && (cam.transform.position - centre).sqrMagnitude < (radius + 600f) * (radius + 600f);
             if (!near) return;                                  // nobody watching this town: leave it as it is
+            UpdateSignals(dt);
             float busy = TestRush ? 1f : Busy(world.HourOfDay);
             int driving = Mathf.Clamp(Mathf.RoundToInt(vehicles.Count * busy), 1, vehicles.Count);
             bool lit = CityView.NightNow > 0.3f;
@@ -174,8 +355,25 @@ namespace Evolution.Game
             }
             if (gap < 2.5f) target = 0f;
             else if (gap < 9f + v.speed) target = Mathf.Min(target, leadSpeed * 0.9f, (gap - 2.5f) * 0.8f);
+            // a bus pulls up at its stops and waits while people get on and off
+            if (v.bus)
+            {
+                if (v.dwell > 0f) { v.dwell -= dt; target = 0f; }
+                else if (busStops.TryGetValue((v.a, v.b), out float sp) && v.lastStop != (v.a, v.b) && v.s < sp && sp - v.s < 16f)
+                {
+                    target = Mathf.Min(target, Mathf.Max(0.4f, (sp - v.s) * 0.7f));
+                    if (sp - v.s < 0.8f) { v.dwell = 12f; v.lastStop = (v.a, v.b); BusesAtStops++; }
+                }
+            }
+            // red (or amber with room to stop) at a signalled junction: wait at the stop line
+            if (signalOffset.ContainsKey(v.b) && remaining > 4f && remaining < 22f)
+            {
+                Vector3 dd = B - A;
+                int st = SignalFor(v.b, Mathf.Abs(dd.x) > Mathf.Abs(dd.z));
+                if (st == 2 || (st == 1 && remaining > 11f)) { target = Mathf.Min(target, Mathf.Max(0f, (remaining - 7.8f) * 0.8f)); if (v.speed < 0.3f) SignalStops++; }
+            }
             // one at a time across a junction; nobody holds it for ever
-            if (remaining < 7f)
+            else if (remaining < 7f)
             {
                 if (reserved.TryGetValue(v.b, out var r) && r.who != v && r.who != null && !r.who.parked && now - r.t < 6f && v.waited < 5f)
                 { target = Mathf.Min(target, Mathf.Max(0f, (remaining - 4.5f) * 0.8f)); v.waited += dt; Stops++; }
@@ -220,7 +418,7 @@ namespace Evolution.Game
             float len = Mathf.Max(0.5f, Vector3.Distance(A, B));
             Vector3 dir = (B - A) / len, right = Vector3.Cross(Vector3.up, new Vector3(dir.x, 0f, dir.z)).normalized;
             float s = parked ? Mathf.Clamp(v.parkS, 6f, len - 6f) : v.s;
-            Vector3 p = A + dir * s + right * (parked ? kerbW : laneW);
+            Vector3 p = A + dir * s + right * (parked ? kerbW : v.bike ? Mathf.Max(laneW, kerbW - 0.5f) : laneW);
             p.y = world.HeightAt(new Vec2(p.x, p.z)) + 0.02f;
             Vector3 flat = new Vector3(dir.x, 0f, dir.z);
             var want = Quaternion.LookRotation(flat.sqrMagnitude > 1e-4f ? flat : Vector3.forward);
@@ -268,6 +466,17 @@ namespace Evolution.Game
             return best < float.MaxValue;
         }
 
+        public bool NearestBike(Vector3 to, out Vector3 at, out Vector3 fwd)
+        {
+            at = default; fwd = Vector3.forward; float best = float.MaxValue;
+            foreach (var v in vehicles)
+            {
+                if (v.go == null || !v.bike) continue;
+                float d = (v.vis - to).sqrMagnitude;
+                if (d < best) { best = d; at = v.vis; fwd = v.rot * Vector3.forward; }
+            }
+            return best < float.MaxValue;
+        }
         /// <summary>For the visual test: the middle of a street near a point, and the way it runs.</summary>
         public bool StreetPoint(Vector3 near, out Vector3 at, out Vector3 dir)
         {
@@ -288,7 +497,7 @@ namespace Evolution.Game
     /// can turn; the lamps are separate so they can be switched on.</summary>
     public static class VehicleMaker
     {
-        public enum Kind { Vintage, Saloon, Hatch, Pod, Bus, Lorry, Wagon, Carriage }
+        public enum Kind { Vintage, Saloon, Hatch, Pod, Bus, Lorry, Wagon, Carriage, Bicycle }
         static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
 
         static Material M(string name, Color c, float gloss, float metal = 0f)
@@ -303,6 +512,65 @@ namespace Evolution.Game
         static Material head, tail;
         static Material Head => head != null ? head : head = CityView.Glow(new Color(1f, 0.93f, 0.78f) * 2.6f);
         static Material Tail => tail != null ? tail : tail = CityView.Glow(new Color(1f, 0.08f, 0.04f) * 1.8f);
+
+        static readonly Dictionary<string, Mesh> shells = new Dictionary<string, Mesh>();
+        /// <summary>A body panel: a side outline (z along the car, y up; convex, anticlockwise seen from the right)
+        /// pushed out across the car's width, the upper edge drawn in (tumblehome) and the edges rounded off a little.</summary>
+        static GameObject Shell(Transform parent, Material m, string key, Vector2[] outline, float width, float tuck, bool shadow = true)
+        {
+            if (!shells.TryGetValue(key, out var mesh))
+            {
+                int n = outline.Length;
+                float ylo = float.MaxValue, yhi = float.MinValue;
+                foreach (var q in outline) { ylo = Mathf.Min(ylo, q.y); yhi = Mathf.Max(yhi, q.y); }
+                // five rings across: the outer face on each side, a rounded shoulder, and the middle
+                float[] xs = { -1f, -0.97f, -0.88f, 0.88f, 0.97f, 1f };
+                float[] inset = { 0.06f, 0.015f, 0f, 0f, 0.015f, 0.06f };
+                var v = new List<Vector3>(); var tri = new List<int>();
+                for (int r = 0; r < xs.Length; r++)
+                    for (int i = 0; i < n; i++)
+                    {
+                        var q = outline[i];
+                        float up = Mathf.InverseLerp(ylo, yhi, q.y);
+                        float half = width * 0.5f * (1f - tuck * up);
+                        // pull the outer rings in towards the outline's middle so the edges round over
+                        Vector2 mid = Vector2.zero; foreach (var o in outline) mid += o; mid /= n;
+                        var qq = Vector2.Lerp(q, mid, inset[r] * 0.6f);
+                        v.Add(new Vector3(xs[r] * half, qq.y, qq.x));
+                    }
+                for (int r = 0; r < xs.Length - 1; r++)
+                    for (int i = 0; i < n; i++)
+                    {
+                        int a = r * n + i, b = r * n + (i + 1) % n, c = (r + 1) * n + i, d = (r + 1) * n + (i + 1) % n;
+                        tri.Add(a); tri.Add(c); tri.Add(b); tri.Add(b); tri.Add(c); tri.Add(d);
+                    }
+                // caps: fans from the middle of each side outline
+                foreach (int r in new[] { 0, xs.Length - 1 })
+                {
+                    Vector3 cen = Vector3.zero; for (int i = 0; i < n; i++) cen += v[r * n + i]; cen /= n;
+                    int ci = v.Count; v.Add(cen);
+                    for (int i = 0; i < n; i++)
+                    {
+                        int a = r * n + i, b = r * n + (i + 1) % n;
+                        if (r == 0) { tri.Add(ci); tri.Add(a); tri.Add(b); } else { tri.Add(ci); tri.Add(b); tri.Add(a); }
+                    }
+                }
+                // make sure the faces point outwards (Unity draws clockwise faces): test the top of the outline
+                {
+                    int top = 0; for (int i = 1; i < n; i++) if (outline[i].y > outline[top].y) top = i;
+                    int a0 = 2 * n + top, b0 = 2 * n + (top + 1) % n, c0 = 3 * n + top;
+                    var fn = Vector3.Cross(v[c0] - v[a0], v[b0] - v[a0]);
+                    if (fn.y < 0f) for (int i = 0; i < tri.Count; i += 3) { int tmp = tri[i + 1]; tri[i + 1] = tri[i + 2]; tri[i + 2] = tmp; }
+                }
+                mesh = new Mesh { name = "Shell " + key };
+                mesh.SetVertices(v); mesh.SetTriangles(tri, 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
+                shells[key] = mesh;
+            }
+            var go = new GameObject(key); go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = m; mr.shadowCastingMode = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            return go;
+        }
 
         static GameObject P(Transform parent, PrimitiveType t, Material m, Vector3 pos, Vector3 scale, Vector3 euler = default, bool shadow = true)
         {
@@ -392,11 +660,13 @@ namespace Evolution.Game
                     break;
                 case Kind.Saloon:
                     W = 1.8f; L = 4.7f; r = 0.33f; maxSpeed = 12f;
-                    P(t, PrimitiveType.Cube, paint, new Vector3(0, 0.62f, 0), new Vector3(W, 0.6f, L));
-                    P(t, PrimitiveType.Cube, paint, new Vector3(0, 1.12f, -0.25f), new Vector3(W * 0.9f, 0.45f, 2.3f));         // the cabin
-                    P(t, PrimitiveType.Cube, glass, new Vector3(0, 1.12f, 0.95f), new Vector3(W * 0.86f, 0.42f, 0.03f), new Vector3(-35f, 0, 0), false);
-                    P(t, PrimitiveType.Cube, glass, new Vector3(0, 1.12f, -1.45f), new Vector3(W * 0.86f, 0.4f, 0.03f), new Vector3(35f, 0, 0), false);
-                    for (int sgn = -1; sgn <= 1; sgn += 2) P(t, PrimitiveType.Cube, glass, new Vector3(sgn * W * 0.451f, 1.14f, -0.25f), new Vector3(0.02f, 0.34f, 2.0f), default, false);
+                    // a three-box saloon: long bonnet, glasshouse, boot; wheel arches cut dark
+                    Shell(t, paint, "SaloonBody", new[] { new Vector2(-2.3f, 0.3f), new Vector2(2.3f, 0.3f), new Vector2(2.36f, 0.5f), new Vector2(2.3f, 0.74f), new Vector2(2.0f, 0.82f), new Vector2(0.95f, 0.9f), new Vector2(-1.55f, 0.92f), new Vector2(-2.28f, 0.86f), new Vector2(-2.36f, 0.6f) }, W, 0.1f);
+                    Shell(t, glass, "SaloonCabin", new[] { new Vector2(-1.55f, 0.9f), new Vector2(0.95f, 0.88f), new Vector2(0.2f, 1.36f), new Vector2(-0.98f, 1.38f) }, W * 0.9f, 0.2f, false);
+                    Shell(t, paint, "SaloonRoof", new[] { new Vector2(-0.98f, 1.35f), new Vector2(0.2f, 1.33f), new Vector2(0.16f, 1.4f), new Vector2(-0.96f, 1.42f) }, W * 0.82f, 0f);
+                    for (int sgn = -1; sgn <= 1; sgn += 2) P(t, PrimitiveType.Cube, paint, new Vector3(sgn * W * 0.41f, 1.13f, -0.38f), new Vector3(0.06f, 0.48f, 0.09f), new Vector3(0, 0, sgn * -9f));     // B-pillars
+                    for (int sgn = -1; sgn <= 1; sgn += 2) P(t, PrimitiveType.Cube, black, new Vector3(sgn * W * 0.48f, 1.0f, 0.95f), new Vector3(0.18f, 0.1f, 0.12f), default, false);     // mirrors
+                    for (int sgn = -1; sgn <= 1; sgn += 2) foreach (float az in new[] { 1.45f, -1.45f }) P(t, PrimitiveType.Cylinder, black, new Vector3(sgn * (W * 0.5f - 0.04f), 0.33f, az), new Vector3(0.82f, 0.05f, 0.82f), new Vector3(0, 0, 90), false);   // arch shadow
                     P(t, PrimitiveType.Cube, chrome, new Vector3(0, 0.45f, L * 0.5f + 0.04f), new Vector3(W * 0.98f, 0.12f, 0.08f));
                     P(t, PrimitiveType.Cube, chrome, new Vector3(0, 0.45f, -L * 0.5f - 0.04f), new Vector3(W * 0.98f, 0.12f, 0.08f));
                     for (int sgn = -1; sgn <= 1; sgn += 2) { Lamp(new Vector3(sgn * 0.62f, 0.68f, L * 0.5f + 0.01f), new Vector3(0.28f, 0.16f, 0.04f), true); Lamp(new Vector3(sgn * 0.68f, 0.72f, -L * 0.5f - 0.01f), new Vector3(0.24f, 0.14f, 0.04f), false); }
@@ -404,17 +674,20 @@ namespace Evolution.Game
                     break;
                 case Kind.Hatch:
                     W = 1.78f; L = 4.15f; r = 0.32f; maxSpeed = 12.5f;
-                    P(t, PrimitiveType.Cube, paint, new Vector3(0, 0.6f, 0), new Vector3(W, 0.55f, L));
-                    P(t, PrimitiveType.Sphere, paint, new Vector3(0, 1.0f, -0.2f), new Vector3(W * 0.94f, 0.8f, 3.1f));       // a rounded roof
-                    P(t, PrimitiveType.Sphere, glass, new Vector3(0, 1.03f, -0.15f), new Vector3(W * 0.95f, 0.62f, 2.7f), default, false);
+                    // a two-box hatchback: short sloping bonnet, long glasshouse, upright tail
+                    Shell(t, paint, "HatchBody", new[] { new Vector2(-2.05f, 0.3f), new Vector2(2.05f, 0.3f), new Vector2(2.1f, 0.55f), new Vector2(1.95f, 0.78f), new Vector2(0.95f, 0.92f), new Vector2(-1.95f, 0.98f), new Vector2(-2.08f, 0.62f) }, W, 0.1f);
+                    Shell(t, glass, "HatchCabin", new[] { new Vector2(-1.95f, 0.96f), new Vector2(0.95f, 0.9f), new Vector2(0.15f, 1.42f), new Vector2(-1.7f, 1.45f) }, W * 0.9f, 0.18f, false);
+                    Shell(t, paint, "HatchRoof", new[] { new Vector2(-1.72f, 1.42f), new Vector2(0.13f, 1.4f), new Vector2(0.08f, 1.48f), new Vector2(-1.68f, 1.5f) }, W * 0.84f, 0f);
+                    for (int sgn = -1; sgn <= 1; sgn += 2) P(t, PrimitiveType.Cube, black, new Vector3(sgn * W * 0.48f, 1.02f, 0.9f), new Vector3(0.16f, 0.1f, 0.12f), default, false);
                     P(t, PrimitiveType.Cube, black, new Vector3(0, 0.38f, 0), new Vector3(W + 0.02f, 0.12f, L + 0.04f));     // dark sills and bumpers
                     for (int sgn = -1; sgn <= 1; sgn += 2) { Lamp(new Vector3(sgn * 0.6f, 0.72f, L * 0.5f + 0.01f), new Vector3(0.36f, 0.1f, 0.04f), true); Lamp(new Vector3(sgn * 0.66f, 0.85f, -L * 0.5f - 0.01f), new Vector3(0.28f, 0.12f, 0.04f), false); }
                     for (int sgn = -1; sgn <= 1; sgn += 2) { Wheel(sgn * 0.78f, 1.3f, r, 0.22f, false); Wheel(sgn * 0.78f, -1.3f, r, 0.22f, false); }
                     break;
                 case Kind.Pod:
                     W = 1.85f; L = 4.4f; r = 0.3f; maxSpeed = 13f;
-                    P(t, PrimitiveType.Sphere, paint, new Vector3(0, 0.72f, 0), new Vector3(W, 0.9f, L));                       // a smooth low shell
-                    P(t, PrimitiveType.Sphere, glass, new Vector3(0, 0.98f, -0.1f), new Vector3(W * 0.82f, 0.62f, 2.6f), default, false);
+                    // one smooth teardrop of a body under a single sweep of glass
+                    Shell(t, paint, "PodBody", new[] { new Vector2(-2.15f, 0.32f), new Vector2(2.0f, 0.32f), new Vector2(2.2f, 0.5f), new Vector2(2.1f, 0.68f), new Vector2(1.2f, 0.86f), new Vector2(-1.6f, 0.95f), new Vector2(-2.2f, 0.8f), new Vector2(-2.25f, 0.55f) }, W, 0.12f);
+                    Shell(t, glass, "PodCanopy", new[] { new Vector2(-1.7f, 0.93f), new Vector2(1.2f, 0.84f), new Vector2(0.5f, 1.22f), new Vector2(-0.4f, 1.34f), new Vector2(-1.3f, 1.2f) }, W * 0.86f, 0.3f, false);
                     var strip = P(t, PrimitiveType.Cube, Head, new Vector3(0, 0.72f, L * 0.49f), new Vector3(W * 0.8f, 0.05f, 0.05f), default, false); strip.name = "Head"; ls.Add(strip.GetComponent<MeshRenderer>());
                     var strip2 = P(t, PrimitiveType.Cube, Tail, new Vector3(0, 0.8f, -L * 0.49f), new Vector3(W * 0.85f, 0.05f, 0.05f), default, false); strip2.name = "Tail"; ls.Add(strip2.GetComponent<MeshRenderer>());
                     for (int sgn = -1; sgn <= 1; sgn += 2) { Wheel(sgn * 0.76f, 1.35f, r, 0.2f, false); Wheel(sgn * 0.76f, -1.35f, r, 0.2f, false); }
@@ -428,6 +701,27 @@ namespace Evolution.Game
                     for (int sgn = -1; sgn <= 1; sgn += 2) { Lamp(new Vector3(sgn * 0.95f, 0.75f, L * 0.5f + 0.01f), new Vector3(0.3f, 0.18f, 0.04f), true); Lamp(new Vector3(sgn * 1.0f, 0.9f, -L * 0.5f - 0.01f), new Vector3(0.22f, 0.3f, 0.04f), false); }
                     for (int sgn = -1; sgn <= 1; sgn += 2) { Wheel(sgn * 1.05f, 3.6f, r, 0.3f, false); Wheel(sgn * 1.05f, -3.4f, r, 0.3f, false); }
                     break;
+                case Kind.Bicycle:
+                {
+                    W = 0.6f; L = 1.75f; r = 0.34f; maxSpeed = 5f;
+                    var frameM = M("BikeFrame", PaintFor(kind, era, seed), 0.6f, 0.4f);
+                    Vector3 rear = new Vector3(0, r, -0.52f), front = new Vector3(0, r, 0.52f), crank = new Vector3(0, 0.32f, -0.05f), seatTop = new Vector3(0, 0.88f, -0.2f), headTop = new Vector3(0, 0.95f, 0.38f);
+                    void Bar(Vector3 a, Vector3 b, float th, Material m) { var g = P(t, PrimitiveType.Cube, m, (a + b) * 0.5f, new Vector3(th, th, (b - a).magnitude), default, false); g.transform.localRotation = Quaternion.LookRotation(b - a); }
+                    Bar(rear, crank, 0.03f, frameM); Bar(rear, seatTop, 0.03f, frameM); Bar(crank, seatTop, 0.035f, frameM); Bar(crank, headTop, 0.04f, frameM); Bar(seatTop, headTop, 0.035f, frameM); Bar(headTop, front, 0.035f, frameM);
+                    P(t, PrimitiveType.Cube, black, seatTop + new Vector3(0, 0.05f, 0), new Vector3(0.12f, 0.05f, 0.24f));
+                    P(t, PrimitiveType.Cube, black, headTop + new Vector3(0, 0.08f, -0.02f), new Vector3(0.55f, 0.03f, 0.03f));
+                    foreach (var wz in new[] { -0.52f, 0.52f })
+                    {
+                        var pivot = new GameObject("Wheel").transform; pivot.SetParent(t, false); pivot.localPosition = new Vector3(0, r, wz);
+                        P(pivot, PrimitiveType.Cylinder, tyre, Vector3.zero, new Vector3(r * 2f, 0.015f, r * 2f), new Vector3(0, 0, 90), false);
+                        P(pivot, PrimitiveType.Cylinder, M("BikeRim", new Color(0.7f, 0.7f, 0.72f), 0.8f, 0.8f), new Vector3(0.012f, 0, 0), new Vector3(r * 1.8f, 0.004f, r * 1.8f), new Vector3(0, 0, 90), false);
+                        for (int k = 0; k < 4; k++) P(pivot, PrimitiveType.Cube, black, new Vector3(0.016f, 0, 0), new Vector3(0.006f, r * 1.75f, 0.008f), new Vector3(k * 45f, 0, 0), false);
+                        ws.Add(pivot);
+                    }
+                    Lamp(headTop + new Vector3(0, -0.1f, 0.06f), new Vector3(0.06f, 0.06f, 0.04f), true);
+                    Lamp(new Vector3(0, 0.7f, -0.62f), new Vector3(0.05f, 0.05f, 0.03f), false);
+                    break;
+                }
                 case Kind.Wagon:
                 case Kind.Carriage:
                     {
