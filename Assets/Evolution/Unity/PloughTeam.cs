@@ -27,6 +27,7 @@ namespace Evolution.Game
             Ploughing = 0;
             float d = world.DayOfYear, h = world.HourOfDay;
             bool season = TestPlough || ((d > 18f && d < 60f || d > 200f && d < 232f) && h > 7f && h < 17f && world.snow < 0.3f && !world.storm);
+            if (TestPlough && field == null) scan = 0f;
             scan -= Time.deltaTime;
             if (scan <= 0f)
             {

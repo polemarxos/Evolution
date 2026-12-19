@@ -226,7 +226,7 @@ namespace Evolution.Game
                         yield return Shot("43_field_stubble");
                         // ploughing: two oxen and the ploughman working the stubble field furrow by furrow
                         PloughTeam.TestPlough = true;
-                        for (int i = 0; i < 6; i++) yield return null;
+                        for (int i = 0; i < 12; i++) yield return null;
                         if (PloughTeam.Ploughing > 0)
                         {
                             Vector3 tm = PloughTeam.TeamAt;
@@ -1713,7 +1713,7 @@ namespace Evolution.Game
                         rw.Snap(0f, true);
                         for (int i = 0; i < 2; i++) yield return null;
                         e = rw.Engine; f = e.forward; sd = Vector3.Cross(Vector3.up, f).normalized;
-                        Look(e.position + sd * 3f + f * 22f + Vector3.up * 2.4f, e.position - f * 10f + Vector3.up * 1.8f);
+                        Look(e.position - sd * 6f + f * 24f + Vector3.up * 2.6f, e.position - f * 10f + Vector3.up * 1.8f);
                         for (int i = 0; i < 1; i++) yield return null;
                         yield return Shot(tag + "_station");
                     }
@@ -1723,7 +1723,7 @@ namespace Evolution.Game
                         af.Snap("liftoff");
                         for (int i = 0; i < 1; i++) yield return null;
                         var pl = af.Plane; var pf = pl.forward; pf.y = 0f; pf.Normalize(); var ps = Vector3.Cross(Vector3.up, pf);
-                        Look(pl.position - ps * 45f + pf * 25f - Vector3.up * 6f, pl.position);
+                        Look(pl.position - ps * 85f + pf * 40f - Vector3.up * 4f, pl.position);
                         for (int i = 0; i < 1; i++) yield return null;
                         yield return Shot(tag + "_takeoff");
                         af.Snap("final");
@@ -1901,6 +1901,7 @@ namespace Evolution.Game
                     // the tower and the rocket on the pad, then the stages parting high up
                     if (l != null)
                     {
+                        Launcher.TestHold = true;
                         l.SnapSeparation(1.5f);
                         for (int i = 0; i < 1; i++) yield return null;
                         var rp = rocket.position;
@@ -1908,6 +1909,7 @@ namespace Evolution.Game
                         for (int i = 0; i < 1; i++) yield return null;
                         log.AppendLine($"stages parted {l.Parted} at {rp}");
                         yield return Shot("25b_stage_separation");
+                        Launcher.TestHold = false;
                     }
                 }
                 else log.AppendLine("no launch pad");
