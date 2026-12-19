@@ -602,7 +602,8 @@ namespace Evolution.Game
                                         }
                                         kids[0].action = new PersonAction { kind = ActionKind.Idle, target = kids[0].pos, arrived = true, workMinutes = 120 };
                                         WorldView.TestIcicles = true;
-                                        for (int i = 0; i < 4; i++) yield return null;
+                                        for (int i = 0; i < 6; i++) yield return null;
+                                        log.AppendLine($"icicles: near {WorldView.IcicleNear}, {WorldView.IcicleWhy}");
                                         if (WorldView.IcicleHouses > 0)
                                         {
                                             Vector3 ic = WorldView.FirstIcicles;
@@ -1906,8 +1907,15 @@ namespace Evolution.Game
                         Launcher.TestHold = true;
                         l.SnapSeparation(1.5f);
                         for (int i = 0; i < 1; i++) yield return null;
-                        var rp = rocket.position;
-                        cam.transform.SetPositionAndRotation(rp + new Vector3(38f, -20f, 26f), Quaternion.LookRotation(rp + Vector3.down * 22f - (rp + new Vector3(38f, -20f, 26f))));
+                        // frame what is actually drawn: the upper stage and the booster falling away
+                        var rrs = l.GetComponentsInChildren<Renderer>();
+                        Bounds rb = new Bounds(rocket.position, Vector3.one); int rn = 0;
+                        foreach (var r0 in rrs) if (r0.enabled && r0.gameObject.activeInHierarchy && !(r0 is ParticleSystemRenderer) && r0.bounds.center.y > l.transform.position.y + 300f) { if (rn == 0) rb = r0.bounds; else rb.Encapsulate(r0.bounds); rn++; }
+                        log.AppendLine($"rocket parts aloft {rn}, bounds {rb.center} size {rb.size}");
+                        var rp = rb.center;
+                        float rd = Mathf.Max(60f, rb.size.magnitude * 1.3f);
+                        Vector3 rfrom = rp + new Vector3(0.75f, -0.25f, 0.6f).normalized * rd;
+                        cam.transform.SetPositionAndRotation(rfrom, Quaternion.LookRotation(rp - rfrom));
                         for (int i = 0; i < 1; i++) yield return null;
                         log.AppendLine($"stages parted {l.Parted} at {rp}");
                         yield return Shot("25b_stage_separation");

@@ -187,7 +187,7 @@ namespace Evolution.Game
             if (roofMat != null) return;
             roofMat = Plain("CityRoof", new Color(0.3f, 0.3f, 0.31f), 0.08f);
             roadOld = Plain("Cobbles", new Color(0.34f, 0.31f, 0.28f), 0.15f);
-            roadNew = Plain("Asphalt", new Color(0.27f, 0.27f, 0.28f), 0.2f);      // weathered asphalt: dark grey, not black
+            roadNew = Plain("Asphalt", new Color(0.3f, 0.29f, 0.28f), 0.05f);      // weathered asphalt: dark grey, not black
             carMat = Plain("CarPaint", Color.white, 0.75f, 0.4f);
             panelMat = Plain("SolarPanel", new Color(0.06f, 0.09f, 0.18f), 0.9f, 0.5f);
             whiteMat = Plain("WhitePaint", new Color(0.92f, 0.92f, 0.9f), 0.5f);
@@ -224,7 +224,7 @@ namespace Evolution.Game
                 foreach (var (nm, col, gl) in new[] { ("ClayRoof", new Color(0.4f, 0.22f, 0.17f), 0.08f), ("FeltRoof", new Color(0.22f, 0.21f, 0.2f), 0.05f) })
                     Plain(nm, col, gl).color = Color.Lerp(col, new Color(0.86f, 0.88f, 0.92f), snow * 0.9f);
                 roadOld.color = Color.Lerp(new Color(0.34f, 0.31f, 0.28f), new Color(0.62f, 0.62f, 0.64f), snow * 0.6f);
-                roadNew.color = Color.Lerp(new Color(0.27f, 0.27f, 0.28f), new Color(0.5f, 0.51f, 0.53f), snow * 0.45f);
+                roadNew.color = Color.Lerp(new Color(0.3f, 0.29f, 0.28f), new Color(0.5f, 0.51f, 0.53f), snow * 0.45f);
             }
             // the festive lights strung over the streets in the darkest weeks of the year
             bool festive = night > 0.1f && !dark && (world.DayOfYear >= World.DaysPerYear - 20 || world.DayOfYear < 6);

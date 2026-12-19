@@ -26,7 +26,7 @@ namespace Evolution.Game
             icicleScan -= Time.deltaTime;
             if (icicleScan > 0f) { Scale(); return; }
             icicleScan = 2f;
-            IcicleHouses = 0;
+            IcicleHouses = 0; IcicleNear = 0; IcicleWhy = "";
             var gone = new List<int>();
             foreach (var kv in icicles) if (kv.Value == null || !structureObjects.ContainsKey(kv.Key)) gone.Add(kv.Key);
             foreach (var id in gone) { if (icicles[id] != null) Destroy(icicles[id]); icicles.Remove(id); }
@@ -38,6 +38,7 @@ namespace Evolution.Game
                 bool near = (go.transform.position - cam.transform.position).sqrMagnitude < 70f * 70f;
                 icicles.TryGetValue(kv.Key, out var ic);
                 if (!near) { if (ic != null) ic.SetActive(false); continue; }
+                IcicleNear++;
                 if (ic == null) { ic = MakeIcicles(go, kv.Key); icicles[kv.Key] = ic; }
                 if (ic == null) continue;
                 if (!ic.activeSelf) ic.SetActive(true);
@@ -52,7 +53,12 @@ namespace Evolution.Game
         }
 
         /// <summary>One mesh of icicles under the lowest edge of every roof part of a building (null if it has none).</summary>
+        public static int IcicleNear; public static string IcicleWhy = "";
         GameObject MakeIcicles(GameObject building, int seed)
+        {
+            return MakeIciclesInner(building, seed);
+        }
+        GameObject MakeIciclesInner(GameObject building, int seed)
         {
             if (iceMat == null)
             {
@@ -64,19 +70,21 @@ namespace Evolution.Game
             var v = new List<Vector3>(); var n = new List<Vector3>(); var tr = new List<int>();
             var cv = icicleMesh.vertices; var cn = icicleMesh.normals; var ct = icicleMesh.triangles;
             Transform bt = building.transform;
-            Vector3 hang = Vector3.zero; int hangs = 0;
+            Vector3 hang = Vector3.zero; int hangs = 0; int roofs = 0, flat = 0, big = 0, parts = 0;
             foreach (var mf in building.GetComponentsInChildren<MeshFilter>())
             {
+                parts++;
                 if (mf.gameObject.name != "Roof" || mf.sharedMesh == null) continue;
+                roofs++;
                 var mv = mf.sharedMesh.vertices;
-                if (mv.Length == 0 || mv.Length > 4000) continue;
+                if (mv.Length == 0 || mv.Length > 4000) { big++; continue; }
                 // the roof's lowest edge, in the building's frame
                 var pts = new List<Vector3>();
                 float minY = float.MaxValue;
                 var world = new Vector3[mv.Length];
                 for (int i = 0; i < mv.Length; i++) { world[i] = bt.InverseTransformPoint(mf.transform.TransformPoint(mv[i])); minY = Mathf.Min(minY, world[i].y); }
                 foreach (var p in world) if (p.y < minY + 0.06f) pts.Add(p);
-                if (pts.Count < 2 || pts.Count == world.Length || pts.Count > 80) continue;      // a flat roof has no eave to drip from
+                if (pts.Count < 2 || pts.Count == world.Length || pts.Count > 80) { flat++; continue; }      // a flat roof has no eave to drip from
                 // along each pair of neighbouring eave points, icicles every 15-30 cm
                 pts.Sort((a, b) => Mathf.Atan2(a.z, a.x).CompareTo(Mathf.Atan2(b.z, b.x)));
                 for (int i = 0; i < pts.Count; i++)
@@ -96,6 +104,7 @@ namespace Evolution.Game
                     }
                 }
             }
+            if (IcicleWhy.Length < 300) IcicleWhy += $"[{building.name}: parts {parts} roofs {roofs} flat {flat} big {big} hangs {hangs}] ";
             if (hangs == 0) return null;
             var mesh = new Mesh { name = "Icicles", indexFormat = v.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
             mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetTriangles(tr, 0); mesh.RecalculateBounds();
