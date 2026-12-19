@@ -32,7 +32,7 @@ namespace Evolution.Game
         public static int NutsCached;
         bool Caching => TestCache || world.DayOfYear > 180f && world.DayOfYear < 262f;      // for the visual test: everything out whatever the season and hour
         public static int BeesShown, HogsShown, SquirrelsShown;
-        public static Vector3 FirstBee, FirstHog, FirstSquirrel;
+        public static Vector3 FirstBee, FirstHog, FirstSquirrel, FirstSquirrelTree;
 
         public void Init(World w)
         {
@@ -260,7 +260,7 @@ namespace Evolution.Game
                     s.pos = at;
                 }
                 squirrels.Add(m);
-                if (SquirrelsShown == 0) FirstSquirrel = s.pos;
+                if (SquirrelsShown == 0) { FirstSquirrel = s.pos; FirstSquirrelTree = s.tree; }
                 SquirrelsShown++;
             }
         }

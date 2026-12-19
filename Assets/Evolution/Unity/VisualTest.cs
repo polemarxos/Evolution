@@ -1047,7 +1047,10 @@ namespace Evolution.Game
                                                 GrassField.Pave(sq3.x, sq3.z, 2.5f); g.WorldView.ClearArea(new Vec2(sq3.x, sq3.z), 2.5f);
                                                 for (int i = 0; i < 2; i++) yield return null;
                                                 sq3 = SmallLife.FirstSquirrel;
-                                                cam.transform.position = sq3 + new Vector3(0.7f, 0.4f, -0.55f); cam.transform.LookAt(sq3 + Vector3.up * 0.05f);
+                                                // stand on the open side, away from the squirrel's tree and its low branches
+                                                Vector3 sqAway = sq3 - SmallLife.FirstSquirrelTree; sqAway.y = 0f;
+                                                sqAway = sqAway.sqrMagnitude > 0.01f ? sqAway.normalized : Vector3.right;
+                                                cam.transform.position = sq3 + sqAway * 0.85f + Vector3.up * 0.35f; cam.transform.LookAt(sq3 + Vector3.up * 0.05f);
                                                 float fovN = cam.fieldOfView; cam.fieldOfView = 30f;
                                                 for (int i = 0; i < 2; i++) yield return null;
                                                 yield return Shot("61d_squirrel_burying_nut");
@@ -1062,7 +1065,7 @@ namespace Evolution.Game
                                             if (SmallLife.WebsShown > 0)
                                             {
                                                 Vector3 wb = SmallLife.FirstWeb;
-                                                cam.transform.position = wb + new Vector3(0.55f, 0.1f, -0.45f); cam.transform.LookAt(wb);
+                                                cam.transform.position = wb + new Vector3(0.38f, 0.08f, -0.3f); cam.transform.LookAt(wb);
                                                 for (int i = 0; i < 2; i++) yield return null;
                                                 yield return Shot("61e_dewy_web");
                                             }
@@ -1677,8 +1680,9 @@ namespace Evolution.Game
                         for (int i = 0; i < 1; i++) yield return null;
                         yield return Shot(name + "_above");
                         Vector3 side = Vector3.Cross(Vector3.up, vf).normalized;
-                        Vector3 from = va + side * 6.5f - vf * 9f; from.y = world.HeightAt(new Vec2(from.x, from.z)) + 1.7f;
-                        cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(va + Vector3.up * 0.8f + vf * 3f - from));
+                        // down the street behind the car, a little to the kerb side: the street itself is clear of buildings
+                        Vector3 from = va + side * 1.2f - vf * 8f; from.y = Mathf.Max(world.HeightAt(new Vec2(from.x, from.z)), va.y) + 2.4f;
+                        cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(va + Vector3.up * 0.6f + vf * 6f - from));
                         for (int i = 0; i < 1; i++) yield return null;
                         log.AppendLine($"{name}: traffic moving {TrafficNet.Moving}, parked {TrafficNet.Parked}, stops {TrafficNet.Stops}, walkers held up {Driver.Passing}");
                         yield return Shot(name);

@@ -76,12 +76,12 @@ namespace Evolution.Game
                 for (int k = 0; k <= steps; k++)
                 {
                     float u = k / (float)steps;
-                    Dot(Mathf.Lerp(x0, x1, u), Mathf.Lerp(y0, y1, u), width, 150, 215);
+                    Dot(Mathf.Lerp(x0, x1, u), Mathf.Lerp(y0, y1, u), width, 120, 190);
                 }
                 if (!beads) return;
                 // dew: beads strung along the silk, bigger and brighter ones here and there
-                for (float u = (float)sr.NextDouble() * 0.05f; u < 1f; u += 0.025f + (float)sr.NextDouble() * 0.05f)
-                    Dot(Mathf.Lerp(x0, x1, u), Mathf.Lerp(y0, y1, u), 1.6f + (float)sr.NextDouble() * (sr.NextDouble() < 0.15 ? 2.2f : 0.9f), 255, 255);
+                for (float u = (float)sr.NextDouble() * 0.05f; u < 1f; u += 0.05f + (float)sr.NextDouble() * 0.09f)
+                    Dot(Mathf.Lerp(x0, x1, u), Mathf.Lerp(y0, y1, u), 1.6f + (float)sr.NextDouble() * (sr.NextDouble() < 0.1 ? 1.6f : 0.6f), 230, 245);
             }
             // the frame threads and spokes out from the hub
             int spokes = 18;
@@ -98,19 +98,28 @@ namespace Evolution.Game
                 Line(cx + Mathf.Cos(a0) * reach[s], cy + Mathf.Sin(a0) * reach[s], cx + Mathf.Cos(a1) * reach[(s + 1) % spokes], cy + Mathf.Sin(a1) * reach[(s + 1) % spokes], 1.1f, false);
             }
             // the sticky spiral, from near the hub out to the frame, in straight runs between the spokes
-            for (float ring = N * 0.06f; ring < N * 0.38f; ring += N * 0.0125f)
+            for (float ring = N * 0.06f; ring < N * 0.38f; ring += N * 0.019f)
                 for (int s = 0; s < spokes; s++)
                 {
                     float a0 = s / (float)spokes * Mathf.PI * 2f, a1 = (s + 1) / (float)spokes * Mathf.PI * 2f;
-                    float r0 = ring + s * N * 0.0125f / spokes, r1 = ring + (s + 1) * N * 0.0125f / spokes;
+                    float r0 = ring + s * N * 0.019f / spokes, r1 = ring + (s + 1) * N * 0.019f / spokes;
                     Line(cx + Mathf.Cos(a0) * r0, cy + Mathf.Sin(a0) * r0, cx + Mathf.Cos(a1) * r1, cy + Mathf.Sin(a1) * r1, 0.7f, true);
                 }
             Dot(cx, cy, 5f, 200, 200);      // the hub
             var tex = new Texture2D(N, N, TextureFormat.RGBA32, true) { name = "OrbWeb", wrapMode = TextureWrapMode.Clamp };
             tex.SetPixels32(px); tex.Apply(true);
+            // silk is a hair's width: from further off the web all but vanishes, it doesn't merge into a white disc
+            for (int mip = 1; mip < tex.mipmapCount; mip++)
+            {
+                var mp = tex.GetPixels32(mip);
+                float fade = Mathf.Pow(0.5f, mip);
+                for (int i = 0; i < mp.Length; i++) mp[i].a = (byte)(mp[i].a * fade);
+                tex.SetPixels32(mp, mip);
+            }
+            tex.Apply(false);
             webMat = new Material(Shader.Find("Evolution/Foliage")) { name = "Web", mainTexture = tex, enableInstancing = true };
-            webMat.SetFloat("_Cutoff", 0.35f); webMat.SetFloat("_Outdoor", 0f); webMat.SetFloat("_Wind", 0f); webMat.SetFloat("_Translucency", 0.9f);
-            webMat.SetColor("_Color", new Color(1f, 1f, 1f, 1f));
+            webMat.SetFloat("_Cutoff", 0.35f); webMat.SetFloat("_Outdoor", 0f); webMat.SetFloat("_Wind", 0f); webMat.SetFloat("_Translucency", 0.2f);
+            webMat.SetColor("_Color", new Color(0.72f, 0.72f, 0.74f, 1f));
             webQuad = new Mesh { name = "WebQuad" };
             webQuad.vertices = new[] { new Vector3(-0.5f, -0.5f, 0f), new Vector3(0.5f, -0.5f, 0f), new Vector3(0.5f, 0.5f, 0f), new Vector3(-0.5f, 0.5f, 0f) };
             webQuad.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) };
