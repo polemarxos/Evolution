@@ -56,6 +56,16 @@ namespace Evolution.Game
         // ---------------------------------------------------------------- riding
 
         public static bool TestRiding; public static int RidersNow;
+        /// <summary>For the visual test: where a person's horse is and whether it shows.</summary>
+        public string SteedInfo(int id)
+        {
+            if (!bodies.TryGetValue(id, out var b)) return "no body";
+            if (b.steed == null) return $"no steed (mountWant {b.mountWant}, baby {b.babyMode})";
+            var root = b.steed.Root; var rs = root.GetComponentsInChildren<Renderer>(true);
+            int on = 0; Bounds bb = default; bool first = true;
+            foreach (var r in rs) if (r.enabled && r.gameObject.activeInHierarchy) { on++; if (first) { bb = r.bounds; first = false; } else bb.Encapsulate(r.bounds); }
+            return $"steed active {root.activeInHierarchy} at {root.transform.position} scale {b.steed.Scale:0.###} lossy {root.transform.lossyScale.x:0.###}, renderers {on}/{rs.Length} bounds {bb.center} size {bb.size}, rider at {b.rig.root.transform.position}";
+        }
         readonly Dictionary<int, (bool has, float t)> tribeHorses = new Dictionary<int, (bool, float)>();
 
         bool TribeHasHorses(int tribe)

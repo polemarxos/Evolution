@@ -22,6 +22,7 @@ namespace Evolution.Game
             bool cold = TestIcicles || (world.snow > 0.3f && temp < -1f);
             iceGrow = Mathf.MoveTowards(iceGrow, cold ? 1f : 0f, Time.deltaTime * (cold ? 0.02f : 0.05f) * Mathf.Max(0.1f, EvolutionGame.Instance != null ? EvolutionGame.Instance.CurrentSpeed() : 1f));
             if (TestIcicles) iceGrow = 1f;
+            if (TestIcicles && IcicleHouses == 0) icicleScan = 0f;
             icicleScan -= Time.deltaTime;
             if (icicleScan > 0f) { Scale(); return; }
             icicleScan = 2f;

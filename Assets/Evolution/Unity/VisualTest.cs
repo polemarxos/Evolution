@@ -659,21 +659,23 @@ namespace Evolution.Game
                                     // a rider: one of the grown-ups on a horse, walking out across the grass
                                     {
                                         CreatureView.TestRiding = true;
-                                        Vec2 r0 = mother.pos; Vec2 rdir = new Vec2(1f, 0.3f).Normalized;
-                                        var keepActR = mother.action;
+                                        // a grown-up with no baby in arms: a mother carrying hers walks
+                                        var rider = sim.people.Find(q => q.alive && q.IsAdult && q.tribe == mother.tribe && q.id != mother.id && !q.onBoat && q.sex == Sex.Male) ?? mother;
+                                        Vec2 r0 = rider.pos; Vec2 rdir = new Vec2(1f, 0.3f).Normalized;
+                                        var keepActR = rider.action;
                                         for (int i = 0; i < 8; i++)
                                         {
-                                            mother.pos = r0 + rdir * (0.9f * (i + 1));
-                                            mother.action = new PersonAction { kind = ActionKind.Wander, target = r0 + rdir * 30f, arrived = false, workMinutes = 30 };
+                                            rider.pos = r0 + rdir * (0.9f * (i + 1));
+                                            rider.action = new PersonAction { kind = ActionKind.Wander, target = r0 + rdir * 30f, arrived = false, workMinutes = 30 };
                                             yield return null;
                                         }
-                                        if (g.Creatures.HeadOf(mother.id, out var rh, out var rf))
+                                        if (g.Creatures.HeadOf(rider.id, out var rh, out var rf))
                                         {
                                             Vector3 rs = Vector3.Cross(Vector3.up, rf).normalized;
                                             Vector3 from = rh + rs * 4.5f + rf * 2.5f; from.y = world.HeightAt(new Vec2(from.x, from.z)) + 1.7f;
                                             cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(rh - Vector3.up * 0.9f - from));
                                             for (int i = 0; i < 2; i++) yield return null;
-                                            log.AppendLine($"riders {CreatureView.RidersNow}");
+                                            log.AppendLine($"riders {CreatureView.RidersNow}, {g.Creatures.SteedInfo(rider.id)}");
                                             yield return Shot("61f_riding");
                                         }
                                         CreatureView.TestRiding = false; mother.action = keepActR; mother.pos = r0;

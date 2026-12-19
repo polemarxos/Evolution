@@ -40,7 +40,7 @@ namespace Evolution.Game
         /// a little powder and leaving dark craters of trodden grass and earth behind them.</summary>
         void DigForGrass(Animal a, Beast bst, float t, bool moving)
         {
-            if (moving || !a.alive || (world.snow < 0.4f && !TestDig) || bst.rig.current != "Eating" && !TestDig) return;
+            if ((moving && !TestDig) || !a.alive || (world.snow < 0.4f && !TestDig) || bst.rig.current != "Eating" && !TestDig) return;
             if (a.species == Species.Wolf || a.species == Species.Fox || a.species == Species.Dog || a.species == Species.Bear) return;
             if (Camera.main == null || (bst.rig.root.transform.position - Camera.main.transform.position).sqrMagnitude > 60f * 60f) return;
             float period = 2.6f + (a.id % 5) * 0.4f;
