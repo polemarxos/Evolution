@@ -77,7 +77,7 @@ namespace Evolution.Game
             float rate = paused ? 1f : Mathf.Clamp(0.8f / Mathf.Max(0.3f, g.Creatures.SteedStride(oxL, "Walk")), 0.3f, 1.5f);
             oxL.Play(clip, rate); oxR.Play(clip, rate * 1.03f);
             if (man != null) g.Creatures.PlayExtra(man, paused ? "Idle_Loop" : "Walk_Loop", 0f, 0.7f);
-            Ploughing = 1; TeamAt = front;
+            Ploughing = 1; TeamAt = new Vector3(front.x, world.HeightAt(new Vec2(front.x, front.z)), front.z);
         }
 
         void Place(Transform t, Vector3 p, Quaternion rot)

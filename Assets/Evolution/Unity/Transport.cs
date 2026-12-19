@@ -67,23 +67,40 @@ namespace Evolution.Game
         ParticleSystem smoke; AudioSource chuff;
         float maxV, wheelAngle;
         public static Railway Any; public static bool TestHold;
+        static readonly Dictionary<int, Railway> byTribe = new Dictionary<int, Railway>();
+        public static Railway For(int tribe) => byTribe.TryGetValue(tribe, out var r) && r != null ? r : null;
         public Transform Engine => cars.Count > 0 ? cars[0] : null;
 
-        public static Railway Build(Transform root, World world, Vec2 centre, float radius, Era era, int seed)
+        public static Railway Build(Transform root, World world, Vec2 centre, float radius, Era era, int seed, int tribe = -1)
         {
             int n = Mathf.Max(48, Mathf.CeilToInt(Mathf.PI * 2f * radius / 6f));
             var pts = new List<Vector3>(); int wet = 0;
             var rnd = new System.Random(seed);
             float ph = (float)rnd.NextDouble() * 6f;
+            // round the town, pulled in wherever the sea or a lake comes close
+            var rs = new float[n];
             for (int i = 0; i < n; i++)
             {
                 float a = i / (float)n * Mathf.PI * 2f;
                 float r = radius * (1f + 0.06f * Mathf.Sin(a * 2f + ph));
-                var q = centre + new Vec2(Mathf.Cos(a) * r, Mathf.Sin(a) * r);
+                var dir2 = new Vec2(Mathf.Cos(a), Mathf.Sin(a));
+                while (r > radius * 0.55f && (world.IsWaterAt(centre + dir2 * r) || world.IsWaterAt(centre + dir2 * (r + 8f)))) r -= 6f;
+                rs[i] = r;
+            }
+            for (int pass = 0; pass < 6; pass++)
+            {
+                var nr = new float[n];
+                for (int i = 0; i < n; i++) nr[i] = Mathf.Min(rs[i], (rs[(i + n - 1) % n] + rs[i] * 2f + rs[(i + 1) % n]) * 0.25f);
+                rs = nr;
+            }
+            for (int i = 0; i < n; i++)
+            {
+                float a = i / (float)n * Mathf.PI * 2f;
+                var q = centre + new Vec2(Mathf.Cos(a) * rs[i], Mathf.Sin(a) * rs[i]);
                 if (world.IsWaterAt(q)) wet++;
                 pts.Add(new Vector3(q.x, Mathf.Max(world.HeightAt(q), World.SeaLevel + 1.2f), q.y));
             }
-            if (wet > n / 8) return null;
+            if (wet > n / 20) return null;
             // easy gradients: smooth the levels, then never bury the rails
             var hs = new float[n];
             for (int i = 0; i < n; i++) hs[i] = pts[i].y;
@@ -100,7 +117,7 @@ namespace Evolution.Game
             rw.electric = era >= Era.Modern;
             rw.Lay(pts, world);
             rw.MakeTrain(era, seed);
-            Any = rw;
+            Any = rw; if (tribe >= 0) byTribe[tribe] = rw;
             return rw;
         }
 
@@ -347,13 +364,26 @@ namespace Evolution.Game
         int leg; Vector3 pos;
         ParticleSystem exhaust;
         public static Airfield Any;
+        static readonly Dictionary<int, Airfield> byTribe = new Dictionary<int, Airfield>();
+        public static Airfield For(int tribe) => byTribe.TryGetValue(tribe, out var r) && r != null ? r : null;
         public Transform Plane => plane;
         public bool Flying => phase == Phase.Climb || phase == Phase.Circuit || phase == Phase.Final;
 
-        public static Airfield Build(Transform root, World world, Vec2 centre, float reach, Era era, int seed)
+        public static Airfield Build(Transform root, World world, Vec2 centre, float reach, Era era, int seed, int tribe = -1)
         {
             bool jet = era >= Era.Modern;
-            float L = jet ? 900f : 420f;
+            Airfield made = null;
+            foreach (float L in jet ? new[] { 900f, 650f, 500f } : new[] { 420f, 320f, 250f })
+            {
+                made = TryBuild(root, world, centre, reach, jet, L, seed);
+                if (made != null) break;
+            }
+            if (made != null) { Any = made; if (tribe >= 0) byTribe[tribe] = made; }
+            return made;
+        }
+
+        static Airfield TryBuild(Transform root, World world, Vec2 centre, float reach, bool jet, float L, int seed)
+        {
             float best = float.MaxValue; Vec2 bs = default, bd = default;
             for (int ai = 0; ai < 24; ai++)
             {
@@ -375,11 +405,10 @@ namespace Evolution.Game
                         if (ok && hi - lo < best) { best = hi - lo; bs = s0; bd = along; }
                     }
             }
-            if (best > 18f) return null;
+            if (best > 8f) return null;
             var go = new GameObject("Airfield"); go.transform.SetParent(root, false);
             var af = go.AddComponent<Airfield>();
             af.Lay(world, bs, bd, L, jet, seed);
-            Any = af;
             return af;
         }
 
@@ -388,13 +417,13 @@ namespace Evolution.Game
             dir = new Vector3(along.x, 0, along.y).normalized; side = Vector3.Cross(Vector3.up, dir);
             float hi = float.MinValue, lo = float.MaxValue;
             for (float k = 0; k <= L; k += 15f) { float h = world.HeightAt(s0 + along * k); hi = Mathf.Max(hi, h); lo = Mathf.Min(lo, h); }
-            runY = hi + 0.15f; runLen = L;
+            runY = (hi + lo) * 0.5f + 0.15f; runLen = L;      // cut and fill: the strip sits at the middle height, the hill banked into it
             start = new Vector3(s0.x, runY, s0.y);
             var wv = EvolutionGame.Instance != null ? EvolutionGame.Instance.WorldView : null;
             if (wv != null) for (float k = -40f; k <= L + 40f; k += 12f) { var p = start + dir * k; wv.ClearArea(new Vec2(p.x, p.z), 30f); }
             transform.SetPositionAndRotation(start, Quaternion.LookRotation(dir));
             float W = jet ? 45f : 30f;
-            var asphalt = Kit.Mat(jet ? "Runway" : "Airstrip", jet ? new Color(0.2f, 0.2f, 0.21f) : new Color(0.33f, 0.38f, 0.22f), 0.08f);
+            var asphalt = Kit.Mat(jet ? "Runway" : "Airstrip", jet ? new Color(0.3f, 0.3f, 0.31f) : new Color(0.5f, 0.56f, 0.33f), 0.08f);
             Kit.Part(transform, PrimitiveType.Cube, asphalt, new Vector3(0, -(hi - lo + 2f) * 0.5f, L * 0.5f), new Vector3(W, hi - lo + 2f, L + 30f), default, false);
             var paint = Kit.Mat("RunwayPaint", new Color(0.85f, 0.85f, 0.82f), 0.2f);
             if (jet)
@@ -485,7 +514,7 @@ namespace Evolution.Game
                     if (timer <= 0f) { phase = Phase.Roll; pos = start + dir * 8f; yaw = runYaw; }
                     break;
                 case Phase.Roll:
-                    speed += (vRot / 14f) * dt;
+                    speed += (vRot / (vRot > 50f ? 10f : 14f)) * dt;
                     pos += dir * speed * dt; pos.y = runY;
                     if (speed >= vRot) phase = Phase.Climb;
                     break;
@@ -527,7 +556,7 @@ namespace Evolution.Game
                     break;
                 }
                 case Phase.Landing:
-                    speed = Mathf.Max(6f, speed - vRot / 10f * dt);
+                    speed = Mathf.Max(6f, speed - vRot / (vRot > 50f ? 8f : 10f) * dt);
                     pitch = Mathf.MoveTowards(pitch, 0f, 4f * dt);
                     pos += dir * speed * dt; pos.y = runY;
                     if (speed <= 6f || Vector3.Dot(pos - start, dir) > runLen - 30f) phase = Phase.Taxi;
@@ -573,23 +602,30 @@ namespace Evolution.Game
         bool gantry; float cycle; float bobPhase; ParticleSystem funnel;
         Vector3 quayLoad, shipLoad; float hookTop, hookLowQuay, hookLowShip;
         public static Harbour Any;
+        static readonly Dictionary<int, Harbour> byTribe = new Dictionary<int, Harbour>();
+        public static Harbour For(int tribe) => byTribe.TryGetValue(tribe, out var r) && r != null ? r : null;
         public Transform Ship => ship;
         public Vector3 CraneAt => jib != null ? jib.position : transform.position;
 
-        public static Harbour Build(Transform root, World world, Vec2 shore, Vec2 sea, Era era, int seed)
+        public static Harbour Build(Transform root, World world, Vec2 shore, Vec2 sea, Era era, int seed, int tribe = -1)
         {
             Vec2 side = new Vec2(-sea.y, sea.x);
-            Vec2 q = shore - side * 240f;
-            // walk to the water's edge
-            for (int k = 0; k < 40 && !world.IsWaterAt(q + sea * 8f); k++) q += sea * 6f;
-            if (!world.IsWaterAt(q + sea * 30f) || !world.IsWaterAt(q + sea * 70f)) return null;
+            Vec2 q = default; bool found = false;
+            foreach (float off in new[] { -240f, 240f, -150f, 150f, 0f, -330f, 330f })
+            {
+                q = shore + side * off;
+                // walk to the water's edge
+                for (int k = 0; k < 60 && !world.IsWaterAt(q + sea * 8f); k++) q += sea * 6f;
+                if (world.IsWaterAt(q + sea * 8f) && !world.IsWaterAt(q) && world.IsWaterAt(q + sea * 30f) && world.IsWaterAt(q + sea * 70f)) { found = true; break; }
+            }
+            if (!found) return null;
             var go = new GameObject("Harbour"); go.transform.SetParent(root, false);
             float top = Mathf.Max(World.SeaLevel + 2f, world.HeightAt(q) + 0.2f);
             go.transform.SetPositionAndRotation(new Vector3(q.x, top, q.y), Quaternion.LookRotation(new Vector3(sea.x, 0, sea.y)));
             var h = go.AddComponent<Harbour>();
             h.gantry = era >= Era.Modern;
             h.Lay(seed);
-            Any = h;
+            Any = h; if (tribe >= 0) byTribe[tribe] = h;
             return h;
         }
 
@@ -741,6 +777,7 @@ namespace Evolution.Game
         Transform slew, trolley, hook, cable;
         float t; float jibLen, mastH;
         public static readonly List<BuildingSite> All = new List<BuildingSite>();
+        public int Tribe = -1;
         public Vector3 Centre => transform.position;
 
         public static BuildingSite Build(Transform root, World world, Vec2 at, Era era, int seed)
@@ -748,7 +785,7 @@ namespace Evolution.Game
             var go = new GameObject("Building site"); go.transform.SetParent(root, false);
             float lo = float.MaxValue, hi = float.MinValue;
             for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) { float h = world.HeightAt(at + new Vec2(x * 12f, z * 12f)); lo = Mathf.Min(lo, h); hi = Mathf.Max(hi, h); }
-            if (hi - lo > 6f) { Object.Destroy(go); return null; }
+            if (hi - lo > 3f) { Object.Destroy(go); return null; }
             go.transform.position = new Vector3(at.x, lo, at.y);
             var wv = EvolutionGame.Instance != null ? EvolutionGame.Instance.WorldView : null;
             if (wv != null) wv.ClearArea(at, 22f);
@@ -770,7 +807,7 @@ namespace Evolution.Game
             var scaff = Kit.Mat("Scaffold", modern ? new Color(0.62f, 0.62f, 0.64f) : new Color(0.45f, 0.36f, 0.24f), 0.4f, modern ? 0.7f : 0f);
             var plank = Kit.Mat("Plank", new Color(0.55f, 0.44f, 0.3f), 0.1f);
             // the levelled lot
-            Kit.Part(transform, PrimitiveType.Cube, dirt, new Vector3(0, rise * 0.5f - 0.4f, 0), new Vector3(40f, rise + 1f, 40f), default, false);
+            Kit.Part(transform, PrimitiveType.Cube, dirt, new Vector3(0, rise * 0.5f - 0.4f, 0), new Vector3(34f, rise + 1f, 34f), default, false);
             float baseY = rise + 0.1f;
             int floors = 3 + rnd.Next(modern ? 6 : 2);
             float fh = 3.3f, w = 16f, d = 12f;

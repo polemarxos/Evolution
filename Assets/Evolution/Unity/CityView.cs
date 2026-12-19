@@ -187,7 +187,7 @@ namespace Evolution.Game
             if (roofMat != null) return;
             roofMat = Plain("CityRoof", new Color(0.3f, 0.3f, 0.31f), 0.08f);
             roadOld = Plain("Cobbles", new Color(0.34f, 0.31f, 0.28f), 0.15f);
-            roadNew = Plain("Asphalt", new Color(0.11f, 0.11f, 0.12f), 0.25f);
+            roadNew = Plain("Asphalt", new Color(0.27f, 0.27f, 0.28f), 0.2f);      // weathered asphalt: dark grey, not black
             carMat = Plain("CarPaint", Color.white, 0.75f, 0.4f);
             panelMat = Plain("SolarPanel", new Color(0.06f, 0.09f, 0.18f), 0.9f, 0.5f);
             whiteMat = Plain("WhitePaint", new Color(0.92f, 0.92f, 0.9f), 0.5f);
@@ -760,7 +760,7 @@ namespace Evolution.Game
                 if (world.IsWaterAt(c)) { var loop = ship.AddComponent<Circler>(); loop.centre = new Vector3(c.x, World.SeaLevel - 1.5f, c.y); loop.radius = 500f; loop.speed = 8f; }
                 else Destroy(ship);
             }
-            if (sim.TribeHas(t.id, Idea.Sail) && era >= Era.Industry) Harbour.Build(root, world, shore, sea, era, t.id * 37 + 1);
+            if (sim.TribeHas(t.id, Idea.Sail) && era >= Era.Industry) Harbour.Build(root, world, shore, sea, era, t.id * 37 + 1, t.id);
             if (sim.TribeHas(t.id, Idea.Rocketry))
             {
                 Vec2 pad = shore + side * 260f - sea * 10f;
@@ -841,20 +841,21 @@ namespace Evolution.Game
             {
                 Vec2 mid = new Vec2(tnet.Middle.x, tnet.Middle.z);
                 // the railway round the edge of town, with its station and a train
-                if (sim.TribeHas(t.id, Idea.SteamPower)) Railway.Build(root, world, mid, tnet.Reach + 45f, era, t.id * 131 + 7);
+                if (sim.TribeHas(t.id, Idea.SteamPower)) Railway.Build(root, world, mid, tnet.Reach + 45f, era, t.id * 131 + 7, t.id);
                 // a couple of new buildings going up just beyond the streets
                 int sites = era >= Era.Modern ? 2 : 1;
-                for (int i = 0, made = 0; i < 12 && made < sites; i++)
+                for (int i = 0, made = 0; i < 30 && made < sites; i++)
                 {
                     float a = (float)rnd.NextDouble() * Mathf.PI * 2f;
                     Vec2 at = mid + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * (tnet.Reach + 14f);
                     if (world.IsWaterAt(at) || !world.IsWalkable(at)) continue;
-                    if (BuildingSite.Build(root, world, at, era, t.id * 71 + i) != null) made++;
+                    var bsite = BuildingSite.Build(root, world, at, era, t.id * 71 + i);
+                    if (bsite != null) { bsite.Tribe = t.id; made++; }
                 }
             }
             Airfield field = null;
             if (sim.TribeHas(t.id, Idea.Flight) && tnet != null)
-                field = Airfield.Build(root, world, new Vec2(tnet.Middle.x, tnet.Middle.z), tnet.Reach + (sim.TribeHas(t.id, Idea.SteamPower) ? 70f : 20f), era, t.id * 53 + 3);
+                field = Airfield.Build(root, world, new Vec2(tnet.Middle.x, tnet.Middle.z), tnet.Reach + (sim.TribeHas(t.id, Idea.SteamPower) ? 70f : 20f), era, t.id * 53 + 3, t.id);
             if (sim.TribeHas(t.id, Idea.Flight) && (field == null || era >= Era.Modern))
             {
                 // early aeroplanes circle low over the town; later airliners cross high and fast

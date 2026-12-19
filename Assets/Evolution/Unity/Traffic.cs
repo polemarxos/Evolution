@@ -96,7 +96,7 @@ namespace Evolution.Game
             return 0.15f;
         }
         public static float BusyNow(World w) => Busy(w.HourOfDay);
-        public static bool TestRush;
+        public static bool TestRush, TestHold;
 
         // ---------------------------------------------------------------- driving
 
@@ -106,7 +106,7 @@ namespace Evolution.Game
         void Update()
         {
             if (world == null || vehicles.Count == 0) return;
-            float dt = Mathf.Min(Time.deltaTime * Mathf.Clamp(Time.timeScale, 0f, 1f), 0.5f);
+            float dt = TestHold ? 0f : Mathf.Min(Time.deltaTime * Mathf.Clamp(Time.timeScale, 0f, 1f), 0.5f);
             var cam = Camera.main;
             bool near = cam != null && (cam.transform.position - centre).sqrMagnitude < (radius + 600f) * (radius + 600f);
             if (!near) return;                                  // nobody watching this town: leave it as it is

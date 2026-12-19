@@ -1668,6 +1668,7 @@ namespace Evolution.Game
                 {
                     TrafficNet.TestRush = true;
                     for (int i = 0; i < 6; i++) yield return null;
+                    TrafficNet.TestHold = true;      // everything stands still while the camera finds its car
                     var net = TrafficNet.For(tA.id);
                     if (net != null && CityView.Instance.TryCentre(tA.id, out var sc) && net.NearestMoving(sc, out var va, out var vf, out var vgo))
                     {
@@ -1688,7 +1689,7 @@ namespace Evolution.Game
                         yield return Shot(name);
                     }
                     else log.AppendLine($"{name}: no traffic");
-                    TrafficNet.TestRush = false;
+                    TrafficNet.TestRush = false; TrafficNet.TestHold = false;
                 }
                 // the town's railway, airfield, harbour and building sites, each from close by
                 IEnumerator TransportShots(string tag)
@@ -1698,8 +1699,9 @@ namespace Evolution.Game
                         float gy = world.HeightAt(new Vec2(from.x, from.z)) + 1.6f; if (from.y < gy) from.y = gy;
                         cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(at - from));
                     }
-                    var rw = Railway.Any;
-                    log.AppendLine($"{tag}: railway {(rw != null)}, airfield {(Airfield.Any != null)}, harbour {(Harbour.Any != null)}, building sites {BuildingSite.All.Count}");
+                    var rw = Railway.For(tA.id);
+                    var mySite = BuildingSite.All.Find(b => b != null && b.Tribe == tA.id);
+                    log.AppendLine($"{tag}: railway {(rw != null)}, airfield {(Airfield.For(tA.id) != null)}, harbour {(Harbour.For(tA.id) != null)}, building sites {BuildingSite.All.Count}, ours {(mySite != null)}");
                     if (rw != null && rw.Engine != null)
                     {
                         rw.Snap(70f, false);
@@ -1711,11 +1713,11 @@ namespace Evolution.Game
                         rw.Snap(0f, true);
                         for (int i = 0; i < 2; i++) yield return null;
                         e = rw.Engine; f = e.forward; sd = Vector3.Cross(Vector3.up, f).normalized;
-                        Look(e.position + sd * 4f + f * 8f + Vector3.up * 2.2f, e.position - f * 25f + Vector3.up * 2f);
+                        Look(e.position + sd * 3f + f * 22f + Vector3.up * 2.4f, e.position - f * 10f + Vector3.up * 1.8f);
                         for (int i = 0; i < 1; i++) yield return null;
                         yield return Shot(tag + "_station");
                     }
-                    var af = Airfield.Any;
+                    var af = Airfield.For(tA.id);
                     if (af != null && af.Plane != null)
                     {
                         af.Snap("liftoff");
@@ -1727,25 +1729,27 @@ namespace Evolution.Game
                         af.Snap("final");
                         for (int i = 0; i < 1; i++) yield return null;
                         pl = af.Plane; pf = pl.forward; pf.y = 0f; pf.Normalize(); ps = Vector3.Cross(Vector3.up, pf);
-                        Look(pl.position + pf * 220f + ps * 25f + Vector3.up * 2f, pl.position);
+                        Look(pl.position + pf * 70f + ps * 18f - Vector3.up * 6f, pl.position);
                         for (int i = 0; i < 1; i++) yield return null;
                         yield return Shot(tag + "_landing");
                     }
-                    var hb = Harbour.Any;
+                    var hb = Harbour.For(tA.id);
                     if (hb != null)
                     {
                         hb.Snap(0.42f);
                         for (int i = 0; i < 1; i++) yield return null;
                         var ht = hb.transform;
-                        Look(ht.position - ht.forward * 45f + ht.right * 60f + Vector3.up * 14f, hb.CraneAt + ht.forward * 15f + Vector3.down * 8f);
+                        // from out on the water, looking back at the quay, the ship and the crane
+                        Look(ht.position + ht.forward * 110f + ht.right * 55f + Vector3.up * 16f, ht.position + ht.forward * 20f + Vector3.up * 8f);
                         for (int i = 0; i < 1; i++) yield return null;
                         yield return Shot(tag + "_harbour");
                     }
-                    if (BuildingSite.All.Count > 0 && BuildingSite.All[0] != null)
+                    if (mySite != null)
                     {
-                        var bs = BuildingSite.All[0]; bs.Snap(0.45f);
+                        var bs = mySite; bs.Snap(0.45f);
                         for (int i = 0; i < 1; i++) yield return null;
-                        Look(bs.Centre + new Vector3(-30f, 14f, -34f), bs.Centre + Vector3.up * 9f);
+                        g.WorldView.ClearArea(new Vec2(bs.Centre.x - 22f, bs.Centre.z - 26f), 14f);
+                        Look(bs.Centre + new Vector3(-26f, 24f, -30f), bs.Centre + Vector3.up * 8f);
                         for (int i = 0; i < 1; i++) yield return null;
                         yield return Shot(tag + "_building_site");
                     }
@@ -1900,7 +1904,7 @@ namespace Evolution.Game
                         l.SnapSeparation(1.5f);
                         for (int i = 0; i < 1; i++) yield return null;
                         var rp = rocket.position;
-                        cam.transform.SetPositionAndRotation(rp + new Vector3(90f, -30f, 60f), Quaternion.LookRotation(rp + Vector3.down * 40f - (rp + new Vector3(90f, -30f, 60f))));
+                        cam.transform.SetPositionAndRotation(rp + new Vector3(38f, -20f, 26f), Quaternion.LookRotation(rp + Vector3.down * 22f - (rp + new Vector3(38f, -20f, 26f))));
                         for (int i = 0; i < 1; i++) yield return null;
                         log.AppendLine($"stages parted {l.Parted} at {rp}");
                         yield return Shot("25b_stage_separation");
