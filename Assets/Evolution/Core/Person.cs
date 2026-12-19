@@ -254,6 +254,7 @@ namespace Evolution.Core
         public bool clothesCloth, contagious, onBoat;
         /// <summary>In a car right now (town life in the motor age).</summary>
         [NonSerialized] public bool driving;
+        [NonSerialized] public bool riding;      // on one of the tribe's horses (set with the travel speed)
 
         public bool Add(Item i, int n = 1)
         {

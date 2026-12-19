@@ -348,6 +348,8 @@ namespace Evolution.Core
                                 Add(idle * 0.4f, ActionKind.Wander, pet.pos + new Vec2(1.1f, 0.4f), pet.species == Species.Goat ? "Here, little goat, eat this!" : "Here, little one, eat this!", 6);
                         }
                         // snow on the ground: snowballs, and a snowman by the camp
+                        else if (mate != null && world.snow >= 0.35f && p.hunger < 0.45f && p.thirst < 0.45f && p.cold < 0.5f && distHome < 120 && rng.Chance(0.35f) && SledHill(tribe, out var top, out var bottom))
+                            Add(idle * 0.6f, ActionKind.Wander, Vec2.Dist(p.pos, top) < 5f ? bottom : top, "Wheee! Down the hill!", 6);
                         else if (mate != null && world.snow >= 0.35f && p.hunger < 0.45f && p.thirst < 0.45f && p.cold < 0.5f && distHome < 120)
                         {
                             if (rng.Chance(0.6f)) Add(idle * 0.55f, ActionKind.Wander, mate.pos + rng.InCircle(5f), rng.Chance(0.5f) ? "Snowball! Got you!" : $"Watch out, {mate.name}, a snowball!", 4);
@@ -413,7 +415,7 @@ namespace Evolution.Core
             {
                 if (a.kind == ActionKind.Hunt && a.animal != null && a.animal.alive) a.target = a.animal.pos;
                 float reach = a.kind == ActionKind.Hunt ? 20f : a.kind == ActionKind.Drink && a.node == null ? 60f : a.kind == ActionKind.Drink || a.kind == ActionKind.Fish ? 3f : 2f;   // rain, snow or a tap: right here
-                if (Vec2.Dist(p.pos, a.target) <= reach) { a.arrived = true; p.driving = false; return OnArrive(p); }
+                if (Vec2.Dist(p.pos, a.target) <= reach) { a.arrived = true; p.driving = false; p.riding = false; return OnArrive(p); }
                 Walk(p, a.target);
                 return false;
             }

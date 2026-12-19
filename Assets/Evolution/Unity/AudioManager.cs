@@ -471,7 +471,7 @@ namespace Evolution.Game
                 {
                     if (!p.alive || p.AgeYears < 3f || p.AgeYears >= 12f || p.action.kind != ActionKind.Wander || p.action.reason == null) continue;
                     string rr = p.action.reason;
-                    if (!(rr.StartsWith("Tag") || rr.StartsWith("I'll catch") || rr.StartsWith("Snowball") || rr.StartsWith("Watch out") || rr.StartsWith("Let's make a snowman"))) continue;
+                    if (!(rr.StartsWith("Tag") || rr.StartsWith("I'll catch") || rr.StartsWith("Snowball") || rr.StartsWith("Watch out") || rr.StartsWith("Let's make a snowman") || rr.StartsWith("Wheee"))) continue;
                     float d = (WorldView.ToWorld(world, p.pos) - cp).sqrMagnitude;
                     if (d < kd) { kd = d; kid = p; }
                 }

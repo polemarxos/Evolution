@@ -188,7 +188,9 @@ namespace Evolution.Game
             public bool rocking;              // a mother rocking a crying child
             public int handWith = -1;         // a toddler walking hand in hand with this grown-up
             public float wet, snowy, hunch;   // the weather on them (see CreatureView.Weather)
-            public float heat, sun, lastThrow = -99f;      // summer heat and sunburn, the last snowball (CreatureView.Seasons)
+            public float heat, sun, lastThrow = -99f;
+            public Steed steed; public bool riding, mountWant; public float rideSpeed;
+            public GameObject sled; public bool sledDown;      // sledging (CreatureView.Seasons)      // on horseback (CreatureView.Riding)      // summer heat and sunburn, the last snowball (CreatureView.Seasons)
             public Vector3 printLast; public bool printSide;
             public GameObject swaddle;        // a fur round a baby
             public Vector3[] limbRest;        // rest scales of thighs and upper arms (children's limbs are shortened)
@@ -1547,6 +1549,11 @@ namespace Evolution.Game
                 if (rc != null && rig.Has(rc)) { b.reactClip = rc; b.reactUntil = Time.time + (p.reaction == "grief" ? 8f : p.reaction == "pain" ? 1.6f : 3f); }
             }
             string clip = ClipFor(p, b, moving, gameMs, out float animSpeed);
+            b.mountWant = Mounted(p, b, moving);
+            if (b.mountWant && rig.Has("Sitting_Idle_Loop")) { clip = "Sitting_Idle_Loop"; animSpeed = 1f; }      // astride a horse
+            b.rideSpeed = realSpeed;
+            b.sledDown = SledDown(p);
+            if (b.sledDown && rig.Has("Sitting_Idle_Loop")) { clip = "Sitting_Idle_Loop"; animSpeed = 1f; }      // on the sledge, going down
             // A mother with a small baby carries it in her arms while walking or standing, on her back while she works.
             b.babyMode = 0;
             if (carriedBy.TryGetValue(p.id, out int babyId) && !asleep)
@@ -1708,7 +1715,11 @@ namespace Evolution.Game
                 rot = Quaternion.Slerp(rig.facing, Quaternion.FromToRotation(Vector3.up, TerrainNormal(world, pos)) * rig.facing, 0.5f);
             if (b.crawling && clip == "Crouch_Fwd_Loop" && !b.babyBody) rot = rot * Quaternion.Euler(38f, 0f, 0f);
             if (b.cradled) rot = rig.facing;      // lying on its side across her lap (facing set with its head to her left)     // on hands and knees: the crouching walk tipped forward
+            UpdateRiding(p, b, ref pos, b.mountWant, b.rideSpeed);
+            if (b.riding) rot = rig.facing;
+            if (b.sledDown) pos.y += 0.2f * rig.scale;      // sat on the slats
             rig.root.transform.SetPositionAndRotation(pos, rot);
+            UpdateSled(p, b);
             Weather(p, b, dt);
             if (Camera.main != null) Footprints(p, b, Camera.main.transform.position);
             UpdateLooks(p, b);
@@ -1955,7 +1966,7 @@ namespace Evolution.Game
             public Rig rig; public Species species; public bool owned; public float idleSeed; public GameObject prefab; public float diedAt = -1f; public float baseScale;
             public Transform head, neck, tail; public bool bonesFound; public Vector3 watch; public bool watching; public float watchLevel;
             public GameObject eyes;           // eyeshine in the dark
-            public float lie, suckle;               // 0 standing, 1 bedded down
+            public float lie, suckle, lastDig = -99f;               // 0 standing, 1 bedded down
             public float carcassCheckAt; public bool carcassHere;
             public float nextRipple;          // drinking: rings spreading on the water
             public bool drinking;             // head down at the water (it doesn't look up to watch people then)
@@ -2370,12 +2381,16 @@ namespace Evolution.Game
                     Vector3 keepPos = grown.rig.root.transform.position;
                     foreach (var pr in grown.props.Values) if (pr != null) Destroy(pr);
                     if (grown.swaddle != null) Destroy(grown.swaddle);
+                    if (grown.steed != null) Destroy(grown.steed.Root);
+                    if (grown.sled != null) Destroy(grown.sled);
                     Destroy(grown.rig.root); bodies.Remove(p.id);
                     var nb = MakeBody(p); bodies[p.id] = nb; nb.rig.lastPos = keepPos;
                 }
                 if (!bodies.TryGetValue(p.id, out var b)) { b = MakeBody(p); bodies[p.id] = b; b.rig.lastPos = WorldView.ToWorld(world, p.pos); }
                 bool near = (WorldView.ToWorld(world, p.pos) - camPos).sqrMagnitude < far2;
                 if (b.rig.root.activeSelf != near) b.rig.root.SetActive(near);
+                if (!near && b.steed != null && b.steed.Root.activeSelf) b.steed.Root.SetActive(false);
+                if (!near && b.sled != null && b.sled.activeSelf) b.sled.SetActive(false);
                 if (near) UpdateBody(p, b, dt);
             }
             SeparateBodies(dt);
@@ -2388,6 +2403,7 @@ namespace Evolution.Game
                     // Show the death, then leave the body for a short while.
                     kv.Value.rig.Play("Death01", 1f, 0.2f);
                     foreach (var pr in kv.Value.props.Values) pr.SetActive(false);
+                    if (kv.Value.steed != null) kv.Value.steed.Root.SetActive(false);
                     kv.Value.deathTime = Time.time;
                     dying[kv.Key] = kv.Value;
                     remove.Add(kv.Key);
@@ -2395,7 +2411,7 @@ namespace Evolution.Game
             }
             foreach (var id in remove) bodies.Remove(id);
             remove.Clear();
-            foreach (var kv in dying) if (Time.time - kv.Value.deathTime > 25f) { Destroy(kv.Value.rig.root); remove.Add(kv.Key); }
+            foreach (var kv in dying) if (Time.time - kv.Value.deathTime > 25f) { if (kv.Value.steed != null) Destroy(kv.Value.steed.Root); if (kv.Value.sled != null) Destroy(kv.Value.sled); Destroy(kv.Value.rig.root); remove.Add(kv.Key); }
             foreach (var id in remove) dying.Remove(id);
 
             foreach (var a in world.animals)

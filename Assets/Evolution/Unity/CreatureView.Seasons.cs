@@ -55,6 +55,54 @@ namespace Evolution.Game
             c.a = 1f; m.color = c;
         }
 
+        // ------------------------------------------------------------ sledging
+
+        public static int Sledders; public static Vector3 FirstSled;
+        static Mesh sledMesh; static Material sledMat;
+
+        bool Sledging(Person p) => p.alive && p.AgeYears < 13f && p.action != null && p.action.kind == ActionKind.Wander && p.action.reason != null && p.action.reason.StartsWith("Wheee");
+        bool SledDown(Person p) => Sledging(p) && !p.action.arrived && world.HeightAt(p.action.target) < world.HeightAt(p.pos) - 0.5f;
+
+        /// <summary>A child sledging: sat on the sledge going down, towing it back up on its rope.</summary>
+        void UpdateSled(Person p, Body b)
+        {
+            if (!Sledging(p)) { if (b.sled != null && b.sled.activeSelf) b.sled.SetActive(false); return; }
+            if (b.sled == null)
+            {
+                if (sledMesh == null) { sledMesh = SledMesh(); sledMat = new Material(Shader.Find("Standard")) { color = new Color(0.55f, 0.36f, 0.2f) }; sledMat.SetFloat("_Glossiness", 0.25f); }
+                b.sled = new GameObject("Sledge"); b.sled.transform.SetParent(transform, false);
+                b.sled.AddComponent<MeshFilter>().sharedMesh = sledMesh;
+                b.sled.AddComponent<MeshRenderer>().sharedMaterial = sledMat;
+            }
+            if (!b.sled.activeSelf) b.sled.SetActive(true);
+            var f = b.rig.facing * Vector3.forward;
+            Vector3 root = b.rig.root.transform.position;
+            Vector3 at = b.sledDown ? root - f * 0.15f : root - f * 1.3f;
+            at.y = world.HeightAt(new Vec2(at.x, at.z)) + 0.01f;
+            // lying along the slope
+            float h0 = world.HeightAt(new Vec2(at.x - f.x * 0.6f, at.z - f.z * 0.6f)), h1 = world.HeightAt(new Vec2(at.x + f.x * 0.6f, at.z + f.z * 0.6f));
+            var rot = b.rig.facing * Quaternion.Euler(-Mathf.Atan2(h1 - h0, 1.2f) * Mathf.Rad2Deg, 0f, 0f);
+            b.sled.transform.SetPositionAndRotation(at, rot);
+            Sledders++; FirstSled = at;
+        }
+
+        /// <summary>A wooden sledge, 1.1 m: two curled runners and a slatted seat.</summary>
+        static Mesh SledMesh()
+        {
+            var cb = new CombineInstance[0]; var list = new List<CombineInstance>();
+            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube); var cm = cube.GetComponent<MeshFilter>().sharedMesh; Object.Destroy(cube);
+            void Box(Vector3 pos, Vector3 size, Vector3 euler) => list.Add(new CombineInstance { mesh = cm, transform = Matrix4x4.TRS(pos, Quaternion.Euler(euler), size) });
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Box(new Vector3(s * 0.2f, 0.03f, 0f), new Vector3(0.035f, 0.035f, 1.0f), Vector3.zero);                 // runner
+                Box(new Vector3(s * 0.2f, 0.1f, 0.55f), new Vector3(0.035f, 0.035f, 0.22f), new Vector3(-50f, 0, 0));    // the curl at the front
+                for (int k = -1; k <= 1; k++) Box(new Vector3(s * 0.2f, 0.11f, k * 0.35f), new Vector3(0.03f, 0.14f, 0.04f), Vector3.zero);   // uprights
+            }
+            for (int k = 0; k < 5; k++) Box(new Vector3(0f, 0.19f, -0.4f + k * 0.2f), new Vector3(0.5f, 0.025f, 0.14f), Vector3.zero);       // slats
+            var m = new Mesh { name = "Sledge" }; m.CombineMeshes(list.ToArray(), true, true); m.RecalculateBounds();
+            return m;
+        }
+
         // ------------------------------------------------------------ children in the snow
 
         class Snowball { public Vector3 from, to; public float t, dur; }

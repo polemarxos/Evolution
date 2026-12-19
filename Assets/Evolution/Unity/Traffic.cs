@@ -27,6 +27,7 @@ namespace Evolution.Game
             public GameObject go; public Transform[] wheels; public Renderer[] lamps;
             public int a, b, next = -1; public float s, len, speed, maxSpeed, length, wheelR, spin, waited;
             public bool parked; public float parkS; public Vector3 vis; public Quaternion rot; public bool placed;
+            public CreatureView.Steed horse; public float stride;      // a horse in the shafts
         }
         readonly List<Veh> vehicles = new List<Veh>();
         readonly Dictionary<int, (Veh who, float t)> reserved = new Dictionary<int, (Veh, float)>();
@@ -66,14 +67,14 @@ namespace Evolution.Game
         public int NodeCount => nodePos.Count;
 
         /// <summary>Puts a vehicle on a random street, driving or parked.</summary>
-        public void Add(GameObject go, Transform[] wheels, Renderer[] lamps, float maxSpeed, float length, float wheelR)
+        public void Add(GameObject go, Transform[] wheels, Renderer[] lamps, float maxSpeed, float length, float wheelR, CreatureView.Steed horse = null, float stride = 1.4f)
         {
             if (nodePos.Count < 2) { Destroy(go); return; }
             int a, guard = 0;
             do a = rnd.Next(nodePos.Count); while (links[a].Count == 0 && ++guard < 50);
             if (links[a].Count == 0) { Destroy(go); return; }
             int b = links[a][rnd.Next(links[a].Count)];
-            var v = new Veh { go = go, wheels = wheels, lamps = lamps, a = a, b = b, maxSpeed = maxSpeed, length = length, wheelR = wheelR };
+            var v = new Veh { go = go, wheels = wheels, lamps = lamps, a = a, b = b, maxSpeed = maxSpeed, length = length, wheelR = wheelR, horse = horse, stride = stride };
             v.len = Vector3.Distance(nodePos[a], nodePos[b]);
             v.s = (float)rnd.NextDouble() * v.len; v.parkS = v.s;
             go.transform.SetParent(transform, true);
@@ -136,6 +137,7 @@ namespace Evolution.Game
                     Place(v, dt, true);
                     Parked++;
                     SetLamps(v, false, false);
+                    v.horse?.Play("Idle", 1f);
                     continue;
                 }
                 if (v.parked) { v.parked = false; v.s = v.parkS; }
@@ -143,6 +145,7 @@ namespace Evolution.Game
                 Place(v, dt, false);
                 Moving++;
                 SetLamps(v, lit, v.speed < 0.5f);
+                if (v.horse != null) { if (v.speed < 0.25f) v.horse.Play("Idle", 1f); else v.horse.Play("Walk", Mathf.Clamp(v.speed / Mathf.Max(0.3f, v.stride), 0.3f, 2.4f)); }
             }
         }
 
@@ -251,15 +254,30 @@ namespace Evolution.Game
         }
 
         /// <summary>For the visual test: the nearest vehicle on the move to a point, and where it is.</summary>
-        public bool NearestMoving(Vector3 to, out Vector3 at, out Vector3 fwd)
+        public bool NearestMoving(Vector3 to, out Vector3 at, out Vector3 fwd) => NearestMoving(to, out at, out fwd, out _);
+        public bool NearestMoving(Vector3 to, out Vector3 at, out Vector3 fwd, out GameObject go)
         {
-            at = default; fwd = Vector3.forward; float best = float.MaxValue;
+            at = default; fwd = Vector3.forward; go = null; float best = float.MaxValue;
             foreach (var v in vehicles)
             {
                 if (v.go == null || v.parked) continue;
                 float d = (v.vis - to).sqrMagnitude;
-                if (d < best) { best = d; at = v.vis; fwd = v.rot * Vector3.forward; }
+                if (d < best) { best = d; at = v.vis; fwd = v.rot * Vector3.forward; go = v.go; }
             }
+            return best < float.MaxValue;
+        }
+
+        /// <summary>For the visual test: the middle of a street near a point, and the way it runs.</summary>
+        public bool StreetPoint(Vector3 near, out Vector3 at, out Vector3 dir)
+        {
+            at = default; dir = Vector3.forward; float best = float.MaxValue;
+            for (int a = 0; a < nodePos.Count; a++)
+                foreach (int b in links[a])
+                {
+                    var m = (nodePos[a] + nodePos[b]) * 0.5f;
+                    float d = (m - near).sqrMagnitude;
+                    if (d < best) { best = d; at = m; dir = (nodePos[b] - nodePos[a]).normalized; }
+                }
             return best < float.MaxValue;
         }
     }
@@ -269,7 +287,7 @@ namespace Evolution.Game
     /// can turn; the lamps are separate so they can be switched on.</summary>
     public static class VehicleMaker
     {
-        public enum Kind { Vintage, Saloon, Hatch, Pod, Bus, Lorry }
+        public enum Kind { Vintage, Saloon, Hatch, Pod, Bus, Lorry, Wagon, Carriage }
         static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
 
         static Material M(string name, Color c, float gloss, float metal = 0f)
@@ -408,6 +426,36 @@ namespace Evolution.Game
                     P(t, PrimitiveType.Cube, M("Sign", new Color(0.1f, 0.1f, 0.1f), 0.5f), new Vector3(0, 2.85f, L * 0.502f), new Vector3(W * 0.7f, 0.3f, 0.02f), default, false);
                     for (int sgn = -1; sgn <= 1; sgn += 2) { Lamp(new Vector3(sgn * 0.95f, 0.75f, L * 0.5f + 0.01f), new Vector3(0.3f, 0.18f, 0.04f), true); Lamp(new Vector3(sgn * 1.0f, 0.9f, -L * 0.5f - 0.01f), new Vector3(0.22f, 0.3f, 0.04f), false); }
                     for (int sgn = -1; sgn <= 1; sgn += 2) { Wheel(sgn * 1.05f, 3.6f, r, 0.3f, false); Wheel(sgn * 1.05f, -3.4f, r, 0.3f, false); }
+                    break;
+                case Kind.Wagon:
+                case Kind.Carriage:
+                    {
+                        bool coach = kind == Kind.Carriage;
+                        W = 1.7f; L = coach ? 3.2f : 3.6f; r = 0.62f; maxSpeed = coach ? 3.2f : 2.2f;
+                        var wood = M("WagonWood", new Color(0.42f, 0.3f, 0.18f), 0.2f);
+                        var body = coach ? paint : wood;
+                        P(t, PrimitiveType.Cube, wood, new Vector3(0, 0.75f, 0), new Vector3(1.2f, 0.12f, L));                    // the bed
+                        if (coach)
+                        {
+                            P(t, PrimitiveType.Cube, body, new Vector3(0, 1.45f, -0.25f), new Vector3(1.5f, 1.3f, 2.0f));          // the closed cab
+                            for (int sgn = -1; sgn <= 1; sgn += 2) P(t, PrimitiveType.Cube, glass, new Vector3(sgn * 0.755f, 1.6f, -0.25f), new Vector3(0.02f, 0.5f, 0.8f), default, false);
+                            P(t, PrimitiveType.Cube, black, new Vector3(0, 2.13f, -0.25f), new Vector3(1.6f, 0.06f, 2.1f));       // roof
+                            P(t, PrimitiveType.Cube, wood, new Vector3(0, 1.35f, 1.1f), new Vector3(1.1f, 0.1f, 0.5f));           // the driver's box
+                            for (int sgn = -1; sgn <= 1; sgn += 2) Lamp(new Vector3(sgn * 0.8f, 1.8f, 0.8f), new Vector3(0.12f, 0.18f, 0.12f), true);
+                        }
+                        else
+                        {
+                            for (int sgn = -1; sgn <= 1; sgn += 2) P(t, PrimitiveType.Cube, wood, new Vector3(sgn * 0.62f, 1.05f, 0), new Vector3(0.06f, 0.5f, L));      // sides
+                            P(t, PrimitiveType.Cube, wood, new Vector3(0, 1.05f, -L * 0.5f), new Vector3(1.24f, 0.5f, 0.06f));
+                            P(t, PrimitiveType.Cube, wood, new Vector3(0, 1.05f, L * 0.5f - 0.3f), new Vector3(1.1f, 0.1f, 0.4f));      // the seat
+                            // a load: sacks or barrels
+                            for (int k = 0; k < 3; k++) P(t, PrimitiveType.Cylinder, M("Barrel", new Color(0.5f, 0.36f, 0.2f), 0.2f), new Vector3((k - 1) * 0.36f, 1.15f, -0.6f), new Vector3(0.34f, 0.25f, 0.34f));
+                            Lamp(new Vector3(0, 0.95f, -L * 0.5f - 0.04f), new Vector3(0.1f, 0.12f, 0.06f), false);
+                        }
+                        // shafts out to the horse
+                        for (int sgn = -1; sgn <= 1; sgn += 2) P(t, PrimitiveType.Cube, wood, new Vector3(sgn * 0.45f, 0.85f, L * 0.5f + 1.1f), new Vector3(0.06f, 0.06f, 2.3f), new Vector3(-6f, 0, 0));
+                        for (int sgn = -1; sgn <= 1; sgn += 2) { Wheel(sgn * 0.72f, L * 0.5f - 0.6f, 0.45f, 0.08f, true); Wheel(sgn * 0.72f, -L * 0.5f + 0.6f, r, 0.08f, true); }
+                    }
                     break;
                 default:      // Lorry
                     W = 2.4f; L = 8.5f; r = 0.48f; maxSpeed = 9f;

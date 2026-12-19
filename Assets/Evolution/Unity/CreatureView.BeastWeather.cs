@@ -31,6 +31,63 @@ namespace Evolution.Game
             }
             BeastBreath(a, bst, t, moving, temp);
             BeastTracks(a, bst);
+            DigForGrass(a, bst, t, moving);
+        }
+
+        public static bool TestDig; public static int DigsMade; public static Vector3 FirstDig;
+        ParticleSystem digHoles;
+        /// <summary>Grazers in deep snow: head down, they paw and nose the snow away to get at the grass, throwing up
+        /// a little powder and leaving dark craters of trodden grass and earth behind them.</summary>
+        void DigForGrass(Animal a, Beast bst, float t, bool moving)
+        {
+            if (moving || !a.alive || (world.snow < 0.4f && !TestDig) || bst.rig.current != "Eating" && !TestDig) return;
+            if (a.species == Species.Wolf || a.species == Species.Fox || a.species == Species.Dog || a.species == Species.Bear) return;
+            if (Camera.main == null || (bst.rig.root.transform.position - Camera.main.transform.position).sqrMagnitude > 60f * 60f) return;
+            float period = 2.6f + (a.id % 5) * 0.4f;
+            float ph = (t + a.id * 0.77f) % period;
+            if (ph > Time.deltaTime * 1.01f && !(TestDig && bst.lastDig < t - period)) return;
+            bst.lastDig = t;
+            var f = bst.rig.facing * Vector3.forward;
+            Vector3 muzzle = bst.rig.root.transform.position + f * bst.height * 0.55f * (bst.rig.scale / Mathf.Max(1e-4f, bst.baseScale));
+            muzzle.y = world.HeightAt(new Vec2(muzzle.x, muzzle.z)) + 0.1f;
+            SnowBurst(muzzle);
+            if (digHoles == null) MakeDigHoles();
+            var at = muzzle; at.y = world.HeightAt(new Vec2(at.x, at.z)) + 0.035f;
+            float sz = Mathf.Clamp(bst.height * 0.38f, 0.35f, 0.75f);
+            var ep = new ParticleSystem.EmitParams { position = at + Random.insideUnitSphere * 0.15f, rotation3D = new Vector3(0f, Random.Range(0f, 360f), 0f), startSize3D = new Vector3(sz, 1f, sz * 1.3f), applyShapeToPosition = false };
+            ep.position = new Vector3(ep.position.x, at.y, ep.position.z);
+            digHoles.Emit(ep, 1);
+            DigsMade++; FirstDig = at;
+        }
+
+        void MakeDigHoles()
+        {
+            const int N = 64;
+            var tex = new Texture2D(N, N, TextureFormat.RGBA32, true) { name = "GrazingHole", wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[N * N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float u = (x + 0.5f) / N * 2f - 1f, v = (y + 0.5f) / N * 2f - 1f;
+                    float d = Mathf.Sqrt(u * u + v * v) + (Mathf.PerlinNoise(x * 0.25f, y * 0.25f) - 0.5f) * 0.35f;
+                    float a = Mathf.Clamp01((1f - d) * 3f);
+                    // trodden grass in the middle, churned snow and earth at the rim
+                    float grass = Mathf.Clamp01((0.75f - d) * 3f);
+                    Color c = Color.Lerp(new Color(0.42f, 0.38f, 0.3f), new Color(0.32f, 0.4f, 0.2f), grass);
+                    px[y * N + x] = new Color32((byte)(c.r * 255), (byte)(c.g * 255), (byte)(c.b * 255), (byte)(a * 255));
+                }
+            tex.SetPixels32(px); tex.Apply(true);
+            digHoles = new GameObject("Grazing holes").AddComponent<ParticleSystem>();
+            digHoles.transform.SetParent(transform);
+            var m = digHoles.main; m.startLifetime = 400f; m.startSpeed = 0f; m.gravityModifier = 0f; m.maxParticles = 600;
+            m.startColor = Color.white; m.simulationSpace = ParticleSystemSimulationSpace.World; m.startRotation3D = true; m.startSize3D = true;
+            var e = digHoles.emission; e.enabled = false;
+            var col = digHoles.colorOverLifetime; col.enabled = true;
+            var gr = new Gradient(); gr.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.85f, 0.7f), new GradientAlphaKey(0f, 1f) });
+            col.color = gr;
+            var pr = digHoles.GetComponent<ParticleSystemRenderer>();
+            pr.renderMode = ParticleSystemRenderMode.Mesh; pr.mesh = FootQuad(); pr.alignment = ParticleSystemRenderSpace.World;
+            pr.sharedMaterial = new Material(WorldView.SmokeParticleMaterial) { name = "GrazingHole", mainTexture = tex };
         }
 
         public static bool TestFoxPounce;

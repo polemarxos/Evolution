@@ -224,6 +224,19 @@ namespace Evolution.Game
                         Place(cam, world, fp + new Vec2(-7f, -4.5f), 1.5f, fp, 0.3f);
                         for (int i = 0; i < 3; i++) yield return null;
                         yield return Shot("43_field_stubble");
+                        // ploughing: two oxen and the ploughman working the stubble field furrow by furrow
+                        PloughTeam.TestPlough = true;
+                        for (int i = 0; i < 6; i++) yield return null;
+                        if (PloughTeam.Ploughing > 0)
+                        {
+                            Vector3 tm = PloughTeam.TeamAt;
+                            Vector3 from = tm + new Vector3(5.5f, 0f, -5f); from.y = world.HeightAt(new Vec2(from.x, from.z)) + 2.2f;
+                            cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(tm + Vector3.up * 0.6f - from));
+                            for (int i = 0; i < 2; i++) yield return null;
+                            yield return Shot("43b_ploughing");
+                        }
+                        log.AppendLine($"ploughing team {PloughTeam.Ploughing}");
+                        PloughTeam.TestPlough = false;
                         // 44: a market day between two villages
                         var fair = new Simulation.Fair { spot = fp + new Vec2(25f, 0f), start = world.minute - 60, end = world.minute + 600, a = 0, b = 0 };
                         sim.fairs.Add(fair);
@@ -567,6 +580,40 @@ namespace Evolution.Game
                                     for (int i = 0; i < 3; i++) yield return null;
                                     yield return Shot("60e_snowman");
                                     foreach (var ch in kids) ch.action = new PersonAction { kind = ActionKind.Idle, target = ch.pos, arrived = true, workMinutes = 120 };
+                                    // sledging down the nearest slope, and icicles on the huts
+                                    {
+                                        Vec2 c0 = kids[0].pos, down = c0; float drop = 0f;
+                                        for (int kd = 0; kd < 16; kd++)
+                                        {
+                                            var q = c0 + new Vec2(Mathf.Cos(kd * 0.3927f), Mathf.Sin(kd * 0.3927f)) * 18f;
+                                            float dd = world.HeightAt(c0) - world.HeightAt(q);
+                                            if (dd > drop && world.IsWalkable(q)) { drop = dd; down = q; }
+                                        }
+                                        kids[0].action = new PersonAction { kind = ActionKind.Wander, target = down, arrived = false, workMinutes = 60, reason = "Wheee! Down the hill!" };
+                                        for (int i = 0; i < 8; i++) { kids[0].pos = c0 + (down - c0) * Mathf.Min(0.5f, 0.05f * (i + 1)); yield return null; }
+                                        if (g.Creatures.HeadOf(kids[0].id, out var sh2, out var sf2))
+                                        {
+                                            Vector3 sd2 = Vector3.Cross(Vector3.up, sf2).normalized;
+                                            Vector3 from = sh2 + sd2 * 2.6f + sf2 * 2.2f; from.y = Mathf.Max(from.y + 0.4f, world.HeightAt(new Vec2(from.x, from.z)) + 1.2f);
+                                            cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(sh2 - Vector3.up * 0.4f - from));
+                                            for (int i = 0; i < 1; i++) yield return null;
+                                            log.AppendLine($"sledging: drop {drop:0.0} m, sledges {CreatureView.Sledders}");
+                                            yield return Shot("60d3_sledging");
+                                        }
+                                        kids[0].action = new PersonAction { kind = ActionKind.Idle, target = kids[0].pos, arrived = true, workMinutes = 120 };
+                                        WorldView.TestIcicles = true;
+                                        for (int i = 0; i < 4; i++) yield return null;
+                                        if (WorldView.IcicleHouses > 0)
+                                        {
+                                            Vector3 ic = WorldView.FirstIcicles;
+                                            Vector3 from = ic + new Vector3(3.2f, -0.6f, -3.6f); from.y = Mathf.Max(from.y, world.HeightAt(new Vec2(from.x, from.z)) + 1.5f);
+                                            cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(ic + Vector3.up * 0.8f - from));
+                                            for (int i = 0; i < 2; i++) yield return null;
+                                            yield return Shot("60d4_icicles");
+                                        }
+                                        log.AppendLine($"icicles on {WorldView.IcicleHouses} buildings");
+                                        WorldView.TestIcicles = false;
+                                    }
                                     CreatureView.TestSnowPlay = false; CreatureView.TestSnowfall = false; CreatureView.TestCold = false; world.snow = keepSnowK; g.speedIndex = keepSpK;
                                 }
                                 // summer heat on a grown-up's face: flushed, shining with sweat, and fair skin sunburnt
@@ -609,6 +656,28 @@ namespace Evolution.Game
                                     yield return Shot("61a_feeding_goats");
                                     foreach (var ch in kids) ch.action = new PersonAction { kind = ActionKind.Idle, target = ch.pos, arrived = true, workMinutes = 120 };
                                     foreach (var gt in goats) world.animals.Remove(gt);
+                                    // a rider: one of the grown-ups on a horse, walking out across the grass
+                                    {
+                                        CreatureView.TestRiding = true;
+                                        Vec2 r0 = mother.pos; Vec2 rdir = new Vec2(1f, 0.3f).Normalized;
+                                        var keepActR = mother.action;
+                                        for (int i = 0; i < 8; i++)
+                                        {
+                                            mother.pos = r0 + rdir * (0.9f * (i + 1));
+                                            mother.action = new PersonAction { kind = ActionKind.Wander, target = r0 + rdir * 30f, arrived = false, workMinutes = 30 };
+                                            yield return null;
+                                        }
+                                        if (g.Creatures.HeadOf(mother.id, out var rh, out var rf))
+                                        {
+                                            Vector3 rs = Vector3.Cross(Vector3.up, rf).normalized;
+                                            Vector3 from = rh + rs * 4.5f + rf * 2.5f; from.y = world.HeightAt(new Vec2(from.x, from.z)) + 1.7f;
+                                            cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(rh - Vector3.up * 0.9f - from));
+                                            for (int i = 0; i < 2; i++) yield return null;
+                                            log.AppendLine($"riders {CreatureView.RidersNow}");
+                                            yield return Shot("61f_riding");
+                                        }
+                                        CreatureView.TestRiding = false; mother.action = keepActR; mother.pos = r0;
+                                    }
                                     // geese going over: everyone looks up, the little ones point
                                     Place(cam, world, row + new Vec2(0f, -5f), 1.0f, row, 1.4f);
                                     Birds.TestSkeinOverhead = true;
@@ -1200,6 +1269,21 @@ namespace Evolution.Game
                                     for (int i = 0; i < 3; i++) yield return null;
                                     log.AppendLine($"herd in snow: snowy beasts {CreatureView.BeastsSnowy}, breaths {CreatureView.BeastBreaths}");
                                     yield return Shot("56b_herd_snow");
+                                    // grazing through the snow: pawing it away, dark craters of grass left behind
+                                    {
+                                        CreatureView.TestDig = true; bool keepStorm = CreatureView.TestStormBeasts; CreatureView.TestStormBeasts = false; CreatureView.TestSnowfall = false;
+                                        for (int i = 0; i < 10; i++) yield return null;
+                                        if (CreatureView.DigsMade > 0)
+                                        {
+                                            Vector3 dg = CreatureView.FirstDig;
+                                            Vector3 from = dg + new Vector3(2.4f, 0f, -2.2f); from.y = world.HeightAt(new Vec2(from.x, from.z)) + 1.5f;
+                                            cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(dg + Vector3.up * 0.3f - from));
+                                            for (int i = 0; i < 1; i++) yield return null;
+                                            yield return Shot("56f_grazing_in_snow");
+                                        }
+                                        log.AppendLine($"grazing holes dug {CreatureView.DigsMade}");
+                                        CreatureView.TestDig = false; CreatureView.TestStormBeasts = keepStorm; CreatureView.TestSnowfall = true;
+                                    }
                                     // close on one of them: breath smoking from the muzzle, snow on its back
                                     {
                                         Animal near1 = null; float nb1 = float.MaxValue;
@@ -1582,8 +1666,16 @@ namespace Evolution.Game
                     TrafficNet.TestRush = true;
                     for (int i = 0; i < 6; i++) yield return null;
                     var net = TrafficNet.For(tA.id);
-                    if (net != null && CityView.Instance.TryCentre(tA.id, out var sc) && net.NearestMoving(sc, out var va, out var vf))
+                    if (net != null && CityView.Instance.TryCentre(tA.id, out var sc) && net.NearestMoving(sc, out var va, out var vf, out var vgo))
                     {
+                        var rs = vgo.GetComponentsInChildren<Renderer>();
+                        Bounds vb = rs.Length > 0 ? rs[0].bounds : new Bounds(va, Vector3.zero); foreach (var r0 in rs) vb.Encapsulate(r0.bounds);
+                        log.AppendLine($"{name}: nearest vehicle {vgo.name} active {vgo.activeInHierarchy} at {va} ground {world.HeightAt(new Vec2(va.x, va.z)):0.00}, renderers {rs.Length}, bounds {vb.center} size {vb.size}, parent {(vgo.transform.parent != null ? vgo.transform.parent.name : "-")}");
+                        // from above first, to see the traffic in the streets
+                        Vector3 over = va + Vector3.up * 28f - vf * 18f;
+                        cam.transform.SetPositionAndRotation(over, Quaternion.LookRotation(va - over));
+                        for (int i = 0; i < 1; i++) yield return null;
+                        yield return Shot(name + "_above");
                         Vector3 side = Vector3.Cross(Vector3.up, vf).normalized;
                         Vector3 from = va + side * 6.5f - vf * 9f; from.y = world.HeightAt(new Vec2(from.x, from.z)) + 1.7f;
                         cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(va + Vector3.up * 0.8f + vf * 3f - from));
@@ -1595,6 +1687,7 @@ namespace Evolution.Game
                     TrafficNet.TestRush = false;
                 }
                 yield return CityShot("21_industrial_town", Era.EnginesAndWires, 20000f, 0.8f, 11f, 70f, 170f);
+                yield return StreetShot("63a_horse_traffic");
                 // 32/33: into the school and the works with the roof lifted off
                 // a weekday morning, so the school and the works are full
                 if (world.Day % 7 >= 5) world.minute += (7 - world.Day % 7) * World.MinutesPerDay;
@@ -1666,11 +1759,15 @@ namespace Evolution.Game
                 {
                     Person drv = null;
                     foreach (var pp in sim.AliveNow) if (pp.tribe == tA.id && pp.IsAdult) { drv = pp; break; }
-                    if (drv != null && CityView.Instance.TryCentre(tA.id, out var dc))
+                    var dnet = TrafficNet.For(tA.id);
+                    if (drv != null && CityView.Instance.TryCentre(tA.id, out var dc) && dnet != null && dnet.StreetPoint(dc, out var sp0, out var sdir))
                     {
                         int keepSpD = g.speedIndex; g.speedIndex = 0;
-                        drv.pos = new Vec2(dc.x + 6f, dc.z + 6f); drv.driving = true;
-                        drv.action = new PersonAction { kind = ActionKind.Wander, target = drv.pos + new Vec2(40f, 0f), arrived = false, workMinutes = 60 };
+                        // in the right-hand lane of a street near the middle of town, driving along it
+                        Vector3 lanep = sp0 + Vector3.Cross(Vector3.up, sdir).normalized * 2f;
+                        drv.pos = new Vec2(lanep.x, lanep.z); drv.driving = true;
+                        drv.action = new PersonAction { kind = ActionKind.Wander, target = drv.pos + new Vec2(sdir.x, sdir.z) * 40f, arrived = false, workMinutes = 60 };
+                        for (int i = 0; i < 4; i++) { drv.pos = drv.pos + new Vec2(sdir.x, sdir.z) * 0.8f; yield return null; }
                         g.Creatures.BeforeStep();
                         for (int i = 0; i < 6; i++) yield return null;
                         if (g.Creatures.HeadOf(drv.id, out var dh, out var df))

@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 namespace Evolution.Game
 {
     /// <summary>Draws the land, water, plants, rocks, fires, buildings, sky and weather.</summary>
-    public class WorldView : MonoBehaviour
+    public partial class WorldView : MonoBehaviour
     {
         Simulation sim;
         World world;
@@ -110,7 +110,7 @@ namespace Evolution.Game
             BuildSprings();
             gameObject.AddComponent<Birds>().Init(world);
             gameObject.AddComponent<PondLife>().Init(world);
-            gameObject.AddComponent<SmallLife>().Init(world);
+            gameObject.AddComponent<SmallLife>().Init(world); gameObject.AddComponent<PloughTeam>().Init(world);
             GrassField.UnderWater = UnderWater;      // no grass blades under pond or river water
             gameObject.AddComponent<VillageView>().Init(sim);
             gameObject.AddComponent<CityView>().Init(sim);
@@ -690,6 +690,7 @@ namespace Evolution.Game
             Shader.SetGlobalFloat("_EvoBloom", sBloom);
             UpdateFallingLeaves(sAutumn * (1f - sBare * 0.6f) * (d >= 180 && d < 290 ? 1f : 0f));
             UpdateBlowingLeaves((d >= 200 && d < 300 ? Mathf.Max(sAutumn, sBare) : 0f) * (1f - sSnow) * (world.raining ? 0.3f : 1f));
+            UpdateIcicles();
             UpdateFireflies();
             PondMaterial.SetFloat("_Ice", sIce);
             if (RiverMaterial != null) RiverMaterial.SetFloat("_Ice", sIce * 0.5f);

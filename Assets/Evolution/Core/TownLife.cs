@@ -164,12 +164,56 @@ namespace Evolution.Core
             return best;
         }
 
+        readonly Dictionary<int, (bool ok, Vec2 top, Vec2 bottom, long minute)> sledHills = new Dictionary<int, (bool, Vec2, Vec2, long)>();
+        /// <summary>A snowy slope near the camp for sledging: a rise within 60 m whose side drops at least 4 m over 25 m.</summary>
+        bool SledHill(Tribe t, out Vec2 top, out Vec2 bottom)
+        {
+            if (sledHills.TryGetValue(t.id, out var c) && world.minute - c.minute < 1440) { top = c.top; bottom = c.bottom; return c.ok; }
+            top = bottom = t.home; float bestDrop = 4f; bool ok = false;
+            for (int r = 20; r <= 60; r += 20)
+                for (int k = 0; k < 12; k++)
+                {
+                    float a = k * (float)Math.PI / 6f;
+                    var q = t.home + new Vec2((float)Math.Cos(a), (float)Math.Sin(a)) * r;
+                    if (!world.IsWalkable(q)) continue;
+                    float hq = world.HeightAt(q);
+                    for (int m = 0; m < 8; m++)
+                    {
+                        float b = m * (float)Math.PI / 4f;
+                        var e = q + new Vec2((float)Math.Cos(b), (float)Math.Sin(b)) * 25f;
+                        if (!world.IsWalkable(e)) continue;
+                        float drop = hq - world.HeightAt(e);
+                        if (drop > bestDrop && drop < 14f) { bestDrop = drop; top = q; bottom = e; ok = true; }
+                    }
+                }
+            sledHills[t.id] = (ok, top, bottom, world.minute);
+            return ok;
+        }
+
+        readonly Dictionary<int, (bool has, long minute)> horsesOwned = new Dictionary<int, (bool, long)>();
+        bool HasHorses(int tribe)
+        {
+            if (horsesOwned.TryGetValue(tribe, out var c) && world.minute - c.minute < 60) return c.has;
+            bool has = false;
+            foreach (var a in world.animals) if (a.alive && a.species == Species.Horse && a.ownerTribe == tribe) { has = true; break; }
+            horsesOwned[tribe] = (has, world.minute);
+            return has;
+        }
+
         /// <summary>Drives (in the car age) when the way is long; walks otherwise.</summary>
         float TownTravelSpeed(Person p, float dist)
         {
-            p.driving = false;
+            p.driving = false; p.riding = false;
             if (p.tribe < 0 || p.tribe >= tribes.Count) return p.Speed;
             var t = tribes[p.tribe];
+            // children on a sledge: down the snowy slope three times as fast as they trudge back up
+            if (p.action != null && p.action.reason != null && p.action.reason.StartsWith("Wheee") && world.HeightAt(p.action.target) < world.HeightAt(p.pos) - 0.5f) return p.Speed * 3f;
+            // a long way out on the tribe's horses, once they know riding (and before the motor car)
+            if (p.IsAdult && dist > 150f && !InTown(t) && TribeHas(t.id, Idea.Riding) && !TribeHas(t.id, Idea.Cars) && HasHorses(t.id))
+            {
+                p.riding = true;
+                return Math.Max(p.Speed, 260f);      // a steady trot, about 4.3 m/s
+            }
             if (!InTown(t) || dist < 180f || !TribeHas(t.id, Idea.Cars) || p.AgeYears < 5f) return p.Speed;
             p.driving = true;
             return 420f;        // about 7 m/s through town streets, counted in metres per game minute

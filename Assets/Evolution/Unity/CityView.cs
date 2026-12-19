@@ -805,33 +805,32 @@ namespace Evolution.Game
                         dr.points = lines[i % lines.Count]; dr.lane = i % 2 == 0 ? 1.8f : -1.8f; dr.speed = 28f; dr.offset = (float)rnd.NextDouble(); dr.lift = 35f + (float)rnd.NextDouble() * 40f;
                     }
             }
-            if (lines.Count > 0 && !cars && era >= Era.EnginesAndWires)
+            if (!cars && era >= Era.Industry && edges.Count > 0)
             {
-                int count = Mathf.Min(60, lines.Count * (cars ? 3 : 1));
-                var paints = new[] { new Color(0.6f, 0.05f, 0.05f), new Color(0.08f, 0.08f, 0.1f), new Color(0.85f, 0.85f, 0.85f), new Color(0.1f, 0.2f, 0.45f), new Color(0.45f, 0.45f, 0.47f), new Color(0.15f, 0.3f, 0.18f) };
-                bool flying = sim.TribeHas(t.id, Idea.Superconductors) && era >= Era.SpaceAge;
+                // before the motor car: wagons and carriages behind real horses, at a walk, on the same street grid
+                var cv = EvolutionGame.Instance != null ? EvolutionGame.Instance.Creatures : null;
+                var tgo = new GameObject("Traffic"); tgo.transform.SetParent(root, false);
+                var net = tgo.AddComponent<TrafficNet>();
+                net.Init(world, t.id, centre, cell, rw, edges, t.id * 977 + 29);
+                int count = Mathf.Clamp(edges.Count / 6, 4, 26);
                 for (int i = 0; i < count; i++)
                 {
-                    var line = lines[i % lines.Count];
-                    var car = new GameObject(cars ? "Car" : "Cart"); car.transform.SetParent(root, false);
-                    var body = new GameObject("Body"); body.transform.SetParent(car.transform, false);
-                    var paint = Plain("Paint", paints[rnd.Next(paints.Length)], 0.8f, 0.3f);
-                    if (cars)
+                    var kind = i % 3 == 0 ? VehicleMaker.Kind.Carriage : VehicleMaker.Kind.Wagon;
+                    var go = VehicleMaker.Make(kind, era, t.id * 1000 + i, out var wheels, out var lamps, out float len, out float wr, out float vmax);
+                    CreatureView.Steed horse = null; float stride = 1.4f;
+                    if (cv != null)
                     {
-                        Part(body.transform, PrimitiveType.Cube, paint, new Vector3(0, 0.75f, 0), new Vector3(1.8f, 0.7f, 4.4f));
-                        Part(body.transform, PrimitiveType.Cube, Plain("Glass", new Color(0.1f, 0.12f, 0.15f), 0.95f), new Vector3(0, 1.35f, -0.2f), new Vector3(1.6f, 0.55f, 2.2f));
-                        var hl = Part(body.transform, PrimitiveType.Cube, glowMat, new Vector3(0, 0.75f, 2.21f), new Vector3(1.4f, 0.15f, 0.05f)); hl.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                        horse = cv.MakeSteed(go.transform, t.id * 31 + i);
+                        if (horse != null) { horse.Root.transform.localPosition = new Vector3(0f, 0f, len * 0.5f + 1.45f); stride = cv.SteedStride(horse, "Walk"); }
+                        // the driver on the box, reins in hand
+                        var drv = cv.MakeExtra(t.id * 5000 + i, (int)era, go.transform);
+                        if (drv != null)
+                        {
+                            drv.transform.localPosition = new Vector3(0f, kind == VehicleMaker.Kind.Carriage ? 0.95f : 0.62f, len * 0.5f - (kind == VehicleMaker.Kind.Carriage ? -1.1f : 0.3f));
+                            cv.PlayExtra(drv, "Sitting_Idle_Loop", (float)rnd.NextDouble());
+                        }
                     }
-                    else
-                    {
-                        // horse-drawn carriage and wagon traffic of the early industrial town
-                        Part(body.transform, PrimitiveType.Cube, StructureVisuals.Mat("weathered_planks", 1.6f, new Color(0.6f, 0.5f, 0.4f)), new Vector3(0, 1.2f, 0), new Vector3(1.6f, 1.2f, 3f));
-                        Part(body.transform, PrimitiveType.Cube, Plain("Horse", new Color(0.3f, 0.2f, 0.13f), 0.3f), new Vector3(0, 1.3f, 2.8f), new Vector3(0.6f, 1.1f, 2f));
-                    }
-                    var dr = car.AddComponent<Driver>();
-                    float lane = (i % 2 == 0 ? 1.8f : -1.8f);
-                    dr.points = line; dr.lane = lane; dr.speed = cars ? 11f + (float)rnd.NextDouble() * 5f : 3f; dr.offset = (float)rnd.NextDouble();
-                    if (flying && i % 2 == 0) { dr.lift = 35f + (float)rnd.NextDouble() * 40f; dr.speed = 28f; }
+                    net.Add(go, wheels, lamps, vmax * (0.85f + (float)rnd.NextDouble() * 0.3f), len + 2.8f, wr, horse, stride);
                 }
             }
             if (sim.TribeHas(t.id, Idea.Flight))
