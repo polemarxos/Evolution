@@ -760,13 +760,16 @@ namespace Evolution.Game
                 if (world.IsWaterAt(c)) { var loop = ship.AddComponent<Circler>(); loop.centre = new Vector3(c.x, World.SeaLevel - 1.5f, c.y); loop.radius = 500f; loop.speed = 8f; }
                 else Destroy(ship);
             }
+            if (sim.TribeHas(t.id, Idea.Sail) && era >= Era.Industry) Harbour.Build(root, world, shore, sea, era, t.id * 37 + 1);
             if (sim.TribeHas(t.id, Idea.Rocketry))
             {
                 Vec2 pad = shore + side * 260f - sea * 10f;
                 for (int k = 0; k < 10 && (!world.IsWalkable(pad) || world.IsWaterAt(pad)); k++) pad -= sea * 15f;
                 var lp = new GameObject("Launch pad"); lp.transform.SetParent(root, false); lp.transform.position = Ground(pad, -0.3f);
                 Part(lp.transform, PrimitiveType.Cylinder, Plain("Concrete", new Color(0.6f, 0.6f, 0.58f)), new Vector3(0, 0, 0), new Vector3(40f, 1.5f, 40f));
-                Part(lp.transform, PrimitiveType.Cube, darkMetal, new Vector3(12f, 35f, 0), new Vector3(5f, 70f, 5f));
+                // the launch tower: an open steel lattice, red-painted, a little taller than the rocket
+                bool bigR = era >= Era.SpaceAge;
+                Kit.Lattice(lp.transform, Plain("TowerRed", new Color(0.55f, 0.12f, 0.08f), 0.35f, 0.4f), new Vector3(14f, 0.7f, 0), 7f, bigR ? 125f : 66f, 5f, 0.55f);
                 var launcher = lp.AddComponent<Launcher>();
                 launcher.reusable = sim.TribeHas(t.id, Idea.ReusableRockets);
                 launcher.big = era >= Era.SpaceAge;
@@ -833,7 +836,26 @@ namespace Evolution.Game
                     net.Add(go, wheels, lamps, vmax * (0.85f + (float)rnd.NextDouble() * 0.3f), len + 2.8f, wr, horse, stride);
                 }
             }
-            if (sim.TribeHas(t.id, Idea.Flight))
+            var tnet = TrafficNet.For(t.id);
+            if (tnet != null && era >= Era.Industry)
+            {
+                Vec2 mid = new Vec2(tnet.Middle.x, tnet.Middle.z);
+                // the railway round the edge of town, with its station and a train
+                if (sim.TribeHas(t.id, Idea.SteamPower)) Railway.Build(root, world, mid, tnet.Reach + 45f, era, t.id * 131 + 7);
+                // a couple of new buildings going up just beyond the streets
+                int sites = era >= Era.Modern ? 2 : 1;
+                for (int i = 0, made = 0; i < 12 && made < sites; i++)
+                {
+                    float a = (float)rnd.NextDouble() * Mathf.PI * 2f;
+                    Vec2 at = mid + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * (tnet.Reach + 14f);
+                    if (world.IsWaterAt(at) || !world.IsWalkable(at)) continue;
+                    if (BuildingSite.Build(root, world, at, era, t.id * 71 + i) != null) made++;
+                }
+            }
+            Airfield field = null;
+            if (sim.TribeHas(t.id, Idea.Flight) && tnet != null)
+                field = Airfield.Build(root, world, new Vec2(tnet.Middle.x, tnet.Middle.z), tnet.Reach + (sim.TribeHas(t.id, Idea.SteamPower) ? 70f : 20f), era, t.id * 53 + 3);
+            if (sim.TribeHas(t.id, Idea.Flight) && (field == null || era >= Era.Modern))
             {
                 // early aeroplanes circle low over the town; later airliners cross high and fast
                 var plane = new GameObject(era >= Era.Modern ? "Airliner" : "Biplane"); plane.transform.SetParent(root, false);
@@ -1066,6 +1088,8 @@ namespace Evolution.Game
     {
         public bool reusable, big;
         GameObject rocket; ParticleSystem flame, smoke; Light glow;
+        Transform booster, upper, arm; bool parted; Vector3 fallV; float fallT; float armOpen;
+        public bool Parted => parted;
         float state = -1f, timer, v, h, nextLaunch;
         enum Phase { Waiting, Countdown, Ascent, Gone, Landing }
         Phase phase = Phase.Waiting;
@@ -1082,6 +1106,34 @@ namespace Evolution.Game
             var nose = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(nose.GetComponent<Collider>());
             nose.transform.SetParent(rocket.transform, false); nose.transform.localPosition = new Vector3(0, H + 2f, 0); nose.transform.localScale = new Vector3(R, R * 2.2f, R);
             nose.GetComponent<MeshRenderer>().sharedMaterial = big ? white : dark;
+            // split into the booster (lower part) and the upper stage, so they can part company on the way up
+            booster = new GameObject("Booster").transform; booster.SetParent(rocket.transform, false);
+            upper = new GameObject("Upper stage").transform; upper.SetParent(rocket.transform, false);
+            body.transform.SetParent(booster, true);
+            body.transform.localScale = new Vector3(R, H * 0.35f, R); body.transform.localPosition = new Vector3(0, H * 0.35f + 2f, 0);
+            var top = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(top.GetComponent<Collider>());
+            top.transform.SetParent(upper, false); top.transform.localPosition = new Vector3(0, H * 0.85f + 2f, 0); top.transform.localScale = new Vector3(R, H * 0.15f, R);
+            top.GetComponent<MeshRenderer>().sharedMaterial = white;
+            nose.transform.SetParent(upper, true);
+            var band = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(band.GetComponent<Collider>());
+            band.transform.SetParent(upper, false); band.transform.localPosition = new Vector3(0, H * 0.7f + 2f, 0); band.transform.localScale = new Vector3(R * 1.01f, 0.6f, R * 1.01f);
+            band.GetComponent<MeshRenderer>().sharedMaterial = dark;
+            // fins and the engine bell at the foot
+            for (int k = 0; k < 4; k++)
+            {
+                var fin = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(fin.GetComponent<Collider>());
+                fin.transform.SetParent(booster, false); fin.transform.localRotation = Quaternion.Euler(0, k * 90f + 45f, 0);
+                fin.transform.localPosition = fin.transform.localRotation * new Vector3(R * 0.62f, 5f, 0); fin.transform.localScale = new Vector3(R * 0.5f, 7f, 0.35f);
+                fin.GetComponent<MeshRenderer>().sharedMaterial = dark;
+            }
+            var bell = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(bell.GetComponent<Collider>());
+            bell.transform.SetParent(booster, false); bell.transform.localPosition = new Vector3(0, 1.2f, 0); bell.transform.localScale = new Vector3(R * 0.7f, 1.2f, R * 0.7f);
+            bell.GetComponent<MeshRenderer>().sharedMaterial = dark;
+            // the service arm from the tower to the rocket, swung back before lift-off
+            arm = new GameObject("Service arm").transform; arm.SetParent(transform, false); arm.localPosition = new Vector3(10.5f, H * 0.78f, 0);
+            var armBar = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(armBar.GetComponent<Collider>());
+            armBar.transform.SetParent(arm, false); armBar.transform.localPosition = new Vector3(-(10.5f - R * 0.5f) * 0.5f, 0, 0); armBar.transform.localScale = new Vector3(10.5f - R * 0.5f, 1.6f, 2f);
+            armBar.GetComponent<MeshRenderer>().sharedMaterial = dark;
             flame = VillageView.Puff(rocket.transform, new Vector3(0, 0, 0), R * 1.4f, new Color(1f, 0.75f, 0.35f, 0.95f), 0f);
             var fm = flame.main; fm.startSpeed = new ParticleSystem.MinMaxCurve(-60f, -40f); fm.startLifetime = 0.4f; fm.maxParticles = 400;
             flame.transform.localRotation = Quaternion.Euler(-90, 0, 0);
@@ -1105,6 +1157,28 @@ namespace Evolution.Game
             smoke.Simulate(Mathf.Min(seconds, 20f), true, true); smoke.Play();
             flame.Simulate(0.5f, true, true); flame.Play();
         }
+        void Separate()
+        {
+            parted = true; fallT = 0f;
+            if (reusable) { booster.gameObject.SetActive(false); return; }
+            fallV = rocket.transform.up * v * 0.9f;
+            booster.SetParent(transform, true);
+        }
+        void Restack()
+        {
+            parted = false;
+            booster.SetParent(rocket.transform, false); booster.localPosition = Vector3.zero; booster.localRotation = Quaternion.identity;
+            booster.gameObject.SetActive(true); upper.gameObject.SetActive(true);
+        }
+        /// <summary>For the visual test: the moment the stages part, a given number of seconds after.</summary>
+        public void SnapSeparation(float after)
+        {
+            SnapLaunch(Mathf.Sqrt(1600f / 7.5f) + 0.1f);
+            Separate();
+            if (!reusable) { booster.position += fallV * after + Vector3.down * 4.9f * after * after; fallV += Vector3.down * 9.81f * after; }
+            float t0 = Mathf.Sqrt(1600f / 7.5f) + after; v = 15f * t0; h = 7.5f * t0 * t0;
+            rocket.transform.localPosition = new Vector3(0, h, 0);
+        }
         public void LaunchSoon(float delay = 8f) { if (phase == Phase.Waiting) { nextLaunch = delay; } }
 
         void Update()
@@ -1113,6 +1187,16 @@ namespace Evolution.Game
             float dt = Time.deltaTime * Mathf.Clamp(Time.timeScale, 0f, 1f);
             var fe = flame.emission; var se = smoke.emission;
             if (roar != null) roar.volume = (phase == Phase.Countdown || phase == Phase.Ascent || (phase == Phase.Landing && glow.intensity > 0f) ? 1f : 0f) * AudioManager.Level;
+            // the spent booster tumbling back down to the sea
+            if (parted && booster.parent != rocket.transform && booster.gameObject.activeSelf)
+            {
+                fallT += dt; fallV += Vector3.down * 9.81f * dt;
+                booster.position += fallV * dt; booster.Rotate(new Vector3(20f, 5f, 12f) * dt, Space.Self);
+                if (fallT > 25f) booster.gameObject.SetActive(false);
+            }
+            // the service arm swings clear at the countdown and back in when the next rocket stands ready
+            armOpen = Mathf.MoveTowards(armOpen, phase == Phase.Waiting ? 0f : 1f, dt * 0.25f);
+            if (arm != null) arm.localRotation = Quaternion.Euler(0, armOpen * 75f, 0);
             switch (phase)
             {
                 case Phase.Waiting:
@@ -1129,6 +1213,7 @@ namespace Evolution.Game
                     rocket.transform.localPosition = new Vector3(0, h, 0);
                     rocket.transform.localRotation = Quaternion.Euler(Mathf.Clamp(h / 300f, 0f, 25f), 0, 0);   // pitching over downrange
                     se.rateOverTime = h < 300f ? 60f : 0f; fe.rateOverTime = 400f;
+                    if (!parted && h > 1600f) Separate();
                     if (h > 6000f) { phase = Phase.Gone; timer = reusable ? 90f : 30f; fe.rateOverTime = 0f; glow.intensity = 0f; }
                     break;
                 case Phase.Gone:
@@ -1136,8 +1221,13 @@ namespace Evolution.Game
                     rocket.transform.localPosition = Vector3.down * 10000f;
                     if (timer <= 0f)
                     {
-                        if (reusable) { phase = Phase.Landing; h = 2500f; v = -180f; rocket.transform.localRotation = Quaternion.identity; }
-                        else { rocket.transform.localPosition = Vector3.zero; rocket.transform.localRotation = Quaternion.identity; phase = Phase.Waiting; nextLaunch = Random.Range(600f, 1500f); }
+                        if (reusable)
+                        {
+                            // only the booster comes home
+                            phase = Phase.Landing; h = 2500f; v = -180f; rocket.transform.localRotation = Quaternion.identity;
+                            Restack(); upper.gameObject.SetActive(false);
+                        }
+                        else { rocket.transform.localPosition = Vector3.zero; rocket.transform.localRotation = Quaternion.identity; phase = Phase.Waiting; nextLaunch = Random.Range(600f, 1500f); Restack(); }
                     }
                     break;
                 case Phase.Landing:
@@ -1147,7 +1237,7 @@ namespace Evolution.Game
                     v += (burn ? Mathf.Min(40f, need + 9.81f) - 9.81f : -9.81f) * dt;
                     h += v * dt;
                     fe.rateOverTime = burn ? 300f : 0f; glow.intensity = burn ? 4f : 0f;
-                    if (h <= 0f) { h = 0f; phase = Phase.Waiting; nextLaunch = Random.Range(400f, 900f); fe.rateOverTime = 0f; glow.intensity = 0f; se.rateOverTime = 0f; }
+                    if (h <= 0f) { h = 0f; phase = Phase.Waiting; nextLaunch = Random.Range(400f, 900f); fe.rateOverTime = 0f; glow.intensity = 0f; se.rateOverTime = 0f; Restack(); }
                     rocket.transform.localPosition = new Vector3(0, h, 0);
                     break;
             }

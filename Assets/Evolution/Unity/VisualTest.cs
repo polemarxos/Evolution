@@ -1690,7 +1690,68 @@ namespace Evolution.Game
                     else log.AppendLine($"{name}: no traffic");
                     TrafficNet.TestRush = false;
                 }
+                // the town's railway, airfield, harbour and building sites, each from close by
+                IEnumerator TransportShots(string tag)
+                {
+                    void Look(Vector3 from, Vector3 at)
+                    {
+                        float gy = world.HeightAt(new Vec2(from.x, from.z)) + 1.6f; if (from.y < gy) from.y = gy;
+                        cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(at - from));
+                    }
+                    var rw = Railway.Any;
+                    log.AppendLine($"{tag}: railway {(rw != null)}, airfield {(Airfield.Any != null)}, harbour {(Harbour.Any != null)}, building sites {BuildingSite.All.Count}");
+                    if (rw != null && rw.Engine != null)
+                    {
+                        rw.Snap(70f, false);
+                        for (int i = 0; i < 2; i++) yield return null;
+                        var e = rw.Engine; var f = e.forward; var sd = Vector3.Cross(Vector3.up, f).normalized;
+                        Look(e.position + f * 28f + sd * 8f + Vector3.up * 2.5f, e.position + Vector3.up * 2f - f * 6f);
+                        for (int i = 0; i < 1; i++) yield return null;
+                        yield return Shot(tag + "_train");
+                        rw.Snap(0f, true);
+                        for (int i = 0; i < 2; i++) yield return null;
+                        e = rw.Engine; f = e.forward; sd = Vector3.Cross(Vector3.up, f).normalized;
+                        Look(e.position + sd * 4f + f * 8f + Vector3.up * 2.2f, e.position - f * 25f + Vector3.up * 2f);
+                        for (int i = 0; i < 1; i++) yield return null;
+                        yield return Shot(tag + "_station");
+                    }
+                    var af = Airfield.Any;
+                    if (af != null && af.Plane != null)
+                    {
+                        af.Snap("liftoff");
+                        for (int i = 0; i < 1; i++) yield return null;
+                        var pl = af.Plane; var pf = pl.forward; pf.y = 0f; pf.Normalize(); var ps = Vector3.Cross(Vector3.up, pf);
+                        Look(pl.position - ps * 45f + pf * 25f - Vector3.up * 6f, pl.position);
+                        for (int i = 0; i < 1; i++) yield return null;
+                        yield return Shot(tag + "_takeoff");
+                        af.Snap("final");
+                        for (int i = 0; i < 1; i++) yield return null;
+                        pl = af.Plane; pf = pl.forward; pf.y = 0f; pf.Normalize(); ps = Vector3.Cross(Vector3.up, pf);
+                        Look(pl.position + pf * 220f + ps * 25f + Vector3.up * 2f, pl.position);
+                        for (int i = 0; i < 1; i++) yield return null;
+                        yield return Shot(tag + "_landing");
+                    }
+                    var hb = Harbour.Any;
+                    if (hb != null)
+                    {
+                        hb.Snap(0.42f);
+                        for (int i = 0; i < 1; i++) yield return null;
+                        var ht = hb.transform;
+                        Look(ht.position - ht.forward * 45f + ht.right * 60f + Vector3.up * 14f, hb.CraneAt + ht.forward * 15f + Vector3.down * 8f);
+                        for (int i = 0; i < 1; i++) yield return null;
+                        yield return Shot(tag + "_harbour");
+                    }
+                    if (BuildingSite.All.Count > 0 && BuildingSite.All[0] != null)
+                    {
+                        var bs = BuildingSite.All[0]; bs.Snap(0.45f);
+                        for (int i = 0; i < 1; i++) yield return null;
+                        Look(bs.Centre + new Vector3(-30f, 14f, -34f), bs.Centre + Vector3.up * 9f);
+                        for (int i = 0; i < 1; i++) yield return null;
+                        yield return Shot(tag + "_building_site");
+                    }
+                }
                 yield return CityShot("21_industrial_town", Era.EnginesAndWires, 20000f, 0.8f, 11f, 70f, 170f);
+                yield return TransportShots("64");
                 yield return StreetShot("63a_horse_traffic");
                 // 32/33: into the school and the works with the roof lifted off
                 // a weekday morning, so the school and the works are full
@@ -1758,6 +1819,7 @@ namespace Evolution.Game
                     else log.AppendLine("no steamer on the trade road");
                 }
                 yield return CityShot("22_modern_city", Era.Modern, 150000f, 0.5f, 15f, 110f, 260f);
+                yield return TransportShots("65");
                 yield return StreetShot("62a_street_modern");
                 // a townsperson at the wheel of their own car
                 {
@@ -1832,6 +1894,17 @@ namespace Evolution.Game
                     cam.fieldOfView = 45f;
                     for (int i = 0; i < 2; i++) yield return null;
                     yield return Shot("25_launch");
+                    // the tower and the rocket on the pad, then the stages parting high up
+                    if (l != null)
+                    {
+                        l.SnapSeparation(1.5f);
+                        for (int i = 0; i < 1; i++) yield return null;
+                        var rp = rocket.position;
+                        cam.transform.SetPositionAndRotation(rp + new Vector3(90f, -30f, 60f), Quaternion.LookRotation(rp + Vector3.down * 40f - (rp + new Vector3(90f, -30f, 60f))));
+                        for (int i = 0; i < 1; i++) yield return null;
+                        log.AppendLine($"stages parted {l.Parted} at {rp}");
+                        yield return Shot("25b_stage_separation");
+                    }
                 }
                 else log.AppendLine("no launch pad");
                 yield return CityShot("26_far_beyond", Era.FarBeyond, 20000000f, 0f, 19.6f, 160f, 380f);

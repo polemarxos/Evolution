@@ -65,6 +65,7 @@ namespace Evolution.Game
         }
 
         public int NodeCount => nodePos.Count;
+        public float Reach => radius; public Vector3 Middle => centre;
 
         /// <summary>Puts a vehicle on a random street, driving or parked.</summary>
         public void Add(GameObject go, Transform[] wheels, Renderer[] lamps, float maxSpeed, float length, float wheelR, CreatureView.Steed horse = null, float stride = 1.4f)
