@@ -217,6 +217,7 @@ namespace Evolution.Game
             public Renderer eyebrows;
             public int lookKey = -1;
             public GameObject canoe, car;
+            public Transform[] carWheels; public Renderer[] carLamps; public float carWheelR, carSpin; public Vector3 carLast; public Era carEra = (Era)(-1);      // the car someone drives in town
             public Vector3 headRest;
             public float throwAt = -1f;
             public int seenReact;
@@ -1719,28 +1720,36 @@ namespace Evolution.Game
 
         static Material carPaint0, carGlass;
         /// <summary>In the motor age a long trip through town is driven: the body sits inside a small car.</summary>
+        /// <summary>Someone driving in town sits in a car of the age (driver's seat on the left), its wheels turning
+        /// with the way covered and its lamps lit after dark.</summary>
         void UpdateCar(Person p, Body b)
         {
             if (!p.driving) { if (b.car != null && b.car.activeSelf) b.car.SetActive(false); return; }
-            if (b.car == null)
+            var era = p.tribe >= 0 && p.tribe < sim.tribes.Count ? sim.tribes[p.tribe].era : Era.Modern;
+            if (b.car == null || b.carEra != era)
             {
-                carGlass ??= ArtLibrary.ColorMat(new Color(0.08f, 0.1f, 0.12f), 0.95f);
-                var paints = new[] { new Color(0.6f, 0.05f, 0.05f), new Color(0.1f, 0.2f, 0.45f), new Color(0.85f, 0.85f, 0.85f), new Color(0.12f, 0.12f, 0.13f), new Color(0.2f, 0.4f, 0.25f) };
-                var paint = ArtLibrary.ColorMat(paints[p.id % paints.Length], 0.8f);
-                b.car = new GameObject("Car");
+                if (b.car != null) Destroy(b.car);
+                var kind = era >= Era.SpaceAge ? VehicleMaker.Kind.Pod : era >= Era.Information ? VehicleMaker.Kind.Hatch : era >= Era.Modern ? VehicleMaker.Kind.Saloon : VehicleMaker.Kind.Vintage;
+                b.car = VehicleMaker.Make(kind, era, p.id, out b.carWheels, out b.carLamps, out _, out b.carWheelR, out _);
+                b.car.name = "Car";
                 b.car.transform.SetParent(b.rig.root.transform, false);
-                // the body is about 1.7 m tall; the car sits around the seated driver
-                void Box(Material m, Vector3 pos, Vector3 size)
-                {
-                    var g = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(g.GetComponent<Collider>());
-                    g.transform.SetParent(b.car.transform, false); g.transform.localPosition = pos; g.transform.localScale = size;
-                    g.GetComponent<MeshRenderer>().sharedMaterial = m;
-                }
                 float inv = 1f / Mathf.Max(0.01f, b.rig.root.transform.lossyScale.y);
-                Box(paint, new Vector3(0.35f, 0.6f, 0.4f) * inv, new Vector3(1.8f, 0.75f, 4.3f) * inv);
-                Box(carGlass, new Vector3(0.35f, 1.2f, 0.2f) * inv, new Vector3(1.62f, 0.55f, 2.1f) * inv);
+                b.car.transform.localScale = Vector3.one * inv;
+                // the driver sits on the left, a little behind the middle of the car
+                b.car.transform.localPosition = new Vector3(0.4f, 0f, 0.25f) * inv;
+                b.carEra = era; b.carLast = b.rig.root.transform.position;
             }
-            if (!b.car.activeSelf) b.car.SetActive(true);
+            if (!b.car.activeSelf) { b.car.SetActive(true); b.carLast = b.rig.root.transform.position; }
+            Vector3 now = b.rig.root.transform.position;
+            float moved = Vector3.Dot(now - b.carLast, b.rig.facing * Vector3.forward);
+            b.carLast = now;
+            if (b.carWheels != null && b.carWheelR > 0f && Mathf.Abs(moved) < 50f)
+            {
+                b.carSpin = (b.carSpin + moved / b.carWheelR * Mathf.Rad2Deg) % 360f;
+                foreach (var w in b.carWheels) if (w != null) w.localRotation = Quaternion.Euler(b.carSpin, 0f, 0f);
+            }
+            bool lit = CityView.NightNow > 0.3f;
+            if (b.carLamps != null) foreach (var l in b.carLamps) if (l != null && l.enabled != lit) l.enabled = lit;
         }
 
         /// <summary>Beard, hair colour, greying and clothes follow age, genes and what the tribe has invented.</summary>

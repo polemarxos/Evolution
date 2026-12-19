@@ -85,6 +85,7 @@ namespace Evolution.Game
             return m;
         }
 
+        public static float AuroraLevel;
         void Aurora(Vector3 cam)
         {
             // some clear winter nights: one in three, decided per night
@@ -104,6 +105,7 @@ namespace Evolution.Game
             float cur = auroraMat.GetFloat("_Intensity");
             cur = Mathf.MoveTowards(cur, target, Time.unscaledDeltaTime * 0.1f);
             auroraMat.SetFloat("_Intensity", cur);
+            AuroraLevel = cur;
             aurora.SetActive(cur > 0.001f);
             aurora.transform.position = new Vector3(cam.x, cam.y, cam.z);
         }

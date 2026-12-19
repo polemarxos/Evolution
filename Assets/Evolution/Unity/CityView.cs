@@ -21,6 +21,8 @@ namespace Evolution.Game
         public static CityView Instance { get; private set; }
         /// <summary>Smoke over the town nearest the camera (0-1), for the fog.</summary>
         public static float Smog;
+        /// <summary>0 by day, 1 by night (lamps, windows, car lights).</summary>
+        public static float NightNow;
         /// <summary>Where each town's middle is (for cameras and tests).</summary>
         public bool TryCentre(int tribe, out Vector3 at) { at = default; if (!centres.TryGetValue(tribe, out var c)) return false; at = Ground(c); return true; }
 
@@ -201,11 +203,18 @@ namespace Evolution.Game
             float h = world.HourOfDay;
             bool quiet = false, dark = false;
             foreach (var t in sim.tribes) { if (world.minute < t.quietUntil) quiet = true; if (world.minute < t.blackoutUntil) dark = true; }
-            bool streetsBusy = h > 6.5f && h < 23f && !quiet;          // a pandemic empties the streets
+            // people out on foot by the hour: few in the small hours, the most at midday, a pandemic empties the streets
+            float onFoot = quiet ? 0f : h < 5f ? 0.06f : h < 7f ? Mathf.Lerp(0.06f, 0.6f, (h - 5f) / 2f) : h < 18f ? (h > 11f && h < 15f ? 1f : 0.8f) : h < 23f ? Mathf.Lerp(0.8f, 0.2f, (h - 18f) / 5f) : 0.1f;
             crowds.RemoveAll(c => c == null);
-            foreach (var c in crowds) if (c.activeSelf != streetsBusy) c.SetActive(streetsBusy);
+            foreach (var c in crowds)
+            {
+                if (!c.activeSelf) c.SetActive(true);
+                int n = c.transform.childCount, want = Mathf.RoundToInt(n * onFoot);
+                for (int i = 0; i < n; i++) { var ch = c.transform.GetChild(i).gameObject; bool on = i < want; if (ch.activeSelf != on) ch.SetActive(on); }
+            }
             float night = Mathf.Clamp01(Mathf.Max(Mathf.InverseLerp(18.3f, 20f, h), Mathf.InverseLerp(6.5f, 5f, h)));
-            if (dark) night *= 0.03f;                                    // a blackout: the windows and street lamps go out
+            if (dark) night *= 0.03f;
+            NightNow = night;                                    // a blackout: the windows and street lamps go out
             // winter: snow settles on the roofs and, trodden and ploughed, greys the streets
             float snow = Shader.GetGlobalFloat("_EvoSnow");
             if (roofMat != null && Mathf.Abs(snow - lastSnow) > 0.02f)
@@ -670,7 +679,7 @@ namespace Evolution.Game
                 townGlows.Add((glow, Mathf.Clamp(0.35f + Mathf.Log10(Mathf.Max(10f, t.townsfolk)) * 0.12f, 0.4f, 1.2f)));
             }
             BuildShoreThings(root.transform, t, centre, era);
-            BuildTraffic(root.transform, t, era, lines, rnd);
+            BuildTraffic(root.transform, t, era, lines, rnd, edges, centre, cell, rw);
             BuildSkyThings(root.transform, t, centre, maxR, era);
             BuildCrowd(root.transform, t, era, lines, rnd);
             return root;
@@ -768,10 +777,35 @@ namespace Evolution.Game
         readonly Dictionary<int, Launcher> launchers = new Dictionary<int, Launcher>();
 
         /// <summary>Cars on the streets, a plane over the town, drones and flying cars in later ages.</summary>
-        void BuildTraffic(Transform root, Tribe t, Era era, List<List<Vector3>> lines, System.Random rnd)
+        void BuildTraffic(Transform root, Tribe t, Era era, List<List<Vector3>> lines, System.Random rnd, HashSet<(int, int, int)> edges, Vec2 centre, float cell, float rw)
         {
             bool cars = sim.TribeHas(t.id, Idea.Cars);
-            if (lines.Count > 0 && (cars || era >= Era.EnginesAndWires))
+            if (cars && edges.Count > 0)
+            {
+                // motor traffic on the street grid: cars of the age, buses and lorries, turning at the junctions
+                var tgo = new GameObject("Traffic"); tgo.transform.SetParent(root, false);
+                var net = tgo.AddComponent<TrafficNet>();
+                net.Init(world, t.id, centre, cell, rw, edges, t.id * 977 + 13);
+                int count = Mathf.Clamp(edges.Count / 3, 8, 70);
+                for (int i = 0; i < count; i++)
+                {
+                    var kind = VehicleMaker.KindFor(era, i);
+                    var go = VehicleMaker.Make(kind, era, t.id * 1000 + i, out var wheels, out var lamps, out float len, out float wr, out float vmax);
+                    net.Add(go, wheels, lamps, vmax * (0.9f + (float)rnd.NextDouble() * 0.2f), len, wr);
+                }
+                // flying cars above the streets in the space age
+                if (sim.TribeHas(t.id, Idea.Superconductors) && era >= Era.SpaceAge && lines.Count > 0)
+                    for (int i = 0; i < 14; i++)
+                    {
+                        var go = VehicleMaker.Make(VehicleMaker.Kind.Pod, era, t.id * 2000 + i, out _, out var lamps, out _, out _, out _);
+                        go.name = "Flying car"; go.transform.SetParent(root, false);
+                        foreach (var w in go.GetComponentsInChildren<Transform>()) if (w.name == "Wheel") w.gameObject.SetActive(false);
+                        foreach (var l in lamps) l.enabled = true;
+                        var dr = go.AddComponent<Driver>();
+                        dr.points = lines[i % lines.Count]; dr.lane = i % 2 == 0 ? 1.8f : -1.8f; dr.speed = 28f; dr.offset = (float)rnd.NextDouble(); dr.lift = 35f + (float)rnd.NextDouble() * 40f;
+                    }
+            }
+            if (lines.Count > 0 && !cars && era >= Era.EnginesAndWires)
             {
                 int count = Mathf.Min(60, lines.Count * (cars ? 3 : 1));
                 var paints = new[] { new Color(0.6f, 0.05f, 0.05f), new Color(0.08f, 0.08f, 0.1f), new Color(0.85f, 0.85f, 0.85f), new Color(0.1f, 0.2f, 0.45f), new Color(0.45f, 0.45f, 0.47f), new Color(0.15f, 0.3f, 0.18f) };
@@ -846,7 +880,7 @@ namespace Evolution.Game
             {
                 var go = cv.MakeExtra(t.id * 1000 + i, (int)era, crowd.transform);
                 if (go == null) break;
-                var dr = go.AddComponent<Driver>();
+                var dr = go.AddComponent<Driver>(); dr.walker = true;
                 dr.points = lines[rnd.Next(lines.Count)]; dr.lane = (era >= Era.Modern ? 5.4f : 4.2f) * (rnd.Next(2) == 0 ? 1f : -1f);
                 dr.speed = 1.2f + (float)rnd.NextDouble() * 0.3f; dr.offset = (float)rnd.NextDouble();
             }
@@ -930,12 +964,28 @@ namespace Evolution.Game
     public class Driver : MonoBehaviour
     {
         public List<Vector3> points; public float speed = 12f, lane = 1.8f, offset, lift;
+        /// <summary>A person on the pavement: keeps to the right-hand half going their way, and slows behind someone
+        /// slower instead of walking through them.</summary>
+        public bool walker;
         float dist, total; int dirSign = 1;
-        void Start() { for (int i = 1; i < points.Count; i++) total += Vector3.Distance(points[i - 1], points[i]); dist = offset * total; }
+        static readonly List<Driver> walkers = new List<Driver>();
+        public static int Passing;      // for the visual test: walkers held up behind someone
+        void Start() { for (int i = 1; i < points.Count; i++) total += Vector3.Distance(points[i - 1], points[i]); dist = offset * total; if (walker) walkers.Add(this); }
+        void OnDestroy() { walkers.Remove(this); }
         void Update()
         {
             if (points == null || points.Count < 2 || total <= 0f) return;
-            dist += dirSign * speed * Time.deltaTime * Mathf.Clamp(Time.timeScale, 0f, 1f);
+            float pace = speed;
+            if (walker)
+            {
+                foreach (var o in walkers)
+                {
+                    if (o == this || o.points != points || o.dirSign != dirSign || Mathf.Sign(o.lane) != Mathf.Sign(lane) || !o.isActiveAndEnabled) continue;
+                    float ahead = (o.dist - dist) * dirSign;
+                    if (ahead > 0f && ahead < 1.4f) { pace = Mathf.Min(pace, o.speed * 0.95f * Mathf.Clamp01((ahead - 0.6f) / 0.8f)); Passing++; }
+                }
+            }
+            dist += dirSign * pace * Time.deltaTime * Mathf.Clamp(Time.timeScale, 0f, 1f);
             if (dist >= total) { dist = total; dirSign = -1; }
             if (dist <= 0f) { dist = 0f; dirSign = 1; }
             float left = dist; int i = 1;
@@ -944,7 +994,9 @@ namespace Evolution.Game
             Vector3 dir = (b - a).normalized * dirSign;
             if (dir.sqrMagnitude < 1e-4f) return;
             Vector3 side = Vector3.Cross(Vector3.up, dir).normalized;
-            transform.position = Vector3.Lerp(a, b, Mathf.Clamp01(left / Mathf.Max(0.01f, Vector3.Distance(a, b)))) + side * Mathf.Abs(lane) + Vector3.up * lift;
+            // walkers: each direction on its own half of the pavement (the street side for one, the house side for the other)
+            float lat = Mathf.Abs(lane) + (walker ? (dirSign > 0 ? -0.45f : 0.45f) * Mathf.Sign(lane) : 0f);
+            transform.position = Vector3.Lerp(a, b, Mathf.Clamp01(left / Mathf.Max(0.01f, Vector3.Distance(a, b)))) + side * lat + Vector3.up * lift;
             transform.rotation = Quaternion.LookRotation(dir);
         }
     }

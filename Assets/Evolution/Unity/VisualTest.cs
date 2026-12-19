@@ -1576,6 +1576,24 @@ namespace Evolution.Game
                     for (int i = 0; i < 2; i++) yield return null;
                     yield return Shot(name);
                 }
+                // a street at eye level: the nearest car on the move, from the pavement
+                IEnumerator StreetShot(string name)
+                {
+                    TrafficNet.TestRush = true;
+                    for (int i = 0; i < 6; i++) yield return null;
+                    var net = TrafficNet.For(tA.id);
+                    if (net != null && CityView.Instance.TryCentre(tA.id, out var sc) && net.NearestMoving(sc, out var va, out var vf))
+                    {
+                        Vector3 side = Vector3.Cross(Vector3.up, vf).normalized;
+                        Vector3 from = va + side * 6.5f - vf * 9f; from.y = world.HeightAt(new Vec2(from.x, from.z)) + 1.7f;
+                        cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(va + Vector3.up * 0.8f + vf * 3f - from));
+                        for (int i = 0; i < 1; i++) yield return null;
+                        log.AppendLine($"{name}: traffic moving {TrafficNet.Moving}, parked {TrafficNet.Parked}, stops {TrafficNet.Stops}, walkers held up {Driver.Passing}");
+                        yield return Shot(name);
+                    }
+                    else log.AppendLine($"{name}: no traffic");
+                    TrafficNet.TestRush = false;
+                }
                 yield return CityShot("21_industrial_town", Era.EnginesAndWires, 20000f, 0.8f, 11f, 70f, 170f);
                 // 32/33: into the school and the works with the roof lifted off
                 // a weekday morning, so the school and the works are full
@@ -1643,6 +1661,29 @@ namespace Evolution.Game
                     else log.AppendLine("no steamer on the trade road");
                 }
                 yield return CityShot("22_modern_city", Era.Modern, 150000f, 0.5f, 15f, 110f, 260f);
+                yield return StreetShot("62a_street_modern");
+                // a townsperson at the wheel of their own car
+                {
+                    Person drv = null;
+                    foreach (var pp in sim.AliveNow) if (pp.tribe == tA.id && pp.IsAdult) { drv = pp; break; }
+                    if (drv != null && CityView.Instance.TryCentre(tA.id, out var dc))
+                    {
+                        int keepSpD = g.speedIndex; g.speedIndex = 0;
+                        drv.pos = new Vec2(dc.x + 6f, dc.z + 6f); drv.driving = true;
+                        drv.action = new PersonAction { kind = ActionKind.Wander, target = drv.pos + new Vec2(40f, 0f), arrived = false, workMinutes = 60 };
+                        g.Creatures.BeforeStep();
+                        for (int i = 0; i < 6; i++) yield return null;
+                        if (g.Creatures.HeadOf(drv.id, out var dh, out var df))
+                        {
+                            Vector3 sd = Vector3.Cross(Vector3.up, df).normalized;
+                            Vector3 from = dh - sd * 3.2f + df * 2.5f; from.y = Mathf.Max(from.y, world.HeightAt(new Vec2(from.x, from.z)) + 1.4f);
+                            cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(dh - Vector3.up * 0.3f - from));
+                            for (int i = 0; i < 2; i++) yield return null;
+                            yield return Shot("62b_driving_own_car");
+                        }
+                        drv.driving = false; g.speedIndex = keepSpD;
+                    }
+                }
                 foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
                 {
                     if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
@@ -1652,6 +1693,7 @@ namespace Evolution.Game
                     if (above > 25f && r.bounds.size.magnitude > 1f) log.AppendLine($"floating: {r.GetType().Name} {r.gameObject.name} (parent {(r.transform.parent != null ? r.transform.parent.name : "-")}, root {r.transform.root.name}) at {bc} size {r.bounds.size} above {above:0} mat {(r.sharedMaterial != null ? r.sharedMaterial.name : "-")}");
                 }
                 yield return CityShot("23_city_night", Era.Information, 400000f, 0.2f, 21.5f, 140f, 300f);
+                yield return StreetShot("62c_street_night");
                 // 37: a winter evening in the festive weeks: lights over the streets, snow on the roofs
                 {
                     int doy = world.DayOfYear;
@@ -1669,6 +1711,7 @@ namespace Evolution.Game
                     }
                 }
                 yield return CityShot("24_future_city", Era.SpaceAge, 2000000f, 0f, 10f, 140f, 320f);
+                yield return StreetShot("62d_street_future");
                 // a launch, 12 seconds after lift-off, seen from the ground
                 if (CityView.Instance.Launchpad(tA.id, out var pad, out var rocket))
                 {
@@ -1765,6 +1808,7 @@ namespace Evolution.Game
                 Place(cam, world, hill, 6f, hill + new Vec2(0f, 400f), 220f);
                 yield return new WaitForSecondsRealtime(14f);         // the lights fade in
                 for (int i = 0; i < 2; i++) yield return null;
+                log.AppendLine($"aurora level {SkyExtras.AuroraLevel:0.00}, night {world.IsNight}, season {world.Season}, day {world.DayOfYear}, fog {world.fog:0.00}, render fog {(RenderSettings.fog ? RenderSettings.fogDensity : 0f):0.0000}, smog {CityView.Smog:0.00}");
                 yield return Shot("09c_aurora");
             }
             Report(g);
