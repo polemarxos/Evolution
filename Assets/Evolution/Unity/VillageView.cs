@@ -138,7 +138,7 @@ namespace Evolution.Game
             var list = new List<GameObject>();
             foreach (var r in root.GetComponentsInChildren<MeshRenderer>())
             {
-                if (r.GetComponentInParent<Spinner>() != null || r.GetComponentInParent<Bob>() != null || r.GetComponentInParent<Shuttle>() != null || r.GetComponentInParent<Circler>() != null) continue;
+                if (r.GetComponentInParent<Spinner>() != null || r.GetComponentInParent<Bob>() != null || r.GetComponentInParent<Shuttle>() != null || r.GetComponentInParent<Circler>() != null || r.GetComponentInParent<FishingBoat>() != null) continue;
                 list.Add(r.gameObject);
             }
             if (list.Count > 1) StaticBatchingUtility.Combine(list.ToArray(), root);
