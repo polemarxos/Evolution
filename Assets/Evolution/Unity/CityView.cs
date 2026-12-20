@@ -222,7 +222,7 @@ namespace Evolution.Game
             if (roofMat != null) return;
             roofMat = Plain("CityRoof", new Color(0.3f, 0.3f, 0.31f), 0.08f);
             roadOld = Plain("Cobbles", new Color(0.34f, 0.31f, 0.28f), 0.15f);
-            roadNew = Plain("Asphalt", new Color(0.3f, 0.29f, 0.28f), 0.05f);      // weathered asphalt: dark grey, not black
+            roadNew = Plain("Asphalt", new Color(0.36f, 0.34f, 0.31f), 0.05f);      // weathered asphalt: dark grey, not black
             carMat = Plain("CarPaint", Color.white, 0.75f, 0.4f);
             panelMat = Plain("SolarPanel", new Color(0.06f, 0.09f, 0.18f), 0.9f, 0.5f);
             whiteMat = Plain("WhitePaint", new Color(0.92f, 0.92f, 0.9f), 0.5f);
@@ -259,7 +259,7 @@ namespace Evolution.Game
                 foreach (var (nm, col, gl) in new[] { ("ClayRoof", new Color(0.4f, 0.22f, 0.17f), 0.08f), ("FeltRoof", new Color(0.22f, 0.21f, 0.2f), 0.05f) })
                     Plain(nm, col, gl).color = Color.Lerp(col, new Color(0.86f, 0.88f, 0.92f), snow * 0.9f);
                 roadOld.color = Color.Lerp(new Color(0.34f, 0.31f, 0.28f), new Color(0.62f, 0.62f, 0.64f), snow * 0.6f);
-                roadNew.color = Color.Lerp(new Color(0.3f, 0.29f, 0.28f), new Color(0.5f, 0.51f, 0.53f), snow * 0.45f);
+                roadNew.color = Color.Lerp(new Color(0.36f, 0.34f, 0.31f), new Color(0.5f, 0.51f, 0.53f), snow * 0.45f);
             }
             // the festive lights strung over the streets in the darkest weeks of the year
             bool festive = night > 0.1f && !dark && (world.DayOfYear >= World.DaysPerYear - 20 || world.DayOfYear < 6);
@@ -494,7 +494,15 @@ namespace Evolution.Game
                         shopGlass.Box(new Vector3(c.x, lo - 1f, c.y), w + 0.24f, d + 0.24f, 4.0f, 0f, storey, null);
                         trim.Box(new Vector3(c.x, lo + 3.0f, c.y), w + 0.4f, d + 0.4f, 0.45f, 0f, storey, null);
                         var aw = awnings[rnd.Next(3)];
-                        if (rnd.NextDouble() < 0.6) { aw.Box(new Vector3(c.x, lo + 2.75f, c.y + d * 0.5f + 0.8f), w * 0.85f, 1.4f, 0.12f, 0f, storey, null); aw.Box(new Vector3(c.x, lo + 2.75f, c.y - d * 0.5f - 0.8f), w * 0.85f, 1.4f, 0.12f, 0f, storey, null); }
+                        if (rnd.NextDouble() < 0.6)
+                            foreach (float side in new[] { 1f, -1f })
+                            {
+                                // over the pavement at that face's own ground level (the lot may slope), never below the shop's top
+                                var fp = new Vec2(c.x, c.y + side * (d * 0.5f + 0.8f));
+                                float gy = Mathf.Max(world.HeightAt(fp - new Vec2(w * 0.4f, 0f)), world.HeightAt(fp), world.HeightAt(fp + new Vec2(w * 0.4f, 0f)));
+                                if (gy + 2.6f > lo + 3.0f) continue;      // the street is higher than the shop front: no room
+                                aw.Box(new Vector3(c.x, gy + 2.6f, fp.y), w * 0.85f, 1.4f, 0.12f, 0f, storey, null);
+                            }
                     }
                     // a parapet round the flat roof and the plant on it
                     float pw2 = 0.3f;
@@ -858,21 +866,7 @@ namespace Evolution.Game
                     var go = VehicleMaker.Make(kind, era, t.id * 1000 + i, out var wheels, out var lamps, out float len, out float wr, out float vmax);
                     net.Add(go, wheels, lamps, vmax * (0.9f + (float)rnd.NextDouble() * 0.2f), len, wr, null, 1.4f, kind == VehicleMaker.Kind.Bus);
                 }
-                // cyclists keeping to the kerb side of the lane, a rider on each
-                var cvb = EvolutionGame.Instance != null ? EvolutionGame.Instance.Creatures : null;
-                int bikes = era >= Era.Modern ? Mathf.Clamp(edges.Count / 8, 3, 16) : Mathf.Clamp(edges.Count / 14, 2, 8);
-                for (int i = 0; i < bikes; i++)
-                {
-                    var go = VehicleMaker.Make(VehicleMaker.Kind.Bicycle, era, t.id * 3000 + i, out var wheels, out var lamps, out float len, out float wr, out float vmax);
-                    if (cvb != null)
-                    {
-                        var rider = cvb.MakeExtra(t.id * 7000 + i, (int)era, go.transform);
-                        if (rider != null) { rider.transform.localPosition = new Vector3(0f, 0.42f, -0.22f); cvb.PlayExtra(rider, "Sitting_Idle_Loop", (float)rnd.NextDouble()); }
-                    }
-                    net.Add(go, wheels, lamps, vmax * (0.8f + (float)rnd.NextDouble() * 0.4f), len + 0.5f, wr, null, 1.4f, false, true);
-                }
                 if (era >= Era.EnginesAndWires) net.AddBusStops(t.id * 17 + 5, (int)era);
-                if (sim.TribeHas(t.id, Idea.Electricity)) Tramway.Build(root, world, net.LongestStraight(), net.LaneOffset, era, t.id * 41 + 2, t.id);
                 if (era >= Era.Modern) net.Dress(t.id * 23 + 9);
                 // flying cars above the streets in the space age
                 if (sim.TribeHas(t.id, Idea.Superconductors) && era >= Era.SpaceAge && lines.Count > 0)
@@ -913,6 +907,26 @@ namespace Evolution.Game
                     }
                     net.Add(go, wheels, lamps, vmax * (0.85f + (float)rnd.NextDouble() * 0.3f), len + 2.8f, wr, horse, stride);
                 }
+            }
+            // bicycles and trams on whichever street traffic the town has, motor or horse-drawn
+            var anyNet = TrafficNet.For(t.id);
+            if (anyNet != null && era >= Era.EnginesAndWires)
+            {
+                // cyclists keeping to the kerb side of the lane, a rider on each
+                var cvb = EvolutionGame.Instance != null ? EvolutionGame.Instance.Creatures : null;
+                int bikes = era >= Era.Modern ? Mathf.Clamp(edges.Count / 8, 3, 16) : Mathf.Clamp(edges.Count / 14, 2, 8);
+                for (int i = 0; i < bikes; i++)
+                {
+                    var go = VehicleMaker.Make(VehicleMaker.Kind.Bicycle, era, t.id * 3000 + i, out var wheels, out var lamps, out float len, out float wr, out float vmax);
+                    if (cvb != null)
+                    {
+                        var rider = cvb.MakeExtra(t.id * 7000 + i, (int)era, go.transform);
+                        if (rider != null) { rider.transform.localPosition = new Vector3(0f, 0.42f, -0.22f); cvb.PlayExtra(rider, "Sitting_Idle_Loop", (float)rnd.NextDouble()); }
+                    }
+                    anyNet.Add(go, wheels, lamps, vmax * (0.8f + (float)rnd.NextDouble() * 0.4f), len + 0.5f, wr, null, 1.4f, false, true);
+                }
+                if (sim.TribeHas(t.id, Idea.Electricity)) Tramway.Build(root, world, anyNet.LongestStraight(), anyNet.LaneOffset, era, t.id * 41 + 2, t.id);
+
             }
             var tnet = TrafficNet.For(t.id);
             if (tnet != null && era >= Era.Industry)

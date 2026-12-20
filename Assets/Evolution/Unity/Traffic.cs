@@ -83,7 +83,7 @@ namespace Evolution.Game
                 foreach (int b in links[a])
                 {
                     if (made >= 10 || r.NextDouble() > 0.25) continue;
-                    float len = Vector3.Distance(nodePos[a], nodePos[b]); if (len < 30f) continue;
+                    float len = Vector3.Distance(nodePos[a], nodePos[b]); if (len < 18f) continue;
                     float sp = len * 0.5f; busStops[(a, b)] = sp;
                     Vector3 dir = (nodePos[b] - nodePos[a]) / len; Vector3 right = Vector3.Cross(Vector3.up, new Vector3(dir.x, 0, dir.z)).normalized;
                     Vector3 at = nodePos[a] + dir * sp + right * (kerbW + 1.6f); at.y = world.HeightAt(new Vec2(at.x, at.z));
