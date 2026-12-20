@@ -2060,7 +2060,7 @@ namespace Evolution.Game
                     world.minute += (long)(((11f - world.HourOfDay) + 24f) % 24f * 60f);
                     for (int i = 0; i < 2; i++) yield return null;
                     var si = CityView.SkyIslandAt.position;
-                    var sfrom = si + new Vector3(-70f, -25f, -60f);
+                    var sfrom = si + new Vector3(-75f, 35f, -65f);
                     cam.transform.SetPositionAndRotation(sfrom, Quaternion.LookRotation(si - sfrom));
                     for (int i = 0; i < 2; i++) yield return null;
                     yield return Shot("26b_sky_islands");
@@ -2076,9 +2076,11 @@ namespace Evolution.Game
                     {
                         var ev = SpaceView.EvaAt;
                         if (SpaceView.DockingShip != null) SpaceView.DockingShip.GetComponent<Docking>().Snap(50f);
+                        SpaceView.TestFreeCamera = true;
                         cam.transform.SetPositionAndRotation(ev.position + new Vector3(6f, 3f, -8f), Quaternion.LookRotation(ev.position + Vector3.up - (ev.position + new Vector3(6f, 3f, -8f))));
                         for (int i = 0; i < 2; i++) yield return null;
                         yield return Shot("28b_spacewalk");
+                        SpaceView.TestFreeCamera = false;
                     }
                     SpaceView.Instance.Go(SpaceView.Place.Moon);
                     for (int i = 0; i < 3; i++) yield return null;
@@ -2086,9 +2088,11 @@ namespace Evolution.Game
                     if (SpaceView.MoonWalkerAt != null)
                     {
                         var mw = SpaceView.MoonWalkerAt;
+                        SpaceView.TestFreeCamera = true;
                         cam.transform.SetPositionAndRotation(mw.position + new Vector3(5f, 2f, -6f), Quaternion.LookRotation(mw.position + Vector3.up - (mw.position + new Vector3(5f, 2f, -6f))));
                         for (int i = 0; i < 2; i++) yield return null;
                         yield return Shot("29b_moon_walk");
+                        SpaceView.TestFreeCamera = false;
                     }
                     SpaceView.Instance.Go(SpaceView.Place.None);
                     for (int i = 0; i < 2; i++) yield return null;

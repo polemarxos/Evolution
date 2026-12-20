@@ -68,6 +68,7 @@ namespace Evolution.Game
             if (Input.GetMouseButton(1)) { yaw += Input.GetAxis("Mouse X") * 3f; pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * 3f, -60f, 80f); }
             else yaw += dt * 2.5f;                    // a slow drift round the set
             dist = Mathf.Clamp(dist * (1f - Input.mouseScrollDelta.y * 0.08f), 25f, 400f);
+            if (TestFreeCamera) return;      // the visual test places the camera itself for close-ups
             Vector3 focus = Current == Place.Station ? StationAt : MoonAt + Vector3.up * 6f;
             Vector3 pos = focus + Quaternion.Euler(pitch, yaw, 0) * new Vector3(0, 0, -dist);
             if (Current == Place.Moon) pos.y = Mathf.Max(pos.y, MoonAt.y + 2f);
@@ -253,7 +254,7 @@ namespace Evolution.Game
             DockingShip = sup.transform;
         }
 
-        public static Transform EvaAt, DockingShip, MoonWalkerAt;
+        public static Transform EvaAt, DockingShip, MoonWalkerAt; public static bool TestFreeCamera;
 
         /// <summary>A figure in a white pressure suit: body, helmet with a gold visor, life-support pack, arms and legs.</summary>
         GameObject Astronaut(Transform parent, int seed)
