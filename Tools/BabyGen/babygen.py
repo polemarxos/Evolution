@@ -2,7 +2,7 @@
 # Output: a little binary file the game reads to skin the baby onto its own skeleton.
 import json, struct, sys, os, re
 import numpy as np
-D = '/home/claude/makehumancommunity/makehuman/makehuman/data'
+D = os.environ.get('MAKEHUMAN_DATA', 'makehumancommunity/makehuman/makehuman/data')
 
 def load_obj(path):
     V, VT, faces = [], [], []
