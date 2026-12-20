@@ -601,7 +601,13 @@ namespace Evolution.Game
                                             yield return Shot("60d3_sledging");
                                         }
                                         kids[0].action = new PersonAction { kind = ActionKind.Idle, target = kids[0].pos, arrived = true, workMinutes = 120 };
-                                        { var ht = sim.tribes[kids[0].tribe].home; Place(cam, world, ht + new Vec2(7f, -7f), 2.2f, ht, 1.5f); }      // among the huts
+                                        {
+                                            // beside the nearest hut with a pitched roof
+                                            var ht = sim.tribes[kids[0].tribe].home;
+                                            Vec2 hp = ht;
+                                            if (g.WorldView.NearestRoofed(new Vector3(ht.x, 0f, ht.y), out var roofAt)) hp = new Vec2(roofAt.x, roofAt.z);
+                                            Place(cam, world, hp + new Vec2(6f, -6f), 2.2f, hp, 1.5f);
+                                        }
                                         WorldView.TestIcicles = true;
                                         for (int i = 0; i < 6; i++) yield return null;
                                         log.AppendLine($"icicles: near {WorldView.IcicleNear}, {WorldView.IcicleWhy}");

@@ -54,6 +54,21 @@ namespace Evolution.Game
 
         /// <summary>One mesh of icicles under the lowest edge of every roof part of a building (null if it has none).</summary>
         public static int IcicleNear; public static string IcicleWhy = "";
+        /// <summary>For the visual test: the nearest building with a pitched roof part.</summary>
+        public bool NearestRoofed(Vector3 from, out Vector3 at)
+        {
+            at = default; float best = float.MaxValue;
+            foreach (var kv in structureObjects)
+            {
+                var go = kv.Value; if (go == null) continue;
+                bool roofed = false;
+                foreach (var mf in go.GetComponentsInChildren<MeshFilter>()) if (mf.gameObject.name == "Roof") { roofed = true; break; }
+                if (!roofed) continue;
+                float d = (go.transform.position - from).sqrMagnitude;
+                if (d < best) { best = d; at = go.transform.position; }
+            }
+            return best < float.MaxValue;
+        }
         GameObject MakeIcicles(GameObject building, int seed)
         {
             return MakeIciclesInner(building, seed);
