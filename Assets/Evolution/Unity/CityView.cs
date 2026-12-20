@@ -177,7 +177,7 @@ namespace Evolution.Game
         }
 
         static Material shopGlassMat;
-        public static Vector3 CafeAt;
+        public static Vector3 CafeAt, ParkAt; public static Transform SkyIslandAt;
         /// <summary>Shop windows: dark reflective glass by day, warmly lit at night (on the night-glow list).</summary>
         static Material ShopGlass()
         {
@@ -646,6 +646,41 @@ namespace Evolution.Game
                     var wvp = GetComponent<WorldView>();
                     int pk = 0;
                     foreach (var pc in parks) for (int k = 0; k < 3; k++) wvp?.AddStreetTree(pc + new Vec2(Mathf.Cos(k * 2.1f + pk) * 4.5f, Mathf.Sin(k * 2.1f + pk) * 4.5f), pk++ * 5 + k);
+                    // people in the parks: a fountain, benches with people sitting, others strolling round
+                    var pcv = EvolutionGame.Instance != null ? EvolutionGame.Instance.Creatures : null;
+                    for (int pi = 0; pi < parks.Count && pi < 6; pi++)
+                    {
+                        var pc = parks[pi]; var pg = new GameObject("Park life"); pg.transform.SetParent(root.transform, false);
+                        var gp = Ground(pc); pg.transform.position = gp;
+                        var stone = Plain("FountainStone", new Color(0.7f, 0.68f, 0.63f), 0.15f);
+                        Part(pg.transform, PrimitiveType.Cylinder, stone, new Vector3(0, 0.3f, 0), new Vector3(3.4f, 0.3f, 3.4f));
+                        Part(pg.transform, PrimitiveType.Cylinder, Plain("FountainWater", new Color(0.25f, 0.38f, 0.45f), 0.95f), new Vector3(0, 0.55f, 0), new Vector3(3.0f, 0.02f, 3.0f));
+                        Part(pg.transform, PrimitiveType.Cylinder, stone, new Vector3(0, 0.9f, 0), new Vector3(0.35f, 0.6f, 0.35f));
+                        var jet = VillageView.Puff(pg.transform, new Vector3(0, 1.5f, 0), 0.18f, new Color(0.9f, 0.95f, 1f, 0.7f), 60f);
+                        var jm = jet.main; jm.startLifetime = 1.1f; jm.startSpeed = new ParticleSystem.MinMaxCurve(3f, 4f); jm.gravityModifier = 1f; jm.maxParticles = 200;
+                        var js = jet.shape; js.angle = 12f;
+                        if (pcv == null) continue;
+                        for (int b = 0; b < 2; b++)
+                        {
+                            float a = b * Mathf.PI + pi;
+                            var bp = new Vector3(Mathf.Cos(a) * 4.6f, 0, Mathf.Sin(a) * 4.6f);
+                            var face = Quaternion.LookRotation(-bp.normalized);
+                            var bench = new GameObject("Bench").transform; bench.SetParent(pg.transform, false); bench.localPosition = bp; bench.localRotation = face;
+                            Part(bench, PrimitiveType.Cube, Plain("BenchWood", new Color(0.42f, 0.28f, 0.16f), 0.2f), new Vector3(0, 0.45f, 0), new Vector3(1.6f, 0.06f, 0.45f));
+                            Part(bench, PrimitiveType.Cube, Plain("BenchWood", new Color(0.42f, 0.28f, 0.16f), 0.2f), new Vector3(0, 0.75f, -0.22f), new Vector3(1.6f, 0.4f, 0.05f));
+                            foreach (float lx in new[] { -0.7f, 0.7f }) Part(bench, PrimitiveType.Cube, darkMetal, new Vector3(lx, 0.22f, 0), new Vector3(0.06f, 0.44f, 0.4f));
+                            var sitter = pcv.MakeExtra(pi * 31 + b, (int)era, bench);
+                            if (sitter != null) { sitter.transform.localPosition = new Vector3(b == 0 ? -0.35f : 0.3f, 0f, 0.02f); sitter.transform.localRotation = Quaternion.identity; pcv.PlayExtra(sitter, b == 0 ? "Sitting_Idle_Loop" : "Sitting_Talking_Loop", (float)rnd.NextDouble()); }
+                        }
+                        for (int w = 0; w < 2; w++)
+                        {
+                            var walker = pcv.MakeExtra(pi * 37 + w + 9, (int)era, pg.transform);
+                            if (walker == null) continue;
+                            var st = walker.AddComponent<Stroller>(); st.centre = gp; st.radius = 6.2f + w * 0.6f; st.speed = w == 0 ? 1.1f : -1.0f; st.phase = w * 2.5f + pi;
+                            pcv.PlayExtra(walker, "Walk_Loop", (float)rnd.NextDouble());
+                        }
+                        if (ParkAt == Vector3.zero) ParkAt = gp;
+                    }
                 }
                 Holder(root.transform, "Pavements", pave.Make("Pavements"), StructureVisuals.Mat("clay_plaster", 1.6f, era >= Era.Modern ? new Color(0.78f, 0.77f, 0.74f) : new Color(0.66f, 0.63f, 0.58f), 0.05f), false);
                 Holder(root.transform, "Lawns", lawn.Make("Lawns"), era >= Era.EnginesAndWires
@@ -1085,6 +1120,34 @@ namespace Evolution.Game
                 Part(climber.transform, PrimitiveType.Cylinder, whiteMat, Vector3.zero, new Vector3(9f, 4f, 9f));
                 climber.AddComponent<Climber>().speed = 55f;
             }
+            if (era >= Era.FarBeyond)
+            {
+                // garden islands floating over the town, with a glow on their undersides
+                var rock = Plain("IslandRock", new Color(0.4f, 0.37f, 0.33f), 0.1f);
+                var turf = Plain("IslandTurf", new Color(0.3f, 0.45f, 0.18f), 0.05f);
+                var under = Glow(new Color(0.5f, 0.8f, 1f) * 2f);
+                for (int k = 0; k < 5; k++)
+                {
+                    float a = k * 1.3f + t.id;
+                    Vec2 q = centre + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * (maxR * (0.3f + 0.15f * k));
+                    var isl = new GameObject("Sky island"); isl.transform.SetParent(root, false);
+                    float size = 22f + k * 7f;
+                    var sky = isl.AddComponent<SkyIsland>(); sky.home = Ground(q, 160f + k * 45f); sky.seed = k * 1.9f;
+                    isl.transform.position = sky.home;
+                    Part(isl.transform, PrimitiveType.Sphere, rock, new Vector3(0, -size * 0.3f, 0), new Vector3(size, size * 0.8f, size));
+                    Part(isl.transform, PrimitiveType.Cylinder, turf, new Vector3(0, 0.1f, 0), new Vector3(size * 0.98f, 0.3f, size * 0.98f));
+                    Part(isl.transform, PrimitiveType.Cylinder, under, new Vector3(0, -size * 0.66f, 0), new Vector3(size * 0.3f, 0.2f, size * 0.3f)).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                    for (int tr = 0; tr < 4; tr++)
+                    {
+                        float ta = tr * 1.6f;
+                        var tp = new Vector3(Mathf.Cos(ta) * size * 0.28f, 0.2f, Mathf.Sin(ta) * size * 0.28f);
+                        Part(isl.transform, PrimitiveType.Cylinder, Plain("IslandBark", new Color(0.3f, 0.22f, 0.15f), 0.1f), tp + Vector3.up * 2f, new Vector3(0.5f, 2f, 0.5f));
+                        Part(isl.transform, PrimitiveType.Sphere, Plain("IslandLeaves", new Color(0.2f, 0.42f, 0.16f), 0.05f), tp + Vector3.up * 5.5f, new Vector3(5f, 4.5f, 5f));
+                    }
+                    Part(isl.transform, PrimitiveType.Sphere, Plain("Pavilion", new Color(0.95f, 0.95f, 0.97f), 0.6f), new Vector3(0, 0.3f, 0), new Vector3(7f, 5f, 7f));
+                    if (k == 0) SkyIslandAt = isl.transform;
+                }
+            }
             if (sim.TribeHas(t.id, Idea.Transcendence))
             {
                 var beam = new GameObject("Transcendence"); beam.transform.SetParent(root, false); beam.transform.position = Ground(centre);
@@ -1432,6 +1495,33 @@ namespace Evolution.Game
                 c *= 0.75f + 0.25f * Mathf.Sin(step * 2.3f);
                 mats[i].SetColor("_Color", c);
             }
+        }
+    }
+
+    /// <summary>Someone taking a turn round the park at a walk, following the ground.</summary>
+    public class Stroller : MonoBehaviour
+    {
+        public Vector3 centre; public float radius = 6f, speed = 1.1f, phase;
+        void Update()
+        {
+            var g = EvolutionGame.Instance; if (g == null || g.Sim == null) return;
+            phase += speed / radius * Time.deltaTime * Mathf.Clamp(Time.timeScale, 0f, 1f);
+            var p = centre + new Vector3(Mathf.Cos(phase), 0, Mathf.Sin(phase)) * radius;
+            p.y = g.Sim.world.HeightAt(new Vec2(p.x, p.z));
+            var tangent = new Vector3(-Mathf.Sin(phase), 0, Mathf.Cos(phase)) * Mathf.Sign(speed);
+            transform.SetPositionAndRotation(p, Quaternion.LookRotation(tangent));
+        }
+    }
+
+    /// <summary>Far Beyond: islands of garden floating over the town on fields we can't see, drifting and turning slowly.</summary>
+    public class SkyIsland : MonoBehaviour
+    {
+        public Vector3 home; public float seed;
+        void Update()
+        {
+            float t = Time.time * 0.05f + seed;
+            transform.position = home + new Vector3(Mathf.Sin(t) * 6f, Mathf.Sin(t * 1.7f) * 2.5f, Mathf.Cos(t * 0.8f) * 6f);
+            transform.rotation = Quaternion.Euler(0, Time.time * 0.6f + seed * 40f, 0);
         }
     }
 }

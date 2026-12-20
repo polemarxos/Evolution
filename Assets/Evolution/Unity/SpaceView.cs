@@ -237,6 +237,39 @@ namespace Evolution.Game
             // ships coming and going
             var ships = new GameObject("Traffic"); ships.transform.SetParent(t, false);
             ships.AddComponent<Departures>().Build(hullMat, glowMat);
+            // two astronauts out on a spacewalk along the truss, and a supply ship coming in to dock
+            for (int k = 0; k < 2; k++)
+            {
+                var a = Astronaut(c, k);
+                var f = a.AddComponent<Spacewalk>(); f.from = new Vector3(-14f + k * 22f, 1.6f, k == 0 ? 1.4f : -1.4f); f.to = f.from + new Vector3(8f, 0, 0); f.seed = k * 2.1f;
+                if (k == 0) EvaAt = a.transform;
+            }
+            var sup = new GameObject("Supply ship"); sup.transform.SetParent(c, false);
+            Part(sup.transform, PrimitiveType.Cylinder, hullMat, Vector3.zero, new Vector3(3.4f, 4f, 3.4f), new Vector3(90, 0, 0));
+            Part(sup.transform, PrimitiveType.Sphere, hullMat, new Vector3(0, 0, 4f), new Vector3(3.4f, 3.4f, 2.4f));
+            foreach (float x in new[] { -4f, 4f }) Part(sup.transform, PrimitiveType.Cube, panelMat, new Vector3(x, 0, -1f), new Vector3(5f, 0.1f, 2.4f));
+            var blink = Part(sup.transform, PrimitiveType.Sphere, glowMat, new Vector3(0, 1.8f, 3f), Vector3.one * 0.3f);
+            var dk = sup.AddComponent<Docking>(); dk.port = new Vector3(0, -3.5f, 27.5f); dk.axis = Vector3.forward;
+            DockingShip = sup.transform;
+        }
+
+        public static Transform EvaAt, DockingShip, MoonWalkerAt;
+
+        /// <summary>A figure in a white pressure suit: body, helmet with a gold visor, life-support pack, arms and legs.</summary>
+        GameObject Astronaut(Transform parent, int seed)
+        {
+            var a = new GameObject("Astronaut"); a.transform.SetParent(parent, false);
+            var suit = Std("Suit", new Color(0.92f, 0.92f, 0.9f), 0.25f);
+            Part(a.transform, PrimitiveType.Capsule, suit, new Vector3(0, 1.05f, 0), new Vector3(0.6f, 0.45f, 0.45f));
+            Part(a.transform, PrimitiveType.Sphere, suit, new Vector3(0, 1.72f, 0), Vector3.one * 0.42f);
+            Part(a.transform, PrimitiveType.Sphere, goldMat, new Vector3(0, 1.73f, 0.1f), new Vector3(0.32f, 0.26f, 0.26f));
+            Part(a.transform, PrimitiveType.Cube, suit, new Vector3(0, 1.15f, -0.32f), new Vector3(0.5f, 0.65f, 0.25f));
+            foreach (float x in new[] { -0.38f, 0.38f })
+            {
+                Part(a.transform, PrimitiveType.Capsule, suit, new Vector3(x, 1.15f, 0.05f), new Vector3(0.18f, 0.32f, 0.18f), new Vector3(0, 0, x * 40f));
+                Part(a.transform, PrimitiveType.Capsule, suit, new Vector3(x * 0.4f, 0.42f, 0), new Vector3(0.2f, 0.4f, 0.2f));
+            }
+            return a;
         }
 
         void BuildMoon()
@@ -281,6 +314,15 @@ namespace Evolution.Game
             Part(rover.transform, PrimitiveType.Cube, hullMat, new Vector3(0, 1f, 0), new Vector3(2.4f, 1f, 4f));
             for (int w = 0; w < 4; w++) Part(rover.transform, PrimitiveType.Cylinder, Std("Tyre", new Color(0.1f, 0.1f, 0.1f), 0.2f), new Vector3((w % 2 - 0.5f) * 2.8f, 0.5f, (w / 2 - 0.5f) * 3f), new Vector3(1f, 0.25f, 1f), new Vector3(0, 0, 90));
             var circ = rover.AddComponent<Circler>(); circ.centre = MoonAt + new Vector3(10f, 0, 0); circ.radius = 70f; circ.speed = 3f;
+            // people out on the surface in the low gravity: loping hops between the domes and the pad
+            for (int k = 0; k < 3; k++)
+            {
+                var a = Astronaut(t, 10 + k);
+                var w = a.AddComponent<MoonWalk>(); w.a = new Vector3(8f + k * 3f, 0, -12f + k * 2f); w.b = new Vector3(-45f + k * 4f, 0, -32f + k * 3f); w.seed = k * 1.3f;
+                if (k == 0) MoonWalkerAt = a.transform;
+            }
+            // the lander hops: lifts off in a cloud of dust, hangs, settles again
+            var hop = lander.AddComponent<LanderHop>(); hop.dust = VillageView.Puff(t, new Vector3(-60f, 0.5f, -40f), 6f, new Color(0.6f, 0.6f, 0.58f, 0.5f), 0f);
             // home, hanging in the black sky
             Planet(t, new Vector3(-900f, 420f, 1400f), 60f);
         }
@@ -319,6 +361,64 @@ namespace Evolution.Game
             ship.transform.localRotation = Quaternion.LookRotation(new Vector3(0.3f, 0.15f, 1f));
             flame.intensity = t > 20f ? 5f : 0f;
             if (x > 6000f) { t = -5f; wait = Random.Range(40f, 90f); }
+        }
+    }
+
+    /// <summary>Hand over hand along the truss: slow drift between two points, turning a little, never quite still.</summary>
+    public class Spacewalk : MonoBehaviour
+    {
+        public Vector3 from, to; public float seed;
+        void Update()
+        {
+            float t = Time.time * 0.04f + seed;
+            float u = 0.5f - 0.5f * Mathf.Cos(t);
+            transform.localPosition = Vector3.Lerp(from, to, u) + new Vector3(0, Mathf.Sin(t * 3.1f) * 0.15f, 0);
+            transform.localRotation = Quaternion.Euler(Mathf.Sin(t * 1.3f) * 25f - 60f, Mathf.Sin(t) * 30f + 90f, Mathf.Sin(t * 0.7f) * 15f);
+        }
+    }
+
+    /// <summary>A supply ship: comes in slowly along the docking axis, holds at the port, then backs away and leaves.</summary>
+    public class Docking : MonoBehaviour
+    {
+        public Vector3 port, axis = Vector3.forward; float t;
+        public void Snap(float at) { t = at; Update(); }
+        void Update()
+        {
+            t = Mathf.Repeat(t + Time.deltaTime * Mathf.Clamp(Time.timeScale, 0f, 1f), 160f);
+            // 0-60 s approach from 120 m, 60-120 docked, 120-160 backing away
+            float d = t < 60f ? Mathf.Lerp(120f, 4f, Mathf.SmoothStep(0f, 1f, t / 60f)) : t < 120f ? 4f : Mathf.Lerp(4f, 160f, (t - 120f) / 40f);
+            transform.localPosition = port + axis * d;
+            transform.localRotation = Quaternion.LookRotation(-axis);
+        }
+    }
+
+    /// <summary>A loping low-gravity walk between two places on the Moon, a long float at each step.</summary>
+    public class MoonWalk : MonoBehaviour
+    {
+        public Vector3 a, b; public float seed;
+        void Update()
+        {
+            float t = Time.time * 0.02f + seed;
+            float u = 0.5f - 0.5f * Mathf.Cos(t);
+            var p = Vector3.Lerp(a, b, u);
+            float hop = Mathf.Abs(Mathf.Sin(Time.time * 1.6f + seed * 3f)) * 0.35f;
+            transform.localPosition = p + Vector3.up * hop;
+            var dir = (b - a) * Mathf.Sign(Mathf.Sin(t)); dir.y = 0f;
+            if (dir.sqrMagnitude > 0.01f) transform.localRotation = Quaternion.LookRotation(dir) * Quaternion.Euler(8f, 0, 0);
+        }
+    }
+
+    /// <summary>The lander's hop: a burst of engine, up thirty metres, a hover, down again on the pad, every minute or so.</summary>
+    public class LanderHop : MonoBehaviour
+    {
+        public ParticleSystem dust; float t; Vector3 baseP; bool init;
+        void Update()
+        {
+            if (!init) { init = true; baseP = transform.localPosition; }
+            t = Mathf.Repeat(t + Time.deltaTime * Mathf.Clamp(Time.timeScale, 0f, 1f), 70f);
+            float h = t < 40f ? 0f : t < 50f ? Mathf.SmoothStep(0f, 30f, (t - 40f) / 10f) : t < 58f ? 30f : Mathf.SmoothStep(30f, 0f, (t - 58f) / 12f);
+            transform.localPosition = baseP + Vector3.up * h;
+            if (dust != null) { var e = dust.emission; e.rateOverTime = (t > 38f && t < 52f) || (t > 64f && t < 70f) ? 40f : 0f; }
         }
     }
 }

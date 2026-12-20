@@ -1870,6 +1870,13 @@ namespace Evolution.Game
                         for (int i = 0; i < 1; i++) yield return null;
                         yield return Shot(tag + "_rooftops");
                     }
+                    if (CityView.ParkAt != Vector3.zero)
+                    {
+                        var pa = CityView.ParkAt;
+                        Look(pa + new Vector3(9f, 3.2f, -8f), pa + Vector3.up * 0.8f);
+                        for (int i = 0; i < 1; i++) yield return null;
+                        yield return Shot(tag + "_park");
+                    }
                     if (CityView.CafeAt != Vector3.zero)
                     {
                         var ca = CityView.CafeAt;
@@ -2048,6 +2055,16 @@ namespace Evolution.Game
                 }
                 else log.AppendLine("no launch pad");
                 yield return CityShot("26_far_beyond", Era.FarBeyond, 20000000f, 0f, 19.6f, 160f, 380f);
+                if (CityView.SkyIslandAt != null)
+                {
+                    world.minute += (long)(((11f - world.HourOfDay) + 24f) % 24f * 60f);
+                    for (int i = 0; i < 2; i++) yield return null;
+                    var si = CityView.SkyIslandAt.position;
+                    var sfrom = si + new Vector3(-70f, -25f, -60f);
+                    cam.transform.SetPositionAndRotation(sfrom, Quaternion.LookRotation(si - sfrom));
+                    for (int i = 0; i < 2; i++) yield return null;
+                    yield return Shot("26b_sky_islands");
+                }
                 // space: the station over the planet, then the moon base
                 if (SpaceView.Instance != null)
                 {
@@ -2055,9 +2072,24 @@ namespace Evolution.Game
                     SpaceView.Instance.Go(SpaceView.Place.Station);
                     for (int i = 0; i < 3; i++) yield return null;
                     yield return Shot("28_space_station");
+                    if (SpaceView.EvaAt != null)
+                    {
+                        var ev = SpaceView.EvaAt;
+                        if (SpaceView.DockingShip != null) SpaceView.DockingShip.GetComponent<Docking>().Snap(50f);
+                        cam.transform.SetPositionAndRotation(ev.position + new Vector3(6f, 3f, -8f), Quaternion.LookRotation(ev.position + Vector3.up - (ev.position + new Vector3(6f, 3f, -8f))));
+                        for (int i = 0; i < 2; i++) yield return null;
+                        yield return Shot("28b_spacewalk");
+                    }
                     SpaceView.Instance.Go(SpaceView.Place.Moon);
                     for (int i = 0; i < 3; i++) yield return null;
                     yield return Shot("29_moon_base");
+                    if (SpaceView.MoonWalkerAt != null)
+                    {
+                        var mw = SpaceView.MoonWalkerAt;
+                        cam.transform.SetPositionAndRotation(mw.position + new Vector3(5f, 2f, -6f), Quaternion.LookRotation(mw.position + Vector3.up - (mw.position + new Vector3(5f, 2f, -6f))));
+                        for (int i = 0; i < 2; i++) yield return null;
+                        yield return Shot("29b_moon_walk");
+                    }
                     SpaceView.Instance.Go(SpaceView.Place.None);
                     for (int i = 0; i < 2; i++) yield return null;
                 }
