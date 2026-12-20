@@ -1550,13 +1550,22 @@ namespace Evolution.Game
                     // the village at work: boats out fishing under sail, the smith at his anvil
                     {
                         FishingBoat.TestOut = true; SmithWork.TestWork = true;
-                        for (int i = 0; i < 4; i++) yield return null;
+                        // a finished forge by the village, if it has none yet
+                        if (!world.structures.Exists(st => st.tribe == t0.id && st.kind == StructureKind.Forge))
+                        {
+                            Vec2 fpos = t0.home + new Vec2(16f, -12f);
+                            for (int fk = 0; fk < 8 && !world.IsWalkable(fpos); fk++) fpos = t0.home + new Vec2(Mathf.Cos(fk) * 16f, Mathf.Sin(fk) * 16f);
+                            world.structures.Add(new Structure { id = world.NewId(), kind = StructureKind.Forge, pos = fpos, tribe = t0.id, capacity = 0, progress = 1f });
+                            g.WorldView.ForceSync();
+                            Place(cam, world, fpos + new Vec2(8f, 8f), 3f, fpos, 1f);
+                        }
+                        for (int i = 0; i < 6; i++) yield return null;
                         log.AppendLine($"village work: boats out {FishingBoat.Out}, smiths {SmithWork.Working}");
                         if (FishingBoat.FirstOut != null)
                         {
                             var bt = FishingBoat.FirstOut;
-                            Vector3 from = bt.position + bt.right * 16f + bt.forward * 10f + Vector3.up * 3f;
-                            cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(bt.position + Vector3.up * 2.5f - from));
+                            Vector3 from = bt.position + bt.right * 11f + bt.forward * 7f + Vector3.up * 2.2f;
+                            cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(bt.position + Vector3.up * 1.8f - from));
                             for (int i = 0; i < 1; i++) yield return null;
                             yield return Shot("14b_boat_fishing");
                         }

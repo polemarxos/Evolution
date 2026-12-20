@@ -272,7 +272,7 @@ namespace Evolution.Game
             foreach (var g in townGlows) { g.light.intensity = g.strength * night; g.light.enabled = night > 0.02f; }
             Shader.SetGlobalFloat("_EvoCityGlow", night * Mathf.Clamp01(cities.Count * 0.6f));
             foreach (var m in nightMaterials)
-                if (m != null) m.SetColor("_EmissionColor", m == shopGlassMat ? new Color(1f, 0.74f, 0.45f) * 0.8f * night : Color.white * 1.2f * night);
+                if (m != null) m.SetColor("_EmissionColor", m == shopGlassMat ? new Color(1f, 0.74f, 0.45f) * 0.3f * night : Color.white * 1.2f * night);
             if (glowMat != null) glowMat.SetColor("_Color", Color.Lerp(new Color(0.75f, 0.74f, 0.7f), new Color(1f, 0.85f, 0.6f) * 3f, night));
         }
         float lastNight = -1f, lastSnow = -1f;

@@ -744,7 +744,7 @@ namespace Evolution.Game
             if (!atMooring) { Out++; if (FirstOut == null) FirstOut = transform; }
             float t = Time.time + seed * 3f;
             float heel = atMooring ? 0f : Mathf.Clamp(speed * 3f, 0f, 9f);
-            transform.SetPositionAndRotation(new Vector3(pos.x, World.SeaLevel + 0.15f + Mathf.Sin(t * 0.9f) * 0.12f, pos.z),
+            transform.SetPositionAndRotation(new Vector3(pos.x, World.SeaLevel + (atMooring ? 0.15f : 0.4f) + Mathf.Sin(t * 0.9f) * 0.12f, pos.z),
                 Quaternion.Euler(Mathf.Sin(t * 0.7f) * 2.5f, yaw, Mathf.Sin(t * 0.8f) * 4f + heel));
         }
 
