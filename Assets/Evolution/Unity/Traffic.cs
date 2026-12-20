@@ -497,7 +497,7 @@ namespace Evolution.Game
     /// can turn; the lamps are separate so they can be switched on.</summary>
     public static class VehicleMaker
     {
-        public enum Kind { Vintage, Saloon, Hatch, Pod, Bus, Lorry, Wagon, Carriage, Bicycle }
+        public enum Kind { Vintage, Saloon, Hatch, Pod, Bus, Lorry, Wagon, Carriage, Bicycle, Robot }
         static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
 
         static Material M(string name, Color c, float gloss, float metal = 0f)
@@ -701,6 +701,26 @@ namespace Evolution.Game
                     for (int sgn = -1; sgn <= 1; sgn += 2) { Lamp(new Vector3(sgn * 0.95f, 0.75f, L * 0.5f + 0.01f), new Vector3(0.3f, 0.18f, 0.04f), true); Lamp(new Vector3(sgn * 1.0f, 0.9f, -L * 0.5f - 0.01f), new Vector3(0.22f, 0.3f, 0.04f), false); }
                     for (int sgn = -1; sgn <= 1; sgn += 2) { Wheel(sgn * 1.05f, 3.6f, r, 0.3f, false); Wheel(sgn * 1.05f, -3.4f, r, 0.3f, false); }
                     break;
+                case Kind.Robot:
+                {
+                    // a six-wheeled delivery robot: a rounded white box with a lid and a little orange flag
+                    W = 0.6f; L = 0.75f; r = 0.1f; maxSpeed = 1.6f;
+                    var shell = M("RobotShell", new Color(0.92f, 0.92f, 0.9f), 0.55f);
+                    P(t, PrimitiveType.Cube, shell, new Vector3(0, 0.42f, 0), new Vector3(0.56f, 0.46f, 0.72f));
+                    P(t, PrimitiveType.Cube, black, new Vector3(0, 0.66f, 0), new Vector3(0.5f, 0.03f, 0.66f));
+                    P(t, PrimitiveType.Cylinder, black, new Vector3(0.2f, 1.0f, -0.28f), new Vector3(0.015f, 0.35f, 0.015f), default, false);
+                    P(t, PrimitiveType.Cube, M("RobotFlag", new Color(1f, 0.45f, 0.05f), 0.3f), new Vector3(0.2f, 1.28f, -0.22f), new Vector3(0.01f, 0.1f, 0.12f), default, false);
+                    foreach (float wz in new[] { -0.26f, 0f, 0.26f })
+                        foreach (float wx in new[] { -0.3f, 0.3f })
+                        {
+                            var pivot = new GameObject("Wheel").transform; pivot.SetParent(t, false); pivot.localPosition = new Vector3(wx, r, wz);
+                            P(pivot, PrimitiveType.Cylinder, tyre, Vector3.zero, new Vector3(r * 2f, 0.03f, r * 2f), new Vector3(0, 0, 90), false);
+                            ws.Add(pivot);
+                        }
+                    Lamp(new Vector3(0, 0.5f, 0.37f), new Vector3(0.3f, 0.03f, 0.02f), true);
+                    Lamp(new Vector3(0, 0.5f, -0.37f), new Vector3(0.3f, 0.03f, 0.02f), false);
+                    break;
+                }
                 case Kind.Bicycle:
                 {
                     W = 0.6f; L = 1.75f; r = 0.34f; maxSpeed = 5f;

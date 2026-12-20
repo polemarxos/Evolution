@@ -419,6 +419,7 @@ namespace Evolution.Game
             // street-level and rooftop detail: shop windows, awnings, parapets, plant rooms
             var shopGlass = new Builder(); var trim = new Builder(); var awnings = new[] { new Builder(), new Builder(), new Builder() };
             var neon = new[] { new Builder(), new Builder(), new Builder() };
+            var roofGarden = new Builder(); var solar = new Builder(); var screens = new[] { new Builder(), new Builder(), new Builder() };
             var cafeCv = EvolutionGame.Instance != null ? EvolutionGame.Instance.Creatures : null; int cafes = 0;
             float maxR = Mathf.Sqrt(want) * cell * 0.6f + cell;
             // the school, the clinic and the works on their own blocks (Simulation.CivicSpot sends people there)
@@ -554,7 +555,16 @@ namespace Evolution.Game
                     trim.Box(new Vector3(c.x, top, c.y - d * 0.5f + pw2 * 0.5f), w, pw2, 1.0f, 0f, storey, null);
                     trim.Box(new Vector3(c.x + w * 0.5f - pw2 * 0.5f, top, c.y), pw2, d, 1.0f, 0f, storey, null);
                     trim.Box(new Vector3(c.x - w * 0.5f + pw2 * 0.5f, top, c.y), pw2, d, 1.0f, 0f, storey, null);
-                    if (floors <= 25)
+                    // the future roof: gardens and solar panels in place of plant rooms
+                    if (era >= Era.NearFuture && floors <= 40)
+                    {
+                        if (rnd.NextDouble() < 0.5) roofGarden.Box(new Vector3(c.x, top, c.y), w - 1.2f, d - 1.2f, 0.5f, 0f, storey, null);
+                        else for (int sp = 0; sp < 4; sp++) solar.Box(new Vector3(c.x - w * 0.3f + sp * w * 0.2f, top + 0.3f, c.y), w * 0.16f, d * 0.7f, 0.12f, 0f, storey, null);
+                    }
+                    // a big lit screen on the face of the taller towers
+                    if (era >= Era.Information && floors > 10 && rnd.NextDouble() < 0.4)
+                        screens[rnd.Next(3)].Box(new Vector3(c.x, lo + storey * Mathf.Min(floors * 0.4f, 8f), c.y + d * 0.5f + 0.12f), w * 0.6f, 0.1f, storey * 3f, 0f, storey, null);
+                    if (floors <= 25 && era < Era.NearFuture)
                     {
                         int units = 1 + rnd.Next(3);
                         for (int u = 0; u < units; u++)
@@ -569,6 +579,11 @@ namespace Evolution.Game
             Holder(root.transform, "Roofs", roof.Make("Roofs"), roofMat);
             var neonCols = new[] { new Color(1f, 0.15f, 0.55f), new Color(0.15f, 0.85f, 1f), new Color(1f, 0.7f, 0.25f) };
             for (int k = 0; k < 3; k++) if (neon[k].v.Count > 0) Holder(root.transform, "Signs", neon[k].Make("Signs" + k), Glow(neonCols[k] * 2.2f));
+            if (roofGarden.v.Count > 0) Holder(root.transform, "Roof gardens", roofGarden.Make("RoofGardens"), Plain("RoofGarden", new Color(0.22f, 0.36f, 0.14f), 0.05f));
+            if (solar.v.Count > 0) Holder(root.transform, "Solar roofs", solar.Make("SolarRoofs"), Plain("SolarPanel", new Color(0.05f, 0.08f, 0.16f), 0.85f, 0.3f));
+            var scr = new List<Material>();
+            for (int k = 0; k < 3; k++) if (screens[k].v.Count > 0) { var sm = Glow(neonCols[k] * 1.6f); scr.Add(sm); Holder(root.transform, "Screens", screens[k].Make("Screens" + k), sm); }
+            if (scr.Count > 0) root.AddComponent<ScreenCycler>().mats = scr.ToArray();
             if (shopGlass.v.Count > 0) Holder(root.transform, "Shop windows", shopGlass.Make("ShopWindows"), ShopGlass());
             if (trim.v.Count > 0) Holder(root.transform, "Parapets and plant", trim.Make("Trim"), Plain("Trim", new Color(0.42f, 0.42f, 0.41f), 0.12f));
             var awCols = new[] { new Color(0.55f, 0.12f, 0.1f), new Color(0.12f, 0.3f, 0.22f), new Color(0.2f, 0.25f, 0.45f) };
@@ -971,6 +986,15 @@ namespace Evolution.Game
                     }
                     anyNet.Add(go, wheels, lamps, vmax * (0.8f + (float)rnd.NextDouble() * 0.4f), len + 0.5f, wr, null, 1.4f, false, true);
                 }
+                // delivery robots trundling along the kerb side
+                if (era >= Era.Information)
+                    for (int i = 0; i < 10; i++)
+                    {
+                        var go = VehicleMaker.Make(VehicleMaker.Kind.Robot, era, t.id * 4000 + i, out var wheels, out var lamps, out float len, out float wr, out float vmax);
+                        anyNet.Add(go, wheels, lamps, vmax, len + 0.6f, wr, null, 1.4f, false, true);
+                    }
+                // an elevated maglev line over the main street in the space age
+                if (era >= Era.SpaceAge) Skyway.Build(root, world, anyNet.LongestStraight(), t.id * 61 + 4, t.id);
                 if (sim.TribeHas(t.id, Idea.Electricity)) Tramway.Build(root, world, anyNet.LongestStraight(), anyNet.LaneOffset, era, t.id * 41 + 2, t.id);
 
             }
@@ -1387,6 +1411,26 @@ namespace Evolution.Game
                     if (h <= 0f) { h = 0f; phase = Phase.Waiting; nextLaunch = Random.Range(400f, 900f); fe.rateOverTime = 0f; glow.intensity = 0f; se.rateOverTime = 0f; Restack(); }
                     rocket.transform.localPosition = new Vector3(0, h, 0);
                     break;
+            }
+        }
+    }
+
+    /// <summary>The big screens on the towers: their colour drifts slowly through the hues, like changing adverts.</summary>
+    public class ScreenCycler : MonoBehaviour
+    {
+        public Material[] mats;
+        void Update()
+        {
+            if (mats == null) return;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                if (mats[i] == null) continue;
+                float hue = Mathf.Repeat(Time.time * 0.02f + i * 0.33f, 1f);
+                var c = Color.HSVToRGB(hue, 0.7f, 1f) * 1.8f;
+                // switch to the next "advert" in steps rather than a smooth rainbow
+                float step = Mathf.Floor(Time.time / 6f + i);
+                c *= 0.75f + 0.25f * Mathf.Sin(step * 2.3f);
+                mats[i].SetColor("_Color", c);
             }
         }
     }

@@ -362,9 +362,34 @@ namespace Evolution.Game
                         LPart(arm.transform, PrimitiveType.Cube, Wood, new Vector3(0, 0.65f, 0), new Vector3(0.08f, 1.3f, 0.08f));
                     }
                     var sp = hub.AddComponent<Spinner>(); sp.axis = Vector3.right; sp.degreesPerSecond = 30f;
+                    // the rims either side holding the paddles, the axle into the wall
+                    foreach (float side in new[] { -0.48f, 0.48f })
+                        for (int k = 0; k < 20; k++)
+                        {
+                            var rim = new GameObject("Rim"); rim.transform.SetParent(hub.transform, false);
+                            rim.transform.localRotation = Quaternion.Euler(k * 18f + 9f, 0, 0);
+                            LPart(rim.transform, PrimitiveType.Cube, Wood, new Vector3(side, 1.5f, 0), new Vector3(0.07f, 0.1f, 0.5f));
+                        }
+                    LPart(m.transform, PrimitiveType.Cylinder, Wood, new Vector3(1.0f, 0.9f, 0), new Vector3(0.16f, 0.8f, 0.16f), new Vector3(0, 0, 90));
+                    // water thrown up where the paddles bite, dripping off them as they rise
+                    var spray = Puff(m.transform, new Vector3(0.3f, 0.05f, 0.9f), 0.35f, new Color(0.92f, 0.95f, 1f, 0.55f), 22f);
+                    var smn = spray.main; smn.startLifetime = 0.9f; smn.startSpeed = new ParticleSystem.MinMaxCurve(1.2f, 2.6f); smn.gravityModifier = 0.9f; smn.maxParticles = 120;
+                    var ssh = spray.shape; ssh.angle = 35f;
+                    // a door and a window in the mill house, sacks of flour stacked by the door
+                    var dark = StructureVisuals.Mat("rough_wood", 1f, new Color(0.06f, 0.05f, 0.04f));
+                    LPart(house.transform, PrimitiveType.Cube, dark, new Vector3(0, 1.0f, -2.52f), new Vector3(1.1f, 2f, 0.06f));
+                    LPart(house.transform, PrimitiveType.Cube, dark, new Vector3(2.02f, 2.0f, 0.8f), new Vector3(0.06f, 0.7f, 0.8f));
+                    var sack = StructureVisuals.Mat("rough_wood", 1f, new Color(0.85f, 0.8f, 0.68f));
+                    for (int k = 0; k < 5; k++)
+                        LPart(house.transform, PrimitiveType.Capsule, sack, new Vector3(1.0f + (k % 3) * 0.55f, 0.32f + (k / 3) * 0.45f, -3.1f), new Vector3(0.45f, 0.35f, 0.45f), new Vector3(90, 0, 0));
+                    var miller = house.gameObject.AddComponent<MillerWork>();
+                    miller.door = new Vector3(0, 0, -2.9f); miller.pile = new Vector3(4.2f, 0, -4.2f);
+                    MillAt = m.transform;
                 }
             }
         }
+
+        public static Transform MillAt;
 
         internal static ParticleSystem Puff(Transform parent, Vector3 localPos, float size, Color col, float rate)
         {
@@ -799,5 +824,56 @@ namespace Evolution.Game
             }
         }
 
+    }
+}
+
+namespace Evolution.Game
+{
+    /// <summary>The miller by day: carrying sacks of flour out of the mill door to the pile by the track and back.</summary>
+    public class MillerWork : MonoBehaviour
+    {
+        public Vector3 door, pile;
+        GameObject man, sack; bool tried; float u; int leg;
+        void Update()
+        {
+            var g = EvolutionGame.Instance;
+            if (g == null || g.Sim == null) return;
+            var cam = Camera.main;
+            float h = g.Sim.world.HourOfDay;
+            bool day = SmithWork.TestWork || (h > 7f && h < 18f);
+            bool near = cam != null && (cam.transform.position - transform.position).sqrMagnitude < 120f * 120f;
+            if (!tried && near && day && g.Creatures != null)
+            {
+                tried = true;
+                man = g.Creatures.MakeExtra((int)(transform.position.z * 11f), 4, transform);
+                if (man != null)
+                {
+                    sack = GameObject.CreatePrimitive(PrimitiveType.Capsule); Destroy(sack.GetComponent<Collider>());
+                    sack.transform.SetParent(man.transform, false); sack.transform.localPosition = new Vector3(0f, 1.15f, 0.32f);
+                    sack.transform.localRotation = Quaternion.Euler(0, 0, 90); sack.transform.localScale = new Vector3(0.4f, 0.32f, 0.4f);
+                    sack.GetComponent<MeshRenderer>().sharedMaterial = StructureVisuals.Mat("rough_wood", 1f, new Color(0.85f, 0.8f, 0.68f));
+                }
+            }
+            if (man == null) return;
+            man.SetActive(day && near);
+            if (!day || !near) return;
+            // out with a sack, back without; a short pause at each end
+            float len = Vector3.Distance(door, pile);
+            u += Time.deltaTime * 1.1f / len;
+            if (u > 1.25f) { u = 0f; leg = 1 - leg; }
+            float t = Mathf.Clamp01(u);
+            Vector3 a = leg == 0 ? door : pile, b = leg == 0 ? pile : door;
+            Vector3 p = Vector3.Lerp(a, b, t);
+            var world = g.Sim.world;
+            var wp = transform.TransformPoint(p);
+            wp.y = world.HeightAt(new Vec2(wp.x, wp.z));
+            man.transform.position = wp;
+            man.transform.rotation = Quaternion.LookRotation(transform.TransformDirection(b - a));
+            bool walking = u < 1f;
+            if (sack != null) sack.SetActive(leg == 0);
+            g.Creatures.PlayExtra(man, walking ? (leg == 0 ? "Walk_Carry_Loop" : "Walk_Loop") : "Idle_Loop", 0f, 1f);
+            Working = Time.frameCount;
+        }
+        public static int Working;
     }
 }

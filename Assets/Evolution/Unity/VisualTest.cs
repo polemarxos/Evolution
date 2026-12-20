@@ -604,6 +604,11 @@ namespace Evolution.Game
                                         {
                                             // beside the nearest hut with a pitched roof
                                             var ht = sim.tribes[kids[0].tribe].home;
+                                            // a stone house with a pitched roof by the camp, for the eaves
+                                            Vec2 sh = ht + new Vec2(-14f, 10f);
+                                            for (int fk = 0; fk < 8 && !world.IsWalkable(sh); fk++) sh = ht + new Vec2(Mathf.Cos(fk + 0.5f) * 14f, Mathf.Sin(fk + 0.5f) * 14f);
+                                            world.structures.Add(new Structure { id = world.NewId(), kind = StructureKind.StoneHouse, pos = sh, tribe = kids[0].tribe, capacity = 8, progress = 1f });
+                                            g.WorldView.ForceSync();
                                             Vec2 hp = ht;
                                             if (g.WorldView.NearestRoofed(new Vector3(ht.x, 0f, ht.y), out var roofAt)) hp = new Vec2(roofAt.x, roofAt.z);
                                             Place(cam, world, hp + new Vec2(6f, -6f), 2.2f, hp, 1.5f);
@@ -1577,6 +1582,15 @@ namespace Evolution.Game
                             for (int i = 0; i < 1; i++) yield return null;
                             yield return Shot("14c_smith");
                         }
+                        if (VillageView.MillAt != null)
+                        {
+                            var mt = VillageView.MillAt;
+                            Vector3 from = mt.position - mt.right * 7f + mt.forward * 6f + Vector3.up * 2.5f;
+                            cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(mt.position + mt.right * 1.5f + Vector3.up * 1.2f - from));
+                            for (int i = 0; i < 4; i++) yield return null;
+                            yield return Shot("14d_water_mill");
+                        }
+                        else log.AppendLine("no water mill (no river near)");
                         FishingBoat.TestOut = false; SmithWork.TestWork = false;
                     }
                     // 16: the steam age: the locomotive on its line
@@ -1838,6 +1852,24 @@ namespace Evolution.Game
                         yield return Shot(tag + "_cyclist");
                     }
                     TrafficNet.TestHold = false; TrafficNet.TestRush = false;
+                    var sky = Skyway.For(tA.id);
+                    if (sky != null && sky.Lead != null)
+                    {
+                        sky.Snap();
+                        for (int i = 0; i < 1; i++) yield return null;
+                        var ld = sky.Lead;
+                        Look(ld.position + ld.right * 22f + ld.forward * 18f - Vector3.up * 6f, ld.position);
+                        for (int i = 0; i < 1; i++) yield return null;
+                        yield return Shot(tag + "_maglev");
+                    }
+                    if (net != null)
+                    {
+                        // from high over the roofs: gardens, solar panels, screens
+                        var mc = net.Middle;
+                        Look(mc + new Vector3(-60f, 70f, -50f), mc + Vector3.up * 20f);
+                        for (int i = 0; i < 1; i++) yield return null;
+                        yield return Shot(tag + "_rooftops");
+                    }
                     if (CityView.CafeAt != Vector3.zero)
                     {
                         var ca = CityView.CafeAt;
@@ -1972,6 +2004,7 @@ namespace Evolution.Game
                     }
                 }
                 yield return CityShot("24_future_city", Era.SpaceAge, 2000000f, 0f, 10f, 140f, 320f);
+                yield return StreetExtras("68");
                 yield return StreetShot("62d_street_future");
                 // a launch, 12 seconds after lift-off, seen from the ground
                 if (CityView.Instance.Launchpad(tA.id, out var pad, out var rocket))

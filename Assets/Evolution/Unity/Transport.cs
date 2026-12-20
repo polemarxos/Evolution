@@ -1048,4 +1048,91 @@ namespace Evolution.Game
             foreach (var w in wheels) if (w != null) w.Rotate(Vector3.right, v * Kit.Dt / 0.34f * Mathf.Rad2Deg, Space.Self);
         }
     }
+
+    /// <summary>
+    /// The space-age maglev: a white beam on slim pylons ten metres over the main street, and a three-car pod train
+    /// gliding along it at speed, easing to a stop at each end and setting off back.
+    /// </summary>
+    public class Skyway : MonoBehaviour
+    {
+        readonly List<Vector3> line = new List<Vector3>(); readonly List<float> at = new List<float>();
+        float length, s, v, dir = 1f, wait; readonly List<Transform> cars = new List<Transform>();
+        public static Skyway Any; public Transform Lead => cars.Count > 0 ? cars[0] : null;
+        static readonly Dictionary<int, Skyway> byTribe = new Dictionary<int, Skyway>();
+        public static Skyway For(int tribe) => byTribe.TryGetValue(tribe, out var r) && r != null ? r : null;
+
+        public static Skyway Build(Transform root, World world, List<Vector3> nodes, int seed, int tribe)
+        {
+            if (nodes == null || nodes.Count < 4) return null;
+            float top = float.MinValue; foreach (var n in nodes) top = Mathf.Max(top, n.y);
+            var go = new GameObject("Skyway"); go.transform.SetParent(root, false);
+            var sw = go.AddComponent<Skyway>();
+            // level-ish: ten metres over the ground, never dipping more than a few metres below the highest street
+            foreach (var n in nodes) sw.line.Add(new Vector3(n.x, Mathf.Max(n.y + 10f, top + 4f), n.z));
+            for (int pass = 0; pass < 4; pass++) for (int i = 1; i < sw.line.Count - 1; i++) { var p = sw.line[i]; p.y = Mathf.Max(p.y, (sw.line[i - 1].y + sw.line[i + 1].y) * 0.5f); sw.line[i] = p; }
+            sw.at.Add(0f); for (int i = 1; i < sw.line.Count; i++) sw.at.Add(sw.at[i - 1] + (sw.line[i] - sw.line[i - 1]).magnitude);
+            sw.length = sw.at[sw.at.Count - 1];
+            sw.Lay(world);
+            Any = sw; byTribe[tribe] = sw;
+            return sw;
+        }
+
+        Vector3 Pos(float x, out Vector3 f)
+        {
+            x = Mathf.Clamp(x, 0f, length);
+            int i = 1; while (i < at.Count - 1 && at[i] < x) i++;
+            f = (line[i] - line[i - 1]).normalized;
+            return Vector3.Lerp(line[i - 1], line[i], Mathf.InverseLerp(at[i - 1], at[i], x));
+        }
+
+        void Lay(World world)
+        {
+            var white = Kit.Mat("SkywayWhite", new Color(0.9f, 0.91f, 0.92f), 0.6f, 0.1f);
+            var glass = Kit.Mat("PodGlass", new Color(0.06f, 0.09f, 0.12f), 0.95f, 0.2f);
+            for (float x = 0f; x < length; x += 6f)
+            {
+                var a = Pos(x, out _); var b = Pos(Mathf.Min(length, x + 6f), out _);
+                Kit.Bar(transform, white, a, b, 1f).transform.localScale = new Vector3(1.6f, 0.9f, (b - a).magnitude + 0.05f);
+            }
+            for (float x = 0f; x <= length; x += 28f)
+            {
+                var p = Pos(x, out _); float gy = world.HeightAt(new Vec2(p.x, p.z));
+                Kit.Bar(transform, white, new Vector3(p.x, gy, p.z), p - Vector3.up * 0.4f, 0.7f);
+            }
+            var strip = CityView.Glow(new Color(0.3f, 0.8f, 1f) * 2.5f);
+            for (int c = 0; c < 3; c++)
+            {
+                var car = new GameObject("Pod car").transform; car.SetParent(transform, false);
+                Kit.Part(car, PrimitiveType.Capsule, white, new Vector3(0, 1.9f, 0), new Vector3(2.6f, 6f, 2.6f), new Vector3(90, 0, 0));
+                Kit.Part(car, PrimitiveType.Cube, glass, new Vector3(0, 2.3f, 0), new Vector3(2.64f, 0.7f, 8.4f));
+                Kit.Part(car, PrimitiveType.Cube, strip, new Vector3(0, 1.2f, 0), new Vector3(2.65f, 0.08f, 9f), default, false);
+                cars.Add(car);
+            }
+            s = length * 0.3f;
+        }
+
+        public void Snap() { s = length * 0.5f; v = 25f; Place(); }
+
+        void Update()
+        {
+            if (cars.Count == 0) return;
+            float dt = Kit.Dt;
+            if (wait > 0f) { wait -= dt; return; }
+            float end = dir > 0 ? length - 2f : 26f;
+            float ahead = Mathf.Abs(end - s);
+            v = Mathf.MoveTowards(v, Mathf.Min(30f, Mathf.Sqrt(2f * 1.2f * ahead) + 0.5f), 1.5f * dt);
+            s += dir * v * dt;
+            if ((dir > 0 && s >= end) || (dir < 0 && s <= end)) { s = end; v = 0f; wait = 15f; dir = -dir; }
+            Place();
+        }
+
+        void Place()
+        {
+            for (int i = 0; i < cars.Count; i++)
+            {
+                var p = Pos(s - i * 12f, out var f);
+                cars[i].SetPositionAndRotation(p, Quaternion.LookRotation(f));
+            }
+        }
+    }
 }
