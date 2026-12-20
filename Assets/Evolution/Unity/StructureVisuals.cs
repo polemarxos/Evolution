@@ -232,7 +232,7 @@ namespace Evolution.Game
         {
             var rnd = new System.Random(seed);
             float r = 2.2f + (float)rnd.NextDouble() * 0.4f;
-            MeshPart(t, Cone(), Thatch, new Vector3(0, 0.15f, 0), new Vector3(r, 3.2f, r));
+            RoofPart(MeshPart(t, Cone(), Thatch, new Vector3(0, 0.15f, 0), new Vector3(r, 3.2f, r)));
             for (int i = 0; i < 5; i++)
             {
                 float a = i * 1.26f;
@@ -733,6 +733,7 @@ namespace Evolution.Game
             Cutaway(t, 3.5f);
             Glow(t, new Vector3(0, 1.6f, -0.4f), 9f, 2.5f);
             Smoke(t, new Vector3(0, 4.7f, -1.6f), 0.5f, new Color(0.3f, 0.3f, 0.3f, 0.4f), 4f);
+            t.gameObject.AddComponent<SmithWork>();      // the smith at the anvil by day
         }
 
         /// <summary>A windmill: round stone tower, thatched cap and four turning sails.</summary>

@@ -325,7 +325,10 @@ namespace Evolution.Game
                         LPart(b.transform, PrimitiveType.Cylinder, Wood, new Vector3(0, 3.2f, 0.4f), new Vector3(0.14f, 2.9f, 0.14f));
                         LPart(b.transform, PrimitiveType.Cylinder, Wood, new Vector3(0, 5.6f, 0.4f), new Vector3(0.09f, 1.9f, 0.09f), new Vector3(0, 0, 90));
                         LPart(b.transform, PrimitiveType.Cylinder, Linen, new Vector3(0, 5.45f, 0.4f), new Vector3(0.32f, 1.75f, 0.32f), new Vector3(0, 0, 90));    // furled sail
-                        b.AddComponent<Bob>();
+                        // the sail set ready to go out, hidden while she lies at her mooring
+                        var sailUp = LPart(b.transform, PrimitiveType.Cube, Linen, new Vector3(0, 3.6f, 0.55f), new Vector3(0.04f, 3.6f, 3.0f));
+                        sailUp.name = "Sail set"; sailUp.SetActive(false);
+                        var fb = b.AddComponent<FishingBoat>(); fb.seaDir = new Vector3(dir.x, 0, dir.y); fb.seed = i * 1.7f + t.id;
                     }
                 }
             }
@@ -684,5 +687,117 @@ namespace Evolution.Game
             float h = g.Sim.world.HourOfDay;
             lamp.intensity = h > 19.5f || h < 5.5f ? 1.6f : 0f;
         }
+    }
+}
+namespace Evolution.Game
+{
+    /// <summary>
+    /// A sailing boat that goes out fishing: at first light the furled sail is set and she stands out to sea, works the
+    /// grounds a few hundred metres off in slow loops, and comes home to her mooring before dusk. Rocks on the swell.
+    /// </summary>
+    public class FishingBoat : MonoBehaviour
+    {
+        public Vector3 seaDir = Vector3.forward; public float seed;
+        Vector3 mooring; Quaternion mooringRot; bool init; Transform furled, setSail;
+        Vector3 pos; float yaw, speed; float loop; bool snapped;
+        public static int Out; public static Transform FirstOut; public static bool TestOut; static int lastFrame;
+
+        void Update()
+        {
+            var g = EvolutionGame.Instance;
+            if (g == null || g.Sim == null) return;
+            var world = g.Sim.world;
+            if (!init)
+            {
+                init = true; mooring = transform.position; mooringRot = transform.rotation; pos = mooring; yaw = transform.eulerAngles.y;
+                foreach (Transform c in transform) { if (c.name == "Sail set") setSail = c; }
+                foreach (Transform c in transform) if (c.localPosition.y > 5.3f && c.localPosition.y < 5.5f) furled = c;
+            }
+            float dt = Kit.Dt, h = world.HourOfDay;
+            bool fishingTime = TestOut || (h > 6.5f + seed % 1f && h < 16.5f && !world.storm && world.wind < 0.8f);
+            Vector3 grounds = mooring + seaDir * (160f + (seed * 37f) % 140f) + Vector3.Cross(Vector3.up, seaDir) * ((seed * 53f) % 120f - 60f);
+            Vector3 goal;
+            if (TestOut && !snapped) { snapped = true; pos = grounds - seaDir * 20f; speed = 2f; yaw = Mathf.Atan2(seaDir.x, seaDir.z) * Mathf.Rad2Deg; }
+            if (fishingTime)
+            {
+                // out to the grounds, then slow circles there
+                if ((pos - grounds).sqrMagnitude > 40f * 40f) goal = grounds;
+                else { loop += dt * 0.05f; goal = grounds + new Vector3(Mathf.Cos(loop + seed), 0, Mathf.Sin(loop + seed)) * 35f; }
+            }
+            else goal = mooring;
+            Vector3 d = goal - pos; d.y = 0f;
+            float dist = d.magnitude;
+            bool atMooring = !fishingTime && dist < 2f;
+            if (atMooring) { pos = mooring; speed = 0f; yaw = Mathf.MoveTowardsAngle(yaw, mooringRot.eulerAngles.y, 20f * dt); }
+            else
+            {
+                float want = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+                yaw = Mathf.MoveTowardsAngle(yaw, want, 12f * dt);
+                speed = Mathf.MoveTowards(speed, Mathf.Min(2.6f, dist * 0.2f + 0.3f), 0.3f * dt);
+                pos += Quaternion.Euler(0, yaw, 0) * Vector3.forward * speed * dt;
+                // keep to open water
+                if (!world.IsWaterAt(new Vec2(pos.x, pos.z)) && !fishingTime) pos = Vector3.MoveTowards(pos, mooring, speed * dt);
+            }
+            if (setSail != null) setSail.gameObject.SetActive(!atMooring);
+            if (furled != null) furled.gameObject.SetActive(atMooring);
+            if (lastFrame != Time.frameCount) { lastFrame = Time.frameCount; Out = 0; }
+            if (!atMooring) { Out++; if (FirstOut == null) FirstOut = transform; }
+            float t = Time.time + seed * 3f;
+            float heel = atMooring ? 0f : Mathf.Clamp(speed * 3f, 0f, 9f);
+            transform.SetPositionAndRotation(new Vector3(pos.x, World.SeaLevel + 0.15f + Mathf.Sin(t * 0.9f) * 0.12f, pos.z),
+                Quaternion.Euler(Mathf.Sin(t * 0.7f) * 2.5f, yaw, Mathf.Sin(t * 0.8f) * 4f + heel));
+        }
+
+    }
+
+    /// <summary>
+    /// The smith at work by day: hammer rising and falling on the anvil, a burst of sparks and a clang at each blow,
+    /// now and then a turn to the hearth.
+    /// </summary>
+    public class SmithWork : MonoBehaviour
+    {
+        GameObject smith; ParticleSystem sparks; float next; bool tried;
+        public static int Working; public static Vector3 FirstSmith; public static bool TestWork; static int lastFrame;
+        static AudioClip[] clangs;
+
+        void Update()
+        {
+            var g = EvolutionGame.Instance;
+            if (g == null || g.Sim == null) return;
+            var cam = Camera.main;
+            float h = g.Sim.world.HourOfDay;
+            bool day = TestWork || (h > 7.5f && h < 17.5f);
+            bool near = cam != null && (cam.transform.position - transform.position).sqrMagnitude < 120f * 120f;
+            if (!tried && near && day && g.Creatures != null)
+            {
+                tried = true;
+                smith = g.Creatures.MakeExtra((int)(transform.position.x * 7f), 3, transform);
+                if (smith != null)
+                {
+                    smith.transform.localPosition = new Vector3(1.4f, 0f, 1.35f);
+                    smith.transform.localRotation = Quaternion.Euler(0, 180f, 0);      // facing the anvil
+                    g.Creatures.PlayExtra(smith, "TreeChopping_Loop", 0f, 0.8f);
+                }
+                sparks = VillageView.Puff(transform, new Vector3(1.4f, 0.75f, 0.6f), 0.05f, new Color(1f, 0.7f, 0.25f, 1f), 0f);
+                var m = sparks.main; m.startLifetime = 0.5f; m.startSpeed = new ParticleSystem.MinMaxCurve(2f, 4.5f); m.gravityModifier = 1.2f; m.maxParticles = 200;
+                m.startSize = new ParticleSystem.MinMaxCurve(0.02f, 0.05f);
+                var sh = sparks.shape; sh.angle = 60f;
+                var r = sparks.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = CityView.Glow(new Color(1f, 0.6f, 0.2f) * 4f);
+                sparks.transform.localRotation = Quaternion.Euler(-90, 0, 0);
+            }
+            if (smith != null) smith.SetActive(day && near);
+            if (smith == null || !day || !near) return;
+            if (lastFrame != Time.frameCount) { lastFrame = Time.frameCount; Working = 0; }
+            Working++; if (FirstSmith == Vector3.zero) FirstSmith = transform.position;
+            next -= Time.deltaTime;
+            if (next <= 0f)
+            {
+                next = 0.95f;      // the chopping clip's swing at 0.8 speed
+                if (sparks != null) sparks.Emit(18);
+                if (clangs == null) clangs = new[] { SfxSynth.Anvil(0), SfxSynth.Anvil(1), SfxSynth.Anvil(2) };
+                AudioManager.Instance?.PlaySynthAt(clangs[Random.Range(0, 3)], transform.position + transform.rotation * new Vector3(1.4f, 0.7f, 0.6f), 0.6f);
+            }
+        }
+
     }
 }

@@ -1547,6 +1547,29 @@ namespace Evolution.Game
                     Place(cam, world, fieldAt + new Vec2(-12f, -14f), 13f, fieldAt, 0f);
                     for (int i = 0; i < 2; i++) yield return null;
                     yield return Shot("14_village");
+                    // the village at work: boats out fishing under sail, the smith at his anvil
+                    {
+                        FishingBoat.TestOut = true; SmithWork.TestWork = true;
+                        for (int i = 0; i < 4; i++) yield return null;
+                        log.AppendLine($"village work: boats out {FishingBoat.Out}, smiths {SmithWork.Working}");
+                        if (FishingBoat.FirstOut != null)
+                        {
+                            var bt = FishingBoat.FirstOut;
+                            Vector3 from = bt.position + bt.right * 16f + bt.forward * 10f + Vector3.up * 3f;
+                            cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(bt.position + Vector3.up * 2.5f - from));
+                            for (int i = 0; i < 1; i++) yield return null;
+                            yield return Shot("14b_boat_fishing");
+                        }
+                        if (SmithWork.FirstSmith != Vector3.zero)
+                        {
+                            var sm = SmithWork.FirstSmith;
+                            Vector3 from = sm + new Vector3(4.5f, 2.2f, 4.5f);
+                            cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(sm + new Vector3(1.2f, 0.9f, 1f) - from));
+                            for (int i = 0; i < 1; i++) yield return null;
+                            yield return Shot("14c_smith");
+                        }
+                        FishingBoat.TestOut = false; SmithWork.TestWork = false;
+                    }
                     // 16: the steam age: the locomotive on its line
                     var loco = GameObject.Find("Locomotive");
                     if (loco != null)
@@ -1806,6 +1829,13 @@ namespace Evolution.Game
                         yield return Shot(tag + "_cyclist");
                     }
                     TrafficNet.TestHold = false; TrafficNet.TestRush = false;
+                    if (CityView.CafeAt != Vector3.zero)
+                    {
+                        var ca = CityView.CafeAt;
+                        Look(ca + new Vector3(5f, 2.2f, 6f), ca + new Vector3(0f, 0.9f, 0f));
+                        for (int i = 0; i < 1; i++) yield return null;
+                        yield return Shot(tag + "_cafe");
+                    }
                 }
                 yield return CityShot("21_industrial_town", Era.EnginesAndWires, 20000f, 0.8f, 11f, 70f, 170f);
                 yield return StreetExtras("66");

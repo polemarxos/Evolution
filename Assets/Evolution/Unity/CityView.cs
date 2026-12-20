@@ -177,6 +177,7 @@ namespace Evolution.Game
         }
 
         static Material shopGlassMat;
+        public static Vector3 CafeAt;
         /// <summary>Shop windows: dark reflective glass by day, warmly lit at night (on the night-glow list).</summary>
         static Material ShopGlass()
         {
@@ -417,6 +418,8 @@ namespace Evolution.Game
             var oldRoofs = new[] { roof, new Builder(), new Builder() };
             // street-level and rooftop detail: shop windows, awnings, parapets, plant rooms
             var shopGlass = new Builder(); var trim = new Builder(); var awnings = new[] { new Builder(), new Builder(), new Builder() };
+            var neon = new[] { new Builder(), new Builder(), new Builder() };
+            var cafeCv = EvolutionGame.Instance != null ? EvolutionGame.Instance.Creatures : null; int cafes = 0;
             float maxR = Mathf.Sqrt(want) * cell * 0.6f + cell;
             // the school, the clinic and the works on their own blocks (Simulation.CivicSpot sends people there)
             foreach (Simulation.Civic kind in System.Enum.GetValues(typeof(Simulation.Civic)))
@@ -494,6 +497,47 @@ namespace Evolution.Game
                         shopGlass.Box(new Vector3(c.x, lo - 1f, c.y), w + 0.24f, d + 0.24f, 4.0f, 0f, storey, null);
                         trim.Box(new Vector3(c.x, lo + 3.0f, c.y), w + 0.4f, d + 0.4f, 0.45f, 0f, storey, null);
                         var aw = awnings[rnd.Next(3)];
+                        // a lit sign over the shop on each long face (modern towns)
+                        if (era >= Era.Modern)
+                        {
+                            var nb = neon[rnd.Next(3)];
+                            float sw = Mathf.Min(w * 0.55f, 7f);
+                            nb.Box(new Vector3(c.x, lo + 3.55f, c.y + d * 0.5f + 0.16f), sw, 0.1f, 0.55f, 0f, storey, null);
+                            nb.Box(new Vector3(c.x, lo + 3.55f, c.y - d * 0.5f - 0.16f), sw, 0.1f, 0.55f, 0f, storey, null);
+                        }
+                        // a café: tables out on the pavement, people sitting over a drink
+                        if (era >= Era.EnginesAndWires && cafeCv != null && cafes < 8 && dist < 0.55f && rnd.NextDouble() < 0.35)
+                        {
+                            cafes++;
+                            float fz = c.y + d * 0.5f + 2.2f;
+                            var cafe = new GameObject("Cafe"); cafe.transform.SetParent(root.transform, false);
+                            for (int k = 0; k < 3; k++)
+                            {
+                                float tx = c.x + (k - 1) * 2.6f;
+                                float gy = world.HeightAt(new Vec2(tx, fz));
+                                if (gy > lo + 1.5f) continue;
+                                var tp = new Vector3(tx, gy, fz);
+                                Part(cafe.transform, PrimitiveType.Cylinder, darkMetal, tp + new Vector3(0, 0.37f, 0), new Vector3(0.06f, 0.37f, 0.06f));
+                                Part(cafe.transform, PrimitiveType.Cylinder, whiteMat, tp + new Vector3(0, 0.75f, 0), new Vector3(0.7f, 0.02f, 0.7f));
+                                if (k != 1) { Part(cafe.transform, PrimitiveType.Cylinder, darkMetal, tp + new Vector3(0, 1.2f, 0), new Vector3(0.04f, 1.2f, 0.04f)); Part(cafe.transform, PrimitiveType.Cylinder, Plain("Parasol" + k, k == 0 ? new Color(0.85f, 0.82f, 0.72f) : new Color(0.55f, 0.12f, 0.1f), 0.1f), tp + new Vector3(0, 2.3f, 0), new Vector3(2.2f, 0.06f, 2.2f)); }
+                                for (int sdx = -1; sdx <= 1; sdx += 2)
+                                {
+                                    var seatAt = tp + new Vector3(sdx * 0.62f, 0, 0);
+                                    Part(cafe.transform, PrimitiveType.Cube, darkMetal, seatAt + new Vector3(0, 0.45f, 0), new Vector3(0.42f, 0.05f, 0.42f));
+                                    if (rnd.NextDouble() < 0.8)
+                                    {
+                                        var guest = cafeCv.MakeExtra((int)(tx * 13f) + sdx, (int)era, cafe.transform);
+                                        if (guest != null)
+                                        {
+                                            guest.transform.position = seatAt + new Vector3(sdx * 0.06f, 0f, 0f);
+                                            guest.transform.rotation = Quaternion.Euler(0, sdx > 0 ? -90f : 90f, 0);
+                                            cafeCv.PlayExtra(guest, rnd.NextDouble() < 0.6 ? "Sitting_Talking_Loop" : "Sitting_Idle_Loop", (float)rnd.NextDouble());
+                                        }
+                                    }
+                                }
+                            }
+                            if (CafeAt == Vector3.zero) CafeAt = new Vector3(c.x, lo, fz);
+                        }
                         if (rnd.NextDouble() < 0.6)
                             foreach (float side in new[] { 1f, -1f })
                             {
@@ -523,6 +567,8 @@ namespace Evolution.Game
             GetComponent<WorldView>()?.ClearLots(lots, foot * 0.5f + 1f);
             foreach (var kv in builders) Holder(root.transform, "Buildings " + kv.Key, kv.Value.Make("City" + kv.Key), Facade(kv.Key));
             Holder(root.transform, "Roofs", roof.Make("Roofs"), roofMat);
+            var neonCols = new[] { new Color(1f, 0.15f, 0.55f), new Color(0.15f, 0.85f, 1f), new Color(1f, 0.7f, 0.25f) };
+            for (int k = 0; k < 3; k++) if (neon[k].v.Count > 0) Holder(root.transform, "Signs", neon[k].Make("Signs" + k), Glow(neonCols[k] * 2.2f));
             if (shopGlass.v.Count > 0) Holder(root.transform, "Shop windows", shopGlass.Make("ShopWindows"), ShopGlass());
             if (trim.v.Count > 0) Holder(root.transform, "Parapets and plant", trim.Make("Trim"), Plain("Trim", new Color(0.42f, 0.42f, 0.41f), 0.12f));
             var awCols = new[] { new Color(0.55f, 0.12f, 0.1f), new Color(0.12f, 0.3f, 0.22f), new Color(0.2f, 0.25f, 0.45f) };

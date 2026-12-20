@@ -99,7 +99,7 @@ namespace Evolution.Game
                 var world = new Vector3[mv.Length];
                 for (int i = 0; i < mv.Length; i++) { world[i] = bt.InverseTransformPoint(mf.transform.TransformPoint(mv[i])); minY = Mathf.Min(minY, world[i].y); }
                 foreach (var p in world) if (p.y < minY + 0.06f) pts.Add(p);
-                if (pts.Count < 2 || pts.Count == world.Length || pts.Count > 80) { flat++; continue; }      // a flat roof has no eave to drip from
+                if (pts.Count < 2 || pts.Count == world.Length || pts.Count > 200) { flat++; continue; }      // a flat roof has no eave to drip from
                 // along each pair of neighbouring eave points, icicles every 15-30 cm
                 pts.Sort((a, b) => Mathf.Atan2(a.z, a.x).CompareTo(Mathf.Atan2(b.z, b.x)));
                 for (int i = 0; i < pts.Count; i++)
