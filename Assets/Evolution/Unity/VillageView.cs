@@ -350,6 +350,7 @@ namespace Evolution.Game
                     var house = new GameObject("House"); house.transform.SetParent(m.transform, false);
                     house.transform.localPosition = new Vector3(3.2f, Mathf.Max(0f, world.HeightAt(bank + across * 3.2f) - level), 0);
                     LPart(house.transform, PrimitiveType.Cube, Stone, new Vector3(0, 1.6f, 0), new Vector3(4f, 3.2f, 5f));
+                    LPart(house.transform, PrimitiveType.Cube, Stone, new Vector3(0, -1.6f, 0), new Vector3(4.1f, 3.2f, 5.1f));      // footing down into the bank
                     LPart(house.transform, PrimitiveType.Cube, StructureVisuals.Mat("thatch_roof_angled", 2.2f, new Color(0.95f, 0.9f, 0.8f)), new Vector3(0, 3.6f, 0), new Vector3(4.6f, 0.9f, 5.6f));
                     var hub = new GameObject("MillWheel"); hub.transform.SetParent(m.transform, false);
                     hub.transform.localPosition = new Vector3(0.3f, 0.9f, 0);
