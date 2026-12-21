@@ -1590,8 +1590,8 @@ namespace Evolution.Game
                             for (int i = 0; i < 4; i++) yield return null;
                             yield return Shot("14d_water_mill");
                             // round by the mill door, where the miller carries the sacks out
-                            Vector3 door = mt.position + mt.right * 3.2f - mt.forward * 3.5f;
-                            Vector3 from2 = door + mt.right * 7f - mt.forward * 7f + Vector3.up * 2.2f;
+                            Vector3 door = mt.position - mt.right * 3.2f - mt.forward * 3.5f;
+                            Vector3 from2 = door - mt.right * 7f - mt.forward * 7f + Vector3.up * 2.2f;
                             cam.transform.SetPositionAndRotation(from2, Quaternion.LookRotation(door + Vector3.up * 1f - from2));
                             for (int i = 0; i < 4; i++) yield return null;
                             log.AppendLine($"miller working {(MillerWork.Working > 0 && Time.frameCount - MillerWork.Working < 3)}");

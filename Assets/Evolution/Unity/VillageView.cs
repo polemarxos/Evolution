@@ -348,12 +348,12 @@ namespace Evolution.Game
                     var m = new GameObject("WaterMill"); m.transform.SetParent(parent, false);
                     m.transform.SetPositionAndRotation(new Vector3(bank.x, level, bank.y), Quaternion.LookRotation(new Vector3(flow.x, 0, flow.y)));
                     var house = new GameObject("House"); house.transform.SetParent(m.transform, false);
-                    house.transform.localPosition = new Vector3(3.2f, Mathf.Max(0f, world.HeightAt(bank + across * 3.2f) - level), 0);
+                    house.transform.localPosition = new Vector3(-3.2f, Mathf.Max(0f, world.HeightAt(bank + across * 3.2f) - level), 0);      // local +x points out over the river (across is to the land)
                     LPart(house.transform, PrimitiveType.Cube, Stone, new Vector3(0, 1.6f, 0), new Vector3(4f, 3.2f, 5f));
                     LPart(house.transform, PrimitiveType.Cube, Stone, new Vector3(0, -1.6f, 0), new Vector3(4.1f, 3.2f, 5.1f));      // footing down into the bank
                     LPart(house.transform, PrimitiveType.Cube, StructureVisuals.Mat("thatch_roof_angled", 2.2f, new Color(0.95f, 0.9f, 0.8f)), new Vector3(0, 3.6f, 0), new Vector3(4.6f, 0.9f, 5.6f));
                     var hub = new GameObject("MillWheel"); hub.transform.SetParent(m.transform, false);
-                    hub.transform.localPosition = new Vector3(0.3f, 0.9f, 0);
+                    hub.transform.localPosition = new Vector3(1.4f, 0.9f, 0);      // the wheel out in the current
                     LPart(hub.transform, PrimitiveType.Cylinder, Wood, Vector3.zero, new Vector3(0.3f, 1.1f, 0.3f), new Vector3(0, 0, 90));
                     for (int k = 0; k < 10; k++)
                     {
@@ -371,9 +371,9 @@ namespace Evolution.Game
                             rim.transform.localRotation = Quaternion.Euler(k * 18f + 9f, 0, 0);
                             LPart(rim.transform, PrimitiveType.Cube, Wood, new Vector3(side, 1.5f, 0), new Vector3(0.07f, 0.1f, 0.5f));
                         }
-                    LPart(m.transform, PrimitiveType.Cylinder, Wood, new Vector3(1.0f, 0.9f, 0), new Vector3(0.16f, 0.8f, 0.16f), new Vector3(0, 0, 90));
+                    LPart(m.transform, PrimitiveType.Cylinder, Wood, new Vector3(0.1f, 0.9f, 0), new Vector3(0.16f, 1.3f, 0.16f), new Vector3(0, 0, 90));
                     // water thrown up where the paddles bite, dripping off them as they rise
-                    var spray = Puff(m.transform, new Vector3(0.3f, 0.05f, 0.9f), 0.35f, new Color(0.92f, 0.95f, 1f, 0.55f), 22f);
+                    var spray = Puff(m.transform, new Vector3(1.4f, 0.05f, 0.9f), 0.35f, new Color(0.92f, 0.95f, 1f, 0.55f), 22f);
                     var smn = spray.main; smn.startLifetime = 0.9f; smn.startSpeed = new ParticleSystem.MinMaxCurve(1.2f, 2.6f); smn.gravityModifier = 0.9f; smn.maxParticles = 120;
                     var ssh = spray.shape; ssh.angle = 35f;
                     // a door and a window in the mill house, sacks of flour stacked by the door
@@ -382,9 +382,9 @@ namespace Evolution.Game
                     LPart(house.transform, PrimitiveType.Cube, dark, new Vector3(2.02f, 2.0f, 0.8f), new Vector3(0.06f, 0.7f, 0.8f));
                     var sack = StructureVisuals.Mat("rough_wood", 1f, new Color(0.85f, 0.8f, 0.68f));
                     for (int k = 0; k < 5; k++)
-                        LPart(house.transform, PrimitiveType.Capsule, sack, new Vector3(1.0f + (k % 3) * 0.55f, 0.32f + (k / 3) * 0.45f, -3.1f), new Vector3(0.45f, 0.35f, 0.45f), new Vector3(90, 0, 0));
+                        LPart(house.transform, PrimitiveType.Capsule, sack, new Vector3(-1.0f - (k % 3) * 0.55f, 0.32f + (k / 3) * 0.45f, -3.1f), new Vector3(0.45f, 0.35f, 0.45f), new Vector3(90, 0, 0));
                     var miller = house.gameObject.AddComponent<MillerWork>();
-                    miller.door = new Vector3(0, 0, -2.9f); miller.pile = new Vector3(4.2f, 0, -4.2f);
+                    miller.door = new Vector3(0, 0, -2.9f); miller.pile = new Vector3(-4.2f, 0, -4.2f);      // the pile on the landward side
                     MillAt = m.transform;
                 }
             }

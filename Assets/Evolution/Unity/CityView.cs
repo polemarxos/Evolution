@@ -1134,9 +1134,12 @@ namespace Evolution.Game
                     float size = 22f + k * 7f;
                     var sky = isl.AddComponent<SkyIsland>(); sky.home = Ground(q, 420f + k * 60f);      // above the tallest towers of the age sky.seed = k * 1.9f;
                     isl.transform.position = sky.home;
-                    Part(isl.transform, PrimitiveType.Sphere, rock, new Vector3(0, -size * 0.3f, 0), new Vector3(size, size * 0.8f, size));
+                    // a rough rock root tapering to a point underneath, as if torn out of the ground
+                    Part(isl.transform, PrimitiveType.Sphere, rock, new Vector3(0, -size * 0.08f, 0), new Vector3(size, size * 0.3f, size));
+                    Part(isl.transform, PrimitiveType.Sphere, rock, new Vector3(size * 0.05f, -size * 0.3f, -size * 0.04f), new Vector3(size * 0.7f, size * 0.45f, size * 0.68f));
+                    Part(isl.transform, PrimitiveType.Sphere, rock, new Vector3(-size * 0.03f, -size * 0.55f, size * 0.02f), new Vector3(size * 0.38f, size * 0.5f, size * 0.36f));
                     Part(isl.transform, PrimitiveType.Cylinder, turf, new Vector3(0, 0.1f, 0), new Vector3(size * 0.98f, 0.3f, size * 0.98f));
-                    Part(isl.transform, PrimitiveType.Cylinder, under, new Vector3(0, -size * 0.66f, 0), new Vector3(size * 0.3f, 0.2f, size * 0.3f)).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                    Part(isl.transform, PrimitiveType.Cylinder, under, new Vector3(0, -size * 0.8f, 0), new Vector3(size * 0.16f, 0.2f, size * 0.16f)).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
                     for (int tr = 0; tr < 4; tr++)
                     {
                         float ta = tr * 1.6f;
