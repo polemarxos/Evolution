@@ -99,7 +99,11 @@ Shader "Evolution/Foliage"
             float h00 = frac(sin(dot(si, float2(12.7, 78.3))) * 43758.5453), h10 = frac(sin(dot(si + float2(1, 0), float2(12.7, 78.3))) * 43758.5453);
             float h01 = frac(sin(dot(si + float2(0, 1), float2(12.7, 78.3))) * 43758.5453), h11 = frac(sin(dot(si + float2(1, 1), float2(12.7, 78.3))) * 43758.5453);
             float spray = lerp(lerp(h00, h10, sf.x), lerp(h01, h11, sf.x), sf.y);
-            float bloom = saturate(_EvoBlossom) * blossomTree * step(grain, 0.15 + 0.5 * spray) * (1.0 - turn);
+            // each petal is a round fleck inside its grain cell, set off-centre (as squares, a camera right by the crown
+            // saw a grey-white checkerboard)
+            float2 jit = float2(frac(grain * 17.3), frac(grain * 29.1)) * 0.3 - 0.15;
+            float fleck = 1.0 - smoothstep(0.3, 0.42, length(frac(fuv) - 0.5 - jit));
+            float bloom = saturate(_EvoBlossom) * blossomTree * step(grain, 0.15 + 0.5 * spray) * fleck * (1.0 - turn);
             fixed3 petal = lerp(fixed3(0.95, 0.94, 0.92), fixed3(0.96, 0.82, 0.86), step(frac(IN.misc.x * 5.3), 0.4)) * (0.75 + lum * 0.6);
             c.rgb = lerp(c.rgb, petal, bloom * 0.9);
             // Winter: leaves drop (cut away), earliest trees first.

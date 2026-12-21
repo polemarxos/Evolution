@@ -56,6 +56,34 @@ namespace Evolution.Game
             feeders.Clear(); feeders.AddRange(feedersNext); feedersNext.Clear();
         }
 
+        public static int Teaching;
+        static bool CopyingReason(Person p) => p.action != null && p.action.reason != null && p.action.reason.StartsWith("Like ");
+
+        /// <summary>Learning by watching: a child copying a grown-up at work keeps its eyes on the grown-up's hands; the
+        /// grown-up looks round at the child every few seconds, as if to say "like this", and goes back to the work.</summary>
+        void TeachLook(Person p, Body b, float t)
+        {
+            if (p == null || !p.alive || b.head == null || b.hasLook) return;
+            if (p.AgeYears < 12f && CopyingReason(p) && p.action.other != null && p.action.other.alive && bodies.TryGetValue(p.action.other.id, out var mb))
+            {
+                Vector3 hands = mb.handR != null ? mb.handR.position : mb.rig.root.transform.position + Vector3.up * 0.6f;
+                if ((hands - b.head.position).sqrMagnitude < 6f * 6f) { b.hasLook = true; b.lookAt = hands; }
+                return;
+            }
+            if (!p.IsAdult || CraftOf(p) == CraftKind.None) return;
+            if (((t * 0.14f + p.id * 0.31f) % 1f) > 0.35f) return;
+            Vector3 me = b.rig.root.transform.position;
+            foreach (var kv in bodies)
+            {
+                var c = sim.Get(kv.Key);
+                if (c == null || !c.alive || c.AgeYears >= 12f || !CopyingReason(c) || c.action.other != p || kv.Value.head == null) continue;
+                if ((kv.Value.rig.root.transform.position - me).sqrMagnitude > 4f * 4f) continue;
+                b.hasLook = true; b.lookAt = kv.Value.head.position;
+                Teaching++;
+                return;
+            }
+        }
+
         /// <summary>Geese going over: anyone standing about outdoors looks up at them; small children point.</summary>
         void WatchBirds(Person p, Body b, float t)
         {

@@ -121,6 +121,10 @@ namespace Evolution.Game
                     bool on = rnd.NextDouble() < litShare;
                     float warm = 0.75f + (float)rnd.NextDouble() * 0.35f;
                     float blind = (float)rnd.NextDouble();
+                    // someone at home: a figure against the lit room (standing on the floor, head at about 0.56 of the storey)
+                    bool person = on && rnd.NextDouble() < 0.45;
+                    float pxC = win.x0 + (win.x1 - win.x0) * (0.25f + 0.5f * (float)rnd.NextDouble());
+                    float lampX = (float)rnd.NextDouble();
                     for (int y = 0; y < C; y++)
                         for (int x = 0; x < C; x++)
                         {
@@ -136,7 +140,21 @@ namespace Evolution.Game
                             {
                                 c = pane + new Color(n, n, n) + new Color(0.05f, 0.06f, 0.07f) * fy;       // sky reflected in the upper pane
                                 if (blind < 0.25f && fy > win.y1 - (win.y1 - win.y0) * 0.4f) c = new Color(0.75f, 0.72f, 0.65f);
-                                if (on) e = lit * warm * (fy > win.y1 - (win.y1 - win.y0) * 0.4f && blind < 0.25f ? 0.5f : 1f);
+                                if (on)
+                                {
+                                    e = lit * warm * (fy > win.y1 - (win.y1 - win.y0) * 0.4f && blind < 0.25f ? 0.5f : 1f);
+                                    // the room: brighter round a lamp, dimmer low down; curtains drawn back at the sides
+                                    float wx = (fx - win.x0) / (win.x1 - win.x0);
+                                    e *= 0.75f + 0.4f * Mathf.Exp(-((wx - lampX) * (wx - lampX)) * 8f) * Mathf.Clamp01((fy - win.y0) / (win.y1 - win.y0) + 0.3f);
+                                    if (s != Style.Glass && (wx < 0.12f || wx > 0.88f)) e *= 0.55f;
+                                    if (person)
+                                    {
+                                        float dx = fx - pxC, hy = 0.56f, hr = 0.045f;
+                                        bool head = dx * dx + (fy - hy) * (fy - hy) < hr * hr;
+                                        bool torso = fy < hy - hr * 0.8f && Mathf.Abs(dx) < 0.06f + (hy - fy) * 0.12f;
+                                        if (head || torso) e *= 0.1f;
+                                    }
+                                }
                             }
                             px[i] = c; ex[i] = e;
                             // depth: windows set back in the wall, a sill below each, brick courses in relief
@@ -251,6 +269,7 @@ namespace Evolution.Game
             float night = Mathf.Clamp01(Mathf.Max(Mathf.InverseLerp(18.3f, 20f, h), Mathf.InverseLerp(6.5f, 5f, h)));
             if (dark) night *= 0.03f;
             NightNow = night;                                    // a blackout: the windows and street lamps go out
+            HourNow = h; DayNow = world.DayOfYear; RainingNow = world.raining;
             // rain: the streets darken and shine, more so the wetter they are
             {
                 float wet = sim != null && sim.world != null ? Mathf.Clamp01(sim.world.wet * (sim.world.raining ? 1.2f : 1f)) : 0f;
@@ -290,6 +309,72 @@ namespace Evolution.Game
             if (glowMat != null) glowMat.SetColor("_Color", Color.Lerp(new Color(0.75f, 0.74f, 0.7f), new Color(1f, 0.85f, 0.6f) * 3f, night));
         }
         float lastNight = -1f, lastSnow = -1f, lastWet = -1f;
+        /// <summary>The hour, day and rain for the town's clocks (markets, fireworks).</summary>
+        public static float HourNow; public static int DayNow; public static bool RainingNow;
+        public static Vector3 MarketAt;
+        public readonly List<Fireworks> fireworks = new List<Fireworks>();
+
+        /// <summary>A market square in a park: six stalls with striped awnings in two rows facing the fountain, goods on the
+        /// counters, a stallholder behind each, shoppers in front; lanterns strung over the aisle for the summer night market.</summary>
+        void BuildMarket(Transform pg, Era era, int pi, CreatureView pcv, System.Random rnd)
+        {
+            var mk = new GameObject("Market stalls").transform; mk.SetParent(pg, false);
+            var hours = mk.gameObject.AddComponent<MarketHours>();
+            var folk = new GameObject("Market people"); folk.transform.SetParent(mk, false);
+            var lanterns = new GameObject("Lanterns"); lanterns.transform.SetParent(mk, false);
+            var wood = Plain("StallWood", new Color(0.4f, 0.28f, 0.17f), 0.15f);
+            var white = Plain("AwningWhite", new Color(0.9f, 0.88f, 0.82f), 0.1f);
+            Color[] canv = { new Color(0.6f, 0.12f, 0.1f), new Color(0.15f, 0.35f, 0.2f), new Color(0.15f, 0.25f, 0.5f), new Color(0.85f, 0.6f, 0.15f) };
+            Color[] goods = { new Color(0.75f, 0.1f, 0.08f), new Color(0.95f, 0.55f, 0.1f), new Color(0.35f, 0.6f, 0.2f), new Color(0.9f, 0.8f, 0.3f), new Color(0.45f, 0.2f, 0.45f), new Color(0.55f, 0.36f, 0.18f), new Color(0.85f, 0.85f, 0.8f) };
+            int st = 0;
+            foreach (float sx in new[] { -5.4f, 5.4f })
+                for (int r = 0; r < 3; r++)
+                {
+                    var stall = new GameObject("Stall").transform; stall.SetParent(mk, false);
+                    stall.localPosition = new Vector3(sx, 0f, (r - 1) * 3.4f); stall.localRotation = Quaternion.Euler(0f, sx > 0f ? -90f : 90f, 0f);
+                    foreach (float px in new[] { -1.05f, 1.05f }) foreach (float pz in new[] { -0.55f, 0.55f })
+                            Part(stall, PrimitiveType.Cylinder, wood, new Vector3(px, 1.1f, pz), new Vector3(0.06f, 1.1f, 0.06f));
+                    Part(stall, PrimitiveType.Cube, wood, new Vector3(0f, 0.45f, 0.3f), new Vector3(2.2f, 0.9f, 0.8f));
+                    for (int k = 0; k < 3; k++)
+                        Part(stall, PrimitiveType.Cube, Plain("Goods" + ((st * 3 + k) % goods.Length), goods[(st * 3 + k) % goods.Length], 0.3f), new Vector3((k - 1) * 0.68f, 0.96f, 0.32f), new Vector3(0.58f, 0.13f, 0.55f));
+                    var cm = Plain("Awning" + (st % canv.Length), canv[st % canv.Length], 0.1f);
+                    for (int sp = 0; sp < 4; sp++)
+                        Part(stall, PrimitiveType.Cube, sp % 2 == 0 ? cm : white, new Vector3(-0.9f + sp * 0.6f, 2.28f, 0.1f), new Vector3(0.6f, 0.04f, 1.7f), new Vector3(-12f, 0f, 0f));
+                    var seller = pcv.MakeExtra(pi * 53 + st, (int)era, folk.transform);
+                    if (seller != null)
+                    {
+                        seller.transform.SetPositionAndRotation(stall.TransformPoint(0f, 0f, -0.55f), stall.rotation);
+                        pcv.PlayExtra(seller, rnd.NextDouble() < 0.5 ? "Idle_Talking_Loop" : "Idle_Loop", (float)rnd.NextDouble());
+                    }
+                    int shoppers = rnd.Next(1, 3);
+                    for (int k = 0; k < shoppers; k++)
+                    {
+                        var shopper = (k == 1 && rnd.NextDouble() < 0.4) ? pcv.MakeChildExtra(pi * 59 + st * 3 + k, (int)era, folk.transform) : pcv.MakeExtra(pi * 59 + st * 3 + k, (int)era, folk.transform);
+                        if (shopper == null) continue;
+                        shopper.transform.SetPositionAndRotation(stall.TransformPoint((k == 0 ? -0.5f : 0.55f) + (float)rnd.NextDouble() * 0.2f, 0f, 1.25f + (float)rnd.NextDouble() * 0.3f), stall.rotation * Quaternion.Euler(0f, 180f + (k == 0 ? 15f : -20f), 0f));
+                        pcv.PlayExtra(shopper, rnd.NextDouble() < 0.6 ? "Idle_Talking_Loop" : "Idle_Loop", (float)rnd.NextDouble());
+                    }
+                    st++;
+                }
+            // lanterns: paper lanterns strung across the aisle, sagging between the awnings
+            var lamp = Glow(new Color(1f, 0.62f, 0.3f) * 1.8f);
+            for (int r = 0; r < 3; r++)
+            {
+                float z = (r - 1) * 3.4f;
+                for (int k = 0; k <= 10; k++)
+                {
+                    float u = k / 10f;
+                    var p = new Vector3(Mathf.Lerp(-4.3f, 4.3f, u), 2.75f - Mathf.Sin(u * Mathf.PI) * 0.45f, z);
+                    var l = Part(lanterns.transform, PrimitiveType.Sphere, lamp, p, new Vector3(0.24f, 0.3f, 0.24f));
+                    l.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                }
+            }
+            var ll = new GameObject("Lantern light").AddComponent<Light>(); ll.transform.SetParent(lanterns.transform, false); ll.transform.localPosition = new Vector3(0f, 2.4f, 0f);
+            ll.type = LightType.Point; ll.range = 12f; ll.intensity = 1.6f; ll.color = new Color(1f, 0.7f, 0.4f); ll.shadows = LightShadows.None;
+            lanterns.SetActive(false);
+            hours.people = folk; hours.lanterns = lanterns;
+            if (MarketAt == Vector3.zero) MarketAt = mk.position;
+        }
         readonly List<GameObject> festiveLights = new List<GameObject>();
         /// <summary>For the visual test: festive light strings made / lit.</summary>
         public bool FestiveCentre(out Vector3 c)
@@ -674,6 +759,8 @@ namespace Evolution.Game
                         var jm = jet.main; jm.startLifetime = 1.1f; jm.startSpeed = new ParticleSystem.MinMaxCurve(3f, 4f); jm.gravityModifier = 1f; jm.maxParticles = 200;
                         var js = jet.shape; js.angle = 12f;
                         if (pcv == null) continue;
+                        // every other park from the steam towns on is the market square: stalls round the fountain
+                        if (era >= Era.Industry && pi % 2 == 1) { BuildMarket(pg.transform, era, pi, pcv, rnd); continue; }
                         for (int b = 0; b < 2; b++)
                         {
                             float a = b * Mathf.PI + pi;
@@ -736,6 +823,12 @@ namespace Evolution.Game
                 Holder(root.transform, "Lawns", lawn.Make("Lawns"), era >= Era.EnginesAndWires
                     ? StructureVisuals.Mat("grass", 4f, new Color(0.6f, 0.72f, 0.52f), 0.03f, "Ground")
                     : StructureVisuals.Mat("gravel", 2.5f, new Color(0.78f, 0.74f, 0.66f), 0.04f, "Ground"), false);
+                if (era >= Era.Industry)
+                {
+                    var fw = new GameObject("Fireworks"); fw.transform.SetParent(root.transform, false);
+                    fw.transform.position = Ground(centre);
+                    fireworks.Add(fw.AddComponent<Fireworks>());
+                }
                 if (era >= Era.EnginesAndWires)
                 {
                     // strings of coloured bulbs across the central streets, sagging between the lamp posts

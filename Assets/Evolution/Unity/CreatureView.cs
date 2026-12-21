@@ -110,6 +110,8 @@ namespace Evolution.Game
                 smr.sharedMaterials = mats;
             }
             if (hairs.Count > 0) { int keep = rnd.Next(hairs.Count); for (int i = 0; i < hairs.Count; i++) hairs[i].gameObject.SetActive(i == keep); }
+            // from the Bronze Age villages on: real clothes of the age (top, trousers or a skirt, shoes) instead of the hide tunic
+            if (era >= 2) DressExtra(rig, era, female, rnd);
             rig.scale = (female ? 1.64f : 1.77f) * (0.94f + (float)rnd.NextDouble() * 0.1f) / humanBaseHeight;
             float girth = 0.92f + (float)rnd.NextDouble() * 0.2f;      // slighter and stouter builds
             rig.model.localScale = new Vector3(rig.scale * girth, rig.scale, rig.scale * girth);
@@ -138,6 +140,42 @@ namespace Evolution.Game
                     break;
                 }
             return go;
+        }
+
+        static SkinnedMeshRenderer BodyMesh(Transform model)
+        {
+            foreach (var smr in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                if (smr.name.StartsWith("SuperHero", System.StringComparison.OrdinalIgnoreCase)) return smr;
+            return null;
+        }
+
+        void DressExtra(Rig rig, int era, bool female, System.Random rnd)
+        {
+            var body = BodyMesh(rig.model); if (body == null) return;
+            var style = Outfit.For(era, female, (float)rnd.NextDouble(), (float)rnd.NextDouble());
+            var o = Outfit.Dress(body, style, ClothMaterial(), Outfit.ShoeMaterial());
+            if (o == null) return;
+            foreach (var smr in rig.model.GetComponentsInChildren<SkinnedMeshRenderer>(true)) if (smr.name.StartsWith("Hide_Clothes")) smr.gameObject.SetActive(false);
+            ColourOutfit(o, era, rnd.Next(1000), rnd.Next(1000), rnd.Next(1000), rnd.NextDouble() < (era >= 9 ? 0.6 : 0.15), 0f, 0f);
+        }
+
+        static readonly MaterialPropertyBlock outfitBlock = new MaterialPropertyBlock();
+        /// <summary>Colours the pieces of an outfit: a dress or a suit (one colour) now and then, wet and snowy like the rest.</summary>
+        static void ColourOutfit(Outfit.Pieces o, int era, int dTop, int dLegs, int dShoe, bool matching, float wet, float snow)
+        {
+            Color top = Outfit.TopColor(era, dTop);
+            Color legs = matching ? top : Outfit.LegsColor(era, dLegs);
+            float gloss = era >= 9 ? 0.55f : era >= 7 ? 0.2f : 0.1f;
+            void Set(Renderer r, Color c, float g)
+            {
+                if (r == null) return;
+                outfitBlock.Clear(); outfitBlock.SetColor(ColorId, Weathered(c, wet, snow)); outfitBlock.SetFloat("_Glossiness", Mathf.Min(0.9f, g + wet * 0.35f));
+                r.SetPropertyBlock(outfitBlock);
+            }
+            Set(o.top, top, gloss); Set(o.legs, legs, gloss * 0.6f);
+            // a long dress is all one cloth; a knee skirt can differ from the blouse
+            Set(o.skirt, era <= 6 || matching ? top : Outfit.TopColor(era, dLegs + 3), gloss);
+            Set(o.shoes, Outfit.ShoeColor(era, dShoe), 0.4f);
         }
 
         static readonly Dictionary<Color, Material> accMats = new Dictionary<Color, Material>();
@@ -292,6 +330,7 @@ namespace Evolution.Game
         class Body
         {
             public Rig rig;
+            public Outfit.Pieces outfit;      // clothes of the age cut from the body (Bronze Age on, woven cloth)
             public GameObject wrap; public int wrapMode;
             public Transform handR, handL, lowerArmR, spine, head;
             public Transform upperArmR, upperArmL, lowerArmL, pelvis, neck;
@@ -1922,9 +1961,25 @@ namespace Evolution.Game
                 b.loincloth.gameObject.SetActive(!p.wearsClothes && p.AgeYears >= 2f);
                 mpb.Clear(); mpb.SetColor(ColorId, Leather * (0.75f + (p.id % 4) * 0.1f)); b.loincloth.SetPropertyBlock(mpb);
             }
+            bool dress = b.clothes != null && !b.babyBody && p.wearsClothes && p.clothesCloth && era >= 2 && p.Stage != LifeStage.Baby && b.rig.model != null;
+            if (dress)
+            {
+                var st = Outfit.For(era, b.female, (Mathf.Abs(p.id * 7919 + 13) % 1000) / 1000f, (Mathf.Abs(p.id * 104729 + 7) % 1000) / 1000f);
+                if (b.outfit == null || b.outfit.top == null || b.outfit.key != st.Key)
+                {
+                    b.outfit?.Destroy();
+                    var bodyMesh = BodyMesh(b.rig.model);
+                    b.outfit = bodyMesh != null ? Outfit.Dress(bodyMesh, st, ClothMaterial(), Outfit.ShoeMaterial()) : null;
+                }
+            }
+            if (b.outfit != null)
+            {
+                b.outfit.SetActive(dress);
+                if (dress) ColourOutfit(b.outfit, era, p.id * 7 + p.bornDay, p.id * 5 + p.bornDay, p.id * 3, p.id % 7 == 0 || era >= 9 && p.id % 3 != 0, wetL, snowL);
+            }
             if (b.clothes != null)
             {
-                b.clothes.gameObject.SetActive(p.wearsClothes && p.Stage != LifeStage.Baby && p.AgeYears >= 1f);
+                b.clothes.gameObject.SetActive(p.wearsClothes && p.Stage != LifeStage.Baby && p.AgeYears >= 1f && !(dress && b.outfit != null));
                 mpb.Clear();
                 // Hide is brown leather; woven cloth is pale linen or wool, each person's a little different.
                 Color cloth = p.clothesCloth ? Color.Lerp(new Color(0.85f, 0.8f, 0.68f), new Color(0.55f, 0.32f, 0.22f), (p.id % 5) / 5f) : Leather * (0.8f + (p.id % 5) * 0.1f);
@@ -2731,6 +2786,7 @@ namespace Evolution.Game
                 if (b.neck != null && b.grief > 0.4f) b.neck.rotation = Quaternion.AngleAxis(22f * Mathf.Clamp01((b.grief - 0.4f) * 2.5f), f * Vector3.right) * b.neck.rotation;
                 if (b.spine != null && b.cold > 0.35f) b.spine.rotation = Quaternion.AngleAxis(Mathf.Sin(t * 38f + kv.Key) * 1.6f * Mathf.Clamp01((b.cold - 0.35f) * 3f), f * Vector3.forward) * b.spine.rotation;
                 if (b.spine != null && b.fear > 0.5f) b.spine.rotation = Quaternion.AngleAxis(10f * Mathf.Clamp01((b.fear - 0.5f) * 2f), f * Vector3.right) * b.spine.rotation;
+                TeachLook(sim.Get(kv.Key), b, t);
                 WatchBirds(sim.Get(kv.Key), b, t);
                 if (b.hasLook && b.head != null)
                 {

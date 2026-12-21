@@ -352,8 +352,15 @@ namespace Evolution.Game
                             Place(cam, world, hearth + new Vec2(-1.8f, -2.2f), 1.3f, hearth, 0.5f);
                             for (int i = 0; i < 3; i++) yield return null;
                             yield return Shot("51_cooking_spit");
+                            CreatureView.TestStew = true;
+                            for (int i = 0; i < 3; i++) yield return null;
+                            Place(cam, world, hearth + new Vec2(-1.3f, -1.5f), 1.2f, hearth, 0.45f);
+                            for (int i = 0; i < 2; i++) yield return null;
+                            yield return Shot("51b_cooking_stew");
+                            CreatureView.TestStew = false;
                             Place(cam, world, kid.pos + new Vec2(1.8f, -1.6f), 1.0f, (kid.pos + potter.pos) * 0.5f, 0.4f);
                             for (int i = 0; i < 10; i++) yield return null;
+                            log.AppendLine($"52: teaching looks {CreatureView.Teaching}");
                             yield return Shot("52_child_copying");
                             Vec2 away = new Vec2(0.6f, -0.8f);
                             var girl = sim.SpawnForTest(Sex.Female, 4.5f, mother.tribe); girl.motherId = mother.id; girl.pos = mother.pos + new Vec2(1.6f, -0.4f);
@@ -1927,6 +1934,42 @@ namespace Evolution.Game
                         Look(ca + new Vector3(5f, 2.2f, 6f), ca + new Vector3(0f, 0.9f, 0f));
                         for (int i = 0; i < 1; i++) yield return null;
                         yield return Shot(tag + "_cafe");
+                    }
+                    log.AppendLine($"{tag}: outfits made {Outfit.Made}");
+                    // the market stalls by day and the night market; lit windows with people in them; fireworks
+                    if (CityView.MarketAt != Vector3.zero)
+                    {
+                        var ma = CityView.MarketAt;
+                        MarketHours.TestOpen = true;
+                        for (int i = 0; i < 2; i++) yield return null;
+                        Look(ma + new Vector3(2.5f, 2.3f, -9.5f), ma + Vector3.up * 1.0f);
+                        for (int i = 0; i < 1; i++) yield return null;
+                        yield return Shot(tag + "_market_stalls");
+                        long keepMk = world.minute;
+                        world.minute += (long)(((21.5f - world.HourOfDay) + 24f) % 24f * 60f);
+                        MarketHours.TestNight = true;
+                        for (int i = 0; i < 3; i++) yield return null;
+                        Look(ma + new Vector3(-2f, 2.4f, -9f), ma + Vector3.up * 1.4f);
+                        for (int i = 0; i < 1; i++) yield return null;
+                        yield return Shot(tag + "_night_market");
+                        var mid = net.Middle;
+                        Look(mid + new Vector3(10f, 3f, -16f), mid + new Vector3(0f, 9f, 0f));
+                        for (int i = 0; i < 1; i++) yield return null;
+                        yield return Shot(tag + "_windows_night");
+                        Fireworks fw = null; float fd = float.MaxValue;
+                        foreach (var f2 in CityView.Instance.fireworks) if (f2 != null) { float d2 = (f2.transform.position - ma).sqrMagnitude; if (d2 < fd) { fd = d2; fw = f2; } }
+                        if (fw != null)
+                        {
+                            fw.TestBurst(new Vector3(-25f, 95f, 10f), 0); fw.TestBurst(new Vector3(20f, 120f, -5f), 1); fw.TestBurst(new Vector3(0f, 80f, -20f), 2);
+                            for (int i = 0; i < 1; i++) yield return null;
+                            var fp = fw.transform.position;
+                            Look(fp + new Vector3(-150f, 30f, -120f), fp + Vector3.up * 90f);
+                            log.AppendLine($"{tag}: firework bursts {Fireworks.Bursts}");
+                            yield return Shot(tag + "_fireworks");
+                        }
+                        MarketHours.TestOpen = false; MarketHours.TestNight = false;
+                        world.minute = keepMk;
+                        for (int i = 0; i < 2; i++) yield return null;
                     }
                 }
                 yield return CityShot("21_industrial_town", Era.EnginesAndWires, 20000f, 0.8f, 11f, 70f, 170f);

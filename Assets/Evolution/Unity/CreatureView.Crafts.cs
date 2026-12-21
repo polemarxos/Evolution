@@ -11,9 +11,9 @@ namespace Evolution.Game
     /// </summary>
     public partial class CreatureView
     {
-        enum CraftKind { None, Stone, Metal, Kiln, Pottery, Hide, Loom, Spit, Fish, Bake }
+        enum CraftKind { None, Stone, Metal, Kiln, Pottery, Hide, Loom, Spit, Fish, Bake, Stew }
 
-        class Site { public GameObject go; public CraftKind kind; public Transform grow; public bool used; }
+        class Site { public GameObject go; public CraftKind kind; public Transform grow, extra; public bool used; }
 
         readonly Dictionary<int, Site> sites = new Dictionary<int, Site>();
         readonly Dictionary<int, float> nextStrike = new Dictionary<int, float>();
@@ -38,7 +38,8 @@ namespace Evolution.Game
                 case Idea.Clothing: return CraftKind.Hide;
                 case Idea.Weaving: return CraftKind.Loom;
                 case Idea.Baking: return CraftKind.Bake;
-                case Idea.Cooking: return a.item == Item.CookedMeat ? CraftKind.Spit : CraftKind.Fish;
+                // once there are pots, every other cook stews the meat in a clay pot on three stones instead of roasting it
+                case Idea.Cooking: return a.item == Item.CookedMeat ? (p.Knows(Idea.Pottery) && (p.id & 1) == 0 || TestStew ? CraftKind.Stew : CraftKind.Spit) : CraftKind.Fish;
             }
             return CraftKind.None;
         }
@@ -60,7 +61,7 @@ namespace Evolution.Game
             Vector3 hand = b.handR != null ? b.handR.position : root + Vector3.up * 0.6f * b.rig.scale + face * 0.3f;
 
             // the work place in front of them: anvil stone, hide frame, pot, loom
-            bool cooking = kind == CraftKind.Spit || kind == CraftKind.Fish || kind == CraftKind.Bake;
+            bool cooking = kind == CraftKind.Spit || kind == CraftKind.Fish || kind == CraftKind.Bake || kind == CraftKind.Stew;
             Fire hearth = cooking ? world.NearestFire(p.pos, 8f) : null;
             if (kind != CraftKind.Kiln && (!cooking || hearth != null))
             {
@@ -85,7 +86,10 @@ namespace Evolution.Game
                     float pr = Progress(p);
                     if (kind == CraftKind.Pottery) s.grow.localScale = new Vector3(1.4f, 0.4f + pr * 1.0f, 1.4f);
                     else if (kind == CraftKind.Loom) s.grow.localScale = new Vector3(1f, 0.08f + pr * 0.92f, 1f);
+                    else if (kind == CraftKind.Stew) s.grow.localRotation = Quaternion.Euler(0f, t * 70f % 360f, 0f);      // the ladle goes round
                 }
+                if (kind == CraftKind.Stew && s.extra != null)
+                    s.extra.localPosition = new Vector3(0f, 0.535f + Mathf.Sin(t * 9f + p.id) * 0.004f, 0f);      // the stew simmers
             }
 
             if (!nextStrike.TryGetValue(p.id, out float due)) due = t + Random.Range(0f, 0.6f);
@@ -131,6 +135,10 @@ namespace Evolution.Game
                 case CraftKind.Spit: case CraftKind.Fish: case CraftKind.Bake:
                     nextStrike[p.id] = t + Random.Range(1.2f, 2.4f);
                     if (hearth != null) am?.PlayWork(SfxSynth.Sizzle(Random.Range(0, 3)), WorldView.ToWorld(world, hearth.pos, 0.5f), 0.4f, Random.Range(0.9f, 1.1f), 18f);
+                    break;
+                case CraftKind.Stew:
+                    nextStrike[p.id] = t + Random.Range(0.6f, 1.4f);
+                    if (hearth != null) am?.PlayWork(SfxSynth.Plip(Random.Range(0, 3)), WorldView.ToWorld(world, hearth.pos, 0.5f), 0.22f, Random.Range(0.5f, 0.7f), 14f);
                     break;
                 case CraftKind.Loom:
                     nextStrike[p.id] = t + Random.Range(1.8f, 2.8f);
@@ -197,6 +205,17 @@ namespace Evolution.Game
                 case CraftKind.Bake:
                     Piece(Bake(), s.go.transform, Vector3.zero, Vector3.one, out dummy);
                     break;
+                case CraftKind.Stew:
+                {
+                    Piece(StewPot(), s.go.transform, Vector3.zero, Vector3.one, out dummy);
+                    Piece(StewSurface(), s.go.transform, new Vector3(0f, 0.535f, 0f), Vector3.one, out s.extra);
+                    var pivot = new GameObject("ladle").transform; pivot.SetParent(s.go.transform, false);
+                    Piece(Ladle(), pivot, Vector3.zero, Vector3.one, out dummy);
+                    s.grow = pivot;
+                    var steam = VillageView.Puff(s.go.transform, new Vector3(0f, 0.6f, 0f), 0.22f, new Color(0.92f, 0.92f, 0.92f, 0.32f), 7f);
+                    var sm = steam.main; sm.startLifetime = 2.6f; sm.startSpeed = new ParticleSystem.MinMaxCurve(0.4f, 0.8f); sm.maxParticles = 60;
+                    break;
+                }
                 case CraftKind.Loom:
                 {
                     var tilt = new GameObject("loom").transform; tilt.SetParent(s.go.transform, false);
@@ -249,6 +268,36 @@ namespace Evolution.Game
             for (int i = 0; i < 3; i++)
                 b.Blob(new Vector3(0.36f + i * 0.09f, 0.09f, 0.05f + (i % 2) * 0.1f), new Vector3(0.07f, 0.018f, 0.07f), G(0.78f, 0.6f, 0.36f), 0.1f, 3, 8);
             return bakeMesh = b.Build("BakingStone");
+        }
+
+        public static bool TestStew;
+        static Mesh stewPotMesh, stewTopMesh, ladleMesh;
+        /// <summary>A round-bellied clay pot sitting in the fire on three stones, sooty at the bottom.</summary>
+        static Mesh StewPot()
+        {
+            if (stewPotMesh != null) return stewPotMesh;
+            var b = new MeshBuilder(59);
+            var clay = G(0.55f, 0.33f, 0.21f);
+            for (int i = 0; i < 3; i++) { float a = i * 2.094f + 0.4f; b.Blob(new Vector3(Mathf.Cos(a) * 0.27f, 0.07f, Mathf.Sin(a) * 0.27f), new Vector3(0.1f, 0.08f, 0.09f), StoneGrey * 0.75f, 0.1f, 3, 8); }
+            b.Blob(new Vector3(0f, 0.2f, 0f), new Vector3(0.2f, 0.12f, 0.2f), G(0.16f, 0.12f, 0.1f), 0.03f, 4, 10);       // soot
+            b.Blob(new Vector3(0f, 0.32f, 0f), new Vector3(0.25f, 0.2f, 0.25f), clay, 0.03f, 4, 10);
+            b.Cylinder(new Vector3(0f, 0.45f, 0f), new Vector3(0f, 0.56f, 0f), 0.17f, 0.19f, 14, clay * 0.92f, false);
+            return stewPotMesh = b.Build("StewPot");
+        }
+        static Mesh StewSurface()
+        {
+            if (stewTopMesh != null) return stewTopMesh;
+            var b = new MeshBuilder(60);
+            b.Blob(Vector3.zero, new Vector3(0.165f, 0.012f, 0.165f), G(0.42f, 0.27f, 0.14f), 0.15f, 3, 12);
+            for (int i = 0; i < 6; i++) b.Blob(new Vector3(Mathf.Cos(i * 1.3f) * 0.08f, 0.01f, Mathf.Sin(i * 1.7f) * 0.08f), new Vector3(0.025f, 0.012f, 0.025f), i % 2 == 0 ? G(0.75f, 0.45f, 0.2f) : G(0.35f, 0.45f, 0.2f), 0.2f, 2, 6);
+            return stewTopMesh = b.Build("Stew");
+        }
+        static Mesh Ladle()
+        {
+            if (ladleMesh != null) return ladleMesh;
+            var b = new MeshBuilder(61);
+            b.Cylinder(new Vector3(0.07f, 0.5f, 0f), new Vector3(0.2f, 0.92f, 0.02f), 0.014f, 0.012f, 6, Wood * 0.8f);
+            return ladleMesh = b.Build("Ladle");
         }
 
         /// <summary>A short glow of light (a hammer blow, the kiln flaring).</summary>

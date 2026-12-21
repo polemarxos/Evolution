@@ -129,6 +129,20 @@ namespace Evolution.Game
             return Make("chop" + variant, 0.3f, (i, r) => { float t = i / (float)Rate; float n = Noise(r); return a.Run(n) * Mathf.Exp(-t * 25f) * 4f + b.Run(n) * Mathf.Exp(-t * 80f); }, 300 + variant);
         }
 
+        /// <summary>A firework shell bursting: a sharp bang, a short boom and, for some, a long crackle of falling stars.</summary>
+        public static AudioClip Firework(int variant)
+        {
+            var low = new Filter(90f + variant * 15f, 120f); var hi = new Filter(2600f, 3000f); var mid = new Filter(700f, 900f);
+            float len = variant % 2 == 0 ? 2.6f : 1.4f;
+            return Make("firework" + variant, len, (i, r) =>
+            {
+                float t = i / (float)Rate; float n = Noise(r);
+                float bang = Mathf.Exp(-t * 18f), boom = Mathf.Exp(-t * 3.5f);
+                float crackle = variant % 2 == 0 && t > 0.35f && r.NextDouble() < 0.004 * Mathf.Exp(-(t - 0.35f) * 1.2f) ? 1f : 0f;
+                return mid.Run(n) * bang * 3f + low.Run(n) * boom * 5f + hi.Run(n) * bang * 0.8f + crackle * Noise(r) * 0.8f;
+            }, 470 + variant);
+        }
+
         /// <summary>Thunder: a crack (near strikes) and a long rolling rumble.</summary>
         public static AudioClip Thunder(int variant)
         {
