@@ -1877,6 +1877,43 @@ namespace Evolution.Game
                         for (int i = 0; i < 1; i++) yield return null;
                         yield return Shot(tag + "_rooftops");
                     }
+                    if (CityView.PlaygroundAt != Vector3.zero)
+                    {
+                        var pl = CityView.PlaygroundAt;
+                        Look(pl + new Vector3(6f, 2.6f, -7f), pl + Vector3.up * 1f);
+                        for (int i = 0; i < 1; i++) yield return null;
+                        yield return Shot(tag + "_playground");
+                    }
+                    // people up close on the pavement: hats, bags, children
+                    {
+                        var crowd = GameObject.Find("Crowd");
+                        if (crowd != null && crowd.transform.childCount > 3)
+                        {
+                            Transform who = null;
+                            foreach (Transform c in crowd.transform) if (c.gameObject.activeInHierarchy) { who = c; break; }
+                            if (who != null)
+                            {
+                                TrafficNet.TestHold = true;
+                                Look(who.position + who.forward * 3.2f + who.right * 1.2f + Vector3.up * 1.6f, who.position + Vector3.up * 1.2f);
+                                for (int i = 0; i < 1; i++) yield return null;
+                                yield return Shot(tag + "_people");
+                                // and in the rain: umbrellas up, the street dark and shining
+                                bool keepRain = world.raining; float keepWet = world.wet;
+                                world.raining = true; world.wet = 1f; CreatureView.TestUmbrellas = true;
+                                for (int i = 0; i < 3; i++) yield return null;
+                                log.AppendLine($"{tag}: umbrellas up {CreatureView.UmbrellasUp}");
+                                Look(who.position + who.forward * 6f + who.right * 2f + Vector3.up * 2.2f, who.position + Vector3.up * 1.2f);
+                                for (int i = 0; i < 1; i++) yield return null;
+                                yield return Shot(tag + "_rain");
+                                world.raining = keepRain; world.wet = keepWet; CreatureView.TestUmbrellas = false;
+                                TrafficNet.TestHold = false;
+                            }
+                        }
+                    }
+                    TrafficNet.TestPloughs = true;
+                    for (int i = 0; i < 3; i++) yield return null;
+                    log.AppendLine($"{tag}: snow ploughs {TrafficNet.Ploughs}");
+                    TrafficNet.TestPloughs = false;
                     if (CityView.ParkAt != Vector3.zero)
                     {
                         var pa = CityView.ParkAt;

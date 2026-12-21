@@ -177,7 +177,7 @@ namespace Evolution.Game
         }
 
         static Material shopGlassMat;
-        public static Vector3 CafeAt, ParkAt; public static Transform SkyIslandAt;
+        public static Vector3 CafeAt, ParkAt, PlaygroundAt; public static Transform SkyIslandAt;
         /// <summary>Shop windows: dark reflective glass by day, warmly lit at night (on the night-glow list).</summary>
         static Material ShopGlass()
         {
@@ -251,6 +251,20 @@ namespace Evolution.Game
             float night = Mathf.Clamp01(Mathf.Max(Mathf.InverseLerp(18.3f, 20f, h), Mathf.InverseLerp(6.5f, 5f, h)));
             if (dark) night *= 0.03f;
             NightNow = night;                                    // a blackout: the windows and street lamps go out
+            // rain: the streets darken and shine, more so the wetter they are
+            {
+                float wet = sim != null && sim.world != null ? Mathf.Clamp01(sim.world.wet * (sim.world.raining ? 1.2f : 1f)) : 0f;
+                if (roadNew != null && Mathf.Abs(wet - lastWet) > 0.03f)
+                {
+                    lastWet = wet;
+                    roadNew.SetFloat("_Glossiness", Mathf.Lerp(0.05f, 0.78f, wet)); roadOld.SetFloat("_Glossiness", Mathf.Lerp(0.15f, 0.7f, wet));
+                    if (Shader.GetGlobalFloat("_EvoSnow") < 0.05f)
+                    {
+                        roadNew.color = Color.Lerp(new Color(0.36f, 0.34f, 0.31f), new Color(0.2f, 0.19f, 0.18f), wet);
+                        roadOld.color = Color.Lerp(new Color(0.34f, 0.31f, 0.28f), new Color(0.2f, 0.18f, 0.16f), wet);
+                    }
+                }
+            }
             // winter: snow settles on the roofs and, trodden and ploughed, greys the streets
             float snow = Shader.GetGlobalFloat("_EvoSnow");
             if (roofMat != null && Mathf.Abs(snow - lastSnow) > 0.02f)
@@ -275,7 +289,7 @@ namespace Evolution.Game
                 if (m != null) m.SetColor("_EmissionColor", m == shopGlassMat ? new Color(1f, 0.74f, 0.45f) * 0.3f * night : Color.white * 1.2f * night);
             if (glowMat != null) glowMat.SetColor("_Color", Color.Lerp(new Color(0.75f, 0.74f, 0.7f), new Color(1f, 0.85f, 0.6f) * 3f, night));
         }
-        float lastNight = -1f, lastSnow = -1f;
+        float lastNight = -1f, lastSnow = -1f, lastWet = -1f;
         readonly List<GameObject> festiveLights = new List<GameObject>();
         /// <summary>For the visual test: festive light strings made / lit.</summary>
         public bool FestiveCentre(out Vector3 c)
@@ -678,6 +692,42 @@ namespace Evolution.Game
                             if (walker == null) continue;
                             var st = walker.AddComponent<Stroller>(); st.centre = gp; st.radius = 6.2f + w * 0.6f; st.speed = w == 0 ? 1.1f : -1.0f; st.phase = w * 2.5f + pi;
                             pcv.PlayExtra(walker, "Walk_Loop", (float)rnd.NextDouble());
+                        }
+                        // the playground: a swing frame with children swinging, a slide, and two kicking a ball about
+                        if (era >= Era.Industry && pi % 2 == 0)
+                        {
+                            var play = new GameObject("Playground").transform; play.SetParent(pg.transform, false); play.localPosition = new Vector3(-7.5f, 0f, 3.5f);
+                            var steel = Plain("PlaySteel", era >= Era.Modern ? new Color(0.85f, 0.25f, 0.15f) : new Color(0.2f, 0.25f, 0.22f), 0.4f, 0.4f);
+                            foreach (float x in new[] { -1.6f, 1.6f }) { Part(play, PrimitiveType.Cylinder, steel, new Vector3(x, 1.1f, -0.5f), new Vector3(0.08f, 1.15f, 0.08f), new Vector3(-22, 0, 0)); Part(play, PrimitiveType.Cylinder, steel, new Vector3(x, 1.1f, 0.5f), new Vector3(0.08f, 1.15f, 0.08f), new Vector3(22, 0, 0)); }
+                            Part(play, PrimitiveType.Cylinder, steel, new Vector3(0, 2.15f, 0), new Vector3(0.08f, 1.7f, 0.08f), new Vector3(0, 0, 90));
+                            for (int sw = 0; sw < 2; sw++)
+                            {
+                                var piv = new GameObject("Swing").transform; piv.SetParent(play, false); piv.localPosition = new Vector3(sw == 0 ? -0.7f : 0.7f, 2.15f, 0);
+                                Part(piv, PrimitiveType.Cube, darkMetal, new Vector3(-0.22f, -0.8f, 0), new Vector3(0.02f, 1.6f, 0.02f));
+                                Part(piv, PrimitiveType.Cube, darkMetal, new Vector3(0.22f, -0.8f, 0), new Vector3(0.02f, 1.6f, 0.02f));
+                                Part(piv, PrimitiveType.Cube, Plain("SwingSeat", new Color(0.15f, 0.15f, 0.15f), 0.3f), new Vector3(0, -1.6f, 0), new Vector3(0.5f, 0.05f, 0.22f));
+                                var kid = pcv.MakeChildExtra(pi * 41 + sw, (int)era, piv);
+                                if (kid != null) { kid.transform.localPosition = new Vector3(0, -1.95f, 0.05f); kid.transform.localRotation = Quaternion.identity; pcv.PlayExtra(kid, "Sitting_Idle_Loop", 0f); }
+                                var pen = piv.gameObject.AddComponent<Pendulum>(); pen.amplitude = 28f + sw * 6f; pen.period = 2.6f + sw * 0.2f; pen.phase = sw * 1.3f + pi;
+                            }
+                            // a slide
+                            var slide = new GameObject("Slide").transform; slide.SetParent(play, false); slide.localPosition = new Vector3(4f, 0, 0);
+                            Part(slide, PrimitiveType.Cube, steel, new Vector3(0, 0.9f, -1f), new Vector3(0.6f, 0.05f, 0.6f));
+                            foreach (float x in new[] { -0.28f, 0.28f }) Part(slide, PrimitiveType.Cylinder, steel, new Vector3(x, 0.45f, -1f), new Vector3(0.05f, 0.45f, 0.05f));
+                            Part(slide, PrimitiveType.Cube, Plain("SlideChute", new Color(0.85f, 0.82f, 0.2f), 0.5f), new Vector3(0, 0.48f, 0.25f), new Vector3(0.5f, 0.04f, 2.6f), new Vector3(20f, 0, 0));
+                            Part(slide, PrimitiveType.Cube, steel, new Vector3(0, 0.45f, -1.6f), new Vector3(0.45f, 0.05f, 0.9f), new Vector3(-55f, 0, 0));
+                            // two children with a ball
+                            var ballGame = new GameObject("Ball game").transform; ballGame.SetParent(pg.transform, false); ballGame.localPosition = new Vector3(5.5f, 0f, -5f);
+                            var k1 = pcv.MakeChildExtra(pi * 43 + 7, (int)era, ballGame); var k2 = pcv.MakeChildExtra(pi * 43 + 8, (int)era, ballGame);
+                            if (k1 != null && k2 != null)
+                            {
+                                k1.transform.localPosition = new Vector3(-2.2f, 0, 0); k1.transform.localRotation = Quaternion.Euler(0, 90, 0);
+                                k2.transform.localPosition = new Vector3(2.2f, 0, 0); k2.transform.localRotation = Quaternion.Euler(0, -90, 0);
+                                pcv.PlayExtra(k1, "Idle_Loop", 0f); pcv.PlayExtra(k2, "Idle_Loop", 0.5f);
+                                var ball = Part(ballGame, PrimitiveType.Sphere, Plain("Ball", new Color(0.9f, 0.9f, 0.9f), 0.4f), new Vector3(0, 0.12f, 0), Vector3.one * 0.22f);
+                                var bg = ball.AddComponent<BallToss>(); bg.a = new Vector3(-1.9f, 0.12f, 0); bg.b = new Vector3(1.9f, 0.12f, 0);
+                            }
+                            if (PlaygroundAt == Vector3.zero) PlaygroundAt = play.position;
                         }
                         if (ParkAt == Vector3.zero) ParkAt = gp;
                     }
@@ -1097,7 +1147,8 @@ namespace Evolution.Game
             int n = Mathf.Clamp(Mathf.RoundToInt(Mathf.Sqrt(t.townsfolk) / 10f), 6, 36);
             for (int i = 0; i < n; i++)
             {
-                var go = cv.MakeExtra(t.id * 1000 + i, (int)era, crowd.transform);
+                // one in five on the pavements is a child, on the way to school or home again
+                var go = era >= Era.Industry && i % 5 == 2 ? cv.MakeChildExtra(t.id * 1000 + i, (int)era, crowd.transform) : cv.MakeExtra(t.id * 1000 + i, (int)era, crowd.transform);
                 if (go == null) break;
                 var dr = go.AddComponent<Driver>(); dr.walker = true;
                 dr.points = lines[rnd.Next(lines.Count)]; dr.lane = (era >= Era.Modern ? 5.4f : 4.2f) * (rnd.Next(2) == 0 ? 1f : -1f);
@@ -1525,6 +1576,29 @@ namespace Evolution.Game
             float t = Time.time * 0.05f + seed;
             transform.position = home + new Vector3(Mathf.Sin(t) * 6f, Mathf.Sin(t * 1.7f) * 2.5f, Mathf.Cos(t * 0.8f) * 6f);
             transform.rotation = Quaternion.Euler(0, Time.time * 0.6f + seed * 40f, 0);
+        }
+    }
+
+    /// <summary>A swing: to and fro on its chains.</summary>
+    public class Pendulum : MonoBehaviour
+    {
+        public float amplitude = 30f, period = 2.6f, phase;
+        void Update() { transform.localRotation = Quaternion.Euler(Mathf.Sin(Time.time * Mathf.PI * 2f / period + phase) * amplitude, 0, 0); }
+    }
+
+    /// <summary>A ball kicked back and forth between two children along the grass, with a little hop now and then.</summary>
+    public class BallToss : MonoBehaviour
+    {
+        public Vector3 a, b; float t;
+        void Update()
+        {
+            t += Time.deltaTime * Mathf.Clamp(Time.timeScale, 0f, 1f) * 0.55f;
+            float u = Mathf.PingPong(t, 1f);
+            float e = Mathf.SmoothStep(0f, 1f, u);
+            var p = Vector3.Lerp(a, b, e);
+            p.y += Mathf.Sin(u * Mathf.PI) * (Mathf.Floor(t) % 3 == 0 ? 0.9f : 0.12f);
+            transform.localPosition = p;
+            transform.Rotate(Vector3.forward, -400f * Time.deltaTime, Space.Self);
         }
     }
 }

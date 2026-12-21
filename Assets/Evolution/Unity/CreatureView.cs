@@ -111,11 +111,126 @@ namespace Evolution.Game
             }
             if (hairs.Count > 0) { int keep = rnd.Next(hairs.Count); for (int i = 0; i < hairs.Count; i++) hairs[i].gameObject.SetActive(i == keep); }
             rig.scale = (female ? 1.64f : 1.77f) * (0.94f + (float)rnd.NextDouble() * 0.1f) / humanBaseHeight;
-            rig.model.localScale = Vector3.one * rig.scale;
+            float girth = 0.92f + (float)rnd.NextDouble() * 0.2f;      // slighter and stouter builds
+            rig.model.localScale = new Vector3(rig.scale * girth, rig.scale, rig.scale * girth);
             rig.Play("Walk_Loop", 1f, 0f, (float)rnd.NextDouble());
             extras.Add(rig);
+            Accessorise(rig, era, female, rnd);
             return rig.root;
         }
+
+        /// <summary>A child for the town streets and the parks: a passer-by at a child's height, with a school bag.</summary>
+        public GameObject MakeChildExtra(int seed, int era, Transform parent)
+        {
+            var go = MakeExtra(seed, era, parent);
+            if (go == null) return null;
+            foreach (var r in extras)
+                if (r.root == go)
+                {
+                    var rnd = new System.Random(seed * 3 + 1);
+                    float h = 1.12f + (float)rnd.NextDouble() * 0.3f;
+                    r.scale *= h / 1.7f;
+                    r.model.localScale = Vector3.one * r.scale * 1.05f;
+                    // hats off: a grown-up's hat on a child looks wrong; a satchel or backpack instead
+                    foreach (Transform t in r.model.GetComponentsInChildren<Transform>(true)) if (t.name == "Hat" || t.name == "Bag") t.gameObject.SetActive(false);
+                    var spine = FindDeep(r.model, "spine_03");
+                    if (spine != null) Attach(spine, PrimitiveType.Cube, new Color(0.15f + (float)rnd.NextDouble() * 0.6f, 0.2f, 0.4f + (float)rnd.NextDouble() * 0.4f), r.root.transform.position + Vector3.up * h * 0.72f - r.root.transform.forward * 0.15f, new Vector3(0.28f, 0.34f, 0.14f) * (h / 1.3f), "Bag");
+                    break;
+                }
+            return go;
+        }
+
+        static readonly Dictionary<Color, Material> accMats = new Dictionary<Color, Material>();
+        static Material AccMat(Color c)
+        {
+            if (accMats.TryGetValue(c, out var m) && m != null) return m;
+            m = new Material(Shader.Find("Standard")) { color = c, enableInstancing = true }; m.SetFloat("_Glossiness", 0.2f);
+            accMats[c] = m; return m;
+        }
+
+        /// <summary>A part fixed to a bone: placed in the world as the body stands now, then parented so it moves with it.</summary>
+        static GameObject Attach(Transform bone, PrimitiveType type, Color c, Vector3 worldPos, Vector3 worldSize, string name, Quaternion? rot = null)
+        {
+            var g = GameObject.CreatePrimitive(type); Destroy(g.GetComponent<Collider>());
+            g.name = name;
+            g.transform.SetPositionAndRotation(worldPos, rot ?? bone.root.rotation);
+            g.transform.localScale = worldSize;
+            g.transform.SetParent(bone, true);
+            var mr = g.GetComponent<MeshRenderer>(); mr.sharedMaterial = AccMat(c); mr.shadowCastingMode = ShadowCastingMode.On;
+            return g;
+        }
+
+        /// <summary>Hats of the age, bags and baskets, and an umbrella that opens when it rains.</summary>
+        void Accessorise(Rig rig, int era, bool female, System.Random rnd)
+        {
+            var head = FindDeep(rig.model, "Head"); var hand = FindDeep(rig.model, "hand_r"); var spine = FindDeep(rig.model, "spine_03");
+            if (head == null) return;
+            var root = rig.root.transform;
+            Vector3 top = head.position + Vector3.up * 0.13f * (rig.scale * humanBaseHeight / 1.7f);
+            float k = rig.scale * humanBaseHeight / 1.7f;
+            Color dark = new[] { new Color(0.1f, 0.1f, 0.11f), new Color(0.25f, 0.2f, 0.15f), new Color(0.3f, 0.3f, 0.32f) }[rnd.Next(3)];
+            if (era <= 6 && rnd.NextDouble() < (female ? 0.4 : 0.55))
+            {
+                if (!female)
+                {
+                    int kind = rnd.Next(3);
+                    if (kind == 0) { var cap = Attach(head, PrimitiveType.Sphere, dark, top + root.forward * 0.03f * k, new Vector3(0.22f, 0.07f, 0.25f) * k, "Hat"); }
+                    else if (kind == 1) { Attach(head, PrimitiveType.Sphere, dark, top + Vector3.up * 0.02f * k, new Vector3(0.2f, 0.12f, 0.22f) * k, "Hat"); Attach(head, PrimitiveType.Cylinder, dark, top - Vector3.up * 0.02f * k, new Vector3(0.3f, 0.008f, 0.3f) * k, "Hat"); }
+                    else { Attach(head, PrimitiveType.Cylinder, new Color(0.06f, 0.06f, 0.06f), top + Vector3.up * 0.08f * k, new Vector3(0.18f, 0.1f, 0.18f) * k, "Hat"); Attach(head, PrimitiveType.Cylinder, new Color(0.06f, 0.06f, 0.06f), top - Vector3.up * 0.02f * k, new Vector3(0.3f, 0.006f, 0.3f) * k, "Hat"); }
+                }
+                else
+                {
+                    var c = new[] { new Color(0.6f, 0.5f, 0.35f), new Color(0.35f, 0.2f, 0.25f), new Color(0.2f, 0.25f, 0.35f) }[rnd.Next(3)];
+                    Attach(head, PrimitiveType.Sphere, c, top - root.forward * 0.02f * k, new Vector3(0.24f, 0.1f, 0.24f) * k, "Hat");
+                    Attach(head, PrimitiveType.Cylinder, c, top - Vector3.up * 0.03f * k + root.forward * 0.02f * k, new Vector3(0.36f, 0.006f, 0.36f) * k, "Hat");
+                }
+            }
+            else if (era >= 7 && era <= 8 && !female && rnd.NextDouble() < 0.15) Attach(head, PrimitiveType.Sphere, dark, top + root.forward * 0.03f * k, new Vector3(0.21f, 0.08f, 0.24f) * k, "Hat");
+            // bags: a basket in the older towns, backpacks and shoulder bags later
+            if (era <= 6 && hand != null && female && rnd.NextDouble() < 0.2)
+                Attach(hand, PrimitiveType.Cylinder, new Color(0.55f, 0.42f, 0.26f), hand.position - Vector3.up * 0.14f * k, new Vector3(0.3f, 0.1f, 0.22f) * k, "Bag");
+            else if (era >= 7 && spine != null && rnd.NextDouble() < 0.3)
+                Attach(spine, PrimitiveType.Cube, new[] { new Color(0.1f, 0.1f, 0.12f), new Color(0.2f, 0.3f, 0.5f), new Color(0.5f, 0.15f, 0.12f) }[rnd.Next(3)], spine.position - root.forward * 0.17f * k, new Vector3(0.3f, 0.4f, 0.15f) * k, "Bag");
+            // an umbrella, furled away until it rains
+            if (era >= 5 && hand != null && rnd.NextDouble() < 0.7)
+            {
+                var u = new GameObject("Umbrella"); u.transform.SetPositionAndRotation(hand.position, root.rotation); u.transform.SetParent(hand, true);
+                var col = new[] { new Color(0.08f, 0.08f, 0.09f), new Color(0.6f, 0.1f, 0.12f), new Color(0.15f, 0.25f, 0.5f), new Color(0.85f, 0.75f, 0.2f) }[rnd.Next(era >= 7 ? 4 : 1)];
+                var shaft = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(shaft.GetComponent<Collider>());
+                shaft.transform.SetParent(u.transform, false); shaft.transform.position = hand.position + Vector3.up * 0.45f * k; shaft.transform.localScale = Vector3.one; shaft.transform.SetParent(u.transform, true);
+                SetWorldScale(shaft.transform, new Vector3(0.02f, 0.45f, 0.02f) * k);
+                shaft.GetComponent<MeshRenderer>().sharedMaterial = AccMat(new Color(0.1f, 0.1f, 0.1f));
+                var dome = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(dome.GetComponent<Collider>());
+                dome.transform.SetParent(u.transform, false); dome.transform.position = hand.position + Vector3.up * 0.92f * k - root.right * 0.1f * k;
+                SetWorldScale(dome.transform, new Vector3(1.0f, 0.28f, 1.0f) * k);
+                dome.GetComponent<MeshRenderer>().sharedMaterial = AccMat(col);
+                u.SetActive(false);
+                umbrellas.Add(u);
+            }
+        }
+
+        static void SetWorldScale(Transform t, Vector3 world)
+        {
+            var p = t.parent != null ? t.parent.lossyScale : Vector3.one;
+            t.localScale = new Vector3(world.x / Mathf.Max(1e-5f, p.x), world.y / Mathf.Max(1e-5f, p.y), world.z / Mathf.Max(1e-5f, p.z));
+        }
+
+        readonly List<GameObject> umbrellas = new List<GameObject>();
+        bool umbrellasUp; float umbrellaCheck;
+        public static int UmbrellasUp;
+        /// <summary>Umbrellas go up when it rains (not in snow), and down again after.</summary>
+        void UpdateUmbrellas()
+        {
+            umbrellaCheck -= Time.unscaledDeltaTime;
+            if (umbrellaCheck > 0f) return;
+            umbrellaCheck = 1f;
+            bool up = world.raining && world.TemperatureAt(new Vec2(0, 0)) > 0.5f || TestUmbrellas;
+            umbrellas.RemoveAll(u => u == null);
+            if (up == umbrellasUp) return;
+            umbrellasUp = up; UmbrellasUp = 0;
+            foreach (var u in umbrellas) { u.SetActive(up); if (up) UmbrellasUp++; }
+        }
+        public static bool TestUmbrellas;
 
         /// <summary>Sets what a passer-by made by <see cref="MakeExtra"/> is doing (sitting, talking, working...).</summary>
         public void PlayExtra(GameObject root, string clip, float phase, float speed = 1f)
@@ -2359,6 +2474,7 @@ namespace Evolution.Game
         {
             if (sim == null) return;
             float dt = Time.unscaledDeltaTime;
+            UpdateUmbrellas();
             var cam = Camera.main;
             camPos = cam != null ? cam.transform.position : Vector3.zero;
             float far2 = 700f * 700f;

@@ -276,7 +276,8 @@ namespace Evolution.Game
             return 0.15f;
         }
         public static float BusyNow(World w) => Busy(w.HourOfDay);
-        public static bool TestRush, TestHold;
+        public static bool TestRush, TestHold, TestPloughs; public static int Ploughs;
+        float ploughCheck; bool ploughsOut;
 
         // ---------------------------------------------------------------- driving
 
@@ -291,6 +292,18 @@ namespace Evolution.Game
             bool near = cam != null && (cam.transform.position - centre).sqrMagnitude < (radius + 600f) * (radius + 600f);
             if (!near) return;                                  // nobody watching this town: leave it as it is
             UpdateSignals(dt);
+            // in snow the lorries come out as ploughs
+            ploughCheck -= Time.unscaledDeltaTime;
+            if (ploughCheck <= 0f)
+            {
+                ploughCheck = 2f;
+                bool snowy = Shader.GetGlobalFloat("_EvoSnow") > 0.3f || TestPloughs;
+                if (snowy != ploughsOut)
+                {
+                    ploughsOut = snowy; Ploughs = 0;
+                    foreach (var v in vehicles) if (v.go != null) foreach (Transform c in v.go.transform) if (c.name == "Plough") { c.gameObject.SetActive(snowy); if (snowy) Ploughs++; }
+                }
+            }
             float busy = TestRush ? 1f : Busy(world.HourOfDay);
             int driving = Mathf.Clamp(Mathf.RoundToInt(vehicles.Count * busy), 1, vehicles.Count);
             bool lit = CityView.NightNow > 0.3f;
@@ -781,6 +794,14 @@ namespace Evolution.Game
                     P(t, PrimitiveType.Cube, black, new Vector3(0, 0.6f, 0), new Vector3(1.2f, 0.3f, L - 0.4f));
                     for (int sgn = -1; sgn <= 1; sgn += 2) { Lamp(new Vector3(sgn * 0.9f, 0.85f, L * 0.5f + 0.01f), new Vector3(0.3f, 0.2f, 0.04f), true); Lamp(new Vector3(sgn * 1.0f, 0.75f, -L * 0.5f + 0.02f - 0.4f), new Vector3(0.22f, 0.25f, 0.04f), false); }
                     for (int sgn = -1; sgn <= 1; sgn += 2) { Wheel(sgn * 1.0f, L * 0.5f - 1.3f, r, 0.3f, false); Wheel(sgn * 1.0f, -2.2f, r, 0.3f, false); Wheel(sgn * 1.0f, -3.3f, r, 0.3f, false); }
+                    // a snow plough blade and an orange beacon, fitted when the snow lies
+                    if (era >= Era.EnginesAndWires)
+                    {
+                        var plough = new GameObject("Plough"); plough.transform.SetParent(t, false);
+                        var blade = P(plough.transform, PrimitiveType.Cube, M("PloughBlade", new Color(0.9f, 0.55f, 0.08f), 0.4f), new Vector3(0, 0.55f, L * 0.5f + 0.7f), new Vector3(W + 0.9f, 0.9f, 0.12f), new Vector3(0, 28f, 0));
+                        P(plough.transform, PrimitiveType.Sphere, CityView.Glow(new Color(1f, 0.55f, 0.05f) * 2.5f), new Vector3(0, 2.75f, L * 0.5f - 1.1f), Vector3.one * 0.25f, default, false);
+                        plough.SetActive(false);
+                    }
                     break;
             }
             wheels = ws.ToArray(); lamps = ls.ToArray(); length = L; wheelR = r;
