@@ -97,7 +97,7 @@ namespace Evolution.Game
             {
                 string n = smr.name; Material m;
                 if (n.StartsWith("Eyes")) m = EyeMaterial(rnd.Next(2) == 0 ? "Brown" : "Dark");
-                else if (n.StartsWith("Hide_Clothes")) { m = HideMaterial(); block.Clear(); block.SetColor(ColorId, pal[rnd.Next(pal.Length)]); smr.SetPropertyBlock(block); }
+                else if (n.StartsWith("Hide_Clothes")) { m = era >= 5 ? ClothMaterial() : HideMaterial(); block.Clear(); block.SetColor(ColorId, pal[rnd.Next(pal.Length)]); smr.SetPropertyBlock(block); }
                 else if (n.StartsWith("Hair_Beard")) { m = HairMaterial(); smr.gameObject.SetActive(false); }
                 else if (n.StartsWith("Hair_") || n.StartsWith("Eyebrows"))
                 {
@@ -2040,6 +2040,28 @@ namespace Evolution.Game
 
         static Material hideMat;
         static readonly Color Leather = new Color(0.5f, 0.36f, 0.25f);
+        static Material clothMat;
+        /// <summary>Woven cloth for town clothes: a fine twill weave, no fur, tinted per person.</summary>
+        static Material ClothMaterial()
+        {
+            if (clothMat != null) return clothMat;
+            const int N = 128;
+            var tex = new Texture2D(N, N, TextureFormat.RGBA32, true) { name = "Cloth", wrapMode = TextureWrapMode.Repeat, anisoLevel = 4 };
+            var px = new Color[N * N]; var r = new System.Random(5);
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float twill = ((x + y) % 4 < 2) ? 0.06f : -0.06f;
+                    float slub = Mathf.PerlinNoise(x * 0.11f, y * 0.37f) * 0.12f - 0.06f;
+                    float v = 0.88f + twill + slub + (float)r.NextDouble() * 0.04f;
+                    px[y * N + x] = new Color(v, v, v, 1f);
+                }
+            tex.SetPixels(px); tex.Apply(true);
+            clothMat = new Material(Shader.Find("Standard")) { name = "Cloth", mainTexture = tex, mainTextureScale = new Vector2(6f, 6f), enableInstancing = true };
+            clothMat.SetFloat("_Glossiness", 0.12f);
+            return clothMat;
+        }
+
         static Material HideMaterial()
         {
             if (hideMat != null) return hideMat;

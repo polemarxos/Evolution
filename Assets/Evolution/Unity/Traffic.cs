@@ -277,7 +277,7 @@ namespace Evolution.Game
         }
         public static float BusyNow(World w) => Busy(w.HourOfDay);
         public static bool TestRush, TestHold, TestPloughs; public static int Ploughs;
-        float ploughCheck; bool ploughsOut;
+        float ploughCheck; bool ploughsOut, lastTestPloughs;
 
         // ---------------------------------------------------------------- driving
 
@@ -293,6 +293,7 @@ namespace Evolution.Game
             if (!near) return;                                  // nobody watching this town: leave it as it is
             UpdateSignals(dt);
             // in snow the lorries come out as ploughs
+            if (TestPloughs != lastTestPloughs) { lastTestPloughs = TestPloughs; ploughCheck = 0f; }
             ploughCheck -= Time.unscaledDeltaTime;
             if (ploughCheck <= 0f)
             {
