@@ -46,6 +46,14 @@ namespace Evolution.Game
             var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.35f));
             if (drag > 0f) { var lv = ps.limitVelocityOverLifetime; lv.enabled = true; lv.drag = drag; lv.multiplyDragByParticleSize = false; lv.multiplyDragByParticleVelocity = false; }
             var r = go.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = WorldView.FireParticleMaterial;
+            if (drag > 0f)
+            {
+                // each star draws a short fading streak behind it, as burning stars do on the eye
+                var tr = ps.trails; tr.enabled = true; tr.ratio = 1f; tr.lifetime = 0.22f; tr.minVertexDistance = 0.6f;
+                tr.widthOverTrail = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 0f));
+                tr.inheritParticleColor = true; tr.dieWithParticles = true;
+                r.trailMaterial = WorldView.FireParticleMaterial;
+            }
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
             ps.Play();
             return ps;
@@ -100,7 +108,7 @@ namespace Evolution.Game
         void Burst(Shell s)
         {
             Bursts++; LastBurst = s.p;
-            int count = s.kind == 2 ? 110 : 160;
+            int count = s.kind == 2 ? 170 : 240;
             Vector3 ringN = Random.onUnitSphere;
             for (int k = 0; k < count; k++)
             {
@@ -111,7 +119,7 @@ namespace Evolution.Game
                 var ep = new ParticleSystem.EmitParams
                 {
                     position = s.p, velocity = d * speed + s.v * 0.3f, startColor = c,
-                    startSize = s.kind == 2 ? 1.1f : 1.4f, startLifetime = s.kind == 2 ? Random.Range(2.8f, 3.6f) : Random.Range(1.6f, 2.3f)
+                    startSize = s.kind == 2 ? 1.8f : 2.4f, startLifetime = s.kind == 2 ? Random.Range(2.8f, 3.6f) : Random.Range(1.6f, 2.3f)
                 };
                 stars.Emit(ep, 1);
             }
@@ -124,6 +132,8 @@ namespace Evolution.Game
         {
             Burst(new Shell { p = transform.position + offset, v = Vector3.zero, c = colours[kind * 2 % colours.Length], kind = kind });
         }
+        /// <summary>For the visual test: lets the bursts open out (a CI frame is too short a moment to tell).</summary>
+        public void TestAdvance(float seconds) { if (stars != null) { stars.Simulate(seconds, true, false, false); stars.Play(); } }
     }
 
     /// <summary>

@@ -1584,8 +1584,9 @@ namespace Evolution.Game
                         if (SmithWork.FirstSmith != Vector3.zero)
                         {
                             var sm = SmithWork.FirstSmith;
-                            Vector3 from = sm + new Vector3(4.5f, 2.2f, 4.5f);
-                            cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(sm + new Vector3(1.2f, 0.9f, 1f) - from));
+                            // the smith himself, from under the eaves at head height
+                            Vector3 from = sm + new Vector3(3.0f, 1.5f, 2.6f);
+                            cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(sm + new Vector3(0f, 1.0f, 0f) - from));
                             for (int i = 0; i < 1; i++) yield return null;
                             yield return Shot("14c_smith");
                         }
@@ -1961,9 +1962,10 @@ namespace Evolution.Game
                         if (fw != null)
                         {
                             fw.TestBurst(new Vector3(-25f, 95f, 10f), 0); fw.TestBurst(new Vector3(20f, 120f, -5f), 1); fw.TestBurst(new Vector3(0f, 80f, -20f), 2);
-                            for (int i = 0; i < 1; i++) yield return null;
+                            fw.TestAdvance(0.7f);
                             var fp = fw.transform.position;
-                            Look(fp + new Vector3(-150f, 30f, -120f), fp + Vector3.up * 90f);
+                            Look(fp + new Vector3(-95f, 25f, -80f), fp + Vector3.up * 85f);
+                            for (int i = 0; i < 1; i++) yield return null;
                             log.AppendLine($"{tag}: firework bursts {Fireworks.Bursts}");
                             yield return Shot(tag + "_fireworks");
                         }

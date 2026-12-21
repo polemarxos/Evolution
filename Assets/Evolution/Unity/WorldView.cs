@@ -2177,6 +2177,8 @@ namespace Evolution.Game
         const float ClearCell = 6f;
         readonly Dictionary<(int, int), List<Vector3>> groundCleared = new Dictionary<(int, int), List<Vector3>>();
         readonly HashSet<(int, int, int)> groundClearedKeys = new HashSet<(int, int, int)>();
+        /// <summary>No ferns or wild ground cover here (town parks are mown lawns).</summary>
+        public void ClearGroundCover(Vec2 c, float r) => ClearGround(c.x, c.y, r);
         void ClearGround(float x, float z, float r)
         {
             ground?.RemoveWithin(x, z, r);

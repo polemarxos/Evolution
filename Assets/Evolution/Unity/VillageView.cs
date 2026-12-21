@@ -340,7 +340,20 @@ namespace Evolution.Game
                     for (int i = 1; i < rv.path.Count - 1; i++)
                     {
                         float d = Vec2.Dist(rv.path[i], home);
-                        if (d < bd) { bd = d; flow = (rv.path[i + 1] - rv.path[i - 1]).Normalized; level = rv.level[i]; bank = rv.path[i] + new Vec2(-flow.y, flow.x) * (rv.width[i] * 0.5f + 1.2f); }
+                        if (d >= bd) continue;
+                        // the real bank: walk out from mid-stream, on either side, to the first ground clear of the water
+                        // (the river's nominal width is narrower than the water in its shallows and flats)
+                        Vec2 f0 = (rv.path[i + 1] - rv.path[i - 1]).Normalized;
+                        float dry = -1f; int side = 1;
+                        for (float dd = rv.width[i] * 0.5f; dd < rv.width[i] * 0.5f + 30f && dry < 0f; dd += 0.5f)
+                            foreach (int sg in new[] { 1, -1 })
+                            {
+                                Vec2 q = rv.path[i] + new Vec2(-f0.y, f0.x) * (dd * sg);
+                                if (world.HeightAt(q) > rv.level[i] + 0.25f && !world.IsWaterAt(q)) { dry = dd; side = sg; break; }
+                            }
+                        if (dry < 0f) continue;
+                        bd = d; flow = f0 * side; level = rv.level[i];
+                        bank = rv.path[i] + new Vec2(-flow.y, flow.x) * (dry - 2f);
                     }
                 if (bd < 2500f)
                 {
@@ -814,7 +827,7 @@ namespace Evolution.Game
             if (smith != null) smith.SetActive(day && near);
             if (smith == null || !day || !near) return;
             if (lastFrame != Time.frameCount) { lastFrame = Time.frameCount; Working = 0; }
-            Working++; if (FirstSmith == Vector3.zero) FirstSmith = transform.position;
+            Working++; if (FirstSmith == Vector3.zero) FirstSmith = smith.transform.position;
             next -= Time.deltaTime;
             if (next <= 0f)
             {

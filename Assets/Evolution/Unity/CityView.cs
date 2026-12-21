@@ -739,6 +739,7 @@ namespace Evolution.Game
                     if (Vec2.Dist(pc, t.home) < 40f) continue;
                     parks.Add(pc);
                     Plate(lawn, pc, cell * 0.5f - rw * 0.5f - pw + 0.05f, 0.12f);
+                    GetComponent<WorldView>()?.ClearGroundCover(pc, cell * 0.5f - rw * 0.5f - pw);
                 }
                 if (era >= Era.EnginesAndWires)
                 {
