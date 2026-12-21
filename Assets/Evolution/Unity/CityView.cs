@@ -1132,7 +1132,7 @@ namespace Evolution.Game
                     Vec2 q = centre + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * (maxR * (0.3f + 0.15f * k));
                     var isl = new GameObject("Sky island"); isl.transform.SetParent(root, false);
                     float size = 22f + k * 7f;
-                    var sky = isl.AddComponent<SkyIsland>(); sky.home = Ground(q, 160f + k * 45f); sky.seed = k * 1.9f;
+                    var sky = isl.AddComponent<SkyIsland>(); sky.home = Ground(q, 420f + k * 60f);      // above the tallest towers of the age sky.seed = k * 1.9f;
                     isl.transform.position = sky.home;
                     Part(isl.transform, PrimitiveType.Sphere, rock, new Vector3(0, -size * 0.3f, 0), new Vector3(size, size * 0.8f, size));
                     Part(isl.transform, PrimitiveType.Cylinder, turf, new Vector3(0, 0.1f, 0), new Vector3(size * 0.98f, 0.3f, size * 0.98f));

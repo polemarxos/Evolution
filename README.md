@@ -60,10 +60,19 @@ at the machines during the day.
 Towns that trade by sea send ships along the coast: sailing traders at first, then steamers, then container ships.
 Towns get pavements, lawns, street trees and little parks, a market square that fills up on weekend mornings, snow
 on the roofs in winter and strings of lights over the streets in the last weeks of the year.
+The streets move. Before cars there are carts and carriages behind real horses, people ride out on horseback
+and oxen pull the plough. Then come cars of each age, buses that pull in at the stops, trams under their wires,
+cyclists, traffic lights the cars actually stop at, and later delivery robots on the pavements and a maglev over the
+main street. A railway runs round the town with a steam train (electric, later), planes take off from a grass strip
+and come round to land, cranes load the ships in the harbour, and there's usually a building going up somewhere. In
+the villages the smith hammers away at the forge, the boats go out fishing under sail and the miller carries sacks out
+of the water mill. Town people sit outside cafés and walk round the fountain in the park, the shop signs light up at
+night, and in the far future gardens float over the rooftops. Up on the station people go out on spacewalks while a
+supply ship docks, and on the moon they lope between the domes.
 There are temples with Sunday services, weddings, and elections once towns have laws and printing. Geese
 fly over in spring and autumn, and butterflies come out on warm days.
 Up close you can watch people work: flint chips flying, sparks off copper on the anvil stone, the kiln
-spitting sparks, a pot taking shape, hides scraped on a frame, cloth growing on a loom. Meat turns on spits over the fire, babies crawl (and cry when they're hungry) and toddlers wander round their mothers, plovers nest by the ponds in spring, dragonflies hover over them in summer, ducks paddle about and frogs sit on the lily pads, herons stand in the rivers and otters swim past, fireflies come out on summer nights, bluebells in spring and mushrooms in autumn, owls at night and a cuckoo in spring, bees, squirrels and hedgehogs, bats at dusk and a badger at night, moths round the fire, frog spawn and blossom in spring, kids throwing snowballs and building a snowman, geese on the ponds in autumn, squirrels burying nuts, dewy spider webs, children feeding the goats and dogs joining their games, mist on the water in the morning, foxes dive into the snow after mice, herds stand under the trees with their backs to a storm, kids copy the grown-ups
+spitting sparks, a pot taking shape, hides scraped on a frame, cloth growing on a loom. Meat turns on spits over the fire, babies crawl (and cry when they're hungry) and toddlers wander round their mothers, plovers nest by the ponds in spring, dragonflies hover over them in summer, ducks paddle about and frogs sit on the lily pads, herons stand in the rivers and otters swim past, fireflies come out on summer nights, bluebells in spring and mushrooms in autumn, owls at night and a cuckoo in spring, bees, squirrels and hedgehogs, bats at dusk and a badger at night, moths round the fire, frog spawn and blossom in spring, kids throwing snowballs, sledging and building a snowman, icicles on the eaves, geese on the ponds in autumn, squirrels burying nuts, dewy spider webs, children feeding the goats and dogs joining their games, mist on the water in the morning, foxes dive into the snow after mice, herds stand under the trees with their backs to a storm, kids copy the grown-ups
 with pebbles and sticks, and at night wolves circle the camp with their eyes shining. Everyone has a life story
 you can read, and the ones who stand out get a name like the Hunter or the Healer, and get babies named after them.
 Old people walk with a stick, children play tag, fishing boats go out at dawn. In winter people go out wrapped in
