@@ -230,7 +230,10 @@ namespace Evolution.Game
                 Game.started = true; Game.speedIndex = 4; Game.Cam.SetDirector(true); GUIUtility.keyboardControl = 0;
             }
             if (GUILayout.Button(Loc.T("Load a saved world"), new GUIStyle(button) { fontSize = 14, fixedHeight = 44 }, GUILayout.Width(Loc.W(Loc.T("Load a saved world"), new GUIStyle(button) { fontSize = 14, fixedHeight = 44 }, 160)))) { Game.started = true; window = Window.Saves; Game.speedIndex = 0; }
+            var upd = Updater.Instance;
+            if (upd != null && GUILayout.Button(Loc.T("Check for updates"), new GUIStyle(button) { fontSize = 14, fixedHeight = 44 }, GUILayout.Width(Loc.W(Loc.T("Check for updates"), new GUIStyle(button) { fontSize = 14, fixedHeight = 44 }, 160)))) upd.CheckNow();
             GUILayout.EndHorizontal();
+            if (upd != null && !string.IsNullOrEmpty(upd.status) && upd.state != Updater.State.Idle) GUILayout.Label(Loc.T(upd.status), new GUIStyle(small) { alignment = TextAnchor.MiddleCenter });
             GUILayout.Label(Loc.T("Space = pause · 1-8 = speed · WASD/QE fly · right mouse look · click a person · F follow · N documentary · H help"), new GUIStyle(small) { alignment = TextAnchor.MiddleCenter });
             GUILayout.EndArea();
         }

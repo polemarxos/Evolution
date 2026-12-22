@@ -1858,3 +1858,4 @@ Let's make a snowman!	Άντε, να φτιάξουμε χιονάνθρωπο!
 Here, little goat, eat this!	Έλα, κατσικούλα, φάε αυτό!
 Here, little one, eat this!	Έλα, μικρούλι, φάε αυτό!
 Wheee! Down the hill!	Γιούπι! Κάτω την πλαγιά!
+Check for updates	Έλεγχος για ενημερώσεις
