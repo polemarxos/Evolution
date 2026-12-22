@@ -51,7 +51,8 @@ namespace Evolution.Game
                 go.transform.localPosition = s.pos;
                 go.transform.localRotation = Quaternion.Euler(0, s.yaw, 0);
                 if (s.child) go.transform.localScale = Vector3.one * 0.68f;
-                cv.PlayExtra(go, s.clip, s.speed > 0f ? i * 0.37f : 0f, s.speed);
+                // a held clip shows its end (LayToIdle ends lying down)
+                cv.PlayExtra(go, s.clip, s.speed > 0f ? i * 0.37f : 100f, s.speed);
                 bodies.Add(go);
             }
         }

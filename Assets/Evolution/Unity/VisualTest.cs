@@ -1947,32 +1947,31 @@ namespace Evolution.Game
                         yield return Shot(tag + "_cafe");
                     }
                     log.AppendLine($"{tag}: outfits made {Outfit.Made}");
-                    // faces up close: someone in spectacles (or failing that, anyone in the crowd)
+                    // faces up close: three townsfolk made for the test on a clear bit of street, one in spectacles
+                    if (tag == "67")
                     {
-                        var crowd2 = GameObject.Find("Crowd");
-                        Transform pick = null, head = null;
-                        if (crowd2 != null)
-                            foreach (Transform c in crowd2.transform)
-                            {
-                                if (!c.gameObject.activeInHierarchy) continue;
-                                Transform hd = null; bool specs = false;
-                                foreach (var tr in c.GetComponentsInChildren<Transform>()) { if (tr.name == "Head") hd = tr; if (tr.name == "Glasses") specs = true; }
-                                if (hd == null) continue;
-                                if (pick == null || specs) { pick = c; head = hd; }
-                                if (specs) break;
-                            }
-                        if (pick != null)
+                        var cvF = g.Creatures; var mid0 = net.Middle;
+                        var faces = new List<GameObject>();
+                        Vector3 fwd0 = Vector3.forward, side0 = Vector3.right;
+                        for (int fi = 0; fi < 3; fi++)
                         {
-                            TrafficNet.TestHold = true;
-                            Look(head.position + pick.forward * 0.95f + pick.right * 0.25f + Vector3.up * 0.05f, head.position + Vector3.up * 0.08f);
-                            cam.fieldOfView = 40f;
-                            for (int i = 0; i < 1; i++) yield return null;
-                            yield return Shot(tag + "_face");
-                            cam.fieldOfView = 60f;
-                            TrafficNet.TestHold = false;
+                            CreatureView.TestGlasses = fi == 1;
+                            var fx = cvF.MakeExtra(9100 + fi * 17, (int)Era.Modern, null);
+                            CreatureView.TestGlasses = false;
+                            if (fx == null) continue;
+                            fx.transform.SetPositionAndRotation(mid0 + side0 * (fi - 1) * 0.75f + Vector3.up * 0.3f, Quaternion.LookRotation(-fwd0));
+                            cvF.PlayExtra(fx, "Idle_Loop", fi * 0.3f);
+                            faces.Add(fx);
                         }
+                        for (int i = 0; i < 2; i++) yield return null;
+                        Look(mid0 - fwd0 * 1.7f + Vector3.up * 1.95f, mid0 + Vector3.up * 1.8f);
+                        cam.fieldOfView = 42f;
+                        for (int i = 0; i < 1; i++) yield return null;
+                        yield return Shot(tag + "_faces");
+                        cam.fieldOfView = 60f;
+                        foreach (var fx in faces) Object.Destroy(fx);
                     }
-                    if (CityView.LeavesAt != Vector3.zero)
+                    if (tag == "67" && CityView.LeavesAt != Vector3.zero)
                     {
                         SeasonalShow.TestAutumn = true;
                         for (int i = 0; i < 2; i++) yield return null;
@@ -1982,7 +1981,7 @@ namespace Evolution.Game
                         yield return Shot(tag + "_autumn_leaves");
                         SeasonalShow.TestAutumn = false;
                     }
-                    if (CityView.BeachAt != Vector3.zero)
+                    if (tag == "67" && CityView.BeachAt != Vector3.zero)
                     {
                         BeachHours.TestOpen = true;
                         for (int i = 0; i < 2; i++) yield return null;
@@ -1992,9 +1991,9 @@ namespace Evolution.Game
                         yield return Shot(tag + "_beach");
                         BeachHours.TestOpen = false;
                     }
-                    else log.AppendLine($"{tag}: no beach");
+                    else if (tag == "67") log.AppendLine($"{tag}: no beach");
                     // the market stalls by day and the night market; lit windows with people in them; fireworks
-                    if (CityView.MarketAt != Vector3.zero)
+                    if (tag == "67" && CityView.MarketAt != Vector3.zero)
                     {
                         var ma = CityView.MarketAt;
                         MarketHours.TestOpen = true;

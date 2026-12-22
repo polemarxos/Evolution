@@ -363,7 +363,7 @@ namespace Evolution.Game
                 var who = cv.MakeBather(t.id * 97 + i, (int)era, people.transform);
                 if (who == null) continue;
                 who.transform.SetPositionAndRotation(gp + Vector3.up * 0.02f, face * Quaternion.Euler(0f, rnd.NextDouble() < 0.5 ? 0f : 180f, 0f));
-                cv.PlayExtra(who, "LayToIdle", 0f, 0f);
+                cv.PlayExtra(who, "LayToIdle", 100f, 0f);      // the end of the clip: lying down
                 made++;
             }
             // swimmers: heads and shoulders out of the water, going slowly round
@@ -983,12 +983,12 @@ namespace Evolution.Game
                         var lr = new System.Random(t.id * 17 + 3);
                         Color[] lc = { new Color(0.78f, 0.45f, 0.12f), new Color(0.6f, 0.25f, 0.08f), new Color(0.85f, 0.68f, 0.2f), new Color(0.45f, 0.28f, 0.12f), new Color(0.7f, 0.18f, 0.08f) };
                         foreach (var sp in leafSpots)
-                            for (int li = 0; li < 46; li++)
+                            for (int li = 0; li < 170; li++)
                             {
                                 float a = (float)lr.NextDouble() * Mathf.PI * 2f, rr = Mathf.Sqrt((float)lr.NextDouble()) * 3.8f;
                                 var q = sp + new Vec2(Mathf.Cos(a) * rr, Mathf.Sin(a) * rr);
                                 var lp = Ground(q, 0.19f);
-                                lb.Box(lp, new Vector3(0.07f + (float)lr.NextDouble() * 0.07f, 0.004f, 0.05f + (float)lr.NextDouble() * 0.06f), lc[lr.Next(lc.Length)]);
+                                lb.Box(lp + Vector3.up * (float)lr.NextDouble() * 0.01f, new Vector3(0.1f + (float)lr.NextDouble() * 0.1f, 0.004f, 0.08f + (float)lr.NextDouble() * 0.08f), lc[lr.Next(lc.Length)]);
                             }
                         var leaves = new GameObject("Fallen leaves"); leaves.transform.SetParent(root.transform, false);
                         leaves.AddComponent<MeshFilter>().sharedMesh = lb.Build("FallenLeaves");
