@@ -2017,7 +2017,8 @@ namespace Evolution.Game
                             SeasonalShow.TestMidwinter = true;
                             for (int i = 0; i < 2; i++) yield return null;
                             var xa = CityView.ChristmasTreeAt;
-                            Look(xa + new Vector3(6f, 2.5f, -7f), xa + Vector3.up * 3f);
+                            var toM = CityView.MarketAt - xa; toM.y = 0f; toM = toM.sqrMagnitude > 0.01f ? toM.normalized : Vector3.forward;
+                            Look(xa + toM * 9f + Vector3.Cross(Vector3.up, toM) * 2f + Vector3.up * 2.2f, xa + Vector3.up * 3f);
                             for (int i = 0; i < 1; i++) yield return null;
                             yield return Shot(tag + "_christmas_tree");
                             SeasonalShow.TestMidwinter = false;

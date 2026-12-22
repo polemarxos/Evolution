@@ -363,7 +363,7 @@ namespace Evolution.Game
                 var who = cv.MakeBather(t.id * 97 + i, (int)era, people.transform);
                 if (who == null) continue;
                 who.transform.SetPositionAndRotation(gp + Vector3.up * 0.02f, face * Quaternion.Euler(0f, rnd.NextDouble() < 0.5 ? 0f : 180f, 0f));
-                cv.PlayExtra(who, "LayToIdle", 100f, 0f);      // the end of the clip: lying down
+                cv.HoldExtra(who, "LayToIdle");      // lying down
                 made++;
             }
             // swimmers: heads and shoulders out of the water, going slowly round
@@ -988,7 +988,12 @@ namespace Evolution.Game
                                 float a = (float)lr.NextDouble() * Mathf.PI * 2f, rr = Mathf.Sqrt((float)lr.NextDouble()) * 3.8f;
                                 var q = sp + new Vec2(Mathf.Cos(a) * rr, Mathf.Sin(a) * rr);
                                 var lp = Ground(q, 0.19f);
-                                lb.Box(lp + Vector3.up * (float)lr.NextDouble() * 0.01f, new Vector3(0.1f + (float)lr.NextDouble() * 0.1f, 0.004f, 0.08f + (float)lr.NextDouble() * 0.08f), lc[lr.Next(lc.Length)]);
+                                // a leaf: a pointed oval lying any way round, a little curled up at the tip
+                                float yaw = (float)lr.NextDouble() * Mathf.PI * 2f, len = 0.06f + (float)lr.NextDouble() * 0.06f, wid = len * 0.55f;
+                                Vector3 ax = new Vector3(Mathf.Cos(yaw), 0f, Mathf.Sin(yaw)), sx = new Vector3(-ax.z, 0f, ax.x);
+                                Vector3 lift = Vector3.up * (float)lr.NextDouble() * 0.008f;
+                                var col = lc[lr.Next(lc.Length)] * (0.85f + (float)lr.NextDouble() * 0.3f); col.a = 1f;
+                                lb.Quad(lp + lift - ax * len, lp + lift - sx * wid, lp + lift + ax * len + Vector3.up * 0.012f, lp + lift + sx * wid, col, lp - Vector3.up * 2f);
                             }
                         var leaves = new GameObject("Fallen leaves"); leaves.transform.SetParent(root.transform, false);
                         leaves.AddComponent<MeshFilter>().sharedMesh = lb.Build("FallenLeaves");

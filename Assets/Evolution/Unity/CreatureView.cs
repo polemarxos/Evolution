@@ -271,7 +271,7 @@ namespace Evolution.Game
                 Vector3 eye = head.position + up * 0.75f * n + fwd * 0.9f * n + fwd * 0.018f * k;
                 bool shades = era >= 7 && rnd.NextDouble() < 0.4;
                 Color fc = era <= 6 ? new Color(0.55f, 0.48f, 0.3f) : new[] { new Color(0.05f, 0.05f, 0.05f), new Color(0.3f, 0.18f, 0.1f), new Color(0.5f, 0.5f, 0.52f) }[rnd.Next(3)];
-                float w = 0.046f * k, hgt = (era <= 6 ? 0.034f : 0.032f) * k, t2 = 0.0035f * k;
+                float w = 0.048f * k, hgt = (era <= 6 ? 0.036f : 0.034f) * k, t2 = 0.0065f * k;
                 foreach (float sx in new[] { -1f, 1f })
                 {
                     Vector3 c = eye + side * sx * 0.033f * k;
@@ -325,6 +325,24 @@ namespace Evolution.Game
             foreach (var u in umbrellas) { u.SetActive(up); if (up) UmbrellasUp++; }
         }
         public static bool TestUmbrellas, TestGlasses;
+
+        /// <summary>Holds a passer-by still in the first frame of a clip (LayToIdle: lying down), sampled at once. Done
+        /// again whenever the body is shown, as a legacy Animation starts its default clip when it is switched back on.</summary>
+        public void HoldExtra(GameObject root, string clip)
+        {
+            foreach (var r in extras)
+            {
+                if (r.root != root) continue;
+                if (r.anim == null || !r.clips.TryGetValue(clip, out var real)) return;
+                r.anim.Stop();
+                r.anim.Play(real);
+                var st = r.anim[real]; st.time = 0f; st.speed = 0f; st.weight = 1f; st.enabled = true;
+                r.anim.Sample();
+                r.current = clip;
+                if (root.GetComponent<HeldPose>() == null) root.AddComponent<HeldPose>().clip = clip;
+                return;
+            }
+        }
 
         /// <summary>Sets what a passer-by made by <see cref="MakeExtra"/> is doing (sitting, talking, working...).</summary>
         public void PlayExtra(GameObject root, string clip, float phase, float speed = 1f)
@@ -3103,6 +3121,20 @@ namespace Evolution.Game
             face = b.head.position + Vector3.up * 0.08f;
             forward = b.rig.root.transform.forward;
             return true;
+        }
+    }
+
+    /// <summary>Re-applies a held pose each time the body is switched back on.</summary>
+    public class HeldPose : MonoBehaviour
+    {
+        public string clip;
+        bool started;
+        void Start() { started = true; }
+        void OnEnable()
+        {
+            if (!started) return;
+            var cv = EvolutionGame.Instance != null ? EvolutionGame.Instance.Creatures : null;
+            cv?.HoldExtra(gameObject, clip);
         }
     }
 }
