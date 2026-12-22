@@ -91,9 +91,12 @@ Shader "Evolution/Terrain"
                 float2 fc = floor(wp.xz * 3.1);
                 float fh = hash(fc), fh2 = hash(fc + 17.3);
                 float2 fo = frac(wp.xz * 3.1) - 0.5 - (float2(fh, fh2) - 0.5) * 0.6;
-                float dot1 = saturate(1 - length(fo) * 6.5) * step(1 - _EvoBloom * 0.22 * (0.4 + macro), fh) * w.r * (1 - w.b) * (1 - w.b) * (1 - rockW) * (1 - snowW);
-                float3 petal = fh2 < 0.35 ? float3(0.95, 0.95, 0.9) : fh2 < 0.65 ? float3(0.95, 0.82, 0.15) : fh2 < 0.85 ? float3(0.45, 0.55, 0.95) : float3(0.85, 0.12, 0.08);
-                col = lerp(col, petal, saturate(dot1 * 3) * (1 - far));
+                // fewer and only close by: a dot in every cell read as a regular grid of bright specks over the hills
+                // (the 3D flowers of the ground cover carry the meadows further out)
+                float near = saturate(1 - (dist - 12) / 18);
+                float dot1 = saturate(1 - length(fo) * 6.5) * step(1 - _EvoBloom * 0.08 * (0.4 + macro), fh) * w.r * (1 - w.b) * (1 - w.b) * (1 - rockW) * (1 - snowW);
+                float3 petal = fh2 < 0.35 ? float3(0.8, 0.8, 0.75) : fh2 < 0.65 ? float3(0.8, 0.68, 0.12) : fh2 < 0.85 ? float3(0.35, 0.45, 0.8) : float3(0.7, 0.1, 0.06);
+                col = lerp(col, petal, saturate(dot1 * 3) * near);
             }
             // Autumn: fallen leaves lie on the forest floor and drift into the grass under the trees
             float litter = _EvoLitter * (w.g + w.r * 0.25) * (1 - rockW) * (1 - snowW) * (0.6 + macro * 0.6);

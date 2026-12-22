@@ -157,10 +157,21 @@ namespace Evolution.Game
                 if (t.extinct) continue;
                 var c = ToMap(t.home);
                 float s = 5f + Mathf.Clamp(Mathf.Log10(Mathf.Max(1f, t.townsfolk)) * 2.5f, 0f, 14f);
-                GUI.color = new Color(1f, 0.92f, 0.6f, 0.85f); GUI.DrawTexture(new Rect(c.x - s / 2, c.y - s / 2, s, s), white);
+                // a camp (no town yet) is only a faint ring, so the people standing in it can be seen
+                if (t.townsfolk < 1f) { GUI.color = new Color(1f, 0.92f, 0.6f, 0.6f); float h = s / 2 + 2; GUI.DrawTexture(new Rect(c.x - h, c.y - h, 2 * h, 1), white); GUI.DrawTexture(new Rect(c.x - h, c.y + h, 2 * h, 1), white); GUI.DrawTexture(new Rect(c.x - h, c.y - h, 1, 2 * h), white); GUI.DrawTexture(new Rect(c.x + h, c.y - h, 1, 2 * h + 1), white); }
+                else { GUI.color = new Color(1f, 0.92f, 0.6f, 0.85f); GUI.DrawTexture(new Rect(c.x - s / 2, c.y - s / 2, s, s), white); }
             }
-            GUI.color = new Color(1f, 0.4f, 0.3f);
-            foreach (var p in Sim.people) if (p.alive) { var c = ToMap(p.pos); GUI.DrawTexture(new Rect(c.x - 1.5f, c.y - 1.5f, 3, 3), white); }
+            // wild animals as faint specks (tame herds too), so you can find them
+            GUI.color = new Color(0.95f, 0.85f, 0.65f, 0.55f);
+            foreach (var a in Sim.world.animals) if (a.alive) { var c = ToMap(a.pos); GUI.DrawTexture(new Rect(c.x - 0.75f, c.y - 0.75f, 1.5f, 1.5f), white); }
+            // people: small bright red dots with a dark edge, on top of everything
+            foreach (var p in Sim.people)
+                if (p.alive)
+                {
+                    var c = ToMap(p.pos);
+                    GUI.color = new Color(0f, 0f, 0f, 0.75f); GUI.DrawTexture(new Rect(c.x - 1.75f, c.y - 1.75f, 3.5f, 3.5f), white);
+                    GUI.color = new Color(1f, 0.08f, 0.05f); GUI.DrawTexture(new Rect(c.x - 1f, c.y - 1f, 2f, 2f), white);
+                }
             // the camera and where it looks
             var cam = Camera.main;
             if (cam != null)

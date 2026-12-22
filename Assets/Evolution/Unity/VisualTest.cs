@@ -381,6 +381,33 @@ namespace Evolution.Game
                                         float fov0 = cam.fieldOfView; cam.fieldOfView = 40f;
                                         for (int i = 0; i < 1; i++) yield return null;
                                         yield return Shot("52b_spectacles");
+                                        // the hillside above the camp soon after sunrise, as a player saw it (dark, with bright specks)
+                                        {
+                                            long keepDawn = world.minute;
+                                            world.minute = (world.minute / World.MinutesPerDay) * World.MinutesPerDay + 6 * 60 + 34;
+                                            world.raining = false;
+                                            Vec2 hm = sim.tribes[0].home, hi = hm; float hh = float.MinValue;
+                                            for (int kd = 0; kd < 16; kd++) { var q = hm + new Vec2(Mathf.Cos(kd * 0.3927f), Mathf.Sin(kd * 0.3927f)) * 140f; float y = world.HeightAt(q); if (y > hh) { hh = y; hi = q; } }
+                                            for (int i = 0; i < 3; i++) yield return null;
+                                            Place(cam, world, hm + (hm - hi).Normalized * 25f, 7f, hi, 0f);
+                                            for (int i = 0; i < 2; i++) yield return null;
+                                            log.AppendLine($"52c dawn: ambient sky {RenderSettings.ambientSkyColor} eq {RenderSettings.ambientEquatorColor} ground {RenderSettings.ambientGroundColor}, sun {RenderSettings.sun?.intensity} {RenderSettings.sun?.transform.forward}");
+                                            yield return Shot("52c_dawn_hillside");
+                                            world.minute = keepDawn;
+                                            // where a river meets the sea
+                                            world.minute = (world.minute / World.MinutesPerDay) * World.MinutesPerDay + 11 * 60;
+                                            var rm = g.WorldView.riverMouths.Count > 0 ? g.WorldView.riverMouths[0] : null;
+                                            log.AppendLine($"52d: river mouths {g.WorldView.riverMouths.Count}");
+                                            if (rm != null)
+                                            {
+                                                var mp = rm.transform.position; var mf = rm.transform.forward;
+                                                Vector3 fromM = mp - mf * 30f + Vector3.Cross(Vector3.up, mf) * 22f + Vector3.up * 18f;
+                                                cam.transform.SetPositionAndRotation(fromM, Quaternion.LookRotation(mp + mf * 8f - fromM));
+                                                for (int i = 0; i < 3; i++) yield return null;
+                                                yield return Shot("52d_river_mouth");
+                                            }
+                                            world.minute = keepDawn;
+                                        }
                                         cam.fieldOfView = fov0;
                                     }
                                     Object.Destroy(gx);

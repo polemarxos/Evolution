@@ -257,12 +257,27 @@ namespace Evolution.Game
                     floodSheets.Add(fgo);
                 }
                 var verts = new List<Vector3>(); var cols = new List<Color>(); var tris = new List<int>();
-                for (int i = 0; i < rv.path.Count; i++)
+                // the mouth: where the path first reaches the sea. The river's surface eases down to the sea's over the
+                // last 45 m and fans out under it, so the two waters meet at the sea's own edge instead of a raised
+                // river slab ending in a straight line out over the waves.
+                int mouth = -1;
+                for (int i = 0; i < rv.path.Count; i++) { var bi = world.BiomeAt(rv.path[i]); if (bi == Biome.Sea || bi == Biome.DeepSea) { mouth = i; break; } }
+                float[] toMouth = new float[rv.path.Count];
+                if (mouth >= 0) for (int i = mouth - 1; i >= 0; i--) toMouth[i] = toMouth[i + 1] + Vec2.Dist(rv.path[i], rv.path[i + 1]);
+                int last = mouth >= 0 ? Mathf.Min(rv.path.Count - 1, mouth + 3) : rv.path.Count - 1;
+                for (int i = 0; i <= last; i++)
                 {
                     Vec2 p = rv.path[i], a = rv.path[Mathf.Max(0, i - 1)], b = rv.path[Mathf.Min(rv.path.Count - 1, i + 1)];
                     Vec2 dir = (b - a).Normalized;
-                    Vec2 side = new Vec2(dir.y, -dir.x) * (rv.width[i] * 0.5f + 2.5f);
+                    float fan = mouth >= 0 && i >= mouth ? 1f + (i - mouth + 1) * 0.5f : 1f;
+                    Vec2 side = new Vec2(dir.y, -dir.x) * (rv.width[i] * 0.5f + 2.5f) * fan;
                     float lvl = rv.level[i];
+                    if (mouth >= 0)
+                    {
+                        float under = World.SeaLevel - 0.42f;      // the sea's surface is drawn at SeaLevel - 0.3
+                        if (i >= mouth) lvl = under;
+                        else if (toMouth[i] < 45f) lvl = Mathf.Lerp(under, lvl, Mathf.SmoothStep(0f, 1f, toMouth[i] / 45f));
+                    }
                     float slope = i > 0 ? Mathf.Clamp01((rv.level[i - 1] - lvl) * 0.8f + 0.25f) : 0.3f;
                     Color c = new Color(dir.x * 0.5f + 0.5f, dir.y * 0.5f + 0.5f, slope, 1f);
                     verts.Add(new Vector3(p.x - side.x, lvl, p.y - side.y)); cols.Add(c);
@@ -277,6 +292,7 @@ namespace Evolution.Game
                 go.transform.SetParent(transform);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = RiverMaterial; mr.shadowCastingMode = ShadowCastingMode.Off;
+                if (mouth > 0) RiverMouthFoam(rv, mouth);
                 var bed = RiverStones(rv);
                 if (bed != null) bed.transform.SetParent(transform, true);
                 var rreeds = RiverReeds(rv);
@@ -2177,6 +2193,39 @@ namespace Evolution.Game
         const float ClearCell = 6f;
         readonly Dictionary<(int, int), List<Vector3>> groundCleared = new Dictionary<(int, int), List<Vector3>>();
         readonly HashSet<(int, int, int)> groundClearedKeys = new HashSet<(int, int, int)>();
+        /// <summary>Where a river runs into the sea: flecks of foam and fresh water drifting out on the sea's surface,
+        /// spreading as they go.</summary>
+        void RiverMouthFoam(World.River rv, int mouth)
+        {
+            Vec2 p = rv.path[mouth], prev = rv.path[Mathf.Max(0, mouth - 1)];
+            Vec2 dir = (p - prev).Normalized;
+            var go = new GameObject("River mouth");
+            go.transform.SetParent(transform, false);
+            go.transform.position = new Vector3(p.x, World.SeaLevel - 0.26f, p.y);
+            go.transform.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0f, dir.y));
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var m = ps.main; m.loop = true; m.startLifetime = new ParticleSystem.MinMaxCurve(10f, 18f);
+            m.startSpeed = new ParticleSystem.MinMaxCurve(0.35f, 0.9f); m.startSize = new ParticleSystem.MinMaxCurve(0.5f, 1.8f);
+            m.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            m.startColor = new Color(0.92f, 0.95f, 0.96f, 0.42f); m.simulationSpace = ParticleSystemSimulationSpace.World; m.maxParticles = 400;
+            var em = ps.emission; em.rateOverTime = 9f;
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(rv.width[mouth] + 3f, 0.01f, 1f);
+            sh.randomDirectionAmount = 0.35f;
+            var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 2.4f));
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(0.75f, 0.85f, 0.8f), 1f) },
+                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.1f), new GradientAlphaKey(0.6f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            col.color = g;
+            var r = go.GetComponent<ParticleSystemRenderer>(); r.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
+            r.sharedMaterial = SmokeParticleMaterial; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false;
+            ps.Play();
+            ps.Simulate(14f, true, false, false); ps.Play();      // already spread out when the world is first seen
+            riverMouths.Add(go);
+        }
+        public readonly List<GameObject> riverMouths = new List<GameObject>();
+
         /// <summary>No ferns or wild ground cover here (town parks are mown lawns).</summary>
         public void ClearGroundCover(Vec2 c, float r) => ClearGround(c.x, c.y, r);
         void ClearGround(float x, float z, float r)

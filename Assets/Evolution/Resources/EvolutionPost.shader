@@ -160,7 +160,11 @@ Shader "Hidden/Evolution/Post"
 
                 float2 d = i.uv - 0.5;
                 c *= 1 - dot(d, d) * _Extras.y;
-                c += (hash(i.uv * _ScreenParams.xy + frac(_Time.y * 7.3)) - 0.5) * _Extras.z;
+                // grain only where there is light to carry it: added flat, it showed as grey snow over a night scene
+                // (the output is linear, so a tiny step near black is a large one on screen)
+                half lg = dot(c, half3(0.2126, 0.7152, 0.0722));
+                c += (hash(i.uv * _ScreenParams.xy + frac(_Time.y * 7.3)) - 0.5) * _Extras.z * saturate(lg * 2.5);
+                c = max(c, 0);
                 return half4(c, 1);
             }
         ENDCG }
