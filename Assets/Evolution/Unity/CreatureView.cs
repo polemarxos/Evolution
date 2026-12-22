@@ -268,7 +268,8 @@ namespace Evolution.Game
             {
                 float n = Vector3.Distance(neck.position, head.position);
                 Vector3 fwd = root.forward, side = root.right, up = Vector3.up;
-                Vector3 eye = head.position + up * 0.75f * n + fwd * 0.9f * n + fwd * 0.018f * k;
+                // the head joint sits at the base of the skull: the eyes are about 9 cm above it and 11 cm in front
+                Vector3 eye = head.position + up * 0.088f * k + fwd * 0.118f * k;
                 bool shades = era >= 7 && rnd.NextDouble() < 0.4;
                 Color fc = era <= 6 ? new Color(0.55f, 0.48f, 0.3f) : new[] { new Color(0.05f, 0.05f, 0.05f), new Color(0.3f, 0.18f, 0.1f), new Color(0.5f, 0.5f, 0.52f) }[rnd.Next(3)];
                 float w = 0.048f * k, hgt = (era <= 6 ? 0.036f : 0.034f) * k, t2 = 0.0065f * k;

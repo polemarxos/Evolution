@@ -362,6 +362,30 @@ namespace Evolution.Game
                             for (int i = 0; i < 10; i++) yield return null;
                             log.AppendLine($"52: teaching looks {CreatureView.Teaching}");
                             yield return Shot("52_child_copying");
+                            // spectacles on a townsman's face (made here: the town shots come much later in the test)
+                            {
+                                CreatureView.TestGlasses = true;
+                                var gx = g.Creatures.MakeExtra(9117, (int)Era.Modern, null);
+                                CreatureView.TestGlasses = false;
+                                if (gx != null)
+                                {
+                                    var gp = WorldView.ToWorld(world, kid.pos + new Vec2(-2.5f, -2.5f));
+                                    gx.transform.SetPositionAndRotation(gp, Quaternion.LookRotation(Vector3.back));
+                                    g.Creatures.PlayExtra(gx, "Idle_Loop", 0f);
+                                    for (int i = 0; i < 2; i++) yield return null;
+                                    Transform hd = null; foreach (var tr in gx.GetComponentsInChildren<Transform>()) if (tr.name == "Head") hd = tr;
+                                    if (hd != null)
+                                    {
+                                        var from = hd.position + Vector3.back * 0.8f + Vector3.right * 0.25f + Vector3.up * 0.05f;
+                                        cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(hd.position + Vector3.up * 0.08f - from));
+                                        float fov0 = cam.fieldOfView; cam.fieldOfView = 40f;
+                                        for (int i = 0; i < 1; i++) yield return null;
+                                        yield return Shot("52b_spectacles");
+                                        cam.fieldOfView = fov0;
+                                    }
+                                    Object.Destroy(gx);
+                                }
+                            }
                             Vec2 away = new Vec2(0.6f, -0.8f);
                             var girl = sim.SpawnForTest(Sex.Female, 4.5f, mother.tribe); girl.motherId = mother.id; girl.pos = mother.pos + new Vec2(1.6f, -0.4f);
                             girl.action = new PersonAction { kind = ActionKind.Idle, target = girl.pos, workMinutes = 120 };
