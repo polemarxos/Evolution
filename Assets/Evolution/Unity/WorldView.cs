@@ -264,17 +264,17 @@ namespace Evolution.Game
                 for (int i = 0; i < rv.path.Count; i++) { var bi = world.BiomeAt(rv.path[i]); if (bi == Biome.Sea || bi == Biome.DeepSea) { mouth = i; break; } }
                 float[] toMouth = new float[rv.path.Count];
                 if (mouth >= 0) for (int i = mouth - 1; i >= 0; i--) toMouth[i] = toMouth[i + 1] + Vec2.Dist(rv.path[i], rv.path[i + 1]);
-                int last = mouth >= 0 ? Mathf.Min(rv.path.Count - 1, mouth + 3) : rv.path.Count - 1;
+                int last = mouth >= 0 ? Mathf.Max(1, mouth) : rv.path.Count - 1;      // ends at the shore: the sea is see-through, and a river sheet under it showed as a dark slab
                 for (int i = 0; i <= last; i++)
                 {
                     Vec2 p = rv.path[i], a = rv.path[Mathf.Max(0, i - 1)], b = rv.path[Mathf.Min(rv.path.Count - 1, i + 1)];
                     Vec2 dir = (b - a).Normalized;
-                    float fan = mouth >= 0 && i >= mouth ? 1f + (i - mouth + 1) * 0.5f : 1f;
+                    float fan = mouth >= 0 && i >= mouth ? 1.6f : 1f;
                     Vec2 side = new Vec2(dir.y, -dir.x) * (rv.width[i] * 0.5f + 2.5f) * fan;
                     float lvl = rv.level[i];
                     if (mouth >= 0)
                     {
-                        float under = World.SeaLevel - 0.42f;      // the sea's surface is drawn at SeaLevel - 0.3
+                        float under = World.SeaLevel - 0.33f;      // just under the sea's surface (drawn at SeaLevel - 0.3)
                         if (i >= mouth) lvl = under;
                         else if (toMouth[i] < 45f) lvl = Mathf.Lerp(under, lvl, Mathf.SmoothStep(0f, 1f, toMouth[i] / 45f));
                     }

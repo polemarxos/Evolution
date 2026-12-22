@@ -236,6 +236,9 @@ namespace Evolution.Game
         {
             var head = FindDeep(rig.model, "Head"); var hand = FindDeep(rig.model, "hand_r"); var spine = FindDeep(rig.model, "spine_03");
             if (head == null) return;
+            // pose the body first: the bones still lie as in the file until the animation is sampled, and parts placed
+            // then (spectacles at the temple) ended up beside the face once it moved
+            if (rig.anim != null) rig.anim.Sample();
             var root = rig.root.transform;
             Vector3 top = head.position + Vector3.up * 0.13f * (rig.scale * humanBaseHeight / 1.7f);
             float k = rig.scale * humanBaseHeight / 1.7f;
