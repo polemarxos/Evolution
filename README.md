@@ -6,7 +6,7 @@ spread over the islands, and maybe, a few hundred years later, build cities and 
 
 You can't help them. You can only watch.
 
-Windows builds are on the [Releases](../../releases) page. The game checks for updates on start and
+Windows builds are on the [Releases](../../releases) page. Take `Evolution-Setup-x.y.z.exe` (installer: own folder, Start menu entry, uninstall from Windows Settings, no administrator needed) or `Evolution-Windows.zip` (unzip it into a folder of its own). The game checks for updates on start and
 installs them itself. The interface is in Greek by default; English is in Settings.
 
 New to it? [GUIDE.md](GUIDE.md) explains what to watch for: the ages, towns, disasters and the windows.

@@ -76,3 +76,33 @@ jobs:
           name: Evolution 0.1.${{ github.run_number }} (Alpha)
           files: Evolution-Windows.zip
           make_latest: true
+
+  # Installer: the Windows build in its own folder (only for the user by default, no admin).
+  # Made on Windows after the release exists, then added to it; the game's own updater keeps
+  # downloading Evolution-Windows.zip, so installed and unzipped copies both update.
+  installer:
+    needs: windows
+    runs-on: windows-latest
+    if: ${{ needs.windows.result == 'success' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: installer
+      - name: Build the installer and add it to the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "v0.1.${{ github.run_number }}"
+          $v = $tag.TrimStart('v')
+          gh release view $tag --repo ${{ github.repository }} *> $null
+          if ($LASTEXITCODE -ne 0) { "No release $tag (the game was not built), nothing to do."; exit 0 }
+          gh release download $tag --repo ${{ github.repository }} --pattern "Evolution-Windows.zip" --dir rel
+          if ($LASTEXITCODE -ne 0) { throw "zip download failed" }
+          Expand-Archive rel/Evolution-Windows.zip setupsrc
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc "/DAppVersion=$v" "/DSourceDir=$PWD\setupsrc" "/O$PWD" installer/Evolution.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+          gh release upload $tag "Evolution-Setup-$v.exe" --repo ${{ github.repository }} --clobber
+          if ($LASTEXITCODE -ne 0) { throw "upload failed" }
