@@ -383,6 +383,7 @@ namespace Evolution.Game
             var wood = era >= 7 ? ArtLibrary.ColorMat(new Color(0.55f, 0.4f, 0.28f), 0.4f) : Planks;
             var cloth = ArtLibrary.ColorMat(era >= 7 ? new Color(0.35f, 0.45f, 0.6f) : new Color(0.55f, 0.45f, 0.32f), 0f);
             bool upper = beds < 0; beds = Mathf.Abs(beds);
+            var occ = t.GetComponent<Occupants>() ?? t.gameObject.AddComponent<Occupants>(); occ.era = era;
             if (upper) g.name = "RoomsUpper";
             // a floor under the rooms, deep enough to cover the slope inside (WorldView lifts the rooms to the highest ground)
             if (!upper) Part(f, PrimitiveType.Cube, era >= 5 ? Planks : Dirt, new Vector3(0, y - 0.75f, 0), new Vector3(W, 1.6f, L));
@@ -401,6 +402,8 @@ namespace Evolution.Game
                 }
                 Part(f, PrimitiveType.Cube, cloth, pos + new Vector3(0, era <= 2 ? 0.27f : 0.38f, 0.2f), new Vector3(0.88f, 0.08f, 1.4f));
                 Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.9f, 0.88f, 0.82f), 0f), pos + new Vector3(0, era <= 2 ? 0.29f : 0.41f, -0.7f), new Vector3(0.55f, 0.1f, 0.3f));
+                // asleep at night, head on the pillow (a child in every other bed upstairs)
+                occ.Add(pos + new Vector3(0f, era <= 2 ? 0.27f : 0.4f, 0.1f), 180f, "LayToIdle", upper && i % 2 == 1, Occupants.When.Night, 0f);
             }
             if (upper) return;
             // fire: an open hearth ringed with stones, later a black iron stove, later still a kitchen counter
@@ -436,6 +439,26 @@ namespace Evolution.Game
                 // a jug and bowls
                 Part(f, PrimitiveType.Cylinder, ArtLibrary.ColorMat(new Color(0.7f, 0.42f, 0.28f), 0.2f), tab + new Vector3(0.3f, 0.88f, 0), new Vector3(0.14f, 0.1f, 0.14f));
                 Part(f, PrimitiveType.Sphere, ArtLibrary.ColorMat(new Color(0.85f, 0.8f, 0.7f), 0.3f), tab + new Vector3(-0.35f, 0.8f, 0.1f), new Vector3(0.2f, 0.06f, 0.2f));
+                // the family at their meals: the grown-ups at the ends, the children at the sides
+                occ.Add(tab + new Vector3(-1.1f, 0f, 0f), 90f, "Sitting_Talking_Loop", false, Occupants.When.Meal);
+                occ.Add(tab + new Vector3(1.1f, 0f, 0f), -90f, "Sitting_Idle_Loop", false, Occupants.When.Meal);
+                occ.Add(tab + new Vector3(0f, 0f, -0.8f), 0f, "Sitting_Idle_Loop", true, Occupants.When.Meal);
+                occ.Add(tab + new Vector3(0f, 0f, 0.8f), 180f, "Sitting_Talking_Loop", true, Occupants.When.Meal);
+                // after school: a child at the table over a book
+                if (era >= 5)
+                {
+                    Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.85f, 0.83f, 0.78f), 0.1f), tab + new Vector3(0f, 0.79f, -0.22f), new Vector3(0.34f, 0.02f, 0.24f));
+                    occ.Add(tab + new Vector3(0f, 0f, -0.8f), 0f, "Sitting_Idle_Loop", true, Occupants.When.Afternoon);
+                }
+                // the evening by the fire or the stove, on stools, talking
+                if (era < 7)
+                {
+                    foreach (var (o, yaw) in new[] { (new Vector3(-1.4f, 0f, 1.2f), 130f), (new Vector3(-0.35f, 0f, 1.3f), 164f) })
+                    {
+                        Part(f, PrimitiveType.Cylinder, wood, fire + o + new Vector3(0, 0.22f, 0), new Vector3(0.35f, 0.22f, 0.35f));
+                        occ.Add(fire + o, yaw, "Sitting_Talking_Loop", false, Occupants.When.Evening);
+                    }
+                }
             }
             else
             {
@@ -454,6 +477,9 @@ namespace Evolution.Game
                 Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.02f, 0.02f, 0.03f), 0.9f), tv + new Vector3(0, 0.95f, 0), new Vector3(0.06f, 0.75f, 1.3f));
                 var scr = Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.3f, 0.5f, 0.75f), 0.9f), tv + new Vector3(-0.035f, 0.95f, 0), new Vector3(0.01f, 0.65f, 1.2f));
                 scr.name = "Screen";
+                // the evening on the sofa in front of it
+                occ.Add(so + new Vector3(0.05f, 0f, -0.5f), 90f, "Sitting_Idle_Loop", false, Occupants.When.Evening);
+                occ.Add(so + new Vector3(0.05f, 0f, 0.5f), 90f, "Sitting_Talking_Loop", false, Occupants.When.Evening);
             }
         }
 

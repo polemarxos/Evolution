@@ -161,4 +161,44 @@ namespace Evolution.Game
             if (lanterns != null && lanterns.activeSelf != night) lanterns.SetActive(night);
         }
     }
+
+    /// <summary>Shows its object only in its season: autumn leaves on the pavements (not under snow), the decorated
+    /// tree from the last weeks of the year to the first days of the next.</summary>
+    public class SeasonalShow : MonoBehaviour
+    {
+        public enum Kind { Autumn, Midwinter }
+        public Kind kind;
+        public static bool TestAutumn, TestMidwinter;
+        float check;
+        void Start() { Apply(); }
+        void Update() { check -= Time.unscaledDeltaTime; if (check > 0f) return; check = 2f; Apply(); }
+        void Apply()
+        {
+            int d = CityView.DayNow;
+            bool on = kind == Kind.Autumn
+                ? TestAutumn || d >= 200 && d <= 275 && Shader.GetGlobalFloat("_EvoSnow") < 0.2f
+                : TestMidwinter || d >= World.DaysPerYear - 24 || d < 6;
+            foreach (Transform c in transform) if (c.gameObject.activeSelf != on) c.gameObject.SetActive(on);
+            var r = GetComponent<MeshRenderer>(); if (r != null && r.enabled != on) r.enabled = on;
+        }
+    }
+
+    /// <summary>The beach is busy on warm summer days (days 140–240, 10:00–18:00, warmer than 17 °C, no rain).</summary>
+    public class BeachHours : MonoBehaviour
+    {
+        public GameObject people;
+        public static bool TestOpen;
+        float check;
+        void Update()
+        {
+            check -= Time.unscaledDeltaTime;
+            if (check > 0f) return;
+            check = 2f;
+            var g = EvolutionGame.Instance;
+            float temp = g != null && g.Sim != null ? g.Sim.world.TemperatureAt(new Vec2(transform.position.x, transform.position.z)) : 20f;
+            int d = CityView.DayNow; float h = CityView.HourNow;
+            bool open = TestOpen || d >= 140 && d <= 240 && h >= 10f && h < 18f && temp > 17f && !CityView.RainingNow;
+            if (people != null && people.activeSelf != open) people.SetActive(open);
+        }
+    }
 }

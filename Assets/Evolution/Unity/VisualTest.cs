@@ -1668,6 +1668,16 @@ namespace Evolution.Game
                         yield return new WaitForSecondsRealtime(0.6f);
                         for (int i = 0; i < 2; i++) yield return null;
                         yield return Shot("30_house_inside");
+                        // the family at dinner, then asleep in their beds
+                        Occupants.TestHour = 18.8f;
+                        for (int i = 0; i < 3; i++) yield return null;
+                        Place(cam, world, hp2 + new Vec2(-2f, -4.5f), 6.5f, hp2, 0.4f);
+                        for (int i = 0; i < 1; i++) yield return null;
+                        yield return Shot("30b_house_dinner");
+                        Occupants.TestHour = 2f;
+                        for (int i = 0; i < 3; i++) yield return null;
+                        yield return Shot("30c_house_night");
+                        Occupants.TestHour = -1f;
                     }
                 }
             }
@@ -1937,6 +1947,52 @@ namespace Evolution.Game
                         yield return Shot(tag + "_cafe");
                     }
                     log.AppendLine($"{tag}: outfits made {Outfit.Made}");
+                    // faces up close: someone in spectacles (or failing that, anyone in the crowd)
+                    {
+                        var crowd2 = GameObject.Find("Crowd");
+                        Transform pick = null, head = null;
+                        if (crowd2 != null)
+                            foreach (Transform c in crowd2.transform)
+                            {
+                                if (!c.gameObject.activeInHierarchy) continue;
+                                Transform hd = null; bool specs = false;
+                                foreach (var tr in c.GetComponentsInChildren<Transform>()) { if (tr.name == "Head") hd = tr; if (tr.name == "Glasses") specs = true; }
+                                if (hd == null) continue;
+                                if (pick == null || specs) { pick = c; head = hd; }
+                                if (specs) break;
+                            }
+                        if (pick != null)
+                        {
+                            TrafficNet.TestHold = true;
+                            Look(head.position + pick.forward * 0.95f + pick.right * 0.25f + Vector3.up * 0.05f, head.position + Vector3.up * 0.08f);
+                            cam.fieldOfView = 40f;
+                            for (int i = 0; i < 1; i++) yield return null;
+                            yield return Shot(tag + "_face");
+                            cam.fieldOfView = 60f;
+                            TrafficNet.TestHold = false;
+                        }
+                    }
+                    if (CityView.LeavesAt != Vector3.zero)
+                    {
+                        SeasonalShow.TestAutumn = true;
+                        for (int i = 0; i < 2; i++) yield return null;
+                        var la = CityView.LeavesAt;
+                        Look(la + new Vector3(4f, 1.7f, -4f), la + Vector3.up * 0.2f);
+                        for (int i = 0; i < 1; i++) yield return null;
+                        yield return Shot(tag + "_autumn_leaves");
+                        SeasonalShow.TestAutumn = false;
+                    }
+                    if (CityView.BeachAt != Vector3.zero)
+                    {
+                        BeachHours.TestOpen = true;
+                        for (int i = 0; i < 2; i++) yield return null;
+                        var bch = CityView.BeachAt; var bdir = CityView.BeachDir; var bside = Vector3.Cross(Vector3.up, bdir);
+                        Look(bch - bdir * 9f + bside * 7f + Vector3.up * 3f, bch + bdir * 6f);
+                        for (int i = 0; i < 1; i++) yield return null;
+                        yield return Shot(tag + "_beach");
+                        BeachHours.TestOpen = false;
+                    }
+                    else log.AppendLine($"{tag}: no beach");
                     // the market stalls by day and the night market; lit windows with people in them; fireworks
                     if (CityView.MarketAt != Vector3.zero)
                     {
@@ -1957,6 +2013,16 @@ namespace Evolution.Game
                         Look(mid + new Vector3(10f, 3f, -16f), mid + new Vector3(0f, 9f, 0f));
                         for (int i = 0; i < 1; i++) yield return null;
                         yield return Shot(tag + "_windows_night");
+                        if (CityView.ChristmasTreeAt != Vector3.zero)
+                        {
+                            SeasonalShow.TestMidwinter = true;
+                            for (int i = 0; i < 2; i++) yield return null;
+                            var xa = CityView.ChristmasTreeAt;
+                            Look(xa + new Vector3(6f, 2.5f, -7f), xa + Vector3.up * 3f);
+                            for (int i = 0; i < 1; i++) yield return null;
+                            yield return Shot(tag + "_christmas_tree");
+                            SeasonalShow.TestMidwinter = false;
+                        }
                         Fireworks fw = null; float fd = float.MaxValue;
                         foreach (var f2 in CityView.Instance.fireworks) if (f2 != null) { float d2 = (f2.transform.position - ma).sqrMagnitude; if (d2 < fd) { fd = d2; fw = f2; } }
                         if (fw != null)

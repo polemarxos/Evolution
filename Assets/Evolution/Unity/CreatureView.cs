@@ -93,18 +93,24 @@ namespace Evolution.Game
                 : new[] { new Color(0.92f, 0.93f, 0.95f), new Color(0.7f, 0.74f, 0.8f), new Color(0.15f, 0.17f, 0.2f), new Color(0.55f, 0.78f, 0.85f) };
             var block = new MaterialPropertyBlock();
             var hairs = new List<SkinnedMeshRenderer>();
+            // one hair colour for hair, brows and beard; about one in five is older, greying, with an older face
+            bool old = rnd.NextDouble() < 0.22;
+            Color hairCol = new[] { new Color(0.15f, 0.1f, 0.07f), new Color(0.4f, 0.28f, 0.15f), new Color(0.05f, 0.05f, 0.05f), new Color(0.7f, 0.55f, 0.3f), new Color(0.32f, 0.14f, 0.07f) }[rnd.Next(5)];
+            if (old) hairCol = Color.Lerp(hairCol, new Color(0.72f, 0.71f, 0.69f), 0.55f + (float)rnd.NextDouble() * 0.4f);
+            // beards: common up to the steam towns, rarer after
+            bool beard = !female && rnd.NextDouble() < (era <= 6 ? 0.45 : 0.18) + (old ? 0.15 : 0.0);
             foreach (var smr in rig.model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 string n = smr.name; Material m;
                 if (n.StartsWith("Eyes")) m = EyeMaterial(rnd.Next(2) == 0 ? "Brown" : "Dark");
                 else if (n.StartsWith("Hide_Clothes")) { m = era >= 5 ? ClothMaterial() : HideMaterial(); block.Clear(); block.SetColor(ColorId, pal[rnd.Next(pal.Length)]); smr.SetPropertyBlock(block); }
-                else if (n.StartsWith("Hair_Beard")) { m = HairMaterial(); smr.gameObject.SetActive(false); }
                 else if (n.StartsWith("Hair_") || n.StartsWith("Eyebrows"))
                 {
-                    m = HairMaterial(); block.Clear(); block.SetColor(ColorId, new[] { new Color(0.15f, 0.1f, 0.07f), new Color(0.4f, 0.28f, 0.15f), new Color(0.05f, 0.05f, 0.05f), new Color(0.7f, 0.55f, 0.3f) }[rnd.Next(4)] * 1.9f); smr.SetPropertyBlock(block);
-                    if (n.StartsWith("Hair_")) hairs.Add(smr);
+                    m = HairMaterial(); block.Clear(); block.SetColor(ColorId, hairCol * 1.9f); smr.SetPropertyBlock(block);
+                    if (n.StartsWith("Hair_Beard")) smr.gameObject.SetActive(beard);
+                    else if (n.StartsWith("Hair_")) hairs.Add(smr);
                 }
-                else m = SkinMaterial(female, tone);
+                else m = SkinMaterial(female, tone, old ? "Aged" : "");
                 var mats = new Material[Mathf.Max(1, smr.sharedMaterials.Length)];
                 for (int i = 0; i < mats.Length; i++) mats[i] = m;
                 smr.sharedMaterials = mats;
@@ -178,6 +184,33 @@ namespace Evolution.Game
             Set(o.shoes, Outfit.ShoeColor(era, dShoe), 0.4f);
         }
 
+        /// <summary>Someone at the beach: no clothes of the age, no hat or bag, trunks or a swimsuit.</summary>
+        public GameObject MakeBather(int seed, int era, Transform parent)
+        {
+            var go = MakeExtra(seed, 1, parent);
+            if (go == null) return null;
+            foreach (var r in extras)
+                if (r.root == go)
+                {
+                    foreach (Transform t in r.model.GetComponentsInChildren<Transform>(true))
+                        if (t.name == "Hat" || t.name == "Bag" || t.name == "Glasses" || t.name == "Umbrella" || t.name.StartsWith("Hide_Clothes")) t.gameObject.SetActive(false);
+                    var body = BodyMesh(r.model);
+                    if (body == null) break;
+                    bool female = body.name.IndexOf("Female", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                    var o = Outfit.Swimwear(body, female, ClothMaterial());
+                    if (o != null)
+                    {
+                        var rnd = new System.Random(seed * 5 + 3);
+                        Color c = new[] { new Color(0.1f, 0.15f, 0.4f), new Color(0.8f, 0.15f, 0.15f), new Color(0.1f, 0.1f, 0.1f), new Color(0.2f, 0.6f, 0.65f), new Color(0.95f, 0.75f, 0.2f) }[rnd.Next(era >= 7 ? 5 : 3)];
+                        outfitBlock.Clear(); outfitBlock.SetColor(ColorId, c); outfitBlock.SetFloat("_Glossiness", 0.3f);
+                        if (o.top != null) o.top.SetPropertyBlock(outfitBlock);
+                        if (o.legs != null) o.legs.SetPropertyBlock(outfitBlock);
+                    }
+                    break;
+                }
+            return go;
+        }
+
         static readonly Dictionary<Color, Material> accMats = new Dictionary<Color, Material>();
         static Material AccMat(Color c)
         {
@@ -229,6 +262,29 @@ namespace Evolution.Game
                 Attach(hand, PrimitiveType.Cylinder, new Color(0.55f, 0.42f, 0.26f), hand.position - Vector3.up * 0.14f * k, new Vector3(0.3f, 0.1f, 0.22f) * k, "Bag");
             else if (era >= 7 && spine != null && rnd.NextDouble() < 0.3)
                 Attach(spine, PrimitiveType.Cube, new[] { new Color(0.1f, 0.1f, 0.12f), new Color(0.2f, 0.3f, 0.5f), new Color(0.5f, 0.15f, 0.12f) }[rnd.Next(3)], spine.position - root.forward * 0.17f * k, new Vector3(0.3f, 0.4f, 0.15f) * k, "Bag");
+            // spectacles from the steam age on (wire rims early, dark frames later), dark glasses now and then in modern towns
+            var neck = FindDeep(rig.model, "neck_01");
+            if (era >= 5 && neck != null && rnd.NextDouble() < 0.16)
+            {
+                float n = Vector3.Distance(neck.position, head.position);
+                Vector3 fwd = root.forward, side = root.right, up = Vector3.up;
+                Vector3 eye = head.position + up * 0.75f * n + fwd * 0.9f * n + fwd * 0.018f * k;
+                bool shades = era >= 7 && rnd.NextDouble() < 0.4;
+                Color fc = era <= 6 ? new Color(0.55f, 0.48f, 0.3f) : new[] { new Color(0.05f, 0.05f, 0.05f), new Color(0.3f, 0.18f, 0.1f), new Color(0.5f, 0.5f, 0.52f) }[rnd.Next(3)];
+                float w = 0.046f * k, hgt = (era <= 6 ? 0.034f : 0.032f) * k, t2 = 0.0035f * k;
+                foreach (float sx in new[] { -1f, 1f })
+                {
+                    Vector3 c = eye + side * sx * 0.033f * k;
+                    if (shades) { Attach(head, PrimitiveType.Cube, new Color(0.03f, 0.03f, 0.04f), c, new Vector3(w, hgt, t2), "Glasses", root.rotation); continue; }
+                    Attach(head, PrimitiveType.Cube, fc, c + up * hgt * 0.5f, new Vector3(w, t2, t2), "Glasses", root.rotation);
+                    Attach(head, PrimitiveType.Cube, fc, c - up * hgt * 0.5f, new Vector3(w, t2, t2), "Glasses", root.rotation);
+                    Attach(head, PrimitiveType.Cube, fc, c + side * w * 0.5f, new Vector3(t2, hgt, t2), "Glasses", root.rotation);
+                    Attach(head, PrimitiveType.Cube, fc, c - side * w * 0.5f, new Vector3(t2, hgt, t2), "Glasses", root.rotation);
+                    // the arm back over the ear
+                    Attach(head, PrimitiveType.Cube, fc, c + side * sx * (w * 0.5f + 0.012f * k) - fwd * 0.05f * k + up * hgt * 0.35f, new Vector3(t2, t2, 0.1f * k), "Glasses", root.rotation);
+                }
+                Attach(head, PrimitiveType.Cube, fc, eye + up * hgt * 0.25f, new Vector3(0.02f * k, t2, t2), "Glasses", root.rotation);
+            }
             // an umbrella, furled away until it rains
             if (era >= 5 && hand != null && rnd.NextDouble() < 0.7)
             {

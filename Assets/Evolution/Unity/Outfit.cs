@@ -235,6 +235,23 @@ namespace Evolution.Game
             return p;
         }
 
+        /// <summary>Swimming things: trunks, or a one-piece swimsuit.</summary>
+        public static Pieces Swimwear(SkinnedMeshRenderer body, bool female, Material cloth)
+        {
+            var f = FrameOf(body);
+            if (f == null) return null;
+            var mesh = body.sharedMesh;
+            var p = new Pieces { key = -1 };
+            if (female)
+                p.top = Renderer(body, Shell(f, mesh, "Swimsuit", i =>
+                    (f.wTorso[i] + f.wPel[i] >= 0.5f && f.wUA[i] < 0.3f && f.h[i] < f.hNeck - 0.1f * f.u && f.h[i] > f.hPelvis - 0.1f * f.u)
+                    || (f.wLeg[i] + f.wPel[i] >= 0.5f && f.h[i] > f.hPelvis - 0.09f * f.u && f.h[i] < f.hPelvis + 0.05f * f.u), 0.006f), cloth, "OutfitSwim");
+            else
+                p.legs = Renderer(body, Shell(f, mesh, "Trunks", i =>
+                    f.wLeg[i] + f.wPel[i] >= 0.5f && f.h[i] > f.hPelvis - 0.11f * f.u && f.h[i] < f.hPelvis + 0.045f * f.u, 0.006f), cloth, "OutfitSwim");
+            return p;
+        }
+
         static SkinnedMeshRenderer Renderer(SkinnedMeshRenderer body, Mesh m, Material mat, string name)
         {
             if (m == null) return null;

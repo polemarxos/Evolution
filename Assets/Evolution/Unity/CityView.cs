@@ -311,7 +311,76 @@ namespace Evolution.Game
         float lastNight = -1f, lastSnow = -1f, lastWet = -1f;
         /// <summary>The hour, day and rain for the town's clocks (markets, fireworks).</summary>
         public static float HourNow; public static int DayNow; public static bool RainingNow;
-        public static Vector3 MarketAt;
+        public static Vector3 MarketAt, ChristmasTreeAt, BeachAt, BeachDir, LeavesAt;
+        readonly List<Vec2> leafSpots = new List<Vec2>();
+
+        /// <summary>The town beach on summer days: towels laid out on the sand with people sunbathing, parasols, and
+        /// swimmers out in the water. From the steam towns on, where the coast is near.</summary>
+        void BuildBeach(Transform root, Tribe t, Era era, Vec2 centre)
+        {
+            var cv = EvolutionGame.Instance != null ? EvolutionGame.Instance.Creatures : null;
+            if (cv == null) return;
+            Vec2 edge = default, dir = default; float bd = float.MaxValue;
+            for (int i = 0; i < 48; i++)
+            {
+                float a = i / 48f * Mathf.PI * 2f; Vec2 d = new Vec2(Mathf.Cos(a), Mathf.Sin(a));
+                for (float r = 40f; r < 900f && r < bd; r += 8f)
+                {
+                    Vec2 q = centre + d * r;
+                    if (world.IsWaterAt(q)) break;
+                    if (world.BiomeAt(q) != Biome.Beach) continue;
+                    // water a little further out, deep enough to swim in
+                    for (float s2 = 4f; s2 < 60f; s2 += 2f)
+                        if (world.IsWaterAt(q + d * s2))
+                        {
+                            if (world.HeightAt(q + d * (s2 + 10f)) < World.SeaLevel - 1.4f && r < bd) { bd = r; edge = q + d * s2; dir = d; }
+                            break;
+                        }
+                    break;
+                }
+            }
+            if (bd == float.MaxValue) return;
+            var beach = new GameObject("Beach life"); beach.transform.SetParent(root, false);
+            var people = new GameObject("Bathers"); people.transform.SetParent(beach.transform, false);
+            var rnd = new System.Random(t.id * 41 + 9);
+            Vec2 side = new Vec2(-dir.y, dir.x);
+            var face = Quaternion.LookRotation(new Vector3(dir.x, 0f, dir.y));
+            Color[] towels = { new Color(0.85f, 0.2f, 0.2f), new Color(0.2f, 0.45f, 0.8f), new Color(0.95f, 0.8f, 0.2f), new Color(0.9f, 0.9f, 0.88f), new Color(0.3f, 0.65f, 0.4f) };
+            int made = 0;
+            for (int i = 0; i < 9; i++)
+            {
+                Vec2 q = edge - dir * (6f + (i % 3) * 2.2f) + side * ((i - 4) * 2.6f);
+                if (world.IsWaterAt(q) || world.HeightAt(q) < World.SeaLevel + 0.15f) continue;
+                var gp = Ground(q, 0.02f);
+                Part(beach.transform, PrimitiveType.Cube, Plain("Towel" + (i % towels.Length), towels[i % towels.Length], 0.05f), gp, new Vector3(0.9f, 0.02f, 1.9f), face.eulerAngles);
+                if (i % 3 == 1)
+                {
+                    // a parasol beside the towel
+                    var pp = Ground(q + side * 1.0f);
+                    Part(beach.transform, PrimitiveType.Cylinder, darkMetal, pp + new Vector3(0, 1.1f, 0), new Vector3(0.05f, 1.1f, 0.05f));
+                    Part(beach.transform, PrimitiveType.Cylinder, Plain("Parasol" + (i % 3), i % 2 == 0 ? new Color(0.9f, 0.4f, 0.15f) : new Color(0.2f, 0.5f, 0.6f), 0.1f), pp + new Vector3(0, 2.2f, 0), new Vector3(2.3f, 0.06f, 2.3f));
+                }
+                var who = cv.MakeBather(t.id * 97 + i, (int)era, people.transform);
+                if (who == null) continue;
+                who.transform.SetPositionAndRotation(gp + Vector3.up * 0.02f, face * Quaternion.Euler(0f, rnd.NextDouble() < 0.5 ? 0f : 180f, 0f));
+                cv.PlayExtra(who, "LayToIdle", 0f, 0f);
+                made++;
+            }
+            // swimmers: heads and shoulders out of the water, going slowly round
+            for (int i = 0; i < 5; i++)
+            {
+                Vec2 q = edge + dir * (8f + (i % 3) * 5f) + side * ((i - 2) * 6f);
+                if (world.HeightAt(q) > World.SeaLevel - 1.4f) continue;
+                var sw = cv.MakeBather(t.id * 89 + i, (int)era, people.transform);
+                if (sw == null) continue;
+                var st = sw.AddComponent<Stroller>(); st.centre = new Vector3(q.x, 0f, q.y); st.radius = 2.5f + i * 0.5f; st.speed = (i % 2 == 0 ? 1f : -1f) * 0.7f; st.phase = i * 1.3f;
+                st.fixedY = World.SeaLevel - 1.3f;
+                cv.PlayExtra(sw, "Swim_Fwd_Loop", (float)rnd.NextDouble(), 0.7f);
+                made++;
+            }
+            beach.AddComponent<BeachHours>().people = people;
+            if (BeachAt == Vector3.zero && made > 0) { BeachAt = Ground(edge - dir * 4f); BeachDir = new Vector3(dir.x, 0f, dir.y); }
+        }
         public readonly List<Fireworks> fireworks = new List<Fireworks>();
 
         /// <summary>A market square in a park: six stalls with striped awnings in two rows facing the fountain, goods on the
@@ -373,6 +442,33 @@ namespace Evolution.Game
             ll.type = LightType.Point; ll.range = 12f; ll.intensity = 1.6f; ll.color = new Color(1f, 0.7f, 0.4f); ll.shadows = LightShadows.None;
             lanterns.SetActive(false);
             hours.people = folk; hours.lanterns = lanterns;
+            // midwinter: a tall fir hung with coloured lights and a star, at the end of the market aisle
+            {
+                var xt = new GameObject("Christmas tree").transform; xt.SetParent(mk, false); xt.localPosition = new Vector3(0f, 0f, -5.6f);
+                var mb = new MeshBuilder(pi * 13 + 5);
+                mb.Cylinder(Vector3.zero, new Vector3(0f, 0.8f, 0f), 0.16f, 0.14f, 8, new Color(0.35f, 0.24f, 0.15f));
+                for (int tier = 0; tier < 5; tier++)
+                {
+                    float y0 = 0.6f + tier * 0.95f, r = 1.8f - tier * 0.33f;
+                    mb.Cone(new Vector3(0f, y0, 0f), new Vector3(0f, y0 + 1.5f, 0f), r, 14, new Color(0.1f, 0.26f, 0.14f));
+                }
+                var tr = new GameObject("Fir"); tr.transform.SetParent(xt, false);
+                tr.AddComponent<MeshFilter>().sharedMesh = mb.Build("ChristmasFir");
+                tr.AddComponent<MeshRenderer>().sharedMaterial = WorldView.LitVertexMaterial;
+                Color[] bc = { new Color(1f, 0.8f, 0.4f), new Color(1f, 0.2f, 0.15f), new Color(0.3f, 0.6f, 1f), new Color(1f, 0.85f, 0.2f) };
+                var bulbs = new[] { new Builder(), new Builder(), new Builder(), new Builder() };
+                for (int bi = 0; bi < 90; bi++)
+                {
+                    float u = bi / 90f, hgt = 0.9f + u * 4.6f, rad = Mathf.Lerp(1.7f, 0.25f, u) * 0.92f, ang = bi * 2.4f;
+                    var bp = new Vector3(Mathf.Cos(ang) * rad, hgt, Mathf.Sin(ang) * rad);
+                    bulbs[bi % 4].Box(bp, 0.09f, 0.09f, 0.09f, 0f, 3f, null);
+                }
+                for (int kc = 0; kc < 4; kc++) Holder(xt, "Tree lights", bulbs[kc].Make("TreeLights"), Glow(bc[kc] * 1.8f), false);
+                var star = Part(xt, PrimitiveType.Sphere, Glow(new Color(1f, 0.85f, 0.4f) * 2.5f), new Vector3(0f, 6.25f, 0f), new Vector3(0.35f, 0.35f, 0.12f));
+                star.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                xt.gameObject.AddComponent<SeasonalShow>().kind = SeasonalShow.Kind.Midwinter;
+                if (ChristmasTreeAt == Vector3.zero) ChristmasTreeAt = xt.position;
+            }
             if (MarketAt == Vector3.zero) MarketAt = mk.position;
         }
         readonly List<GameObject> festiveLights = new List<GameObject>();
@@ -745,7 +841,7 @@ namespace Evolution.Game
                 {
                     var wvp = GetComponent<WorldView>();
                     int pk = 0;
-                    foreach (var pc in parks) for (int k = 0; k < 3; k++) wvp?.AddStreetTree(pc + new Vec2(Mathf.Cos(k * 2.1f + pk) * 4.5f, Mathf.Sin(k * 2.1f + pk) * 4.5f), pk++ * 5 + k);
+                    foreach (var pc in parks) for (int k = 0; k < 3; k++) { var tq = pc + new Vec2(Mathf.Cos(k * 2.1f + pk) * 4.5f, Mathf.Sin(k * 2.1f + pk) * 4.5f); wvp?.AddStreetTree(tq, pk++ * 5 + k); leafSpots.Add(tq); }
                     // people in the parks: a fountain, benches with people sitting, others strolling round
                     var pcv = EvolutionGame.Instance != null ? EvolutionGame.Instance.Creatures : null;
                     for (int pi = 0; pi < parks.Count && pi < 6; pi++)
@@ -829,6 +925,7 @@ namespace Evolution.Game
                     var fw = new GameObject("Fireworks"); fw.transform.SetParent(root.transform, false);
                     fw.transform.position = Ground(centre);
                     fireworks.Add(fw.AddComponent<Fireworks>());
+                    BuildBeach(root.transform, t, era, centre);
                 }
                 if (era >= Era.EnginesAndWires)
                 {
@@ -876,8 +973,30 @@ namespace Evolution.Game
                             float sideSign = (k & 1) == 0 ? 1f : -1f;
                             Vec2 q = sa + (sb - sa) * f + n * (sideSign * (rw * 0.5f + pw * 0.7f));
                             wv?.AddStreetTree(q, k);
+                            leafSpots.Add(q);
                         }
                     }
+                    // autumn: fallen leaves drifted round the foot of every street and park tree
+                    if (leafSpots.Count > 0)
+                    {
+                        var lb = new MeshBuilder(t.id * 31 + 7);
+                        var lr = new System.Random(t.id * 17 + 3);
+                        Color[] lc = { new Color(0.78f, 0.45f, 0.12f), new Color(0.6f, 0.25f, 0.08f), new Color(0.85f, 0.68f, 0.2f), new Color(0.45f, 0.28f, 0.12f), new Color(0.7f, 0.18f, 0.08f) };
+                        foreach (var sp in leafSpots)
+                            for (int li = 0; li < 46; li++)
+                            {
+                                float a = (float)lr.NextDouble() * Mathf.PI * 2f, rr = Mathf.Sqrt((float)lr.NextDouble()) * 3.8f;
+                                var q = sp + new Vec2(Mathf.Cos(a) * rr, Mathf.Sin(a) * rr);
+                                var lp = Ground(q, 0.19f);
+                                lb.Box(lp, new Vector3(0.07f + (float)lr.NextDouble() * 0.07f, 0.004f, 0.05f + (float)lr.NextDouble() * 0.06f), lc[lr.Next(lc.Length)]);
+                            }
+                        var leaves = new GameObject("Fallen leaves"); leaves.transform.SetParent(root.transform, false);
+                        leaves.AddComponent<MeshFilter>().sharedMesh = lb.Build("FallenLeaves");
+                        var lmr = leaves.AddComponent<MeshRenderer>(); lmr.sharedMaterial = WorldView.LitVertexMaterial; lmr.shadowCastingMode = ShadowCastingMode.Off;
+                        leaves.AddComponent<SeasonalShow>().kind = SeasonalShow.Kind.Autumn;
+                        if (LeavesAt == Vector3.zero) LeavesAt = Ground(leafSpots[leafSpots.Count / 2]);
+                    }
+                    leafSpots.Clear();
                 }
             }
             // long straight streets for traffic
@@ -1650,12 +1769,13 @@ namespace Evolution.Game
     public class Stroller : MonoBehaviour
     {
         public Vector3 centre; public float radius = 6f, speed = 1.1f, phase;
+        public float fixedY = float.NaN;      // swimmers keep to the water's height
         void Update()
         {
             var g = EvolutionGame.Instance; if (g == null || g.Sim == null) return;
             phase += speed / radius * Time.deltaTime * Mathf.Clamp(Time.timeScale, 0f, 1f);
             var p = centre + new Vector3(Mathf.Cos(phase), 0, Mathf.Sin(phase)) * radius;
-            p.y = g.Sim.world.HeightAt(new Vec2(p.x, p.z));
+            p.y = float.IsNaN(fixedY) ? g.Sim.world.HeightAt(new Vec2(p.x, p.z)) : fixedY;
             var tangent = new Vector3(-Mathf.Sin(phase), 0, Mathf.Cos(phase)) * Mathf.Sign(speed);
             transform.SetPositionAndRotation(p, Quaternion.LookRotation(tangent));
         }
