@@ -267,7 +267,7 @@ namespace Evolution.Game
                 Attach(spine, PrimitiveType.Cube, new[] { new Color(0.1f, 0.1f, 0.12f), new Color(0.2f, 0.3f, 0.5f), new Color(0.5f, 0.15f, 0.12f) }[rnd.Next(3)], spine.position - root.forward * 0.17f * k, new Vector3(0.3f, 0.4f, 0.15f) * k, "Bag");
             // spectacles from the steam age on (wire rims early, dark frames later), dark glasses now and then in modern towns
             var neck = FindDeep(rig.model, "neck_01");
-            if (era >= 5 && neck != null && (rnd.NextDouble() < 0.16 || TestGlasses))
+            if (era >= 5 && neck != null && TestGlasses)      // off: not yet sitting on the face (see the notes)
             {
                 float n = Vector3.Distance(neck.position, head.position);
                 Vector3 fwd = root.forward, side = root.right, up = Vector3.up;
