@@ -184,6 +184,20 @@ namespace Evolution.Game
             Set(o.shoes, Outfit.ShoeColor(era, dShoe), 0.4f);
         }
 
+        /// <summary>Skins of different beasts: deer tan, darker cattle hide, pale goat; foot wraps darker and worn.</summary>
+        static void ColourHides(Outfit.Pieces o, int id, float wet, float snow)
+        {
+            Color[] hides = { new Color(0.62f, 0.45f, 0.3f), new Color(0.42f, 0.3f, 0.2f), new Color(0.7f, 0.6f, 0.46f), new Color(0.52f, 0.38f, 0.26f) };
+            Color top = hides[Mathf.Abs(id) % hides.Length], low = hides[Mathf.Abs(id * 3 + 1) % hides.Length] * 0.92f;
+            void Set(Renderer r, Color c)
+            {
+                if (r == null) return;
+                outfitBlock.Clear(); outfitBlock.SetColor(ColorId, Weathered(c, wet, snow)); outfitBlock.SetFloat("_Glossiness", Mathf.Min(0.8f, 0.14f + wet * 0.4f));
+                r.SetPropertyBlock(outfitBlock);
+            }
+            Set(o.top, top); Set(o.skirt, top * 0.96f); Set(o.legs, low); Set(o.shoes, low * 0.7f);
+        }
+
         /// <summary>Someone at the beach: no clothes of the age, no hat or bag, trunks or a swimsuit.</summary>
         public GameObject MakeBather(int seed, int era, Transform parent)
         {
@@ -278,25 +292,33 @@ namespace Evolution.Game
                 {
                     if (!es.name.StartsWith("Eyes")) continue;
                     var baked = new Mesh(); es.BakeMesh(baked, true);
-                    if (baked.vertexCount > 0) eye = es.transform.position + es.transform.rotation * baked.bounds.center + fwd * 0.022f * k;
+                    if (baked.vertexCount > 0)
+                    {
+                        eye = es.transform.position + es.transform.rotation * baked.bounds.center;
+                        // which way the face looks: from the head joint out to the eyes (the root's forward was not it)
+                        var look = eye - head.position; look.y = 0f;
+                        if (look.magnitude > 0.02f * k) { fwd = look.normalized; side = Vector3.Cross(up, fwd); }
+                        eye += fwd * 0.024f * k;
+                    }
                     Destroy(baked);
                     break;
                 }
+                GlassesLog = $"head {head.position} eye {eye} fwd {fwd} root.fwd {root.forward} k {k:F3}";
                 bool shades = era >= 7 && rnd.NextDouble() < 0.4;
                 Color fc = era <= 6 ? new Color(0.55f, 0.48f, 0.3f) : new[] { new Color(0.05f, 0.05f, 0.05f), new Color(0.3f, 0.18f, 0.1f), new Color(0.5f, 0.5f, 0.52f) }[rnd.Next(3)];
                 float w = 0.048f * k, hgt = (era <= 6 ? 0.036f : 0.034f) * k, t2 = 0.0065f * k;
                 foreach (float sx in new[] { -1f, 1f })
                 {
                     Vector3 c = eye + side * sx * 0.033f * k;
-                    if (shades) { Attach(head, PrimitiveType.Cube, new Color(0.03f, 0.03f, 0.04f), c, new Vector3(w, hgt, t2), "Glasses", root.rotation); continue; }
-                    Attach(head, PrimitiveType.Cube, fc, c + up * hgt * 0.5f, new Vector3(w, t2, t2), "Glasses", root.rotation);
-                    Attach(head, PrimitiveType.Cube, fc, c - up * hgt * 0.5f, new Vector3(w, t2, t2), "Glasses", root.rotation);
-                    Attach(head, PrimitiveType.Cube, fc, c + side * w * 0.5f, new Vector3(t2, hgt, t2), "Glasses", root.rotation);
-                    Attach(head, PrimitiveType.Cube, fc, c - side * w * 0.5f, new Vector3(t2, hgt, t2), "Glasses", root.rotation);
+                    if (shades) { Attach(head, PrimitiveType.Cube, new Color(0.03f, 0.03f, 0.04f), c, new Vector3(w, hgt, t2), "Glasses", Quaternion.LookRotation(fwd, up)); continue; }
+                    Attach(head, PrimitiveType.Cube, fc, c + up * hgt * 0.5f, new Vector3(w, t2, t2), "Glasses", Quaternion.LookRotation(fwd, up));
+                    Attach(head, PrimitiveType.Cube, fc, c - up * hgt * 0.5f, new Vector3(w, t2, t2), "Glasses", Quaternion.LookRotation(fwd, up));
+                    Attach(head, PrimitiveType.Cube, fc, c + side * w * 0.5f, new Vector3(t2, hgt, t2), "Glasses", Quaternion.LookRotation(fwd, up));
+                    Attach(head, PrimitiveType.Cube, fc, c - side * w * 0.5f, new Vector3(t2, hgt, t2), "Glasses", Quaternion.LookRotation(fwd, up));
                     // the arm back over the ear
-                    Attach(head, PrimitiveType.Cube, fc, c + side * sx * (w * 0.5f + 0.012f * k) - fwd * 0.05f * k + up * hgt * 0.35f, new Vector3(t2, t2, 0.1f * k), "Glasses", root.rotation);
+                    Attach(head, PrimitiveType.Cube, fc, c + side * sx * (w * 0.5f + 0.012f * k) - fwd * 0.05f * k + up * hgt * 0.35f, new Vector3(t2, t2, 0.1f * k), "Glasses", Quaternion.LookRotation(fwd, up));
                 }
-                Attach(head, PrimitiveType.Cube, fc, eye + up * hgt * 0.25f, new Vector3(0.02f * k, t2, t2), "Glasses", root.rotation);
+                Attach(head, PrimitiveType.Cube, fc, eye + up * hgt * 0.25f, new Vector3(0.02f * k, t2, t2), "Glasses", Quaternion.LookRotation(fwd, up));
             }
             // an umbrella, furled away until it rains
             if (era >= 5 && hand != null && rnd.NextDouble() < 0.7)
@@ -337,7 +359,7 @@ namespace Evolution.Game
             umbrellasUp = up; UmbrellasUp = 0;
             foreach (var u in umbrellas) { u.SetActive(up); if (up) UmbrellasUp++; }
         }
-        public static bool TestUmbrellas, TestGlasses;
+        public static bool TestUmbrellas, TestGlasses; public static string GlassesLog = "";
 
         readonly Dictionary<int, float> storyHeard = new Dictionary<int, float>();
         public static int Mourners, StoryListeners;
@@ -817,7 +839,7 @@ namespace Evolution.Game
             string look = "";
             int hash = variant.IndexOf('#');
             if (hash >= 0) { look = variant.Substring(hash + 1); variant = variant.Substring(0, hash); }
-            m = new Material(Shader.Find("Standard")) { name = key };
+            m = new Material(Shader.Find("Evolution/Skin") ?? Shader.Find("Standard")) { name = key };
             string toneName = tone == 0 ? "Light" : tone == 1 ? "Medium" : "Dark";
             bool baby = variant == "Baby";
             var tex = ArtLibrary.Tex($"Art/HumanTex/{(female ? "Female" : "Male")}_{toneName}{(variant.Length > 0 && !baby ? "_" + variant : "")}")
@@ -2100,21 +2122,26 @@ namespace Evolution.Game
                 b.loincloth.gameObject.SetActive(!p.wearsClothes && p.AgeYears >= 2f);
                 mpb.Clear(); mpb.SetColor(ColorId, Leather * (0.75f + (p.id % 4) * 0.1f)); b.loincloth.SetPropertyBlock(mpb);
             }
-            bool dress = b.clothes != null && !b.babyBody && p.wearsClothes && p.clothesCloth && era >= 2 && p.Stage != LifeStage.Baby && b.rig.model != null;
+            bool clothDress = b.clothes != null && !b.babyBody && p.wearsClothes && p.clothesCloth && era >= 2 && p.Stage != LifeStage.Baby && b.rig.model != null;
+            // before woven cloth: skins cut and sewn to the body (tunic, foot wraps), not the stiff model tunic
+            bool hideDress = b.clothes != null && !b.babyBody && p.wearsClothes && !p.clothesCloth && p.Stage != LifeStage.Baby && b.rig.model != null;
+            bool dress = clothDress || hideDress;
             if (dress)
             {
-                var st = Outfit.For(era, b.female, (Mathf.Abs(p.id * 7919 + 13) % 1000) / 1000f, (Mathf.Abs(p.id * 104729 + 7) % 1000) / 1000f);
+                float d1 = (Mathf.Abs(p.id * 7919 + 13) % 1000) / 1000f, d2 = (Mathf.Abs(p.id * 104729 + 7) % 1000) / 1000f;
+                var st = hideDress ? Outfit.Hide(b.female, d1) : Outfit.For(era, b.female, d1, d2);
                 if (b.outfit == null || b.outfit.top == null || b.outfit.key != st.Key)
                 {
                     b.outfit?.Destroy();
                     var bodyMesh = BodyMesh(b.rig.model);
-                    b.outfit = bodyMesh != null ? Outfit.Dress(bodyMesh, st, ClothMaterial(), Outfit.ShoeMaterial()) : null;
+                    b.outfit = bodyMesh != null ? Outfit.Dress(bodyMesh, st, hideDress ? HideMaterial() : ClothMaterial(), hideDress ? HideMaterial() : Outfit.ShoeMaterial()) : null;
                 }
             }
             if (b.outfit != null)
             {
                 b.outfit.SetActive(dress);
-                if (dress) ColourOutfit(b.outfit, era, p.id * 7 + p.bornDay, p.id * 5 + p.bornDay, p.id * 3, p.id % 7 == 0 || era >= 9 && p.id % 3 != 0, wetL, snowL);
+                if (clothDress) ColourOutfit(b.outfit, era, p.id * 7 + p.bornDay, p.id * 5 + p.bornDay, p.id * 3, p.id % 7 == 0 || era >= 9 && p.id % 3 != 0, wetL, snowL);
+                else if (hideDress) ColourHides(b.outfit, p.id, wetL, snowL);
             }
             if (b.clothes != null)
             {
@@ -2704,6 +2731,8 @@ namespace Evolution.Game
         readonly HashSet<int> aliveAnimals = new HashSet<int>();
         Vector3 camPos;
 
+        static readonly int DirtId = Shader.PropertyToID("_EvoDirt");
+
         void Update()
         {
             if (sim == null) return;
@@ -2712,6 +2741,17 @@ namespace Evolution.Game
             var cam = Camera.main;
             camPos = cam != null ? cam.transform.position : Vector3.zero;
             float far2 = 1100f * 1100f;      // animals are drawn this far out (at 700 m a player saw none from the camp)
+            {
+                // earth on bare feet in the early ages: by the age of the people nearest the camera (towns are paved)
+                float best = float.MaxValue; int eraNear = 0; var w = sim.world;
+                foreach (var p in sim.people)
+                {
+                    if (!p.alive) continue;
+                    var wp = new Vector3(p.pos.x, 0f, p.pos.y); float d = (wp.x - camPos.x) * (wp.x - camPos.x) + (wp.z - camPos.z) * (wp.z - camPos.z);
+                    if (d < best && p.tribe >= 0 && p.tribe < sim.tribes.Count) { best = d; eraNear = (int)sim.tribes[p.tribe].era; }
+                }
+                Shader.SetGlobalFloat(DirtId, eraNear <= 0 ? 0.6f : eraNear == 1 ? 0.5f : eraNear == 2 ? 0.35f : eraNear == 3 ? 0.2f : eraNear == 4 ? 0.1f : 0f);
+            }
 
             carriedBy.Clear();
             foreach (var p in sim.people)

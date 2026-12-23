@@ -378,16 +378,48 @@ namespace Evolution.Game
                         bar.transform.localRotation = Quaternion.FromToRotation(Vector3.up, (p1 - p0).normalized);
                     }
                 }
-                Part(gh.transform, PrimitiveType.Cylinder, Std("GreenhouseFloor", new Color(0.5f, 0.4f, 0.3f), 0.05f), new Vector3(0f, 0.08f, 0f), new Vector3(R * 2f, 0.08f, R * 2f));
-                var leaf = Std("Crops", new Color(0.2f, 0.5f, 0.18f), 0.1f);
-                for (int row = -3; row <= 3; row++)
-                    for (int k = -4; k <= 4; k++)
-                    {
-                        var q = new Vector3(k * 2.2f, 0.45f, row * 2.6f);
-                        if (q.magnitude > R - 2.5f) continue;
-                        Part(gh.transform, PrimitiveType.Sphere, leaf, q, new Vector3(1.2f, 0.7f, 1.0f));
-                    }
-                Part(gh.transform, PrimitiveType.Cube, glowMat, new Vector3(0f, R * 0.92f, 0f), new Vector3(5f, 0.2f, 5f));       // grow lights
+                Part(gh.transform, PrimitiveType.Cylinder, Std("GreenhouseFloor", new Color(0.46f, 0.45f, 0.43f), 0.08f), new Vector3(0f, 0.08f, 0f), new Vector3(R * 2f, 0.08f, R * 2f));
+                // the glass: a thin, faintly tinted shell that mirrors the black sky
+                var glass = Std("GreenhouseGlass", new Color(0.75f, 0.85f, 0.9f, 0.12f), 0.96f);
+                glass.SetFloat("_Mode", 3f); glass.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.One); glass.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                glass.SetInt("_ZWrite", 0); glass.DisableKeyword("_ALPHATEST_ON"); glass.DisableKeyword("_ALPHABLEND_ON"); glass.EnableKeyword("_ALPHAPREMULTIPLY_ON"); glass.renderQueue = 3000;
+                Part(gh.transform, PrimitiveType.Sphere, glass, Vector3.zero, Vector3.one * R * 2f).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                // raised beds of dark soil in rows, each full of plants: lettuces low and round, beans and tomatoes tall on canes
+                var soil = Std("BedSoil", new Color(0.17f, 0.12f, 0.08f), 0.05f);
+                var timber = Std("BedEdge", new Color(0.55f, 0.5f, 0.44f), 0.2f);
+                Material[] greens = { Std("Leaf1", new Color(0.16f, 0.42f, 0.14f), 0.25f), Std("Leaf2", new Color(0.3f, 0.55f, 0.18f), 0.25f), Std("Leaf3", new Color(0.12f, 0.32f, 0.12f), 0.2f) };
+                var fruit = Std("Tomato", new Color(0.75f, 0.12f, 0.08f), 0.5f);
+                var cane = Std("Cane", new Color(0.6f, 0.52f, 0.36f), 0.1f);
+                var grnd = new System.Random(77);
+                var beds = new GameObject("Beds").transform; beds.SetParent(gh.transform, false);
+                for (int row = -2; row <= 2; row++)
+                {
+                    float z = row * 3.4f, halfLen = Mathf.Sqrt(Mathf.Max(0f, (R - 3f) * (R - 3f) - z * z));
+                    if (halfLen < 2f) continue;
+                    Part(beds, PrimitiveType.Cube, timber, new Vector3(0f, 0.3f, z), new Vector3(halfLen * 2f, 0.44f, 1.5f));
+                    Part(beds, PrimitiveType.Cube, soil, new Vector3(0f, 0.53f, z), new Vector3(halfLen * 2f - 0.2f, 0.02f, 1.3f));
+                    bool tall = row % 2 != 0;
+                    for (float x = -halfLen + 0.5f; x < halfLen - 0.4f; x += tall ? 0.9f : 0.55f)
+                        for (int side = -1; side <= 1; side += 2)
+                        {
+                            var at = new Vector3(x + (float)grnd.NextDouble() * 0.1f, 0.54f, z + side * 0.32f);
+                            if (tall)
+                            {
+                                Part(beds, PrimitiveType.Cylinder, cane, at + Vector3.up * 0.8f, new Vector3(0.03f, 0.8f, 0.03f));
+                                for (int l = 0; l < 4; l++)
+                                {
+                                    var lp = at + new Vector3(((float)grnd.NextDouble() - 0.5f) * 0.3f, 0.3f + l * 0.33f, ((float)grnd.NextDouble() - 0.5f) * 0.3f);
+                                    Part(beds, PrimitiveType.Sphere, greens[grnd.Next(3)], lp, new Vector3(0.42f, 0.3f, 0.42f) * (1.1f - l * 0.12f));
+                                    if (grnd.NextDouble() < 0.5) Part(beds, PrimitiveType.Sphere, fruit, lp + new Vector3(0.16f, -0.08f, 0.1f), Vector3.one * 0.09f);
+                                }
+                            }
+                            else
+                                for (int l = 0; l < 3; l++)
+                                    Part(beds, PrimitiveType.Sphere, greens[grnd.Next(3)], at + new Vector3(((float)grnd.NextDouble() - 0.5f) * 0.12f, 0.08f + l * 0.03f, ((float)grnd.NextDouble() - 0.5f) * 0.12f), new Vector3(0.38f, 0.18f, 0.38f) * (1f - l * 0.2f));
+                        }
+                }
+                StaticBatchingUtility.Combine(beds.gameObject);      // a thousand small parts drawn as a few batches
+                for (int k = -1; k <= 1; k++) Part(gh.transform, PrimitiveType.Cube, glowMat, new Vector3(0f, R * 0.62f, k * 3.4f), new Vector3(R * 1.1f, 0.12f, 0.35f));     // rows of grow lights
                 var cv = EvolutionGame.Instance != null ? EvolutionGame.Instance.Creatures : null;
                 if (cv != null)
                 {
@@ -395,7 +427,7 @@ namespace Evolution.Game
                     {
                         var go = cv.MakeExtra(5100 + k * 7, (int)Era.SpaceAge, gh.transform);
                         if (go == null) continue;
-                        go.transform.localPosition = new Vector3(-4f + k * 4f, 0.16f, k % 2 == 0 ? 1.3f : -1.3f);
+                        go.transform.localPosition = new Vector3(-4f + k * 4f, 0.16f, k % 2 == 0 ? 1.7f : -1.7f);
                         go.transform.localRotation = Quaternion.Euler(0f, k % 2 == 0 ? 180f : 0f, 0f);
                         cv.PlayExtra(go, k == 1 ? "Idle_Talking_Loop" : "Farm_Harvest", k * 0.4f);
                         if (k == 0) GreenhouseAt = go.transform;
@@ -404,7 +436,7 @@ namespace Evolution.Game
                     {
                         var kid = cv.MakeChildExtra(5200 + k * 7, (int)Era.SpaceAge, gh.transform);
                         if (kid == null) continue;
-                        var bounce = kid.AddComponent<MoonWalk>(); bounce.a = new Vector3(-6f + k * 3f, 0.16f, 8f); bounce.b = new Vector3(6f - k * 2f, 0.16f, 7f); bounce.seed = 4f + k;
+                        var bounce = kid.AddComponent<MoonWalk>(); bounce.a = new Vector3(-6f + k * 3f, 0.16f, 8.5f); bounce.b = new Vector3(6f - k * 2f, 0.16f, 8.5f); bounce.seed = 4f + k;
                         cv.PlayExtra(kid, "Jog_Fwd_Loop", k * 0.5f);
                     }
                 }

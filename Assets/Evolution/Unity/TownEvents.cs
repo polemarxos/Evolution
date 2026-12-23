@@ -288,15 +288,37 @@ namespace Evolution.Game
             return m;
         }
 
+        /// <summary>A striped texture along v: n bands alternating a and b with a little grain, for mown grass and seat rows.</summary>
+        static Texture2D Bands(int n, Color a, Color b, float grain, int seed)
+        {
+            const int W = 32, H = 256; var tx = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
+            var r = new System.Random(seed); var px = new Color[W * H];
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    int band = y * n / H; Color c = band % 2 == 0 ? a : b;
+                    px[y * W + x] = c * (1f - grain + (float)r.NextDouble() * grain * 2f);
+                }
+            tx.SetPixels(px); tx.Apply(true); return tx;
+        }
+
         void Lay(int era, int seed)
         {
             var t = transform;
-            var grass = M(new Color(0.22f, 0.45f, 0.18f), 0.05f);
-            var line = M(new Color(0.95f, 0.95f, 0.95f), 0.05f);
-            var concrete = M(new Color(0.62f, 0.61f, 0.58f), 0.05f);
-            var seats = M(new Color(0.55f, 0.12f, 0.12f), 0.15f);
+            // mown in stripes across the pitch, the deep matte green of a kept lawn (not a flat bright green)
+            var grass = M(Color.white, 0.04f);
+            grass.mainTexture = Bands(2, new Color(0.17f, 0.33f, 0.12f), new Color(0.22f, 0.4f, 0.15f), 0.06f, seed);
+            grass.mainTextureScale = new Vector2(1f, 9f);
+            var line = M(new Color(0.88f, 0.88f, 0.86f), 0.05f);
+            var concrete = M(new Color(0.5f, 0.49f, 0.47f), 0.04f);
+            var paving = M(new Color(0.34f, 0.33f, 0.32f), 0.04f);
+            // rows of red seats with dark steps between them
+            var seats = M(Color.white, 0.2f);
+            seats.mainTexture = Bands(2, new Color(0.55f, 0.1f, 0.1f), new Color(0.2f, 0.19f, 0.19f), 0.05f, seed + 1);
+            seats.mainTextureScale = new Vector2(1f, 14f);
             P(t, PrimitiveType.Cube, grass, new Vector3(0f, 0.05f, 0f), new Vector3(PW + 10f, 0.2f, PL + 12f));
-            P(t, PrimitiveType.Cube, M(new Color(0.45f, 0.42f, 0.38f)), new Vector3(0f, -5.1f, 0f), new Vector3(PW + 46f, 10f, PL + 44f));      // the ground made level under it
+            P(t, PrimitiveType.Cube, paving, new Vector3(0f, -0.02f, 0f), new Vector3(PW + 46f, 0.1f, PL + 44f));         // concourse paving round the stands
+            P(t, PrimitiveType.Cube, M(new Color(0.3f, 0.27f, 0.22f), 0.02f), new Vector3(0f, -5.12f, 0f), new Vector3(PW + 46f, 10f, PL + 44f));      // the ground made level under it: an earth bank
             // lines: touchlines, goal lines, halfway line, centre circle (a thin ring of segments), the boxes
             foreach (float sx in new[] { -1f, 1f }) P(t, PrimitiveType.Cube, line, new Vector3(sx * PW / 2, 0.16f, 0f), new Vector3(0.15f, 0.02f, PL));
             foreach (float sz in new[] { -1f, 1f })

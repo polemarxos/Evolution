@@ -376,11 +376,18 @@ namespace Evolution.Game
                                     Transform hd = null; foreach (var tr in gx.GetComponentsInChildren<Transform>()) if (tr.name == "Head") hd = tr;
                                     if (hd != null)
                                     {
-                                        var from = hd.position + Vector3.back * 0.8f + Vector3.right * 0.25f + Vector3.up * 0.05f;
-                                        cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(hd.position + Vector3.up * 0.08f - from));
+                                        log.AppendLine("52b: " + CreatureView.GlassesLog);
+                                        int glassParts = 0; Vector3 gsum = Vector3.zero;
+                                        foreach (var tr in gx.GetComponentsInChildren<Transform>()) if (tr.name == "Glasses") { glassParts++; gsum += tr.position; }
+                                        if (glassParts > 0) log.AppendLine($"52b: {glassParts} glasses parts, centre {gsum / glassParts}, head now {hd.position}, root fwd {gx.transform.forward}");
                                         float fov0 = cam.fieldOfView; cam.fieldOfView = 40f;
-                                        for (int i = 0; i < 1; i++) yield return null;
-                                        yield return Shot("52b_spectacles");
+                                        foreach (float fs in new[] { -1f, 1f })
+                                        {
+                                            var from = hd.position + Vector3.forward * fs * 0.8f + Vector3.right * 0.25f + Vector3.up * 0.05f;
+                                            cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(hd.position + Vector3.up * 0.08f - from));
+                                            for (int i = 0; i < 1; i++) yield return null;
+                                            yield return Shot(fs < 0 ? "52b_spectacles" : "52b_spectacles_2");
+                                        }
                                         // the hillside above the camp soon after sunrise, as a player saw it (dark, with bright specks)
                                         {
                                             long keepDawn = world.minute;
@@ -523,6 +530,29 @@ namespace Evolution.Game
                                                             Place(cam, world, an.pos + new Vec2(1.2f, -2.3f), sp == Species.Deer ? 1.1f : 0.6f, an.pos, sp == Species.Deer ? 0.9f : 0.35f);
                                                             for (int i = 0; i < 1; i++) yield return null;
                                                             yield return Shot("62_" + sp.ToString().ToLower() + "_close");
+                                                        }
+                                                        // Stone Age skins on a man and a woman (hide tunics, foot wraps), close up
+                                                        {
+                                                            Person hMan = null, hf = null;
+                                                            foreach (var q in sim.people) if (q.alive && q.AgeYears >= 16f && q.tribe == mourners[0].tribe) { if (q.sex == Sex.Female && hf == null) hf = q; else if (q.sex == Sex.Male && hMan == null) hMan = q; }
+                                                            var dressed = new List<(Person, bool, bool, Vec2)>();
+                                                            int hk = 0;
+                                                            foreach (var q in new[] { hMan, hf })
+                                                            {
+                                                                if (q == null) continue;
+                                                                dressed.Add((q, q.wearsClothes, q.clothesCloth, q.pos));
+                                                                q.wearsClothes = true; q.clothesCloth = false;
+                                                                q.pos = l0 + new Vec2(hk * 1.3f, -6f); hk++;
+                                                                q.action = new PersonAction { kind = ActionKind.Idle, target = q.pos, arrived = true, workMinutes = 120 };
+                                                            }
+                                                            g.Creatures.BeforeStep();
+                                                            for (int i = 0; i < 3; i++) yield return null;
+                                                            Vec2 hc = l0 + new Vec2(0.65f, -6f);
+                                                            Place(cam, world, hc + new Vec2(0.4f, -3.4f), 1.3f, hc, 0.95f);
+                                                            for (int i = 0; i < 1; i++) yield return null;
+                                                            log.AppendLine($"62d: dressed in hides {dressed.Count}");
+                                                            yield return Shot("62d_hide_clothes");
+                                                            foreach (var (q, wc, cc, pp) in dressed) { q.wearsClothes = wc; q.clothesCloth = cc; q.pos = pp; }
                                                         }
                                                         foreach (var an in lineup) world.animals.Remove(an);
                                                         standIn.pos = keepPos;

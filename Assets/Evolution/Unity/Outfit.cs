@@ -16,8 +16,8 @@ namespace Evolution.Game
         /// <summary>0 none, 1 coat tails to mid-thigh, 2 tunic above the knee, 3 skirt to the knee, 4 long skirt to the ankle.</summary>
         public struct Style
         {
-            public Sleeves sleeves; public bool trousers; public int skirt; public bool boots;
-            public int Key => (int)sleeves + (trousers ? 2 : 0) + skirt * 4 + (boots ? 32 : 0);
+            public Sleeves sleeves; public bool trousers; public int skirt; public bool boots; public bool hide;
+            public int Key => (int)sleeves + (trousers ? 2 : 0) + skirt * 4 + (boots ? 32 : 0) + (hide ? 64 : 0);
         }
 
         public class Pieces
@@ -264,6 +264,11 @@ namespace Evolution.Game
             s.shadowCastingMode = ShadowCastingMode.On;
             return s;
         }
+
+        /// <summary>Stone Age skins: a hide tunic to above the knee (a woman's to the knee) with short sleeves, hide wrapped
+        /// round the feet and up the ankle; some men wear hide leggings under it.</summary>
+        public static Style Hide(bool female, float r1) =>
+            new Style { sleeves = Sleeves.Short, trousers = !female && r1 < 0.35f, skirt = female ? 3 : 2, boots = true, hide = true };
 
         /// <summary>What people of an age wear. r01..r03 are the person's own fixed dice.</summary>
         public static Style For(int era, bool female, float r1, float r2)

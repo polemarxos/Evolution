@@ -893,6 +893,31 @@ namespace Evolution.Game
                 p.transform.localPosition = new Vector3(-0.6f + i * 0.4f, 0.32f, 0.2f + (i % 2) * 0.3f);
                 p.transform.localScale = Vector3.one * 0.5f;
             }
+            // a kerb of stones laid round the mound, and flowers and green sprigs left on it
+            var kerb = ArtLibrary.Rock("rock_07", new Color(0.8f, 0.78f, 0.74f), "_kerb", 30f);
+            var rnd = new System.Random(seed);
+            for (int i = 0; i < 14; i++)
+            {
+                float a = i / 14f * Mathf.PI * 2f;
+                var k = WorldView.AssetObject(kerb, "Kerb");
+                k.transform.SetParent(t, false);
+                k.transform.localPosition = new Vector3(Mathf.Cos(a) * 1.05f, 0.02f, Mathf.Sin(a) * 1.55f);
+                k.transform.localRotation = Quaternion.Euler(0f, rnd.Next(360), 0f);
+                k.transform.localScale = Vector3.one * (0.75f + (float)rnd.NextDouble() * 0.4f);
+            }
+            Color[] petals = { new Color(0.95f, 0.92f, 0.85f), new Color(0.85f, 0.75f, 0.2f), new Color(0.55f, 0.35f, 0.7f), new Color(0.8f, 0.25f, 0.2f) };
+            var stem = ArtLibrary.ColorMat(new Color(0.22f, 0.42f, 0.16f));
+            for (int i = 0; i < 6; i++)
+            {
+                var at = new Vector3(((float)rnd.NextDouble() - 0.5f) * 0.9f, 0.3f, ((float)rnd.NextDouble() - 0.3f) * 1.4f);
+                float yaw = rnd.Next(360);
+                var st = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.Destroy(st.GetComponent<Collider>());
+                st.transform.SetParent(t, false); st.transform.localPosition = at; st.transform.localRotation = Quaternion.Euler(84f, yaw, 0f); st.transform.localScale = new Vector3(0.015f, 0.17f, 0.015f);
+                st.GetComponent<MeshRenderer>().sharedMaterial = stem;
+                var fl = GameObject.CreatePrimitive(PrimitiveType.Sphere); Object.Destroy(fl.GetComponent<Collider>());
+                fl.transform.SetParent(t, false); fl.transform.localPosition = at + Quaternion.Euler(0f, yaw, 0f) * new Vector3(0f, 0.03f, 0.17f); fl.transform.localScale = new Vector3(0.07f, 0.04f, 0.07f);
+                fl.GetComponent<MeshRenderer>().sharedMaterial = ArtLibrary.ColorMat(petals[rnd.Next(petals.Length)]);
+            }
         }
 
         // ------------------------------------------------------------ cave paintings
