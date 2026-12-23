@@ -2513,6 +2513,21 @@ namespace Evolution.Game
         }
         readonly Dictionary<int, Beast> beasts = new Dictionary<int, Beast>();
 
+        /// <summary>Test: what an animal is drawn with (meshes, materials, rounding).</summary>
+        public string TestBeastReport(int animalId)
+        {
+            if (!beasts.TryGetValue(animalId, out var b) || b.rig?.model == null) return "no beast";
+            var sb = new System.Text.StringBuilder($"{b.species} prefab {b.prefab?.name} fades {(b.rig.fades != null)}; ");
+            foreach (var r in b.rig.model.GetComponentsInChildren<Renderer>(true))
+            {
+                var m = (r as SkinnedMeshRenderer)?.sharedMesh;
+                sb.Append($"{r.name} [{r.enabled}] mesh {m?.name} v{m?.vertexCount} sub{m?.subMeshCount} bs{m?.blendShapeCount} read {m?.isReadable} mats ");
+                foreach (var mt in r.sharedMaterials) sb.Append($"{mt?.name}/{mt?.shader?.name} ");
+                sb.Append("; ");
+            }
+            return sb.ToString();
+        }
+
         /// <summary>Test: the drawn height of an animal in metres, measured from its posed mesh.</summary>
         public float TestBeastHeight(int animalId)
         {

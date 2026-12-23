@@ -525,6 +525,8 @@ namespace Evolution.Game
                                                         for (int i = 0; i < 1; i++) yield return null;
                                                         yield return Shot("62_animal_lineup");
                                                         log.AppendLine($"62: fur shells shown {CreatureView.FurShellsShown}");
+                                                        log.AppendLine($"62: rounded meshes {CreatureView.Subdivided}");
+                                                        foreach (var an in lineup) log.AppendLine("62r: " + g.Creatures.TestBeastReport(an.id));
                                                         foreach (var sp in new[] { Species.Fox, Species.Wolf, Species.Deer })
                                                         {
                                                             var an = lineup.Find(x => x.species == sp);
