@@ -2278,7 +2278,7 @@ namespace Evolution.Game
         static Material HairMaterial()
         {
             if (hairMat != null) return hairMat;
-            hairMat = new Material(Shader.Find("Standard")) { name = "Hair" };
+            hairMat = new Material(Shader.Find("Evolution/Hair") ?? Shader.Find("Standard")) { name = "Hair" };
             var t = ArtLibrary.Tex("Art/HumanTex/Hair_Base");
             if (t != null) hairMat.mainTexture = t;
             hairMat.SetFloat("_Glossiness", 0.35f);

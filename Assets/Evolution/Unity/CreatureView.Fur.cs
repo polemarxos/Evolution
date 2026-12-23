@@ -51,8 +51,9 @@ namespace Evolution.Game
                 var orig = smr.sharedMesh;
                 if (!furBase.TryGetValue(orig, out var copy))
                 {
-                    copy = Instantiate(orig); copy.name = orig.name + " fur";
-                    copy.SetUVs(3, new List<Vector3>(orig.vertices));
+                    copy = orig.blendShapeCount == 0 && orig.isReadable ? Subdivide(orig) : Instantiate(orig);
+                    copy.name = orig.name + " fur";
+                    copy.SetUVs(3, new List<Vector3>(copy.vertices));
                     SmoothNormals(copy);
                     furBase[orig] = copy; furBase[copy] = copy;
                     furShellMesh[copy] = BuildShellMesh(copy, smr.sharedMaterials);
@@ -93,6 +94,78 @@ namespace Evolution.Game
             var outN = new Vector3[v.Length];
             for (int i = 0; i < v.Length; i++) { var s2 = sum[key[i]]; outN[i] = s2.sqrMagnitude > 1e-12f ? s2.normalized : n[i]; }
             m.normals = outN;
+        }
+
+        public static int Subdivided;
+        /// <summary>Rounder bodies from the low-poly models: every triangle split in four, each new point on an edge bowed
+        /// out onto the smooth surface the welded normals describe (Phong tessellation), its bone weights blended from
+        /// the edge's ends so it bends with every animation. Points on a seam (the same position in two submeshes or
+        /// UV islands) come out the same on both sides, so no cracks open.</summary>
+        static Mesh Subdivide(Mesh src)
+        {
+            var v = src.vertices; var uv = src.uv; var bw = src.boneWeights;
+            if (bw == null || bw.Length != v.Length) return Instantiate(src);
+            bool hasUv = uv != null && uv.Length == v.Length;
+            // smooth normals per welded position
+            float q = 1f / Mathf.Max(1e-6f, src.bounds.size.magnitude * 1e-4f);
+            Vector3Int K(Vector3 p) => new Vector3Int(Mathf.RoundToInt(p.x * q), Mathf.RoundToInt(p.y * q), Mathf.RoundToInt(p.z * q));
+            var nsum = new Dictionary<Vector3Int, Vector3>();
+            for (int sm = 0; sm < src.subMeshCount; sm++)
+            {
+                var t = src.GetTriangles(sm);
+                for (int i = 0; i + 2 < t.Length; i += 3)
+                {
+                    var fn = Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]);      // area-weighted
+                    for (int j = 0; j < 3; j++) { var k = K(v[t[i + j]]); nsum.TryGetValue(k, out var a); nsum[k] = a + fn; }
+                }
+            }
+            Vector3 N(Vector3 p) { nsum.TryGetValue(K(p), out var n); return n.sqrMagnitude > 1e-20f ? n.normalized : Vector3.up; }
+            var nv = new List<Vector3>(v); var nuv = hasUv ? new List<Vector2>(uv) : null; var nbw = new List<BoneWeight>(bw);
+            var mid = new Dictionary<(int, int), int>();
+            int Mid(int a, int b)
+            {
+                var key = a < b ? (a, b) : (b, a);
+                if (mid.TryGetValue(key, out int m)) return m;
+                Vector3 pa = v[a], pb = v[b], na = N(pa), nb = N(pb), c = (pa + pb) * 0.5f;
+                Vector3 qa = c - Vector3.Dot(c - pa, na) * na, qb = c - Vector3.Dot(c - pb, nb) * nb;
+                nv.Add(Vector3.Lerp(c, (qa + qb) * 0.5f, 0.75f));
+                if (hasUv) nuv.Add((uv[a] + uv[b]) * 0.5f);
+                nbw.Add(BlendWeights(bw[a], bw[b]));
+                m = nv.Count - 1; mid[key] = m; return m;
+            }
+            var subs = new List<int[]>();
+            for (int sm = 0; sm < src.subMeshCount; sm++)
+            {
+                var t = src.GetTriangles(sm); var o = new List<int>(t.Length * 4);
+                for (int i = 0; i + 2 < t.Length; i += 3)
+                {
+                    int a = t[i], b = t[i + 1], c = t[i + 2], ab = Mid(a, b), bc = Mid(b, c), ca = Mid(c, a);
+                    o.AddRange(new[] { a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca });
+                }
+                subs.Add(o.ToArray());
+            }
+            var m2 = new Mesh { name = src.name + " round", indexFormat = nv.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
+            m2.SetVertices(nv); if (hasUv) m2.SetUVs(0, nuv);
+            m2.boneWeights = nbw.ToArray(); m2.bindposes = src.bindposes;
+            m2.subMeshCount = subs.Count;
+            for (int i = 0; i < subs.Count; i++) m2.SetTriangles(subs[i], i);
+            m2.RecalculateNormals(); m2.RecalculateBounds();
+            Subdivided++;
+            return m2;
+        }
+
+        static BoneWeight BlendWeights(BoneWeight a, BoneWeight b)
+        {
+            var acc = new Dictionary<int, float>();
+            void Add(int i, float w) { if (w <= 0f) return; acc.TryGetValue(i, out var x); acc[i] = x + w * 0.5f; }
+            Add(a.boneIndex0, a.weight0); Add(a.boneIndex1, a.weight1); Add(a.boneIndex2, a.weight2); Add(a.boneIndex3, a.weight3);
+            Add(b.boneIndex0, b.weight0); Add(b.boneIndex1, b.weight1); Add(b.boneIndex2, b.weight2); Add(b.boneIndex3, b.weight3);
+            var l = new List<KeyValuePair<int, float>>(acc); l.Sort((x, y) => y.Value.CompareTo(x.Value));
+            float tot = 0f; for (int i = 0; i < l.Count && i < 4; i++) tot += l[i].Value;
+            var r = new BoneWeight();
+            float W(int i) => i < l.Count ? l[i].Value / Mathf.Max(1e-6f, tot) : 0f; int I(int i) => i < l.Count ? l[i].Key : 0;
+            r.boneIndex0 = I(0); r.weight0 = W(0); r.boneIndex1 = I(1); r.weight1 = W(1); r.boneIndex2 = I(2); r.weight2 = W(2); r.boneIndex3 = I(3); r.weight3 = W(3);
+            return r;
         }
 
         /// <summary>One submesh of every furry part of the body, the coat colour in the vertex colours.</summary>

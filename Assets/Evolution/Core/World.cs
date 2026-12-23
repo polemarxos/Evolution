@@ -98,6 +98,10 @@ namespace Evolution.Core
         [NonSerialized] public string mood;
         /// <summary>A hunting wolf creeping up on its prey (slow, low).</summary>
         [NonSerialized] public bool stalking;
+        /// <summary>The animal a hunting wolf has picked out; on the final rush it follows it rather than where it stood.</summary>
+        [NonSerialized] public Animal prey;
+        /// <summary>A herd animal that has just bolted from danger (for the view: the first bounds).</summary>
+        [NonSerialized] public int boltedAt = -9999;
     }
 
     public enum Season { Spring, Summer, Autumn, Winter }
@@ -272,6 +276,25 @@ namespace Evolution.Core
         public float Warming => 3f * (float)Math.Log((280f + carbon) / 280f, 2.0);
         public float ash;              // volcanic ash in the sky (0-1)
         public int volcanoDay = -1;
+        /// <summary>An earthquake: the minute it strikes (-1 none pending), where, how hard (0.4-1). Not saved: a quake
+        /// in the air when the game is saved simply never comes.</summary>
+        [NonSerialized] public long quakeAt = -1; [NonSerialized] public Vec2 quakeCentre; [NonSerialized] public float quakeMag;
+        /// <summary>The last quake that struck (for the view: the shaking, the rumble).</summary>
+        [NonSerialized] public long quakeStruck = -1;
+        /// <summary>A tsunami after a strong quake: the minute the sea starts to draw back, and the wave's height in metres.</summary>
+        [NonSerialized] public long surgeStart = -1; [NonSerialized] public float surgePeak;
+        /// <summary>The sea's height above or below its level now because of a tsunami: first it draws back for ten minutes,
+        /// then the wave runs in over ten more, stands, and drains away over an hour.</summary>
+        public float SurgeAt(long minute)
+        {
+            if (surgeStart < 0) return 0f;
+            float t = minute - surgeStart;
+            if (t < 0f || t > 100f) return 0f;
+            if (t < 10f) return -2.5f * (float)Math.Sin(t / 10f * Math.PI * 0.5f);
+            if (t < 20f) { float k = (t - 10f) / 10f; return -2.5f + (surgePeak + 2.5f) * k * k * (3f - 2f * k); }
+            if (t < 30f) return surgePeak;
+            return surgePeak * (float)Math.Pow(1f - (t - 30f) / 70f, 1.5f);
+        }
         public Vec2 volcano;
         public readonly List<(Vec2 center, float radius)> islets = new List<(Vec2, float)>();
         public float rainHours;

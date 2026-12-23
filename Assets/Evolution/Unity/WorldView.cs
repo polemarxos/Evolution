@@ -2119,16 +2119,20 @@ namespace Evolution.Game
             if (!plume.isPlaying) plume.Play();
         }
 
-        GameObject seaPlane; float shownRise = -1f, shownWarm = -99f;
+        GameObject seaPlane; float shownRise = -1f, shownWarm = -99f; public static float shownSurge;
         /// <summary>A warmer world: the sea stands higher on the beaches and the snow line climbs the mountains.</summary>
         void UpdateClimate()
         {
             if (seaPlane == null) seaPlane = GameObject.Find("Sea");
-            if (Mathf.Abs(world.seaRise - shownRise) > 0.01f && seaPlane != null)
+            // a tsunami: the sea draws back off the shore, then the wave runs in over the low ground and drains away
+            float surgeWant = world.SurgeAt(world.minute);
+            shownSurge = Mathf.MoveTowards(shownSurge, surgeWant, Time.deltaTime * Mathf.Max(0.6f, Mathf.Abs(surgeWant - shownSurge) * 1.5f));
+            float rise = world.seaRise + shownSurge;
+            if (Mathf.Abs(rise - shownRise) > 0.01f && seaPlane != null)
             {
-                shownRise = world.seaRise;
-                var p = seaPlane.transform.position; p.y = World.SeaLevel - 0.3f + world.seaRise; seaPlane.transform.position = p;
-                TerrainMaterial.SetFloat("_SeaLevel", World.SeaLevel + world.seaRise);
+                shownRise = rise;
+                var p = seaPlane.transform.position; p.y = World.SeaLevel - 0.3f + rise; seaPlane.transform.position = p;
+                TerrainMaterial.SetFloat("_SeaLevel", World.SeaLevel + rise);
             }
             float wm = world.Warming;
             if (Mathf.Abs(wm - shownWarm) > 0.02f) { shownWarm = wm; TerrainMaterial.SetFloat("_SnowLine", 330f + Mathf.Max(0f, wm) * 150f); }

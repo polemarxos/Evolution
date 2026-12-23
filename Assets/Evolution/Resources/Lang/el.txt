@@ -1862,3 +1862,13 @@ Check for updates	Έλεγχος για ενημερώσεις
 Tell us the story again, {0}!	Πες μας πάλι την ιστορία, {0}!
 Goodbye, {0}. We lay you in the earth.	Αντίο, {0}. Σε αφήνουμε στη γη.
 Find animals	Βρες ζώα
+The earth shook hard and long! {0} homes thrown down, {1} cracked, {2} people hurt.	Η γη σείστηκε δυνατά και για πολλή ώρα! {0} σπίτια γκρεμίστηκαν, {1} ράγισαν, {2} άνθρωποι τραυματίστηκαν.
+The earth shook. {0} homes thrown down, {1} cracked, {2} people hurt.	Η γη σείστηκε. {0} σπίτια γκρεμίστηκαν, {1} ράγισαν, {2} άνθρωποι τραυματίστηκαν.
+The sea drew back from the shore, far out, baring the sea floor.	Η θάλασσα τραβήχτηκε μακριά από την ακτή κι άφησε γυμνό τον βυθό.
+A great wave came in from the sea and ran far up the shore, {0} metres high.	Ένα τεράστιο κύμα ήρθε από τη θάλασσα κι ανέβηκε ψηλά στην ακτή, ύψους {0} μέτρων.
+The ground is shaking! Out, out into the open!	Η γη τρέμει! Έξω, έξω στο ύπαιθρο!
+The sea has gone out! Run to the high ground!	Η θάλασσα αποτραβήχτηκε! Τρέξτε στα ψηλά!
+The earth is moving under me! The walls are falling!	Η γη κινείται κάτω από τα πόδια μου! Οι τοίχοι πέφτουν!
+The ground trembled. Everything shook and rattled.	Η γη έτρεμε. Όλα κουνιόντουσαν και κροτάλιζαν.
+The sea is running away from the shore... something terrible is coming!	Η θάλασσα φεύγει από την ακτή... κάτι φοβερό έρχεται!
+The water! It is everywhere, pulling at me!	Το νερό! Είναι παντού, με τραβάει!

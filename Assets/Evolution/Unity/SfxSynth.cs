@@ -81,6 +81,21 @@ namespace Evolution.Game
             }, 330 + variant);
         }
 
+        /// <summary>An earthquake: a deep growl from under the ground swelling over a second, rolling on, with knocks and
+        /// rattles in it, dying away over six seconds.</summary>
+        public static AudioClip Rumble()
+        {
+            var lo = new Filter(45f, 40f); var mid = new Filter(160f, 120f);
+            return Make("rumble", 7f, (i, r) =>
+            {
+                float t = i / (float)Rate;
+                float env = Mathf.Clamp01(t / 1.2f) * Mathf.Exp(-Mathf.Max(0f, t - 2f) * 0.6f);
+                float growl = lo.Run(Noise(r)) * 3f + mid.Run(Noise(r)) * 0.6f * (0.6f + 0.4f * Mathf.Sin(t * 9f));
+                float knock = (r.NextDouble() < 0.0006 ? 1f : 0f) * 4f;
+                return (growl + knock * Noise(r)) * env;
+            }, 777);
+        }
+
         /// <summary>A flint scraper drawn over a stretched hide: a dry rasp.</summary>
         public static AudioClip Scrape(int variant)
         {

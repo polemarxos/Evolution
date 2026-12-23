@@ -557,6 +557,36 @@ namespace Evolution.Game
                                                             yield return Shot("62d_hide_clothes");
                                                             foreach (var (q, wc, cc, pp) in dressed) { q.wearsClothes = wc; q.clothesCloth = cc; q.pos = pp; }
                                                         }
+                                                        // an earthquake by the camp and the wave after it (everything it breaks is put back afterwards)
+                                                        {
+                                                            var keepCond = new Dictionary<int, float>(); foreach (var st in world.structures) keepCond[st.id] = st.condition;
+                                                            var keepP = new Dictionary<int, (float, float, PersonAction)>(); foreach (var q in sim.people) keepP[q.id] = (q.injury, q.health, q.action);
+                                                            long q0 = world.minute;
+                                                            sim.ScheduleQuake(hearth, 0.95f, world.minute, true);
+                                                            g.Creatures.BeforeStep(); sim.Step();
+                                                            int bolting = 0; foreach (var an in world.animals) if (an.alive && an.boltedAt >= world.quakeStruck - 1) bolting++;
+                                                            log.AppendLine($"63: quake struck {world.quakeStruck}, wave at {world.surgeStart} peak {world.surgePeak:F1} m, animals bolting {bolting}");
+                                                            foreach (var e in sim.chronicle.entries.Skip(Mathf.Max(0, sim.chronicle.entries.Count - 2))) log.AppendLine("63: " + e.text);
+                                                            if (world.surgeStart >= 0)
+                                                            {
+                                                                Vec2 shore = FindBiome(world, Biome.Beach, hearth);
+                                                                Vec2 seaDir = new Vec2(1, 0); float lowH = float.MaxValue;
+                                                                for (int a2 = 0; a2 < 16; a2++) { var dv = new Vec2(Mathf.Cos(a2 * Mathf.PI / 8f), Mathf.Sin(a2 * Mathf.PI / 8f)); float hgt2 = world.HeightAt(shore + dv * 60f); if (hgt2 < lowH) { lowH = hgt2; seaDir = dv; } }
+                                                                foreach (var (tag, at) in new[] { ("63a_sea_drawn_back", world.surgeStart + 8), ("63b_tsunami", world.surgeStart + 24) })
+                                                                {
+                                                                    world.minute = at; WorldView.shownSurge = world.SurgeAt(world.minute);
+                                                                    for (int i = 0; i < 2; i++) yield return null;
+                                                                    Place(cam, world, shore - seaDir * 45f, 14f, shore + seaDir * 25f, 0f);
+                                                                    for (int i = 0; i < 1; i++) yield return null;
+                                                                    log.AppendLine($"{tag}: sea {WorldView.shownSurge:F1} m");
+                                                                    yield return Shot(tag);
+                                                                }
+                                                            }
+                                                            world.surgeStart = -1; WorldView.shownSurge = 0f; world.minute = q0;
+                                                            foreach (var st in world.structures) if (keepCond.TryGetValue(st.id, out var cv0)) st.condition = cv0;
+                                                            foreach (var q in sim.people) if (keepP.TryGetValue(q.id, out var kp)) { q.injury = kp.Item1; q.health = kp.Item2; q.action = kp.Item3; }
+                                                            for (int i = 0; i < 2; i++) yield return null;
+                                                        }
                                                         foreach (var an in lineup) world.animals.Remove(an);
                                                         standIn.pos = keepPos;
                                                         world.minute = keepDawn;

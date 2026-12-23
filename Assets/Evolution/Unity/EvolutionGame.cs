@@ -75,7 +75,7 @@ namespace Evolution.Game
             foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) Destroy(l.gameObject);
 
             seed = PlayerPrefs.GetInt("evo_seed", UnityEngine.Random.Range(1, 99999));
-            Cam = new GameObject("Observer Camera").AddComponent<ObserverCamera>();
+            Cam = new GameObject("Observer Camera").AddComponent<ObserverCamera>(); Cam.gameObject.AddComponent<QuakeShake>();
             Cam.transform.SetParent(transform);
             UI = gameObject.AddComponent<ObserverUI>();
             Mind = gameObject.AddComponent<MindService>();

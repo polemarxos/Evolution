@@ -27,6 +27,7 @@ namespace Evolution.Core
             bool lod = false;
             if (AnimalLod) foreach (var t in tribes) if (!t.extinct && t.era >= Era.IronAge) { lod = true; break; }
             bool night = world.IsNight;
+            wolvesNow.Clear(); foreach (var w0 in world.animals) if (w0.alive && w0.species == Species.Wolf) wolvesNow.Add(w0);
             int count = world.animals.Count;     // animals born during this tick start moving next tick
             for (int i = 0; i < count; i++)
             {
@@ -208,6 +209,35 @@ namespace Evolution.Core
             return herdSums.TryGetValue(herd, out var h) && h.n > 0 ? new Vec2(h.x / h.n, h.y / h.n) : fallback;
         }
 
+        [NonSerialized] readonly List<Animal> wolvesNow = new List<Animal>();
+
+        /// <summary>A wild grazer that sees wolves close, or a wolf on its final rush, bolts and takes the herd with it.</summary>
+        bool FleeWolves(Animal a)
+        {
+            if (a.ownerTribe >= 0 || world.minute < a.fleeUntil) return false;
+            foreach (var w in wolvesNow)
+            {
+                float d2 = Vec2.SqrDist(w.pos, a.pos);
+                bool rushing = w.prey != null && !w.stalking && w.hunger > 0.5f;
+                if (d2 < (rushing ? 75f * 75f : 30f * 30f)) { Bolt(a, a.pos - w.pos); return true; }
+            }
+            return false;
+        }
+
+        /// <summary>Bolting: away from the danger, and the alarm runs through the herd: those near go the same way.</summary>
+        void Bolt(Animal a, Vec2 away, bool spread = true)
+        {
+            var dir = away.Normalized; if (dir.x == 0 && dir.y == 0) dir = new Vec2(1, 0);
+            a.target = a.pos + dir * 160; a.fleeUntil = (int)world.minute + 10; a.boltedAt = (int)world.minute;
+            if (!spread) return;
+            foreach (var o in world.animals)
+            {
+                if (o == a || !o.alive || o.herd != a.herd || o.species != a.species || world.minute < o.fleeUntil || Vec2.SqrDist(o.pos, a.pos) > 70f * 70f) continue;
+                var d2 = (dir + rng.InCircle(0.35f)).Normalized;
+                o.target = o.pos + d2 * 150; o.fleeUntil = (int)world.minute + 9 + rng.Range(0, 4); o.boltedAt = (int)world.minute + 1;
+            }
+        }
+
         void TickDeer(Animal d)
         {
             float speed = 25f;
@@ -220,12 +250,13 @@ namespace Evolution.Core
                     bool stalking = p.action.kind == ActionKind.Hunt;
                     if (dist2 < (stalking ? 14 * 14 : 35 * 35))
                     {
-                        Vec2 away = (d.pos - p.pos).Normalized;
-                        d.target = d.pos + away * 150;
-                        d.fleeUntil = (int)world.minute + 10;
+                        // a careless walker startles the whole herd; a hunter creeping up only the one that sees him
+                        if (world.minute >= d.fleeUntil) Bolt(d, d.pos - p.pos, !stalking);
+                        else { d.target = d.pos + (d.pos - p.pos).Normalized * 150; d.fleeUntil = (int)world.minute + 10; }
                         break;
                     }
                 }
+            if (world.minute % 2 == 0) FleeWolves(d);
             if (world.minute < d.fleeUntil) speed = 110f;
             else if (Sheltering(d)) { }      // stays in under the trees till the storm passes
             else if (Vec2.SqrDist(d.pos, d.target) < 9 || world.minute % 240 == d.id % 240 || (d.ownerTribe >= 0 && (world.minute % 1440 == 390 + d.id % 20 || world.minute % 1440 == 1170 + d.id % 20)))
@@ -402,6 +433,7 @@ namespace Evolution.Core
                     {
                         Animal best = null; float bd = 600 * 600;
                         foreach (var d in world.animals) if (d.alive && (d.species == Species.Deer || d.species == Species.Alpaca) && (d.ownerTribe < 0 || rng.Chance(0.3f))) { float dd = Vec2.SqrDist(d.pos, w.pos); if (dd < bd) { bd = dd; best = d; } }
+                        w.prey = best;
                         if (best != null) w.target = best.pos;
                     }
                 }
@@ -416,12 +448,16 @@ namespace Evolution.Core
             }
 
             // Stalking: slow and low while the prey is still unaware, the rush only over the last forty metres.
+            if (!hunting || (w.prey != null && !w.prey.alive)) w.prey = null;
             float toPrey = Vec2.Dist(w.pos, w.target);
-            w.stalking = hunting && toPrey > 40f && toPrey < 260f;
-            Vec2 next = Vec2.MoveTowards(w.pos, w.target, stepMul * (hunting ? 60f : speed));      // (the creeping is shown on screen; in game minutes the approach takes as long as before)
+            // the final rush: once close, the pack runs the animal down (faster than a fleeing deer over a short way)
+            bool rush = hunting && w.prey != null && Vec2.SqrDist(w.pos, w.prey.pos) < 45f * 45f;
+            if (rush) { w.target = w.prey.pos; toPrey = Vec2.Dist(w.pos, w.target); }
+            w.stalking = hunting && !rush && toPrey > 40f && toPrey < 260f;
+            Vec2 next = Vec2.MoveTowards(w.pos, w.target, stepMul * (rush ? 150f : hunting ? 60f : speed));      // (the creeping is shown on screen; in game minutes the approach takes as long as before)
             if (world.IsWalkable(next)) w.pos = next; else w.target = w.pos + rng.InCircle(60);
 
-            if (!hunting || world.minute % 5 != 0) return;
+            if (!hunting || (world.minute % 5 != 0 && !rush)) return;
 
             // Catch deer
             foreach (var d in world.animals)
@@ -429,7 +465,8 @@ namespace Evolution.Core
                 if (!d.alive || (d.species != Species.Deer && d.species != Species.Alpaca) || Vec2.SqrDist(d.pos, w.pos) > 6 * 6) continue;
                 // When prey is scarce the last animals are the wariest; wolves mostly fail and go hungry.
                 int prey = 0; foreach (var o in world.animals) if (o.alive && o.species == d.species && o.ownerTribe < 0) prey++;
-                if (rng.Chance(d.ownerTribe >= 0 ? 0.25f : 0.25f * Math.Min(1f, prey / 30f)))
+                float tries = rush ? 0.3f : 1f;      // checked every minute on the rush, every five otherwise
+                if (rng.Chance(tries * (d.ownerTribe >= 0 ? 0.25f : 0.25f * Math.Min(1f, prey / 30f))))
                 {
                     d.alive = false;
                     var carcass = world.AddNode(NodeKind.Carcass, Item.RawMeat, d.pos, 10, 0, Item.Hide, 1);

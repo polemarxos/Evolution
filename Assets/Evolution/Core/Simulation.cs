@@ -265,6 +265,7 @@ namespace Evolution.Core
             world.minute++;
             world.TickWeather(rng);
             if (world.minute % 60 == 0) Lightning();
+            if (world.quakeAt >= 0 || world.surgeStart >= 0) TickQuake();
             if (world.minute % 60 == 30) { WeatherDamage(); if (Profiling) { long n0 = T0; Prof[5] += n0 - t; t = n0; } }
             TickFires();
             if (Profiling) { long n0 = T0; Prof[0] += n0 - t; t = n0; }
