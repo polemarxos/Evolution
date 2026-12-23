@@ -22,7 +22,7 @@ Shader "Evolution/FurShell"
         #pragma surface surf HalfLambert vertex:vert addshadow
         #pragma target 3.0
         float _Layer, _Len, _HairScale, _Fade, _TintAll, _TintLight; fixed4 _Tint;
-        struct Input { float3 bpos; float4 color; };
+        struct Input { float3 bpos; float4 color : COLOR; };
         half4 LightingHalfLambert(SurfaceOutput s, half3 lightDir, half atten)
         {
             half d = dot(s.Normal, lightDir) * 0.5 + 0.5;

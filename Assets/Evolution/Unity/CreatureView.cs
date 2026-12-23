@@ -195,7 +195,7 @@ namespace Evolution.Game
                 outfitBlock.Clear(); outfitBlock.SetColor(ColorId, Weathered(c, wet, snow)); outfitBlock.SetFloat("_Glossiness", Mathf.Min(0.8f, 0.14f + wet * 0.4f));
                 r.SetPropertyBlock(outfitBlock);
             }
-            Set(o.top, top); Set(o.skirt, top * 0.96f); Set(o.legs, low); Set(o.shoes, low * 0.7f);
+            Set(o.top, top); Set(o.skirt, top * 0.96f); Set(o.legs, low); Set(o.shoes, low * 0.85f);
         }
 
         /// <summary>Someone at the beach: no clothes of the age, no hat or bag, trunks or a swimsuit.</summary>
@@ -291,10 +291,10 @@ namespace Evolution.Game
                 foreach (var es in rig.model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 {
                     if (!es.name.StartsWith("Eyes")) continue;
-                    var baked = new Mesh(); es.BakeMesh(baked, true);
+                    var baked = new Mesh(); es.BakeMesh(baked, false);
                     if (baked.vertexCount > 0)
                     {
-                        eye = es.transform.position + es.transform.rotation * baked.bounds.center;
+                        eye = es.transform.localToWorldMatrix.MultiplyPoint3x4(baked.bounds.center);
                         // which way the face looks: from the head joint out to the eyes (the root's forward was not it)
                         var look = eye - head.position; look.y = 0f;
                         if (look.magnitude > 0.02f * k) { fwd = look.normalized; side = Vector3.Cross(up, fwd); }
@@ -450,8 +450,8 @@ namespace Evolution.Game
                 Mesh m = null; Matrix4x4 toLocal;
                 if (r is SkinnedMeshRenderer smr && smr.sharedMesh != null)
                 {
-                    smr.BakeMesh(baked, true); m = baked;
-                    toLocal = inv * Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+                    smr.BakeMesh(baked, false); m = baked;      // in the renderer's own space, unscaled: its full matrix places it
+                    toLocal = inv * smr.transform.localToWorldMatrix;
                 }
                 else { var mf = r.GetComponent<MeshFilter>(); if (mf == null || mf.sharedMesh == null) continue; m = mf.sharedMesh; toLocal = inv * r.transform.localToWorldMatrix; }
                 var vs = m.vertices;
@@ -2134,7 +2134,7 @@ namespace Evolution.Game
                 {
                     b.outfit?.Destroy();
                     var bodyMesh = BodyMesh(b.rig.model);
-                    b.outfit = bodyMesh != null ? Outfit.Dress(bodyMesh, st, hideDress ? HideMaterial() : ClothMaterial(), hideDress ? HideMaterial() : Outfit.ShoeMaterial()) : null;
+                    b.outfit = bodyMesh != null ? Outfit.Dress(bodyMesh, st, hideDress ? HideOutfitMaterial() : ClothMaterial(), hideDress ? HideOutfitMaterial() : Outfit.ShoeMaterial()) : null;
                 }
             }
             if (b.outfit != null)
@@ -2281,6 +2281,20 @@ namespace Evolution.Game
             clothMat = new Material(Shader.Find("Standard")) { name = "Cloth", mainTexture = tex, mainTextureScale = new Vector2(6f, 6f), enableInstancing = true };
             clothMat.SetFloat("_Glossiness", 0.12f);
             return clothMat;
+        }
+
+        static Material hideOutfitMat;
+        /// <summary>Sewn skins: leather colour from the outfit block, the hide's grain only in the normal map (its colour
+        /// texture, read through the body's UVs, landed on a near-black patch for some bodies).</summary>
+        static Material HideOutfitMaterial()
+        {
+            if (hideOutfitMat != null) return hideOutfitMat;
+            hideOutfitMat = new Material(Shader.Find("Standard")) { name = "HideOutfit", color = Leather };
+            var n = ArtLibrary.Tex("Art/Textures/hide_nor");
+            if (n != null) { hideOutfitMat.SetTexture("_BumpMap", n); hideOutfitMat.EnableKeyword("_NORMALMAP"); hideOutfitMat.SetFloat("_BumpScale", 0.7f); }
+            hideOutfitMat.SetFloat("_Glossiness", 0.16f);
+            hideOutfitMat.mainTextureScale = new Vector2(3f, 3f);
+            return hideOutfitMat;
         }
 
         static Material HideMaterial()
@@ -2481,7 +2495,7 @@ namespace Evolution.Game
         {
             if (!beasts.TryGetValue(animalId, out var b) || b.rig?.root == null) return -1f;
             var root = b.rig.root.transform;
-            return ModelHeight(b.rig.root) * root.lossyScale.y;
+            return ModelHeight(b.rig.root) * root.lossyScale.y;      // ModelHeight works in the root's space, scales included
         }
         GameObject deerPrefab, stagPrefab, wolfPrefab, foxPrefab, koiPrefab, cardinalPrefab, parrotPrefab, alpacaPrefab, horsePrefab, bullPrefab, cowPrefab, dogPrefab;
         readonly Dictionary<GameObject, float> prefabScale = new Dictionary<GameObject, float>();
@@ -2573,6 +2587,7 @@ namespace Evolution.Game
                         else if (a.species == Species.Deer) tint = a.id % 4 == 0 ? new Color(0.5f, 0.36f, 0.24f) : new Color(0.6f, 0.4f, 0.24f);
                         else if (a.species == Species.Goat) tint = a.id % 3 == 0 ? new Color(0.85f, 0.83f, 0.78f) : new Color(0.55f, 0.45f, 0.35f);
                         else if (a.species == Species.Fox && mats[i].name == "Main") tint = new Color(0.78f, 0.4f, 0.16f);     // rufous, not the model's pillar-box red
+                        else if (a.species == Species.Wolf) tint = a.id % 3 == 0 ? new Color(0.36f, 0.33f, 0.3f) : new Color(0.48f, 0.43f, 0.36f);   // grey with tan, not the model's near-white
                         if (a.species == Species.Fox && mats[i].name == "Grey") { var tpb = new MaterialPropertyBlock(); r.GetPropertyBlock(tpb, i); tpb.SetColor(ColorId, new Color(0.62f, 0.33f, 0.14f)); r.SetPropertyBlock(tpb, i); continue; }   // the brush is a fox's colour too
                         if (tint == null) continue;
                         bst.furTint = tint; bst.furTintAll = newKind;

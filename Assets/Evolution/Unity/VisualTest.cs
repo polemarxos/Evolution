@@ -509,6 +509,7 @@ namespace Evolution.Game
                                                             var an = new Animal { id = world.NewId(), species = kinds[li], pos = l0 + new Vec2(li * 2.6f, 0f), herd = 990 + li, ageDays = 3000f, ownerTribe = mourners[0].tribe };
                                                             an.target = an.pos; world.animals.Add(an); lineup.Add(an);
                                                         }
+                                                        g.WorldView.ClearArea(l0 + new Vec2(12f, -3f), 24f);     // in the open, not behind trees
                                                         var standIn = mourners[0]; var keepPos = standIn.pos;
                                                         standIn.pos = l0 + new Vec2(-2.6f, 0f);
                                                         standIn.action = new PersonAction { kind = ActionKind.Idle, target = standIn.pos, arrived = true, workMinutes = 120 };
@@ -520,7 +521,7 @@ namespace Evolution.Game
                                                         foreach (var an in lineup) log.AppendLine($"62: {an.species} drawn {g.Creatures.TestBeastHeight(an.id):F2} m");
                                                         log.Append(CreatureView.SizeLog.ToString());
                                                         Vec2 lmid = l0 + new Vec2(kinds.Length * 1.3f - 2f, 0f);
-                                                        Place(cam, world, lmid + new Vec2(0f, -17f), 1.4f, lmid, 0.9f);
+                                                        Place(cam, world, lmid + new Vec2(0f, -15f), 1.6f, lmid, 0.9f);
                                                         for (int i = 0; i < 1; i++) yield return null;
                                                         yield return Shot("62_animal_lineup");
                                                         log.AppendLine($"62: fur shells shown {CreatureView.FurShellsShown}");

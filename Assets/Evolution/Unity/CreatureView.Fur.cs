@@ -53,6 +53,7 @@ namespace Evolution.Game
                 {
                     copy = Instantiate(orig); copy.name = orig.name + " fur";
                     copy.SetUVs(3, new List<Vector3>(orig.vertices));
+                    SmoothNormals(copy);
                     furBase[orig] = copy; furBase[copy] = copy;
                     furShellMesh[copy] = BuildShellMesh(copy, smr.sharedMaterials);
                 }
@@ -73,6 +74,25 @@ namespace Evolution.Game
                 var pb = new MaterialPropertyBlock();
                 for (int i = 0; i < mats.Length; i++) { smr.GetPropertyBlock(pb, i); pb.SetFloat(BellyId, belly); pb.SetFloat(HairId, hairs); smr.SetPropertyBlock(pb, i); }
             }
+        }
+
+        /// <summary>The models are flat-shaded (every face its own normals), which reads as carved wood under a coat and
+        /// splits the fur shells apart at every edge. Normals are averaged over vertices that share a position.</summary>
+        static void SmoothNormals(Mesh m)
+        {
+            var v = m.vertices; var n = m.normals;
+            if (n == null || n.Length != v.Length) { m.RecalculateNormals(); n = m.normals; }
+            float q = 1f / Mathf.Max(1e-6f, m.bounds.size.magnitude * 1e-4f);
+            var sum = new Dictionary<Vector3Int, Vector3>();
+            var key = new Vector3Int[v.Length];
+            for (int i = 0; i < v.Length; i++)
+            {
+                key[i] = new Vector3Int(Mathf.RoundToInt(v[i].x * q), Mathf.RoundToInt(v[i].y * q), Mathf.RoundToInt(v[i].z * q));
+                sum.TryGetValue(key[i], out var acc); sum[key[i]] = acc + n[i];
+            }
+            var outN = new Vector3[v.Length];
+            for (int i = 0; i < v.Length; i++) { var s2 = sum[key[i]]; outN[i] = s2.sqrMagnitude > 1e-12f ? s2.normalized : n[i]; }
+            m.normals = outN;
         }
 
         /// <summary>One submesh of every furry part of the body, the coat colour in the vertex colours.</summary>

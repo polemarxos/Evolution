@@ -251,6 +251,7 @@ namespace Evolution.Game
             go.transform.SetPositionAndRotation(new Vector3(bc.x, y, bc.y), Quaternion.Euler(0f, byaw, 0f));
             var st = go.AddComponent<Stadium>();
             st.Lay(era, seed);
+            EvolutionGame.Instance?.WorldView?.ClearArea(bc, 85f);      // no trees or ferns growing through the pitch and stands
             Any = st;
             return st;
         }
@@ -310,8 +311,8 @@ namespace Evolution.Game
             grass.mainTexture = Bands(2, new Color(0.17f, 0.33f, 0.12f), new Color(0.22f, 0.4f, 0.15f), 0.06f, seed);
             grass.mainTextureScale = new Vector2(1f, 9f);
             var line = M(new Color(0.88f, 0.88f, 0.86f), 0.05f);
-            var concrete = M(new Color(0.5f, 0.49f, 0.47f), 0.04f);
-            var paving = M(new Color(0.34f, 0.33f, 0.32f), 0.04f);
+            var concrete = M(new Color(0.42f, 0.41f, 0.39f), 0.04f);
+            var paving = M(new Color(0.24f, 0.235f, 0.23f), 0.04f);
             // rows of red seats with dark steps between them
             var seats = M(Color.white, 0.2f);
             seats.mainTexture = Bands(2, new Color(0.55f, 0.1f, 0.1f), new Color(0.2f, 0.19f, 0.19f), 0.05f, seed + 1);
