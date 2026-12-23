@@ -34,7 +34,7 @@ Shader "Evolution/Foliage"
             UNITY_DEFINE_INSTANCED_PROP(fixed4, _Color)
         UNITY_INSTANCING_BUFFER_END(Props)
 
-        struct Input { float2 uv_MainTex; float4 misc; float burnt; };   // misc: random, up, base shade, leaves burned; burnt: grass burned
+        struct Input { float2 uv_MainTex; float4 misc; float burnt; float3 worldPos; };   // misc: random, up, base shade, leaves burned; burnt: grass burned
 
         // Leaves and grass are thin: light reaches both sides and shines through, so no side goes black.
         half4 LightingFoliage (SurfaceOutput s, half3 lightDir, half atten)
@@ -103,7 +103,9 @@ Shader "Evolution/Foliage"
             // saw a grey-white checkerboard)
             float2 jit = float2(frac(grain * 17.3), frac(grain * 29.1)) * 0.3 - 0.15;
             float fleck = 1.0 - smoothstep(0.3, 0.42, length(frac(fuv) - 0.5 - jit));
-            float bloom = saturate(_EvoBlossom) * blossomTree * step(grain, 0.15 + 0.5 * spray) * fleck * (1.0 - turn);
+            // right up close the petal grain reads as a dot pattern on the leaf cards: let it fade within a few metres
+            float nearCam = saturate((distance(_WorldSpaceCameraPos, IN.worldPos) - 4.0) / 8.0);
+            float bloom = saturate(_EvoBlossom) * blossomTree * step(grain, 0.15 + 0.5 * spray) * fleck * (1.0 - turn) * nearCam;
             fixed3 petal = lerp(fixed3(0.95, 0.94, 0.92), fixed3(0.96, 0.82, 0.86), step(frac(IN.misc.x * 5.3), 0.4)) * (0.75 + lum * 0.6);
             c.rgb = lerp(c.rgb, petal, bloom * 0.9);
             // Winter: leaves drop (cut away), earliest trees first.

@@ -189,7 +189,7 @@ namespace Evolution.Game
             var w = g.Sim.world;
             float h = CityView.HourNow; bool weekday = w.Day % 7 < 5;
             // 0..1 through the window; walkers set off one after another and take 45% of the window each
-            float morning = TestMorning ? 0.55f : weekday ? Mathf.InverseLerp(6.5f, 7.75f, h) : -1f;
+            float morning = TestMorning ? 0.3f : weekday ? Mathf.InverseLerp(6.5f, 7.75f, h) : -1f;
             float evening = !TestMorning && weekday ? Mathf.InverseLerp(16.75f, 18f, h) : -1f;
             bool toWork = morning > 0f && morning < 1f, home = evening > 0f && evening < 1f;
             Vector3 fwd = (gate - town); fwd.y = 0f; float len = fwd.magnitude; if (len < 1f) return; fwd /= len;
@@ -230,7 +230,7 @@ namespace Evolution.Game
             for (int ai = 0; ai < 24; ai++)
             {
                 float a = ai / 24f * Mathf.PI * 2f; var outw = new Vec2(Mathf.Cos(a), Mathf.Sin(a));
-                for (float r = reach + 90f; r < reach + 500f; r += 40f)
+                for (float r = reach + 80f; r < reach + 700f; r += 30f)
                 {
                     var c = centre + outw * r; var along = new Vec2(-outw.y, outw.x);
                     float lo = float.MaxValue, hi = float.MinValue; bool ok = true;
@@ -238,15 +238,16 @@ namespace Evolution.Game
                         for (int j = -2; j <= 2; j++)
                         {
                             var q = c + along * (i * 23f) + outw * (j * 21f);
-                            if (world.IsWaterAt(q) || Vec2.Dist(q, centre) < reach + 50f) { ok = false; break; }
+                            if (world.IsWaterAt(q) || Vec2.Dist(q, centre) < reach + 30f) { ok = false; break; }
                             float hgt = world.HeightAt(q); lo = Mathf.Min(lo, hgt); hi = Mathf.Max(hi, hgt);
                         }
                     if (ok && hi - lo < best) { best = hi - lo; bc = c; byaw = Mathf.Atan2(along.x, along.y) * Mathf.Rad2Deg; }
                 }
             }
-            if (best > 6f) return null;
+            if (best > 10f) return null;
             var go = new GameObject("Stadium"); go.transform.SetParent(root, false);
-            float y = world.HeightAt(bc);
+            float y = float.MinValue;
+            for (int i = -3; i <= 3; i++) for (int j = -2; j <= 2; j++) y = Mathf.Max(y, world.HeightAt(bc + new Vec2(i * 23f, j * 21f)));      // level at the highest corner, on a plinth
             go.transform.SetPositionAndRotation(new Vector3(bc.x, y, bc.y), Quaternion.Euler(0f, byaw, 0f));
             var st = go.AddComponent<Stadium>();
             st.Lay(era, seed);
@@ -295,6 +296,7 @@ namespace Evolution.Game
             var concrete = M(new Color(0.62f, 0.61f, 0.58f), 0.05f);
             var seats = M(new Color(0.55f, 0.12f, 0.12f), 0.15f);
             P(t, PrimitiveType.Cube, grass, new Vector3(0f, 0.05f, 0f), new Vector3(PW + 10f, 0.2f, PL + 12f));
+            P(t, PrimitiveType.Cube, M(new Color(0.45f, 0.42f, 0.38f)), new Vector3(0f, -5.1f, 0f), new Vector3(PW + 46f, 10f, PL + 44f));      // the ground made level under it
             // lines: touchlines, goal lines, halfway line, centre circle (a thin ring of segments), the boxes
             foreach (float sx in new[] { -1f, 1f }) P(t, PrimitiveType.Cube, line, new Vector3(sx * PW / 2, 0.16f, 0f), new Vector3(0.15f, 0.02f, PL));
             foreach (float sz in new[] { -1f, 1f })

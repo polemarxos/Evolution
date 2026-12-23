@@ -446,6 +446,52 @@ namespace Evolution.Game
                                                 for (int i = 0; i < 2; i++) yield return null;
                                                 log.AppendLine($"52f: mourners {CreatureView.Mourners}");
                                                 yield return Shot("52f_funeral");
+                                                // town things made here for a quick look: the football ground, the works shift, flying cars
+                                                {
+                                                    var testRoot = new GameObject("Town test").transform;
+                                                    world.minute = (world.minute / World.MinutesPerDay) * World.MinutesPerDay + 15 * 60 + 30;
+                                                    var sd = Stadium.Build(testRoot, world, sim.tribes[0].home, 60f, (int)Era.Modern, 77);
+                                                    log.AppendLine($"52g: stadium {(sd != null)}");
+                                                    if (sd != null)
+                                                    {
+                                                        Stadium.TestMatch = true;
+                                                        for (int i = 0; i < 4; i++) yield return null;
+                                                        var fromSt = sd.transform.TransformPoint(new Vector3(-52f, 18f, -34f));
+                                                        cam.transform.SetPositionAndRotation(fromSt, Quaternion.LookRotation(sd.transform.position + Vector3.up * 2f - fromSt));
+                                                        for (int i = 0; i < 1; i++) yield return null;
+                                                        yield return Shot("52g_stadium");
+                                                        Stadium.TestMatch = false;
+                                                    }
+                                                    var shGo = new GameObject("Shift test"); shGo.transform.SetParent(testRoot, false);
+                                                    var shw = shGo.AddComponent<ShiftWorkers>();
+                                                    shw.gate = WorldView.ToWorld(world, hearth + new Vec2(14f, -10f)); shw.town = WorldView.ToWorld(world, hearth + new Vec2(-40f, -10f));
+                                                    shw.Build(g.Creatures, (int)Era.Industry, 4242);
+                                                    ShiftWorkers.TestMorning = true;
+                                                    for (int i = 0; i < 3; i++) yield return null;
+                                                    var fw3 = ShiftWorkers.FirstWalker;
+                                                    log.AppendLine($"52h: shift walker {(fw3 != null && fw3.gameObject.activeInHierarchy)}");
+                                                    if (fw3 != null && fw3.gameObject.activeInHierarchy)
+                                                    {
+                                                        var fromW = fw3.position + fw3.forward * 9f + fw3.right * 3f + Vector3.up * 2.2f;
+                                                        cam.transform.SetPositionAndRotation(fromW, Quaternion.LookRotation(fw3.position + Vector3.up * 1.1f - fw3.forward * 3f - fromW));
+                                                        for (int i = 0; i < 1; i++) yield return null;
+                                                        yield return Shot("52h_shift_workers");
+                                                    }
+                                                    ShiftWorkers.TestMorning = false;
+                                                    var skyGo = new GameObject("Sky test"); skyGo.transform.SetParent(testRoot, false); skyGo.transform.position = WorldView.ToWorld(world, hearth);
+                                                    skyGo.AddComponent<Skycars>().Build(12, 120f, 99);
+                                                    for (int i = 0; i < 3; i++) yield return null;
+                                                    var sc0 = Skycars.First;
+                                                    if (sc0 != null)
+                                                    {
+                                                        var fromC = sc0.position - sc0.forward * 14f + sc0.right * 6f + Vector3.up * 3f;
+                                                        cam.transform.SetPositionAndRotation(fromC, Quaternion.LookRotation(sc0.position - fromC));
+                                                        for (int i = 0; i < 1; i++) yield return null;
+                                                        yield return Shot("52i_skycars");
+                                                    }
+                                                    Object.Destroy(testRoot.gameObject);
+                                                    world.minute = keepDawn;
+                                                }
                                                 foreach (var m in mourners) m.action = new PersonAction { kind = ActionKind.Idle, target = m.pos, workMinutes = 30 };
                                             }
                                         }
@@ -2301,7 +2347,7 @@ namespace Evolution.Game
                 if (Skycars.First != null)
                 {
                     var scf = Skycars.First;
-                    for (int i = 0; i < 1; i++) yield return null;
+                    for (int i = 0; i < 3; i++) yield return null;
                     var fromS = scf.position - scf.forward * 16f + scf.right * 7f + Vector3.up * 4f;
                     cam.transform.SetPositionAndRotation(fromS, Quaternion.LookRotation(scf.position - fromS));
                     log.AppendLine($"24b: skycars {Skycars.Flying}");
