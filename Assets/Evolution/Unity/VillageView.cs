@@ -522,6 +522,48 @@ namespace Evolution.Game
             var rnd = new System.Random(t.id * 7 + 3);
             Vec2 Spot(float dist, float ang) { var q = home + new Vec2(Mathf.Cos(ang), Mathf.Sin(ang)) * dist; return world.IsWalkable(q) && !world.InCave(q) ? q : home + new Vec2(Mathf.Cos(ang + 1f), Mathf.Sin(ang + 1f)) * (dist + 4f); }
 
+            // the everyday camp from the first days: firewood stacked near the fire, skins to sit and sleep on round it,
+            // a bark basket of gathered berries, a knapping stone with its flakes, a heap of bones and an antler
+            {
+                var hideM = StructureVisuals.Mat("clay_plaster", 1.2f, new Color(0.62f, 0.48f, 0.34f));
+                var stoneM = StructureVisuals.Mat("clay_plaster", 1.5f, new Color(0.52f, 0.5f, 0.47f));
+                var barkM = StructureVisuals.Mat("rough_wood", 1f, new Color(0.45f, 0.33f, 0.22f));
+                var boneM = StructureVisuals.Mat("clay_plaster", 1f, new Color(0.86f, 0.82f, 0.72f));
+                Vec2 wp = Spot(5.5f, 0.6f);
+                int logs = Mathf.Clamp(t.woodpile / 3, 4, 14);
+                float wyaw = (float)rnd.NextDouble() * 360f;
+                for (int i = 0; i < logs; i++)
+                {
+                    int row = i / 5, col = i % 5;
+                    var off = RotV(Quaternion.Euler(0, wyaw, 0), (col - 2) * 0.17f + row * 0.08f);
+                    Part(go.transform, PrimitiveType.Cylinder, Wood, Ground(wp + off, 0.08f + row * 0.15f), new Vector3(0.11f + (i % 3) * 0.015f, 0.55f + (i % 4) * 0.06f, 0.11f), Quaternion.Euler(90f, wyaw + 90f + (i % 3 - 1) * 4f, 0f));
+                }
+                int skins = Mathf.Clamp(n / 2, 2, 6);
+                for (int i = 0; i < skins; i++)
+                {
+                    float ang = 0.9f + i * (Mathf.PI * 2f / skins) * 0.55f;
+                    Vec2 q = Spot(3.4f + (i % 2) * 0.5f, ang);
+                    Part(go.transform, PrimitiveType.Cylinder, hideM, Ground(q, 0.02f), new Vector3(1.0f + (i % 3) * 0.15f, 0.012f, 0.7f), Quaternion.Euler(0f, ang * Mathf.Rad2Deg, 0f));
+                }
+                Vec2 bq = Spot(4.2f, 2.7f);
+                Part(go.transform, PrimitiveType.Cylinder, barkM, Ground(bq, 0.12f), new Vector3(0.38f, 0.12f, 0.38f), Quaternion.identity);
+                for (int i = 0; i < 9; i++)
+                {
+                    var o = new Vec2(((i * 37) % 7 - 3) * 0.04f, ((i * 53) % 7 - 3) * 0.04f);
+                    Part(go.transform, PrimitiveType.Sphere, i % 3 == 0 ? Flesh : StructureVisuals.Mat("clay_plaster", 0.5f, new Color(0.18f, 0.16f, 0.35f)), Ground(bq + o, 0.25f), Vector3.one * 0.055f, Quaternion.identity);
+                }
+                Vec2 kq = Spot(6.5f, 4.1f);
+                Part(go.transform, PrimitiveType.Sphere, stoneM, Ground(kq, 0.1f), new Vector3(0.55f, 0.28f, 0.48f), Quaternion.Euler(0f, 30f, 0f));
+                for (int i = 0; i < 7; i++)
+                {
+                    var o = new Vec2(Mathf.Cos(i * 1.7f) * (0.35f + (i % 3) * 0.12f), Mathf.Sin(i * 1.7f) * (0.35f + (i % 3) * 0.12f));
+                    Part(go.transform, PrimitiveType.Cube, stoneM, Ground(kq + o, 0.01f), new Vector3(0.05f, 0.01f, 0.035f), Quaternion.Euler(0f, i * 47f, 0f));
+                }
+                Vec2 hq = Spot(8.5f, 5.0f);
+                for (int i = 0; i < 6; i++)
+                    Part(go.transform, PrimitiveType.Capsule, boneM, Ground(hq + new Vec2((i % 3 - 1) * 0.2f, (i / 3) * 0.18f), 0.04f), new Vector3(0.05f, 0.18f, 0.05f), Quaternion.Euler(90f, i * 61f, 0f));
+                Part(go.transform, PrimitiveType.Cylinder, boneM, Ground(hq + new Vec2(0.3f, 0.3f), 0.12f), new Vector3(0.04f, 0.3f, 0.04f), Quaternion.Euler(70f, 20f, 15f));
+            }
             if (pen)
             {
                 // the tame herd grazes around home + (40, 25): a round pen with a gate towards the huts

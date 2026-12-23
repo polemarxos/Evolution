@@ -334,6 +334,19 @@ namespace Evolution.Core
                                     $"Like {model.name}: {model.Pronoun} {what}, I do it too.", rng.Range(20f, 45f), other: model);
                             }
                         }
+                        // evening: the children sit round one of the old ones for a story before sleep
+                        float hr = world.HourOfDay;
+                        if (hr >= 19f && hr < 21.5f && p.AgeYears >= 3f && p.hunger < 0.6f && p.thirst < 0.6f)
+                        {
+                            Person elder = null; float ed = 45f * 45f;
+                            foreach (var o in alivePeople)
+                            {
+                                if (o.tribe != p.tribe || o.AgeYears < 40f || IsAsleep(o) || Vec2.Dist(o.pos, tribe.home) > 50f) continue;
+                                float dd = Vec2.SqrDist(o.pos, p.pos); if (dd < ed) { ed = dd; elder = o; }
+                            }
+                            if (elder != null)
+                                Add(idle * 0.95f, ActionKind.Socialize, elder.pos + rng.InCircle(2.2f), $"Tell us the story again, {elder.name}!", rng.Range(25f, 45f), other: elder);
+                        }
                         // tag: run after another child playing nearby
                         Person mate = null; float md = 25f * 25f;
                         foreach (var o in alivePeople) if (o != p && o.tribe == p.tribe && o.AgeYears >= 3f && o.AgeYears < 12f) { float dd = Vec2.SqrDist(o.pos, p.pos); if (dd < md) { md = dd; mate = o; } }

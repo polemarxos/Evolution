@@ -1859,3 +1859,6 @@ Here, little goat, eat this!	Έλα, κατσικούλα, φάε αυτό!
 Here, little one, eat this!	Έλα, μικρούλι, φάε αυτό!
 Wheee! Down the hill!	Γιούπι! Κάτω την πλαγιά!
 Check for updates	Έλεγχος για ενημερώσεις
+Tell us the story again, {0}!	Πες μας πάλι την ιστορία, {0}!
+Goodbye, {0}. We lay you in the earth.	Αντίο, {0}. Σε αφήνουμε στη γη.
+Find animals	Βρες ζώα

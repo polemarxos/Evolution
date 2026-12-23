@@ -407,6 +407,47 @@ namespace Evolution.Game
                                                 yield return Shot("52d_river_mouth");
                                             }
                                             world.minute = keepDawn;
+                                            // a story by the fire: an old one sitting, children round, evening
+                                            {
+                                                var elder = sim.SpawnForTest(Sex.Female, 58f, potter.tribe);
+                                                elder.pos = hearth + new Vec2(1.6f, 0.2f);
+                                                elder.action = new PersonAction { kind = ActionKind.WarmUp, target = elder.pos, arrived = true, workMinutes = 120f };
+                                                var kidsS = new List<Person>();
+                                                for (int ki = 0; ki < 3; ki++)
+                                                {
+                                                    var kk = sim.SpawnForTest(ki % 2 == 0 ? Sex.Male : Sex.Female, 5f + ki * 2f, potter.tribe);
+                                                    float an = 2.4f + ki * 0.7f;
+                                                    kk.pos = elder.pos + new Vec2(Mathf.Cos(an), Mathf.Sin(an)) * 1.6f;
+                                                    kk.action = new PersonAction { kind = ActionKind.Socialize, target = kk.pos, arrived = true, workMinutes = 120f, other = elder, reason = $"Tell us the story again, {elder.name}!" };
+                                                    kidsS.Add(kk);
+                                                }
+                                                world.minute = (world.minute / World.MinutesPerDay) * World.MinutesPerDay + 20 * 60;
+                                                g.Creatures.BeforeStep();
+                                                for (int i = 0; i < 6; i++) yield return null;
+                                                Place(cam, world, elder.pos + new Vec2(-2.6f, -2.2f), 1.3f, elder.pos + new Vec2(-0.6f, 0.3f), 0.5f);
+                                                for (int i = 0; i < 2; i++) yield return null;
+                                                yield return Shot("52e_story_by_fire");
+                                                // a funeral: the grave dug, those close to the dead standing round it, heads bowed
+                                                world.minute = keepDawn;
+                                                Vec2 gpos = hearth + new Vec2(-8f, 6f);
+                                                var grave = new Structure { id = world.NewId(), kind = StructureKind.Grave, pos = gpos, tribe = potter.tribe, label = "Test", year = world.Year };
+                                                world.structures.Add(grave);
+                                                var mourners = new List<Person> { elder }; mourners.AddRange(kidsS);
+                                                for (int mi = 0; mi < mourners.Count; mi++)
+                                                {
+                                                    float an = mi * 2.39996f;
+                                                    mourners[mi].pos = gpos + new Vec2(Mathf.Cos(an), Mathf.Sin(an)) * 2.4f;
+                                                    mourners[mi].action = new PersonAction { kind = ActionKind.Bury, target = mourners[mi].pos, arrived = true, workMinutes = 60f, structure = grave, reason = "Goodbye, Test. We lay you in the earth." };
+                                                }
+                                                g.WorldView.ForceSync(); g.Creatures.BeforeStep();
+                                                for (int i = 0; i < 6; i++) yield return null;
+                                                Place(cam, world, gpos + new Vec2(-4.5f, -3.5f), 2.2f, gpos, 0.6f);
+                                                CreatureView.Mourners = 0;
+                                                for (int i = 0; i < 2; i++) yield return null;
+                                                log.AppendLine($"52f: mourners {CreatureView.Mourners}");
+                                                yield return Shot("52f_funeral");
+                                                foreach (var m in mourners) m.action = new PersonAction { kind = ActionKind.Idle, target = m.pos, workMinutes = 30 };
+                                            }
                                         }
                                         cam.fieldOfView = fov0;
                                     }
@@ -2022,6 +2063,20 @@ namespace Evolution.Game
                         cam.fieldOfView = 60f;
                         foreach (var fx in faces) Object.Destroy(fx);
                     }
+                    if (tag == "67")
+                    {
+                        WeddingParty.TestOn = true;
+                        for (int i = 0; i < 3; i++) yield return null;
+                        var bride = WeddingParty.Bride;
+                        log.AppendLine($"67: wedding {(bride != null && bride.gameObject.activeInHierarchy)}");
+                        if (bride != null && bride.gameObject.activeInHierarchy)
+                        {
+                            Look(bride.position + bride.forward * 7f + bride.right * 2.5f + Vector3.up * 1.8f, bride.position + Vector3.up * 1.1f - bride.forward * 1.5f);
+                            for (int i = 0; i < 1; i++) yield return null;
+                            yield return Shot(tag + "_wedding");
+                        }
+                        WeddingParty.TestOn = false;
+                    }
                     if (tag == "67" && CityView.LeavesAt != Vector3.zero)
                     {
                         SeasonalShow.TestAutumn = true;
@@ -2217,6 +2272,16 @@ namespace Evolution.Game
                     }
                 }
                 yield return CityShot("24_future_city", Era.SpaceAge, 2000000f, 0f, 10f, 140f, 320f);
+                if (Skycars.First != null)
+                {
+                    var scf = Skycars.First;
+                    for (int i = 0; i < 1; i++) yield return null;
+                    var fromS = scf.position - scf.forward * 16f + scf.right * 7f + Vector3.up * 4f;
+                    cam.transform.SetPositionAndRotation(fromS, Quaternion.LookRotation(scf.position - fromS));
+                    log.AppendLine($"24b: skycars {Skycars.Flying}");
+                    for (int i = 0; i < 1; i++) yield return null;
+                    yield return Shot("24b_skycars");
+                }
                 yield return StreetExtras("68");
                 yield return StreetShot("62d_street_future");
                 // a launch, 12 seconds after lift-off, seen from the ground

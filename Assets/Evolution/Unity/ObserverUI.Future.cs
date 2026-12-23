@@ -119,6 +119,7 @@ namespace Evolution.Game
             mapSeed = Sim.GetHashCode();
         }
 
+        int animalPick = -1;
         void Minimap(float W, float H)
         {
             if (mapTex == null || mapSeed != Sim.GetHashCode()) BuildMap();
@@ -182,7 +183,18 @@ namespace Evolution.Game
                 if (f.sqrMagnitude > 0.01f) { f.Normalize(); for (int k = 1; k < 7; k++) GUI.DrawTexture(new Rect(cp.x + f.x * k * 2.5f - 1, cp.y - f.z * k * 2.5f - 1, 2, 2), white); }
             }
             GUI.color = Color.white;
-            GUI.Label(new Rect(r.x + 6, r.y + size + 6, size, 20), Loc.T("Map (X) · click to fly there"), small);
+            GUI.Label(new Rect(r.x + 6, r.y + size + 6, size - 92, 20), Loc.T("Map (X) · click to fly there"), small);
+            // fly to the next wild animal (each press goes on to another)
+            if (GUI.Button(new Rect(r.x + size - 86, r.y + size + 5, 88, 20), Loc.T("Find animals"), new GUIStyle(button) { fontSize = 11 }))
+            {
+                var wild = Sim.world.animals.Where(a => a.alive && a.ownerTribe < 0).OrderBy(a => a.id).ToList();
+                if (wild.Count > 0)
+                {
+                    animalPick = (animalPick + 1) % wild.Count;
+                    Game.Cam.SetDirector(false);
+                    Game.Cam.FocusOn(wild[animalPick].pos, Sim.world, false);
+                }
+            }
             var e = Event.current;
             if (e.type == EventType.MouseDown && e.button == 0 && m.Contains(e.mousePosition))
             {

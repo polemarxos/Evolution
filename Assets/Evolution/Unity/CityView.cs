@@ -1114,6 +1114,26 @@ namespace Evolution.Game
             }
             BuildShoreThings(root.transform, t, centre, era);
             BuildTraffic(root.transform, t, era, lines, rnd, edges, centre, cell, rw);
+            // flying cars over the towns of the near future on
+            if (era >= Era.NearFuture)
+            {
+                var sky = new GameObject("Skycars"); sky.transform.SetParent(root.transform, false); sky.transform.position = Ground(centre);
+                sky.AddComponent<Skycars>().Build(era >= Era.SpaceAge ? 24 : 12, Mathf.Max(120f, maxR), t.id * 13 + 5);
+            }
+            // a wedding along the longest street on Saturday mornings, from the steam towns on
+            if (era >= Era.Industry && lines.Count > 0)
+            {
+                var wcv = EvolutionGame.Instance != null ? EvolutionGame.Instance.Creatures : null;
+                List<Vector3> best = lines[0]; foreach (var ln in lines) if (ln.Count > best.Count) best = ln;
+                if (wcv != null && best.Count >= 6)
+                {
+                    Vector3 la = best[0], lb = best[Mathf.Min(best.Count - 1, 40)];
+                    Vector3 sd = Vector3.Cross(Vector3.up, (lb - la).normalized) * (rw * 0.5f + 1.1f);
+                    var wg = new GameObject("Wedding"); wg.transform.SetParent(root.transform, false);
+                    var wp = wg.AddComponent<WeddingParty>(); wp.a = la + sd; wp.b = lb + sd;
+                    wp.Build(wcv, (int)era, t.id * 211 + 17);
+                }
+            }
             BuildSkyThings(root.transform, t, centre, maxR, era);
             BuildCrowd(root.transform, t, era, lines, rnd);
             return root;

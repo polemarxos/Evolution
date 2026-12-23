@@ -121,10 +121,22 @@ namespace Evolution.Core
             var t = TribeOf(dead);
             if (!TribeHas(t.id, Idea.Burial) || Members(t.id).Count == 0) return;
             var spot = FreeSpot(t, 60, 2.5f);
-            world.structures.Add(new Structure { id = world.NewId(), kind = StructureKind.Grave, pos = spot, tribe = t.id, label = dead.name, subject = dead.id, year = world.Year });
+            var grave = new Structure { id = world.NewId(), kind = StructureKind.Grave, pos = spot, tribe = t.id, label = dead.name, subject = dead.id, year = world.Year };
+            world.structures.Add(grave);
+            int ring = 0;
             foreach (var p in Members(t.id))
             {
                 p.grief = Math.Max(0, p.grief - 0.2f);
+                // the ones who were close come to the grave and stand round it for a while
+                bool close = p.Affinity(dead.id) > 0.3f || p.motherId == dead.id || p.fatherId == dead.id || dead.motherId == p.id || dead.fatherId == p.id;
+                if (close && p.AgeYears >= 4f && !IsAsleep(p) && p.fear < 0.4f && Vec2.Dist(p.pos, spot) < 400f && !p.onBoat)
+                {
+                    float ang = ring++ * 2.39996f;
+                    p.action = new PersonAction { kind = ActionKind.Bury, target = spot + new Vec2((float)Math.Cos(ang), (float)Math.Sin(ang)) * 2.4f, workMinutes = 50, structure = grave,
+                        reason = $"Goodbye, {dead.name}. We lay you in the earth." };
+                    p.nextDecision = (int)world.minute + 80;
+                    p.Think(world.minute, p.action.reason, "funeral" + dead.id);
+                }
                 if (p.Affinity(dead.id) > 0.3f || p.motherId == dead.id || p.fatherId == dead.id)
                     p.Think(world.minute, $"We put {dead.name} in the earth with a spear and red earth. {dead.Pronoun} will not be cold.", "burial" + dead.id);
             }

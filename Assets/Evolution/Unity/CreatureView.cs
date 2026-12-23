@@ -267,12 +267,21 @@ namespace Evolution.Game
                 Attach(spine, PrimitiveType.Cube, new[] { new Color(0.1f, 0.1f, 0.12f), new Color(0.2f, 0.3f, 0.5f), new Color(0.5f, 0.15f, 0.12f) }[rnd.Next(3)], spine.position - root.forward * 0.17f * k, new Vector3(0.3f, 0.4f, 0.15f) * k, "Bag");
             // spectacles from the steam age on (wire rims early, dark frames later), dark glasses now and then in modern towns
             var neck = FindDeep(rig.model, "neck_01");
-            if (era >= 5 && neck != null && (rnd.NextDouble() < 0.0 || TestGlasses))      // off until they sit right on the face (they came out inside the head)
+            if (era >= 5 && neck != null && (rnd.NextDouble() < 0.16 || TestGlasses))
             {
                 float n = Vector3.Distance(neck.position, head.position);
                 Vector3 fwd = root.forward, side = root.right, up = Vector3.up;
-                // the head joint sits at the base of the skull: the eyes are about 9 cm above it and 11 cm in front
+                // where the eyes really are: the eye mesh baked in the current pose (guesses from the head joint put the
+                // frames beside the face, then inside the head)
                 Vector3 eye = head.position + up * 0.088f * k + fwd * 0.16f * k;
+                foreach (var es in rig.model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    if (!es.name.StartsWith("Eyes")) continue;
+                    var baked = new Mesh(); es.BakeMesh(baked, true);
+                    if (baked.vertexCount > 0) eye = es.transform.position + es.transform.rotation * baked.bounds.center + fwd * 0.022f * k;
+                    Destroy(baked);
+                    break;
+                }
                 bool shades = era >= 7 && rnd.NextDouble() < 0.4;
                 Color fc = era <= 6 ? new Color(0.55f, 0.48f, 0.3f) : new[] { new Color(0.05f, 0.05f, 0.05f), new Color(0.3f, 0.18f, 0.1f), new Color(0.5f, 0.5f, 0.52f) }[rnd.Next(3)];
                 float w = 0.048f * k, hgt = (era <= 6 ? 0.036f : 0.034f) * k, t2 = 0.0065f * k;
@@ -329,6 +338,11 @@ namespace Evolution.Game
             foreach (var u in umbrellas) { u.SetActive(up); if (up) UmbrellasUp++; }
         }
         public static bool TestUmbrellas, TestGlasses;
+
+        readonly Dictionary<int, float> storyHeard = new Dictionary<int, float>();
+        public static int Mourners, StoryListeners;
+        /// <summary>An old one with children sitting round them, listening: they tell the story with their hands.</summary>
+        bool StoryTeller(Person p) => storyHeard.TryGetValue(p.id, out float t) && Time.time - t < 3f;
 
         /// <summary>Holds a passer-by still in the first frame of a clip (LayToIdle: lying down), sampled at once. Done
         /// again whenever the body is shown, as a legacy Animation starts its default clip when it is switched back on.</summary>
@@ -1662,8 +1676,20 @@ namespace Evolution.Game
                     return b.rig.cycleTimer % 6f < 1.6f ? "OverhandThrow" : "Crouch_Idle_Loop";
                 case ActionKind.Socialize:
                     if (a.other != null) { b.lookAt = WorldView.ToWorld(world, a.other.pos, 1.5f); b.hasLook = true; }
+                    // children round an old one for a story: sitting quiet, eyes on the teller, who talks with their hands
+                    if (a.arrived && a.other != null && a.reason != null && a.reason.StartsWith("Tell us the story")) { storyHeard[a.other.id] = Time.time; return "Sitting_Idle_Loop"; }
                     return p.id % 3 == 0 ? "Idle_Talking_Loop" : "Sitting_Talking_Loop";
-                case ActionKind.WarmUp: return "Sitting_Idle_Loop";
+                case ActionKind.Bury:
+                    // at the graveside, standing still, looking down at the grave
+                    if (a.arrived && a.structure != null)
+                    {
+                        b.lookAt = WorldView.ToWorld(world, a.structure.pos, 0.2f); b.hasLook = true;
+                        var toG = WorldView.ToWorld(world, a.structure.pos) - b.rig.root.transform.position; toG.y = 0f;
+                        if (toG.sqrMagnitude > 0.04f) b.rig.facing = Quaternion.Slerp(b.rig.facing, Quaternion.LookRotation(toG), Mathf.Clamp01(Time.deltaTime * 3f));
+                        Mourners++;
+                    }
+                    return "Idle_Loop";
+                case ActionKind.WarmUp: return StoryTeller(p) ? "Sitting_Talking_Loop" : "Sitting_Idle_Loop";
                 case ActionKind.Work:
                     if (p.role == Role.Farmer) return "Farm_Harvest";
                     if (p.role == Role.Smith || p.role == Role.Builder || p.role == Role.Toolmaker) return (Time.time * 0.1f + p.id) % 3f < 2f ? "Fixing_Kneeling" : "Push_Loop";
@@ -1671,7 +1697,7 @@ namespace Evolution.Game
                 case ActionKind.School: return (Time.time * 0.05f + p.id) % 4f < 1f ? "Sitting_Talking_Loop" : "Sitting_Idle_Loop";
                 case ActionKind.Shop: return (Time.time * 0.1f + p.id) % 3f < 1f ? "Interact" : "Idle_Loop";
                 case ActionKind.Leisure: return p.AgeYears < 12 ? "Dance_Loop" : p.id % 2 == 0 ? "Sitting_Idle_Loop" : "Idle_Talking_Loop";
-                case ActionKind.Idle: if (p.cold > 0.35f) return "Idle_FoldArms_Loop"; if (p.joy > 0.6f && p.AgeYears < 14) return "Dance_Loop"; return p.AgeYears < 10 && p.id % 2 == 0 ? "Dance_Loop" : (Time.time * 0.05f + p.id) % 4f < 1f ? "Idle_FoldArms_Loop" : "Idle_Loop";
+                case ActionKind.Idle: if (StoryTeller(p)) return "Sitting_Talking_Loop"; if (p.cold > 0.35f) return "Idle_FoldArms_Loop"; if (p.joy > 0.6f && p.AgeYears < 14) return "Dance_Loop"; return p.AgeYears < 10 && p.id % 2 == 0 ? "Dance_Loop" : (Time.time * 0.05f + p.id) % 4f < 1f ? "Idle_FoldArms_Loop" : "Idle_Loop";
                 default: return p.Count(Item.Torch) > 0 ? "Idle_Torch_Loop" : "Idle_Loop";
             }
         }
@@ -2632,7 +2658,7 @@ namespace Evolution.Game
             UpdateUmbrellas();
             var cam = Camera.main;
             camPos = cam != null ? cam.transform.position : Vector3.zero;
-            float far2 = 700f * 700f;
+            float far2 = 1100f * 1100f;      // animals are drawn this far out (at 700 m a player saw none from the camp)
 
             carriedBy.Clear();
             foreach (var p in sim.people)
@@ -2861,6 +2887,8 @@ namespace Evolution.Game
                 // old age: a stooped back and a forward-tilted head
                 if (b.spine != null && b.age > 52f) b.spine.rotation = Quaternion.AngleAxis(Mathf.Clamp01((b.age - 52f) / 20f) * 14f, f * Vector3.right) * b.spine.rotation;
                 // grief bows the head; cold makes the body shiver; fear hunches the shoulders
+                var pb = sim.Get(kv.Key);
+                if (b.neck != null && pb != null && pb.action != null && pb.action.kind == ActionKind.Bury && pb.action.arrived) b.neck.rotation = Quaternion.AngleAxis(24f, f * Vector3.right) * b.neck.rotation;
                 if (b.neck != null && b.grief > 0.4f) b.neck.rotation = Quaternion.AngleAxis(22f * Mathf.Clamp01((b.grief - 0.4f) * 2.5f), f * Vector3.right) * b.neck.rotation;
                 if (b.spine != null && b.cold > 0.35f) b.spine.rotation = Quaternion.AngleAxis(Mathf.Sin(t * 38f + kv.Key) * 1.6f * Mathf.Clamp01((b.cold - 0.35f) * 3f), f * Vector3.forward) * b.spine.rotation;
                 if (b.spine != null && b.fear > 0.5f) b.spine.rotation = Quaternion.AngleAxis(10f * Mathf.Clamp01((b.fear - 0.5f) * 2f), f * Vector3.right) * b.spine.rotation;
