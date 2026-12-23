@@ -380,7 +380,7 @@ namespace Evolution.Game
                 r.GetPropertyBlock(blk);
                 var mesh = (r as SkinnedMeshRenderer)?.sharedMesh;
                 int badN = 0; if (mesh != null) foreach (var n in mesh.normals) if (float.IsNaN(n.x) || n.sqrMagnitude < 0.01f) badN++;
-                sb.Append($"{r.name} on {r.gameObject.activeInHierarchy}/{r.enabled} mat {r.sharedMaterial?.name} shader {r.sharedMaterial?.shader?.name} col {(blk.HasColor(ColorId) ? blk.GetColor(ColorId).ToString() : "-")} badNormals {badN}/{mesh?.vertexCount}; ");
+                sb.Append($"{r.name} bounds {r.bounds.center} size {r.bounds.size} det {r.transform.localToWorldMatrix.determinant:F4} probes {r.lightProbeUsage} on {r.gameObject.activeInHierarchy}/{r.enabled} mat {r.sharedMaterial?.name} shader {r.sharedMaterial?.shader?.name} col {(blk.HasColor(ColorId) ? blk.GetColor(ColorId).ToString() : "-")} badNormals {badN}/{mesh?.vertexCount}; ");
             }
             return sb.ToString();
         }
@@ -2315,7 +2315,7 @@ namespace Evolution.Game
         {
             if (hideOutfitMat != null) return hideOutfitMat;
             // no normal map: the women's body mesh has no tangents, and a normal map on it gives NaN (drawn pure black)
-            hideOutfitMat = new Material(Shader.Find("Standard")) { name = "HideOutfit", color = Leather };
+            hideOutfitMat = new Material(Shader.Find("Evolution/Cloth") ?? Shader.Find("Standard")) { name = "HideOutfit", color = Leather };
             hideOutfitMat.SetFloat("_Glossiness", 0.16f);
             return hideOutfitMat;
         }

@@ -97,6 +97,35 @@ namespace Evolution.Game
             return f;
         }
 
+        public static int Flipped;
+        /// <summary>Normals out from the body's axis and the triangles wound to match them. One body model (the tribe's
+        /// women) came out lit from the inside, drawn pure black: whatever the model's convention, the shell faces out.</summary>
+        static void Orient(Frame f, Mesh m)
+        {
+            var v = m.vertices; var n = m.normals; var t = m.triangles;
+            if (n == null || n.Length != v.Length) return;
+            int outN = 0, inN = 0;
+            for (int i = 0; i < v.Length; i += 3)
+            {
+                var d = v[i] - f.pelvis; var radial = d - Vector3.Dot(d, f.up) * f.up;
+                if (radial.sqrMagnitude < 1e-8f) continue;
+                if (Vector3.Dot(radial, n[i]) >= 0f) outN++; else inN++;
+            }
+            if (inN > outN) { for (int i = 0; i < n.Length; i++) n[i] = -n[i]; m.normals = n; Flipped++; }
+            int agree = 0, disagree = 0;
+            for (int i = 0; i + 2 < t.Length; i += 9)
+            {
+                var c = Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]);
+                if (c.sqrMagnitude < 1e-14f) continue;
+                if (Vector3.Dot(c, n[t[i]] + n[t[i + 1]] + n[t[i + 2]]) >= 0f) agree++; else disagree++;
+            }
+            if (disagree > agree)
+            {
+                for (int i = 0; i + 2 < t.Length; i += 3) { int a = t[i + 1]; t[i + 1] = t[i + 2]; t[i + 2] = a; }
+                m.SetTriangles(t, 0); Flipped += 100;
+            }
+        }
+
         /// <summary>A shell of the body's triangles whose three corners all pass the test, pushed out by thick × body size.</summary>
         static Mesh Shell(Frame f, Mesh body, string key, System.Func<int, bool> pick, float thick)
         {
@@ -122,7 +151,7 @@ namespace Evolution.Game
             if (ts.Count == 0) { shells[(body, key)] = null; return null; }
             m = new Mesh { name = "Outfit_" + key, indexFormat = vs.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             m.SetVertices(vs); m.SetNormals(ns); m.SetUVs(0, uvs); m.boneWeights = bws.ToArray(); m.bindposes = f.bind;
-            m.SetTriangles(ts, 0); m.RecalculateBounds();
+            m.SetTriangles(ts, 0); Orient(f, m); m.RecalculateBounds();
             shells[(body, key)] = m;
             return m;
         }
