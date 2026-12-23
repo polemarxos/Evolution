@@ -491,6 +491,43 @@ namespace Evolution.Game
                                                     }
                                                     Object.Destroy(testRoot.gameObject);
                                                     world.minute = keepDawn;
+                                                    // every kind of animal in a row next to a grown-up, to check they are drawn at their real size
+                                                    {
+                                                        world.minute = (world.minute / World.MinutesPerDay) * World.MinutesPerDay + 11 * 60;
+                                                        var lineup = new List<Animal>();
+                                                        Vec2 l0 = hearth + new Vec2(22f, 18f);
+                                                        var kinds = (Species[])System.Enum.GetValues(typeof(Species));
+                                                        for (int li = 0; li < kinds.Length; li++)
+                                                        {
+                                                            var an = new Animal { id = world.NewId(), species = kinds[li], pos = l0 + new Vec2(li * 2.6f, 0f), herd = 990 + li, ageDays = 3000f, ownerTribe = mourners[0].tribe };
+                                                            an.target = an.pos; world.animals.Add(an); lineup.Add(an);
+                                                        }
+                                                        var standIn = mourners[0]; var keepPos = standIn.pos;
+                                                        standIn.pos = l0 + new Vec2(-2.6f, 0f);
+                                                        standIn.action = new PersonAction { kind = ActionKind.Idle, target = standIn.pos, arrived = true, workMinutes = 120 };
+                                                        g.Creatures.BeforeStep();
+                                                        for (int i = 0; i < 4; i++) yield return null;
+                                                        foreach (var an in lineup) { an.pos = an.target; }
+                                                        g.Creatures.BeforeStep();
+                                                        for (int i = 0; i < 2; i++) yield return null;
+                                                        foreach (var an in lineup) log.AppendLine($"62: {an.species} drawn {g.Creatures.TestBeastHeight(an.id):F2} m");
+                                                        log.Append(CreatureView.SizeLog.ToString());
+                                                        Vec2 lmid = l0 + new Vec2(kinds.Length * 1.3f - 2f, 0f);
+                                                        Place(cam, world, lmid + new Vec2(0f, -17f), 1.4f, lmid, 0.9f);
+                                                        for (int i = 0; i < 1; i++) yield return null;
+                                                        yield return Shot("62_animal_lineup");
+                                                        log.AppendLine($"62: fur shells shown {CreatureView.FurShellsShown}");
+                                                        foreach (var sp in new[] { Species.Fox, Species.Wolf, Species.Deer })
+                                                        {
+                                                            var an = lineup.Find(x => x.species == sp);
+                                                            Place(cam, world, an.pos + new Vec2(1.2f, -2.3f), sp == Species.Deer ? 1.1f : 0.6f, an.pos, sp == Species.Deer ? 0.9f : 0.35f);
+                                                            for (int i = 0; i < 1; i++) yield return null;
+                                                            yield return Shot("62_" + sp.ToString().ToLower() + "_close");
+                                                        }
+                                                        foreach (var an in lineup) world.animals.Remove(an);
+                                                        standIn.pos = keepPos;
+                                                        world.minute = keepDawn;
+                                                    }
                                                 }
                                                 foreach (var m in mourners) m.action = new PersonAction { kind = ActionKind.Idle, target = m.pos, workMinutes = 30 };
                                             }

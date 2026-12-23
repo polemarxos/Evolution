@@ -410,12 +410,47 @@ namespace Evolution.Game
 
         static float ModelHeight(GameObject go)
         {
+            // Measure the posed mesh itself: renderer bounds of a fresh skinned body are stale (often in centimetres) and
+            // the animal models carry a hidden "Icosphere" helper that made them measure tall, so they were drawn small.
+            var root = go.transform; var inv = root.worldToLocalMatrix;
+            var anim = go.GetComponentInChildren<Animation>();
+            if (anim != null)
+            {
+                AnimationClip pick = null;   // stand it up in its idle pose: the default clip can be lying down or dying
+                foreach (AnimationState st in anim) { if (st.clip == null) continue; if (st.name == "Idle") { pick = st.clip; break; } if (pick == null && st.name.Contains("Idle") && !st.name.Contains("Lay") && !st.name.Contains("Sit")) pick = st.clip; }
+                if (pick == null) pick = anim.clip;
+                if (pick != null) pick.SampleAnimation(go, 0f);
+            }
+            float lo = float.MaxValue, hi = float.MinValue; var baked = new Mesh();
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+            {
+                if (r.name.StartsWith("Icosphere")) continue;
+                Mesh m = null; Matrix4x4 toLocal;
+                if (r is SkinnedMeshRenderer smr && smr.sharedMesh != null)
+                {
+                    smr.BakeMesh(baked, true); m = baked;
+                    toLocal = inv * Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+                }
+                else { var mf = r.GetComponent<MeshFilter>(); if (mf == null || mf.sharedMesh == null) continue; m = mf.sharedMesh; toLocal = inv * r.transform.localToWorldMatrix; }
+                var vs = m.vertices;
+                for (int i = 0; i < vs.Length; i++) { float y = toLocal.MultiplyPoint3x4(vs[i]).y; if (y < lo) lo = y; if (y > hi) hi = y; }
+            }
+            Object.Destroy(baked);
+            if (hi > lo) return Mathf.Max(0.01f, hi - lo);
             var rs = go.GetComponentsInChildren<Renderer>();
             if (rs.Length == 0) return 1f;
             var b = rs[0].bounds;
             foreach (var r in rs) b.Encapsulate(r.bounds);
             return Mathf.Max(0.01f, b.size.y);
         }
+
+        /// <summary>Days for a young animal to reach full size: foxes are grown in half a year, cattle and horses take years.</summary>
+        static float GrowDays(Species s) => s switch
+        {
+            Species.Fox => 180f, Species.Wolf => 330f, Species.Dog => 330f, Species.Goat => 300f, Species.Boar => 400f,
+            Species.Deer => 480f, Species.Alpaca => 600f, Species.Horse => 900f, Species.Aurochs => 900f, Species.Bear => 1100f,
+            _ => 500f
+        };
 
         // ------------------------------------------------------------ people
 
@@ -635,7 +670,7 @@ namespace Evolution.Game
                 rig.fades = new List<FadeState>();
                 foreach (var r in rig.root.GetComponentsInChildren<Renderer>(true))
                 {
-                    if (r is ParticleSystemRenderer || r.name == "SnowCover") continue;      // the snow on its back fades by itself (SnowShell)
+                    if (r is ParticleSystemRenderer || r.name == "SnowCover" || r.name == "FurShell") continue;      // the snow on its back fades by itself (SnowShell)
                     var fs = new FadeState { r = r, orig = r.sharedMaterials };
                     var blk = new MaterialPropertyBlock(); r.GetPropertyBlock(blk);
                     if (blk.HasColor(ColorId)) { fs.hadColor = true; fs.color = blk.GetColor(ColorId); }
@@ -2260,6 +2295,7 @@ namespace Evolution.Game
         class Beast
         {
             public Rig rig; public Species species; public bool owned; public float idleSeed; public GameObject prefab; public float diedAt = -1f; public float baseScale;
+            public List<SkinnedMeshRenderer> furShells; public bool furOn; public Color? furTint; public bool furTintAll;
             public Transform head, neck, tail; public bool bonesFound; public Vector3 watch; public bool watching; public float watchLevel;
             public GameObject eyes;           // eyeshine in the dark
             public float lie, suckle, lastDig = -99f;               // 0 standing, 1 bedded down
@@ -2412,6 +2448,14 @@ namespace Evolution.Game
             return m > 0.15f && m < 30f ? m : fallback;
         }
         readonly Dictionary<int, Beast> beasts = new Dictionary<int, Beast>();
+
+        /// <summary>Test: the drawn height of an animal in metres, measured from its posed mesh.</summary>
+        public float TestBeastHeight(int animalId)
+        {
+            if (!beasts.TryGetValue(animalId, out var b) || b.rig?.root == null) return -1f;
+            var root = b.rig.root.transform;
+            return ModelHeight(b.rig.root) * root.lossyScale.y;
+        }
         GameObject deerPrefab, stagPrefab, wolfPrefab, foxPrefab, koiPrefab, cardinalPrefab, parrotPrefab, alpacaPrefab, horsePrefab, bullPrefab, cowPrefab, dogPrefab;
         readonly Dictionary<GameObject, float> prefabScale = new Dictionary<GameObject, float>();
         float fishScale = 1f;
@@ -2439,12 +2483,16 @@ namespace Evolution.Game
             }
         }
 
+        public static readonly System.Text.StringBuilder SizeLog = new System.Text.StringBuilder();
+
         float ScaleFor(GameObject prefab, float targetHeight)
         {
             if (prefab == null) return 1f;
             if (prefabScale.TryGetValue(prefab, out var s)) return s;
             var tmp = Instantiate(prefab);
-            s = targetHeight / ModelHeight(tmp);
+            float mh = ModelHeight(tmp);
+            s = targetHeight / mh;
+            SizeLog.AppendLine($"{prefab.name}: model {mh:F3} -> scale {s:F4} for {targetHeight:F2} m");
             Destroy(tmp);
             prefabScale[prefab] = s;
             return s;
@@ -2463,7 +2511,7 @@ namespace Evolution.Game
                 case Species.Dog: prefab = dogPrefab; h = 0.7f; break;
                 // the art set has no bear, boar or goat: they are drawn on the closest bodies we have, resized and recoloured
                 case Species.Bear: prefab = dogPrefab; h = 1.35f; break;
-                case Species.Boar: prefab = cowPrefab; h = 0.85f; break;
+                case Species.Boar: prefab = cowPrefab; h = 0.95f; break;
                 case Species.Goat: prefab = deerPrefab; h = 0.95f; break;
                 default:
                     bool stag = a.id % 3 == 0;
@@ -2479,6 +2527,7 @@ namespace Evolution.Game
             if (bst.rig.model != null)
             {
                 bst.rig.model.localScale = Vector3.one * bst.rig.scale;
+                DressInFur(bst);
                 foreach (var r in bst.rig.model.GetComponentsInChildren<Renderer>(true))
                 {
                     if (r.name.StartsWith("Icosphere")) { r.enabled = false; continue; }
@@ -2496,8 +2545,11 @@ namespace Evolution.Game
                         else if (a.species == Species.Boar) tint = new Color(0.18f, 0.14f, 0.11f);
                         else if (a.species == Species.Deer) tint = a.id % 4 == 0 ? new Color(0.5f, 0.36f, 0.24f) : new Color(0.6f, 0.4f, 0.24f);
                         else if (a.species == Species.Goat) tint = a.id % 3 == 0 ? new Color(0.85f, 0.83f, 0.78f) : new Color(0.55f, 0.45f, 0.35f);
+                        else if (a.species == Species.Fox && mats[i].name == "Main") tint = new Color(0.78f, 0.4f, 0.16f);     // rufous, not the model's pillar-box red
+                        if (a.species == Species.Fox && mats[i].name == "Grey") { var tpb = new MaterialPropertyBlock(); r.GetPropertyBlock(tpb, i); tpb.SetColor(ColorId, new Color(0.62f, 0.33f, 0.14f)); r.SetPropertyBlock(tpb, i); continue; }   // the brush is a fox's colour too
                         if (tint == null) continue;
-                        var pb = new MaterialPropertyBlock();
+                        bst.furTint = tint; bst.furTintAll = newKind;
+                        var pb = new MaterialPropertyBlock(); r.GetPropertyBlock(pb, i);
                         pb.SetColor(ColorId, tint.Value * (mats[i].name == "Main_Light" ? 1.6f : 1f));
                         r.SetPropertyBlock(pb, i);
                     }
@@ -2562,9 +2614,10 @@ namespace Evolution.Game
             else if (WantsToLie(a, bst, "Idle") && (rig.Has("Idle_Headlow") || rig.Has("HeadLow"))) rig.Play(rig.Has("Idle_Headlow") ? "Idle_Headlow" : "HeadLow", 0.4f);   // bedded down, chewing
             else rig.Play(IdleClip(a, bst, pos), IdleSpeed(a));
             BeastWeather(a, bst, dt, moving, Time.time);
+            FurShells(a, bst);
             // the young are small and grow into their size over their first two years
-            float grown = Mathf.Clamp01(a.ageDays / 700f);
-            float young = 0.5f + 0.5f * grown;
+            float grown = Mathf.Clamp01(a.ageDays / GrowDays(a.species));
+            float young = 0.45f + 0.55f * Mathf.Sqrt(grown);
             if (rig.model != null && Mathf.Abs(rig.scale - bst.baseScale * young) > 0.001f) { rig.scale = bst.baseScale * young; rig.model.localScale = Vector3.one * rig.scale; }
             // Follow the slope a little.
             Vector3 fwd = rig.facing * Vector3.forward;
