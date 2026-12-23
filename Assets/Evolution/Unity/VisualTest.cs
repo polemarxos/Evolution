@@ -2063,6 +2063,32 @@ namespace Evolution.Game
                         cam.fieldOfView = 60f;
                         foreach (var fx in faces) Object.Destroy(fx);
                     }
+                    if (tag == "66" && ShiftWorkers.FirstWalker != null)
+                    {
+                        ShiftWorkers.TestMorning = true;
+                        for (int i = 0; i < 2; i++) yield return null;
+                        var fw2 = ShiftWorkers.FirstWalker;
+                        log.AppendLine($"66: shift walker {(fw2 != null && fw2.gameObject.activeInHierarchy)}");
+                        if (fw2 != null && fw2.gameObject.activeInHierarchy)
+                        {
+                            Look(fw2.position + fw2.forward * 9f + fw2.right * 3f + Vector3.up * 2.2f, fw2.position + Vector3.up * 1.1f - fw2.forward * 3f);
+                            for (int i = 0; i < 1; i++) yield return null;
+                            yield return Shot(tag + "_shift_workers");
+                        }
+                        ShiftWorkers.TestMorning = false;
+                    }
+                    if (tag == "67" && Stadium.Any != null)
+                    {
+                        Stadium.TestMatch = true;
+                        for (int i = 0; i < 3; i++) yield return null;
+                        var stt = Stadium.Any.transform;
+                        var fromSt = stt.TransformPoint(new Vector3(-48f, 16f, -30f));
+                        cam.transform.SetPositionAndRotation(fromSt, Quaternion.LookRotation(stt.position + Vector3.up * 2f - fromSt));
+                        for (int i = 0; i < 1; i++) yield return null;
+                        yield return Shot(tag + "_stadium");
+                        Stadium.TestMatch = false;
+                    }
+                    else if (tag == "67") log.AppendLine("67: no stadium");
                     if (tag == "67")
                     {
                         WeddingParty.TestOn = true;
@@ -2351,6 +2377,13 @@ namespace Evolution.Game
                         cam.transform.SetPositionAndRotation(ev.position + new Vector3(6f, 3f, -8f), Quaternion.LookRotation(ev.position + Vector3.up - (ev.position + new Vector3(6f, 3f, -8f))));
                         for (int i = 0; i < 2; i++) yield return null;
                         yield return Shot("28b_spacewalk");
+                        if (SpaceView.HabitatAt != null)
+                        {
+                            var hb = SpaceView.HabitatAt.position;
+                            cam.transform.SetPositionAndRotation(hb + new Vector3(55f, 18f, -60f), Quaternion.LookRotation(hb - (hb + new Vector3(55f, 18f, -60f))));
+                            for (int i = 0; i < 2; i++) yield return null;
+                            yield return Shot("28c_habitat_ring");
+                        }
                         SpaceView.TestFreeCamera = false;
                     }
                     SpaceView.Instance.Go(SpaceView.Place.Moon);
@@ -2363,6 +2396,14 @@ namespace Evolution.Game
                         cam.transform.SetPositionAndRotation(mw.position + new Vector3(5f, 2f, -6f), Quaternion.LookRotation(mw.position + Vector3.up - (mw.position + new Vector3(5f, 2f, -6f))));
                         for (int i = 0; i < 2; i++) yield return null;
                         yield return Shot("29b_moon_walk");
+                        if (SpaceView.GreenhouseAt != null)
+                        {
+                            var gw = SpaceView.GreenhouseAt.position;
+                            var fromG = gw + new Vector3(7f, 3.5f, -9f);
+                            cam.transform.SetPositionAndRotation(fromG, Quaternion.LookRotation(gw + Vector3.up - fromG));
+                            for (int i = 0; i < 2; i++) yield return null;
+                            yield return Shot("29c_moon_greenhouse");
+                        }
                         SpaceView.TestFreeCamera = false;
                     }
                     SpaceView.Instance.Go(SpaceView.Place.None);

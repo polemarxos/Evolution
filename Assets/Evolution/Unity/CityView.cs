@@ -643,6 +643,17 @@ namespace Evolution.Game
                 GetComponent<WorldView>()?.ClearPlot(c, 13.5f);
                 // the floor at the top of the slope, on a plinth reaching down past the lowest corner
                 StructureVisuals.Civic(root.transform, (StructureVisuals.CivicKind)(int)kind, (int)era, new Vector3(c.x, hi, c.y), hi - lo + 2f);
+                // the works shift: workers walking in along the street in the morning and home in the evening
+                if (kind == Simulation.Civic.Works && era >= Era.Industry && cafeCv != null)
+                {
+                    float rwS = era >= Era.Modern ? 8f : 6f;
+                    Vec2 gate = new Vec2(c.x, c.y + cell * 0.5f - rwS * 0.5f - 1.1f);
+                    float sx = c.x > centre.x ? -1f : 1f;
+                    var sw = new GameObject("Shift"); sw.transform.SetParent(root.transform, false);
+                    var shift = sw.AddComponent<ShiftWorkers>();
+                    shift.gate = Ground(gate); shift.town = Ground(gate + new Vec2(sx * 3f * cell, 0f));
+                    shift.Build(cafeCv, (int)era, t.id * 97 + 31);
+                }
             }
             foreach (var (x, y) in cells)
             {
@@ -1338,6 +1349,8 @@ namespace Evolution.Game
                     if (bsite != null) { bsite.Tribe = t.id; made++; }
                 }
             }
+            if (era >= Era.Modern && tnet != null && Stadium.Any == null)
+                Stadium.Build(root, world, new Vec2(tnet.Middle.x, tnet.Middle.z), tnet.Reach + 40f, (int)era, t.id * 59 + 7);
             Airfield field = null;
             if (sim.TribeHas(t.id, Idea.Flight) && tnet != null)
                 field = Airfield.Build(root, world, new Vec2(tnet.Middle.x, tnet.Middle.z), tnet.Reach + (sim.TribeHas(t.id, Idea.SteamPower) ? 70f : 20f), era, t.id * 53 + 3, t.id);

@@ -477,6 +477,18 @@ namespace Evolution.Game
                 Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.02f, 0.02f, 0.03f), 0.9f), tv + new Vector3(0, 0.95f, 0), new Vector3(0.06f, 0.75f, 1.3f));
                 var scr = Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.3f, 0.5f, 0.75f), 0.9f), tv + new Vector3(-0.035f, 0.95f, 0), new Vector3(0.01f, 0.65f, 1.2f));
                 scr.name = "Screen";
+                // the far future: a small home robot going round the rooms, tidying
+                if (era >= 9)
+                {
+                    var bot = new GameObject("Home robot"); bot.transform.SetParent(f, false);
+                    Part(bot.transform, PrimitiveType.Cylinder, ArtLibrary.ColorMat(new Color(0.93f, 0.94f, 0.96f), 0.7f), new Vector3(0f, 0.32f, 0f), new Vector3(0.42f, 0.3f, 0.42f));
+                    Part(bot.transform, PrimitiveType.Sphere, ArtLibrary.ColorMat(new Color(0.93f, 0.94f, 0.96f), 0.8f), new Vector3(0f, 0.78f, 0f), new Vector3(0.36f, 0.3f, 0.36f));
+                    Part(bot.transform, PrimitiveType.Cube, CityView.Glow(new Color(0.35f, 0.85f, 1f) * 2f), new Vector3(0f, 0.8f, 0.165f), new Vector3(0.22f, 0.05f, 0.03f));
+                    foreach (float sx in new[] { -1f, 1f }) Part(bot.transform, PrimitiveType.Cylinder, ArtLibrary.ColorMat(new Color(0.6f, 0.62f, 0.66f), 0.6f), new Vector3(sx * 0.25f, 0.45f, 0.05f), new Vector3(0.06f, 0.16f, 0.06f), new Vector3(30f, 0f, sx * 20f));
+                    var rb = bot.AddComponent<RoomBot>();
+                    rb.stops = new[] { tab + new Vector3(0.6f, 0f, -1.2f), so + new Vector3(0.9f, 0f, 0f), fire + new Vector3(-1.0f, 0f, 1.0f), new Vector3(-W / 2 + 1.4f, y, -L / 2 + 2.6f) };
+                    bot.transform.localPosition = rb.stops[0];
+                }
                 // the evening on the sofa in front of it
                 occ.Add(so + new Vector3(0.05f, 0f, -0.5f), 90f, "Sitting_Idle_Loop", false, Occupants.When.Evening);
                 occ.Add(so + new Vector3(0.05f, 0f, 0.5f), 90f, "Sitting_Talking_Loop", false, Occupants.When.Evening);
@@ -1002,6 +1014,23 @@ namespace Evolution.Game
             quad.GetComponent<MeshRenderer>().sharedMaterial = m;
             quad.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             return go;
+        }
+    }
+
+    /// <summary>A home robot gliding from one spot in the room to the next, stopping a few seconds at each.</summary>
+    public class RoomBot : MonoBehaviour
+    {
+        public Vector3[] stops;
+        int next; float wait;
+        void Update()
+        {
+            if (stops == null || stops.Length == 0) return;
+            float dt = Mathf.Min(Time.deltaTime, 0.1f) * Mathf.Clamp(Time.timeScale, 0f, 1f);
+            if (wait > 0f) { wait -= dt; return; }
+            var p = transform.localPosition; var to = stops[next] - p; to.y = 0f;
+            if (to.magnitude < 0.05f) { next = (next + 1) % stops.Length; wait = Random.Range(2f, 5f); return; }
+            transform.localPosition = p + to.normalized * Mathf.Min(to.magnitude, 0.6f * dt);
+            transform.localRotation = Quaternion.Slerp(transform.localRotation, Quaternion.LookRotation(to), Mathf.Clamp01(dt * 4f));
         }
     }
 }

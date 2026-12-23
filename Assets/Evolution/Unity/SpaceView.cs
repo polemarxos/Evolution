@@ -230,6 +230,30 @@ namespace Evolution.Game
             // pressurised modules along the middle, a docking node, radiators
             for (int k = -2; k <= 2; k++) Part(c, PrimitiveType.Cylinder, hullMat, new Vector3(0, -3.5f, k * 9f), new Vector3(4.2f, 4.5f, 4.2f), new Vector3(90, 0, 0));
             Part(c, PrimitiveType.Sphere, hullMat, new Vector3(0, -3.5f, 24f), Vector3.one * 5f);
+            // the habitat ring where people live, turning slowly for gravity, its windows lit
+            {
+                var ringGo = new GameObject("Habitat ring"); ringGo.transform.SetParent(c, false); ringGo.transform.localPosition = new Vector3(0f, -3.5f, -40f);
+                float RR = 26f;
+                for (int k = 0; k < 28; k++)
+                {
+                    float a0 = k / 28f * Mathf.PI * 2f, a1 = (k + 1) / 28f * Mathf.PI * 2f;
+                    Vector3 p0 = new Vector3(Mathf.Cos(a0) * RR, Mathf.Sin(a0) * RR, 0f), p1 = new Vector3(Mathf.Cos(a1) * RR, Mathf.Sin(a1) * RR, 0f);
+                    var seg = Part(ringGo.transform, PrimitiveType.Cylinder, hullMat, (p0 + p1) * 0.5f, new Vector3(5f, (p1 - p0).magnitude * 0.52f, 5f));
+                    seg.transform.localRotation = Quaternion.FromToRotation(Vector3.up, (p1 - p0).normalized);
+                    var win = Part(ringGo.transform, PrimitiveType.Cube, glowMat, (p0 + p1) * 0.5f * 1.0f + new Vector3(0f, 0f, 2.55f), new Vector3(1.6f, 1.6f, 0.1f));
+                    win.transform.localRotation = Quaternion.FromToRotation(Vector3.up, (p1 - p0).normalized);
+                    win.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                    if (k % 7 == 0)
+                    {
+                        var spoke = Part(ringGo.transform, PrimitiveType.Cylinder, hullMat, (p0 * 0.5f), new Vector3(1.4f, RR * 0.5f, 1.4f));
+                        spoke.transform.localRotation = Quaternion.FromToRotation(Vector3.up, p0.normalized);
+                    }
+                }
+                Part(ringGo.transform, PrimitiveType.Sphere, hullMat, Vector3.zero, Vector3.one * 6f);
+                Part(c, PrimitiveType.Cylinder, hullMat, new Vector3(0f, -3.5f, -32f), new Vector3(2f, 8f, 2f), new Vector3(90, 0, 0));
+                var sp = ringGo.AddComponent<Spinner>(); sp.axis = Vector3.forward; sp.degreesPerSecond = 4f;
+                HabitatAt = ringGo.transform;
+            }
             Part(c, PrimitiveType.Cylinder, goldMat, new Vector3(0, -3.5f, -27f), new Vector3(4.6f, 3f, 4.6f), new Vector3(90, 0, 0));
             for (int k = -1; k <= 1; k += 2) Part(c, PrimitiveType.Cube, Std("Radiator", new Color(0.95f, 0.95f, 0.97f), 0.3f), new Vector3(k * 12f, -8f, 0), new Vector3(3f, 10f, 0.1f));
             // a ring of lit windows and blinking lights
@@ -254,7 +278,8 @@ namespace Evolution.Game
             DockingShip = sup.transform;
         }
 
-        public static Transform EvaAt, DockingShip, MoonWalkerAt; public static bool TestFreeCamera;
+        public static Transform EvaAt, DockingShip, MoonWalkerAt; public static Transform GreenhouseAt, HabitatAt;
+        public static bool TestFreeCamera;
 
         /// <summary>A figure in a white pressure suit: body, helmet with a gold visor, life-support pack, arms and legs.</summary>
         GameObject Astronaut(Transform parent, int seed)
@@ -324,6 +349,66 @@ namespace Evolution.Game
             }
             // the lander hops: lifts off in a cloud of dust, hangs, settles again
             var hop = lander.AddComponent<LanderHop>(); hop.dust = VillageView.Puff(t, new Vector3(-60f, 0.5f, -40f), 6f, new Color(0.6f, 0.6f, 0.58f, 0.5f), 0f);
+            // living on the Moon: a greenhouse dome of struts over rows of green, people tending them in shirtsleeves,
+            // children bounding about in the low gravity
+            {
+                var gh = new GameObject("Greenhouse"); gh.transform.SetParent(t, false); gh.transform.localPosition = new Vector3(42f, 0f, 22f);
+                var strut = Std("Strut", new Color(0.85f, 0.86f, 0.88f), 0.5f);
+                float R = 14f;
+                for (int m = 0; m < 12; m++)
+                {
+                    float a = m / 12f * Mathf.PI * 2f;
+                    for (int s2 = 0; s2 < 6; s2++)
+                    {
+                        float e0 = s2 / 6f * Mathf.PI * 0.5f, e1 = (s2 + 1) / 6f * Mathf.PI * 0.5f;
+                        Vector3 p0 = new Vector3(Mathf.Cos(a) * Mathf.Cos(e0), Mathf.Sin(e0), Mathf.Sin(a) * Mathf.Cos(e0)) * R;
+                        Vector3 p1 = new Vector3(Mathf.Cos(a) * Mathf.Cos(e1), Mathf.Sin(e1), Mathf.Sin(a) * Mathf.Cos(e1)) * R;
+                        var bar = Part(gh.transform, PrimitiveType.Cylinder, strut, (p0 + p1) * 0.5f, new Vector3(0.18f, (p1 - p0).magnitude * 0.5f, 0.18f));
+                        bar.transform.localRotation = Quaternion.FromToRotation(Vector3.up, (p1 - p0).normalized);
+                    }
+                }
+                for (int ring = 1; ring <= 3; ring++)
+                {
+                    float e = ring / 4f * Mathf.PI * 0.5f, rr = Mathf.Cos(e) * R, yy = Mathf.Sin(e) * R;
+                    for (int m = 0; m < 24; m++)
+                    {
+                        float a0 = m / 24f * Mathf.PI * 2f, a1 = (m + 1) / 24f * Mathf.PI * 2f;
+                        Vector3 p0 = new Vector3(Mathf.Cos(a0) * rr, yy, Mathf.Sin(a0) * rr), p1 = new Vector3(Mathf.Cos(a1) * rr, yy, Mathf.Sin(a1) * rr);
+                        var bar = Part(gh.transform, PrimitiveType.Cylinder, strut, (p0 + p1) * 0.5f, new Vector3(0.14f, (p1 - p0).magnitude * 0.5f, 0.14f));
+                        bar.transform.localRotation = Quaternion.FromToRotation(Vector3.up, (p1 - p0).normalized);
+                    }
+                }
+                Part(gh.transform, PrimitiveType.Cylinder, Std("GreenhouseFloor", new Color(0.5f, 0.4f, 0.3f), 0.05f), new Vector3(0f, 0.08f, 0f), new Vector3(R * 2f, 0.08f, R * 2f));
+                var leaf = Std("Crops", new Color(0.2f, 0.5f, 0.18f), 0.1f);
+                for (int row = -3; row <= 3; row++)
+                    for (int k = -4; k <= 4; k++)
+                    {
+                        var q = new Vector3(k * 2.2f, 0.45f, row * 2.6f);
+                        if (q.magnitude > R - 2.5f) continue;
+                        Part(gh.transform, PrimitiveType.Sphere, leaf, q, new Vector3(1.2f, 0.7f, 1.0f));
+                    }
+                Part(gh.transform, PrimitiveType.Cube, glowMat, new Vector3(0f, R * 0.92f, 0f), new Vector3(5f, 0.2f, 5f));       // grow lights
+                var cv = EvolutionGame.Instance != null ? EvolutionGame.Instance.Creatures : null;
+                if (cv != null)
+                {
+                    for (int k = 0; k < 3; k++)
+                    {
+                        var go = cv.MakeExtra(5100 + k * 7, (int)Era.SpaceAge, gh.transform);
+                        if (go == null) continue;
+                        go.transform.localPosition = new Vector3(-4f + k * 4f, 0.16f, k % 2 == 0 ? 1.3f : -1.3f);
+                        go.transform.localRotation = Quaternion.Euler(0f, k % 2 == 0 ? 180f : 0f, 0f);
+                        cv.PlayExtra(go, k == 1 ? "Idle_Talking_Loop" : "Farm_Harvest", k * 0.4f);
+                        if (k == 0) GreenhouseAt = go.transform;
+                    }
+                    for (int k = 0; k < 2; k++)
+                    {
+                        var kid = cv.MakeChildExtra(5200 + k * 7, (int)Era.SpaceAge, gh.transform);
+                        if (kid == null) continue;
+                        var bounce = kid.AddComponent<MoonWalk>(); bounce.a = new Vector3(-6f + k * 3f, 0.16f, 8f); bounce.b = new Vector3(6f - k * 2f, 0.16f, 7f); bounce.seed = 4f + k;
+                        cv.PlayExtra(kid, "Jog_Fwd_Loop", k * 0.5f);
+                    }
+                }
+            }
             // home, hanging in the black sky
             Planet(t, new Vector3(-900f, 420f, 1400f), 60f);
         }
