@@ -187,7 +187,7 @@ namespace Evolution.Game
         /// <summary>Skins of different beasts: deer tan, darker cattle hide, pale goat; foot wraps darker and worn.</summary>
         static void ColourHides(Outfit.Pieces o, int id, float wet, float snow)
         {
-            Color[] hides = { new Color(0.62f, 0.45f, 0.3f), new Color(0.42f, 0.3f, 0.2f), new Color(0.7f, 0.6f, 0.46f), new Color(0.52f, 0.38f, 0.26f) };
+            Color[] hides = { new Color(0.64f, 0.47f, 0.32f), new Color(0.54f, 0.39f, 0.26f), new Color(0.72f, 0.62f, 0.48f), new Color(0.6f, 0.45f, 0.31f) };
             Color top = hides[Mathf.Abs(id) % hides.Length], low = hides[Mathf.Abs(id * 3 + 1) % hides.Length] * 0.92f;
             void Set(Renderer r, Color c)
             {
@@ -315,7 +315,7 @@ namespace Evolution.Game
                 GlassesLog = $"pick {GlassesPick} head {head.position} eye {eye} fwd {fwd} root.fwd {root.forward} k {k:F3}";
                 bool shades = era >= 7 && rnd.NextDouble() < 0.4;
                 Color fc = era <= 6 ? new Color(0.55f, 0.48f, 0.3f) : new[] { new Color(0.05f, 0.05f, 0.05f), new Color(0.3f, 0.18f, 0.1f), new Color(0.5f, 0.5f, 0.52f) }[rnd.Next(3)];
-                float w = 0.048f * k, hgt = (era <= 6 ? 0.036f : 0.034f) * k, t2 = 0.0065f * k;
+                float w = 0.048f * k, hgt = (era <= 6 ? 0.036f : 0.034f) * k, t2 = 0.0048f * k;
                 foreach (float sx in new[] { -1f, 1f })
                 {
                     Vector3 c = eye + side * sx * 0.033f * k;
