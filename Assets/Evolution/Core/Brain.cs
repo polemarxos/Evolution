@@ -345,7 +345,13 @@ namespace Evolution.Core
                                 float dd = Vec2.SqrDist(o.pos, p.pos); if (dd < ed) { ed = dd; elder = o; }
                             }
                             if (elder != null)
-                                Add(idle * 0.95f, ActionKind.Socialize, elder.pos + rng.InCircle(2.2f), $"Tell us the story again, {elder.name}!", rng.Range(25f, 45f), other: elder);
+                            {
+                                // those who lived through the earthquake or the wave are asked for that story above all
+                                bool wave = false, quake = false;
+                                foreach (var e in elder.life) { if (e.text == WaveLife) wave = true; else if (e.text == QuakeLife) quake = true; }
+                                string ask = wave && rng.Chance(0.5f) ? $"Tell us about the day the sea came, {elder.name}!" : quake && rng.Chance(0.4f) ? $"Tell us about the day the earth shook, {elder.name}!" : $"Tell us the story again, {elder.name}!";
+                                Add(idle * 0.95f, ActionKind.Socialize, elder.pos + rng.InCircle(2.2f), ask, rng.Range(25f, 45f), other: elder);
+                            }
                         }
                         // tag: run after another child playing nearby
                         Person mate = null; float md = 25f * 25f;

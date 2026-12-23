@@ -1872,3 +1872,7 @@ The earth is moving under me! The walls are falling!	Η γη κινείται κ
 The ground trembled. Everything shook and rattled.	Η γη έτρεμε. Όλα κουνιόντουσαν και κροτάλιζαν.
 The sea is running away from the shore... something terrible is coming!	Η θάλασσα φεύγει από την ακτή... κάτι φοβερό έρχεται!
 The water! It is everywhere, pulling at me!	Το νερό! Είναι παντού, με τραβάει!
+Tell us about the day the sea came, {0}!	Πες μας για τη μέρα που ήρθε η θάλασσα, {0}!
+Tell us about the day the earth shook, {0}!	Πες μας για τη μέρα που σείστηκε η γη, {0}!
+Lived through the day the earth shook.	Έζησε τη μέρα που σείστηκε η γη.
+Ran from the great wave.	Γλίτωσε τρέχοντας από το μεγάλο κύμα.

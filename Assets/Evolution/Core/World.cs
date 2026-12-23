@@ -283,6 +283,8 @@ namespace Evolution.Core
         [NonSerialized] public long quakeStruck = -1;
         /// <summary>A tsunami after a strong quake: the minute the sea starts to draw back, and the wave's height in metres.</summary>
         [NonSerialized] public long surgeStart = -1; [NonSerialized] public float surgePeak;
+        /// <summary>Where and when the last wave came ashore (for the view: the wrack it left along the shore).</summary>
+        [NonSerialized] public Vec2 lastWave; [NonSerialized] public int lastWaveDay = -1; [NonSerialized] public float lastWavePeak;
         /// <summary>The sea's height above or below its level now because of a tsunami: first it draws back for ten minutes,
         /// then the wave runs in over ten more, stands, and drains away over an hour.</summary>
         public float SurgeAt(long minute)

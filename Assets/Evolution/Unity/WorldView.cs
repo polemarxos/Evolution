@@ -2124,6 +2124,7 @@ namespace Evolution.Game
         void UpdateClimate()
         {
             if (seaPlane == null) seaPlane = GameObject.Find("Sea");
+            UpdateWrack();
             // a tsunami: the sea draws back off the shore, then the wave runs in over the low ground and drains away
             float surgeWant = world.SurgeAt(world.minute);
             shownSurge = Mathf.MoveTowards(shownSurge, surgeWant, Time.deltaTime * Mathf.Max(0.6f, Mathf.Abs(surgeWant - shownSurge) * 1.5f));

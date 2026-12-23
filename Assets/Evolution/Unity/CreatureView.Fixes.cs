@@ -90,7 +90,8 @@ namespace Evolution.Game
             if (LieDepth(a.species) <= 0f || !a.alive || world.minute < a.fleeUntil || b.watching) return false;
             float hour = world.HourOfDay;
             bool night = hour > 21.5f || hour < 5f;
-            bool siesta = world.Season == Season.Summer && hour > 12f && hour < 14.5f && ((a.id * 7) % 10) < 6;
+            // the midday rest: most of a herd lies down to chew the cud in the warm hours (not in winter, when they must graze)
+            bool siesta = world.Season != Season.Winter && hour > 11.5f && hour < 15f && ((a.id * 7) % 10) < 6;
             return night || siesta;
         }
 

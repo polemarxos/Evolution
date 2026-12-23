@@ -534,6 +534,15 @@ namespace Evolution.Game
                                                             for (int i = 0; i < 1; i++) yield return null;
                                                             yield return Shot("62_" + sp.ToString().ToLower() + "_close");
                                                         }
+                                                        {
+                                                            var dr = lineup.Find(x => x.species == Species.Deer);
+                                                            CreatureView.TestGroom = true; CreatureView.Grooming = 0;
+                                                            Place(cam, world, dr.pos + new Vec2(-2.4f, -1.2f), 1.2f, dr.pos, 0.9f);
+                                                            for (int i = 0; i < 2; i++) yield return null;
+                                                            log.AppendLine($"62e: grooming {CreatureView.Grooming}, young playing {CreatureView.YoungPlaying}");
+                                                            yield return Shot("62e_grooming");
+                                                            CreatureView.TestGroom = false;
+                                                        }
                                                         // Stone Age skins on a man and a woman (hide tunics, foot wraps), close up
                                                         {
                                                             Person hMan = null, hf = null;
@@ -583,7 +592,16 @@ namespace Evolution.Game
                                                                     log.AppendLine($"{tag}: sea {WorldView.shownSurge:F1} m");
                                                                     yield return Shot(tag);
                                                                 }
+                                                                // the morning after: the wrack along the shore where the wave stood
+                                                                world.lastWave = world.quakeCentre; world.lastWaveDay = world.Day; world.lastWavePeak = world.surgePeak;
+                                                                world.minute = world.surgeStart + 130; WorldView.shownSurge = 0f;
+                                                                for (int i = 0; i < 3; i++) yield return null;
+                                                                Place(cam, world, shore - seaDir * 30f, 3.5f, shore + seaDir * 8f, 0f);
+                                                                for (int i = 0; i < 1; i++) yield return null;
+                                                                log.AppendLine($"63c: wrack pieces {WorldView.WrackPieces}");
+                                                                yield return Shot("63c_wrack");
                                                             }
+                                                            g.WorldView.TestClearWrack(); world.lastWaveDay = -1;
                                                             world.surgeStart = -1; WorldView.shownSurge = 0f; world.minute = q0;
                                                             foreach (var st in world.structures) if (keepCond.TryGetValue(st.id, out var cv0)) st.condition = cv0;
                                                             foreach (var q in sim.people) if (keepP.TryGetValue(q.id, out var kp)) { q.injury = kp.Item1; q.health = kp.Item2; q.action = kp.Item3; }

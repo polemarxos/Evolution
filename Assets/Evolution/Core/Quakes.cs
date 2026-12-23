@@ -18,6 +18,7 @@ namespace Evolution.Core
             ScheduleQuake(t.home + rng.InCircle(1500f), rng.Range(0.45f, 1f), world.minute + rng.Range(60, 1380), null);
         }
 
+        public const string QuakeLife = "Lived through the day the earth shook.", WaveLife = "Ran from the great wave.";
         bool? forceWave;
         /// <summary>Sets a quake (the visual test uses it; wave: null decides by itself, true or false forces it).</summary>
         public void ScheduleQuake(Vec2 centre, float mag, long minute, bool? wave)
@@ -63,6 +64,7 @@ namespace Evolution.Core
                 bool home = world.structures.Any(s => s.condition <= 0f && s.IsHome && Vec2.SqrDist(s.pos, p.pos) < 36f);
                 if (home && rng.Chance(0.35f * mag)) { p.injury = Math.Min(1f, p.injury + rng.Range(0.1f, 0.4f)); p.React("pain"); hurt++; }
                 p.Think(world.minute, shake > 0.5f ? "The earth is moving under me! The walls are falling!" : "The ground trembled. Everything shook and rattled.", "quake");
+                if (p.AgeYears >= 4f) p.AddLife(world.Year, QuakeLife);
             }
             foreach (var a in world.animals)
                 if (a.alive && a.species != Species.Dog && a.ownerTribe < 0 && Vec2.SqrDist(a.pos, c) < range * range && world.minute >= a.fleeUntil)
@@ -79,7 +81,7 @@ namespace Evolution.Core
         void TickSurge()
         {
             long t = world.minute - world.surgeStart;
-            if (t > 100) { world.surgeStart = -1; surgeWarned = surgeTold = false; return; }
+            if (t > 100) { world.surgeStart = -1; world.lastWave = world.quakeCentre; world.lastWaveDay = world.Day; world.lastWavePeak = world.surgePeak; surgeWarned = surgeTold = false; return; }
             if (t < 0) return;
             float level = World.SeaLevel + world.seaRise, top = level + world.surgePeak + 3f;
             // the sea goes out: those near the shore who see it run for high ground
@@ -100,6 +102,7 @@ namespace Evolution.Core
                     p.action = new PersonAction { kind = ActionKind.Flee, target = best, workMinutes = 90, reason = "The sea has gone out! Run to the high ground!" };
                     p.fear = 1f;
                     p.Think(world.minute, "The sea is running away from the shore... something terrible is coming!", "tsunami");
+                    if (p.AgeYears >= 4f) p.AddLife(world.Year, WaveLife);
                 }
                 chronicle.Add(world, EventKind.Danger, "The sea drew back from the shore, far out, baring the sea floor.", null, world.quakeCentre);
             }

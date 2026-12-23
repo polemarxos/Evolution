@@ -54,6 +54,9 @@ Shader "Evolution/Skin"
             o.Albedo = lerp(tex.rgb * (0.96 + fine * 0.08), tex.rgb * float3(0.62, 0.52, 0.42), dirt);
             o.Normal = UnpackNormal(tex2D(_BumpMap, IN.uv_MainTex));
             o.Smoothness = _Glossiness * (0.65 + n * 0.55) * (1.0 - dirt * 0.8);
+            // light that bounces about under the skin: a soft fill from the sky's colour, so a face turned from the sun
+            // keeps its shape and colour instead of going to black (most of all dark skin in shade)
+            o.Emission = o.Albedo * unity_AmbientSky.rgb * 0.22;
             o.Metallic = 0;
         }
         ENDCG

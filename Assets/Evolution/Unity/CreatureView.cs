@@ -894,7 +894,8 @@ namespace Evolution.Game
             em = new Material(Shader.Find("Standard")) { name = "Eyes" + colour };
             var t = ArtLibrary.Tex("Art/HumanTex/Eye_" + colour) ?? ArtLibrary.Tex("Art/HumanTex/Eye_Brown");
             if (t != null) em.mainTexture = t;
-            em.SetFloat("_Glossiness", 0.85f);
+            em.SetFloat("_Glossiness", 0.9f);
+            em.color = new Color(0.9f, 0.88f, 0.86f);      // the whites are never pure white, and stark white reads as a cartoon
             eyeMats[colour] = em;
             return em;
         }
@@ -1760,7 +1761,7 @@ namespace Evolution.Game
                 case ActionKind.Socialize:
                     if (a.other != null) { b.lookAt = WorldView.ToWorld(world, a.other.pos, 1.5f); b.hasLook = true; }
                     // children round an old one for a story: sitting quiet, eyes on the teller, who talks with their hands
-                    if (a.arrived && a.other != null && a.reason != null && a.reason.StartsWith("Tell us the story")) { storyHeard[a.other.id] = Time.time; return "Sitting_Idle_Loop"; }
+                    if (a.arrived && a.other != null && a.reason != null && a.reason.StartsWith("Tell us ")) { storyHeard[a.other.id] = Time.time; return "Sitting_Idle_Loop"; }
                     return p.id % 3 == 0 ? "Idle_Talking_Loop" : "Sitting_Talking_Loop";
                 case ActionKind.Bury:
                     // at the graveside, standing still, looking down at the grave
@@ -2499,6 +2500,27 @@ namespace Evolution.Game
                     b.head.rotation = Quaternion.AngleAxis(ang * 0.45f, Vector3.up) * b.head.rotation;
                 }
             }
+            // grooming and shaking off flies: every so often a standing animal turns its head back to nibble its flank,
+            // or gives its head a quick shake
+            if (still && !b.drinking && b.watchLevel < 0.05f && b.neck != null && b.head != null)
+            {
+                float gp = (t + b.idleSeed * 13f) % (31f + (b.idleSeed % 1f) * 20f);
+                Vector3 up = b.rig.facing * Vector3.up, right = b.rig.facing * Vector3.right;
+                if (gp < 2.6f || TestGroom)
+                {
+                    float k = TestGroom ? 1f : Mathf.Sin(Mathf.Clamp01(gp / 2.6f) * Mathf.PI);
+                    float sideSign = ((int)(b.idleSeed * 10f) & 1) == 0 ? 1f : -1f;
+                    b.neck.rotation = Quaternion.AngleAxis(70f * k * sideSign, up) * Quaternion.AngleAxis(18f * k, right) * b.neck.rotation;
+                    b.head.rotation = Quaternion.AngleAxis(45f * k * sideSign, up) * Quaternion.AngleAxis(20f * k + Mathf.Sin(t * 14f) * 4f * k, right) * b.head.rotation;
+                    Grooming++;
+                }
+                else if (gp > 14f && gp < 14.7f && b.species != Species.Fox)
+                {
+                    float k = 1f - (gp - 14f) / 0.7f;
+                    b.head.rotation = Quaternion.AngleAxis(Mathf.Sin((gp - 14f) * 70f) * 22f * k, b.rig.facing * Vector3.forward) * b.head.rotation;
+                    HeadShakes++;
+                }
+            }
             if (b.tail != null && world.Season != Season.Winter && (b.species == Species.Horse || b.species == Species.Aurochs || b.species == Species.Deer || b.species == Species.Goat))
             {
                 float swish = Mathf.PerlinNoise(t * 0.4f, b.idleSeed * 5f);
@@ -2727,9 +2749,22 @@ namespace Evolution.Game
                 if (tf.sqrMagnitude > 0.01f) rig.facing = Quaternion.Slerp(rig.facing, Quaternion.LookRotation(tf), Mathf.Clamp01(dt * 3f));
                 if (rig.Has("Idle")) rig.Play("Idle", 1f);
             }
+            // the young at play: now and then they tear round in loops near where they stand, bucking as they go
+            if (a.alive && a.ageDays < 260 && !moving && !fleeing && bst.lie < 0.01f && world.HourOfDay > 6.5f && world.HourOfDay < 19.5f
+                && ((Time.time * 0.07f + bst.idleSeed) % 5f) < 1.6f && rig.Has("Gallop"))
+            {
+                float r = 3.2f + (a.id % 3) * 0.6f, w = 1.7f / r * 2.2f, ang = Time.time * w + bst.idleSeed * 3f;
+                Vector3 off = new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang)) * r;
+                Vector3 tang = new Vector3(-Mathf.Sin(ang), 0f, Mathf.Cos(ang));
+                pos += off; pos.y = world.HeightAt(new Vec2(pos.x, pos.z));
+                rig.facing = Quaternion.LookRotation(tang);
+                rig.Play("Gallop", 0.9f);
+                YoungPlaying++;
+            }
             rig.root.transform.SetPositionAndRotation(pos, rig.facing * tilt);
             ApplyAlpha(rig);
         }
+        public static int YoungPlaying, Grooming, HeadShakes; public static bool TestGroom;
 
         // ------------------------------------------------------------ fish
 
