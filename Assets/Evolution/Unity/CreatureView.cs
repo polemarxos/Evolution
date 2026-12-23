@@ -292,18 +292,26 @@ namespace Evolution.Game
                 {
                     if (!es.name.StartsWith("Eyes")) continue;
                     var baked = new Mesh(); es.BakeMesh(baked, false);
+                    var bakedS = new Mesh(); es.BakeMesh(bakedS, true);
                     if (baked.vertexCount > 0)
                     {
-                        eye = es.transform.localToWorldMatrix.MultiplyPoint3x4(baked.bounds.center);
+                        // Which space BakeMesh answers in has differed by model (centimetre meshes, scaled renderers): try
+                        // each reading and keep the one that lands in the head, a hand's breadth above the head joint.
+                        var et = es.transform; Vector3 want = head.position + up * 0.07f * k; float bestD = float.MaxValue; int pick = -1;
+                        var cands = new[] { et.position + et.rotation * bakedS.bounds.center, et.position + et.rotation * baked.bounds.center,
+                                            et.localToWorldMatrix.MultiplyPoint3x4(baked.bounds.center), et.localToWorldMatrix.MultiplyPoint3x4(bakedS.bounds.center) };
+                        for (int ci = 0; ci < cands.Length; ci++) { float d = Vector3.Distance(cands[ci], want); if (d < bestD) { bestD = d; pick = ci; } }
+                        GlassesPick = pick;
+                        if (bestD < 0.25f * k) eye = cands[pick];
                         // which way the face looks: from the head joint out to the eyes (the root's forward was not it)
                         var look = eye - head.position; look.y = 0f;
                         if (look.magnitude > 0.02f * k) { fwd = look.normalized; side = Vector3.Cross(up, fwd); }
                         eye += fwd * 0.024f * k;
                     }
-                    Destroy(baked);
+                    Destroy(baked); Destroy(bakedS);
                     break;
                 }
-                GlassesLog = $"head {head.position} eye {eye} fwd {fwd} root.fwd {root.forward} k {k:F3}";
+                GlassesLog = $"pick {GlassesPick} head {head.position} eye {eye} fwd {fwd} root.fwd {root.forward} k {k:F3}";
                 bool shades = era >= 7 && rnd.NextDouble() < 0.4;
                 Color fc = era <= 6 ? new Color(0.55f, 0.48f, 0.3f) : new[] { new Color(0.05f, 0.05f, 0.05f), new Color(0.3f, 0.18f, 0.1f), new Color(0.5f, 0.5f, 0.52f) }[rnd.Next(3)];
                 float w = 0.048f * k, hgt = (era <= 6 ? 0.036f : 0.034f) * k, t2 = 0.0065f * k;
@@ -359,7 +367,7 @@ namespace Evolution.Game
             umbrellasUp = up; UmbrellasUp = 0;
             foreach (var u in umbrellas) { u.SetActive(up); if (up) UmbrellasUp++; }
         }
-        public static bool TestUmbrellas, TestGlasses; public static string GlassesLog = "";
+        public static bool TestUmbrellas, TestGlasses; public static string GlassesLog = ""; static int GlassesPick = -1;
 
         readonly Dictionary<int, float> storyHeard = new Dictionary<int, float>();
         public static int Mourners, StoryListeners;
@@ -2284,16 +2292,13 @@ namespace Evolution.Game
         }
 
         static Material hideOutfitMat;
-        /// <summary>Sewn skins: leather colour from the outfit block, the hide's grain only in the normal map (its colour
-        /// texture, read through the body's UVs, landed on a near-black patch for some bodies).</summary>
+        /// <summary>Sewn skins: plain leather, its colour from the outfit block.</summary>
         static Material HideOutfitMaterial()
         {
             if (hideOutfitMat != null) return hideOutfitMat;
+            // no normal map: the women's body mesh has no tangents, and a normal map on it gives NaN (drawn pure black)
             hideOutfitMat = new Material(Shader.Find("Standard")) { name = "HideOutfit", color = Leather };
-            var n = ArtLibrary.Tex("Art/Textures/hide_nor");
-            if (n != null) { hideOutfitMat.SetTexture("_BumpMap", n); hideOutfitMat.EnableKeyword("_NORMALMAP"); hideOutfitMat.SetFloat("_BumpScale", 0.7f); }
             hideOutfitMat.SetFloat("_Glossiness", 0.16f);
-            hideOutfitMat.mainTextureScale = new Vector2(3f, 3f);
             return hideOutfitMat;
         }
 

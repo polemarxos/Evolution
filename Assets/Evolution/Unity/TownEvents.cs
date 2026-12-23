@@ -313,6 +313,7 @@ namespace Evolution.Game
             var line = M(new Color(0.88f, 0.88f, 0.86f), 0.05f);
             var concrete = M(new Color(0.42f, 0.41f, 0.39f), 0.04f);
             var paving = M(new Color(0.24f, 0.235f, 0.23f), 0.04f);
+            var roofSheet = M(new Color(0.26f, 0.28f, 0.31f), 0.35f);      // profiled steel sheet over the long stands
             // rows of red seats with dark steps between them
             var seats = M(Color.white, 0.2f);
             seats.mainTexture = Bands(2, new Color(0.55f, 0.1f, 0.1f), new Color(0.2f, 0.19f, 0.19f), 0.05f, seed + 1);
@@ -355,7 +356,7 @@ namespace Evolution.Game
                 full.transform.SetParent(bank.transform, false);
                 full.transform.localPosition = new Vector3(0f, 4.22f, 4.35f); full.transform.localRotation = Quaternion.Euler(54f, 0f, 0f); full.transform.localScale = new Vector3(len, 10.8f, 1f);
                 full.transform.SetParent(crowd.transform, true);
-                if (longSide) P(bank.transform, PrimitiveType.Cube, concrete, new Vector3(0f, 10.5f, 4f), new Vector3(len, 0.3f, 12f), 8f);
+                if (longSide) P(bank.transform, PrimitiveType.Cube, roofSheet, new Vector3(0f, 10.5f, 4f), new Vector3(len, 0.3f, 12f), 8f);
             }
             // floodlight towers at the corners
             lights = new GameObject("Floodlights"); lights.transform.SetParent(t, false);
