@@ -552,6 +552,7 @@ namespace Evolution.Game
                                                             Place(cam, world, hc + new Vec2(0.4f, -3.4f), 1.3f, hc, 0.95f);
                                                             for (int i = 0; i < 1; i++) yield return null;
                                                             log.AppendLine($"62d: dressed in hides {dressed.Count}");
+                                                            foreach (var (q, _, _, _) in dressed) log.AppendLine($"62d: {q.sex}: " + g.Creatures.TestOutfitReport(q.id));
                                                             yield return Shot("62d_hide_clothes");
                                                             foreach (var (q, wc, cc, pp) in dressed) { q.wearsClothes = wc; q.clothesCloth = cc; q.pos = pp; }
                                                         }

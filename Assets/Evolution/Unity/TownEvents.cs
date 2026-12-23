@@ -251,7 +251,7 @@ namespace Evolution.Game
             go.transform.SetPositionAndRotation(new Vector3(bc.x, y, bc.y), Quaternion.Euler(0f, byaw, 0f));
             var st = go.AddComponent<Stadium>();
             st.Lay(era, seed);
-            EvolutionGame.Instance?.WorldView?.ClearArea(bc, 85f);      // no trees or ferns growing through the pitch and stands
+            EvolutionGame.Instance?.WorldView?.ClearPlot(bc, 85f);      // no trees or ferns growing through the pitch and stands (felled in the world too)
             Any = st;
             return st;
         }

@@ -281,7 +281,8 @@ namespace Evolution.Game
                 Attach(spine, PrimitiveType.Cube, new[] { new Color(0.1f, 0.1f, 0.12f), new Color(0.2f, 0.3f, 0.5f), new Color(0.5f, 0.15f, 0.12f) }[rnd.Next(3)], spine.position - root.forward * 0.17f * k, new Vector3(0.3f, 0.4f, 0.15f) * k, "Bag");
             // spectacles from the steam age on (wire rims early, dark frames later), dark glasses now and then in modern towns
             var neck = FindDeep(rig.model, "neck_01");
-            if (era >= 5 && neck != null && TestGlasses)      // off: not yet sitting on the face (see the notes)
+            double specs = rnd.NextDouble();
+            if (era >= 5 && neck != null && (TestGlasses || specs < (era <= 6 ? 0.1 : 0.2)))
             {
                 float n = Vector3.Distance(neck.position, head.position);
                 Vector3 fwd = root.forward, side = root.right, up = Vector3.up;
@@ -367,6 +368,23 @@ namespace Evolution.Game
             umbrellasUp = up; UmbrellasUp = 0;
             foreach (var u in umbrellas) { u.SetActive(up); if (up) UmbrellasUp++; }
         }
+        /// <summary>Test: what a person's clothes pieces are drawn with.</summary>
+        public string TestOutfitReport(int personId)
+        {
+            if (!bodies.TryGetValue(personId, out var b) || b.rig?.root == null) return "no body";
+            var sb = new System.Text.StringBuilder($"female {b.female} fades {(b.rig.fades != null)} alpha {b.rig.alpha:F2} outfit {(b.outfit != null)}; ");
+            var blk = new MaterialPropertyBlock();
+            foreach (var r in b.rig.root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!r.name.StartsWith("Outfit") && !r.name.Contains("Clothes") && !r.name.Contains("Wrap")) continue;
+                r.GetPropertyBlock(blk);
+                var mesh = (r as SkinnedMeshRenderer)?.sharedMesh;
+                int badN = 0; if (mesh != null) foreach (var n in mesh.normals) if (float.IsNaN(n.x) || n.sqrMagnitude < 0.01f) badN++;
+                sb.Append($"{r.name} on {r.gameObject.activeInHierarchy}/{r.enabled} mat {r.sharedMaterial?.name} shader {r.sharedMaterial?.shader?.name} col {(blk.HasColor(ColorId) ? blk.GetColor(ColorId).ToString() : "-")} badNormals {badN}/{mesh?.vertexCount}; ");
+            }
+            return sb.ToString();
+        }
+
         public static bool TestUmbrellas, TestGlasses; public static string GlassesLog = ""; static int GlassesPick = -1;
 
         readonly Dictionary<int, float> storyHeard = new Dictionary<int, float>();
