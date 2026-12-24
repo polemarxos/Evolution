@@ -58,9 +58,11 @@ namespace Evolution.Game
 
         public void ForceUpdate() { nextCheck = 0f; Update(); }
 
+        bool unloadSoon;
         void Update()
         {
             if (sim == null) return;
+            if (unloadSoon && Time.unscaledTime >= nextCheck - 4.5f) { unloadSoon = false; Resources.UnloadUnusedAssets(); }
             UpdateSkyGlobals();
             UpdateSmog();
             if (Time.unscaledTime < nextCheck) return;
@@ -77,7 +79,7 @@ namespace Evolution.Game
                                                      Idea.SpaceElevator, Idea.Robotics, Idea.Transcendence, Idea.Superconductors }.Select(i => sim.TribeHas(t.id, i) ? "1" : "0"));
                 string key = $"{(int)t.era}|{size}|{Mathf.RoundToInt(t.dirtyPower * 4)}|{flags}";
                 if (cities.TryGetValue(t.id, out var c) && c.key == key) continue;
-                if (c.go != null) Destroy(c.go);
+                if (c.go != null) { Destroy(c.go); unloadSoon = true; }      // the old town's meshes and the passers-by's clothes are freed after
                 var go = BuildCity(t);
                 cities[t.id] = (key, go);
                 lastNight = -1f;            // new materials start dark: set their glow again

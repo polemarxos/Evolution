@@ -103,7 +103,8 @@ namespace Evolution.Game
 
         float Sea => World.SeaLevel + world.seaRise + WorldView.shownSurge;
         float Depth(Vec2 p) => Sea - world.HeightAt(p);
-        static Material TintMat(Material baseMat, Color c) { var m = new Material(baseMat); m.SetColor("_Color", c); return m; }
+        readonly Dictionary<Color, Material> tints = new Dictionary<Color, Material>();
+        Material TintMat(Material baseMat, Color c) { if (!tints.TryGetValue(c, out var m)) { m = new Material(baseMat); m.SetColor("_Color", c); tints[c] = m; } return m; }
 
         // ------------------------------------------------------------ update
 

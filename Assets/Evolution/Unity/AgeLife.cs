@@ -51,9 +51,11 @@ namespace Evolution.Game
             else { lastGoodCam = p; lastGoodRot = r; }
         }
 
+        int unloadIn;
         void Update()
         {
             LateUpdate0();
+            if (unloadIn > 0 && --unloadIn == 0) Resources.UnloadUnusedAssets();
             var cam = Camera.main; var g = EvolutionGame.Instance;
             if (sim == null || cam == null || g == null || SpaceView.Active) { if (root != null) root.SetActive(false); return; }
             if (cv == null) cv = g.Creatures;
@@ -68,7 +70,8 @@ namespace Evolution.Game
                 {
                     if (t.extinct || t.era < Era.BronzeAge) continue;
                     var c = CityView.Layout.TryGetValue(t.id, out var l) && CityView.HasCity(t.id) ? l.centre : t.home;
-                    float d = Vec2.SqrDist(c, c2); if (d < bd) { bd = d; best = t; bc = c; }
+                    float d = Vec2.SqrDist(c, c2) * (tribe != null && t.id == tribe.id ? 0.6f : 1f);      // stay with the town in view unless another is clearly nearer
+                    if (d < bd) { bd = d; best = t; bc = c; }
                 }
                 if (best == null) { if (root != null) root.SetActive(false); return; }
                 bool hasCity = CityView.HasCity(best.id) && CityView.Layout.ContainsKey(best.id);
@@ -89,7 +92,7 @@ namespace Evolution.Game
 
         void Rebuild(Tribe t, Vec2 c, bool hasCity)
         {
-            if (root != null) Destroy(root);
+            if (root != null) { Destroy(root); unloadIn = 2; }      // the people's clothes meshes and the like are freed a moment later
             vigs.Clear();
             root = new GameObject("AgeLife"); root.transform.SetParent(transform, false);
             tribe = t; era = (int)t.era; centre = c; city = hasCity; rnd = new System.Random(t.id * 7919 + era * 31);
@@ -356,7 +359,9 @@ namespace Evolution.Game
             l.type = LightType.Point; l.color = c; l.range = range; l.intensity = intensity; l.shadows = LightShadows.None;
             return l;
         }
-        static Material Glow(Color c) => CityView.Glow(c);
+        static readonly Dictionary<Color, Material> glows = new Dictionary<Color, Material>();
+        static Material Glow(Color c) { if (!glows.TryGetValue(c, out var m) || m == null) glows[c] = m = CityView.Glow(c); return m; }
+        static readonly Dictionary<Color, Material> clothMats = new Dictionary<Color, Material>();
 
         Vig Place(string name, int lo, int hi, Func<bool> when, float r0, float r1, float clear = 3f)
         {
