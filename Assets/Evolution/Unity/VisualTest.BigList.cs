@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Evolution.Core;
 using UnityEngine;
 
@@ -27,7 +28,7 @@ namespace Evolution.Game
             world.raining = false; world.storm = false; world.fog = 0f;
             var oc = cam.GetComponent<ObserverCamera>(); if (oc != null) { oc.Follow(false); oc.Director = false; oc.enabled = false; }
             Vec2 home = anchor.pos;
-            Vector3 eye = new Vector3(home.x, world.HeightAt(home) + 1.7f, home.y);
+            Vector3 eye = new Vector3(home.x, world.HeightAt(home) + 30f, home.y);      // above the trees for the sky
 
             // ---- 64: sky wonders
             SetHour(world, 23f);
@@ -91,17 +92,19 @@ namespace Evolution.Game
             cam.transform.position = new Vector3(meadow.x, world.HeightAt(meadow) + 1.6f, meadow.y);
             yield return new WaitForSecondsRealtime(2.5f);
             log.AppendLine($"65e: butterflies {Wonders.Butterflies}, kingfishers {Wonders.Kingfishers}, toads {Wonders.Toads}");
-            if (Wonders.FirstButterfly != null) { var b = Wonders.FirstButterfly.position; LookAt(cam, world, b, b + new Vector3(1.6f, 0.5f, 1.4f)); yield return Shot("65e_butterflies"); }
+            Wonders.Hold = true;
+            if (Wonders.FirstButterfly != null) { var b = Wonders.FirstButterfly.position; LookAt(cam, world, b, b + new Vector3(0.9f, 0.3f, 0.8f)); yield return Shot("65e_butterflies"); }
             // flies at a carcass
             var carcass = world.AddNode(NodeKind.Carcass, Item.RawMeat, meadow + new Vec2(4f, 0f), 30, 0, Item.Hide, 1);
             g.WorldView.ForceSync();
-            yield return new WaitForSecondsRealtime(2.5f);
+            yield return new WaitForSecondsRealtime(5f);
             { var c = new Vector3(carcass.pos.x, world.HeightAt(carcass.pos) + 0.3f, carcass.pos.y); LookAt(cam, world, c, c + new Vector3(1.4f, 0.8f, 1.2f)); log.AppendLine($"65h: flies {Wonders.Flies}"); yield return Shot("65h_flies_at_carcass"); }
             world.nodes.Remove(carcass); g.WorldView.ForceSync();
             // toads crossing (shown at any hour while TestDay)
             {
                 var tp = (Vector3)cam.transform.position;
-                LookAt(cam, world, tp + new Vector3(5f, -1.4f, 5f), tp);
+                if (Wonders.FirstToad != null) { var tq = Wonders.FirstToad.position; LookAt(cam, world, tq, tq + new Vector3(0.6f, 0.35f, 0.5f)); }
+                else LookAt(cam, world, tp + new Vector3(5f, -1.4f, 5f), tp);
                 yield return Shot("65g_toads");
             }
             // a kingfisher over the river
@@ -110,10 +113,11 @@ namespace Evolution.Game
                 var rv = world.rivers[0]; var rp = rv.path[rv.path.Count / 2];
                 cam.transform.position = new Vector3(rp.x + 8f, world.HeightAt(rp) + 3f, rp.y + 8f);
                 yield return new WaitForSecondsRealtime(2.5f);
+                if (Wonders.FirstKing != null) { var kq = Wonders.FirstKing.position; LookAt(cam, world, kq, kq + new Vector3(0.9f, 0.3f, 0.7f)); for (int i = 0; i < 1; i++) yield return null; }
                 log.AppendLine($"65f: kingfishers {Wonders.Kingfishers}");
                 yield return Shot("65f_river_kingfisher");
             }
-            Wonders.TestDay = false;
+            Wonders.TestDay = false; Wonders.Hold = false;
             // birds on cattle, fox cubs, a wolf howling, tracks in mud
             CreatureView.TestRiders = CreatureView.TestCubs = CreatureView.TestHowl = true;
             CreatureView.Riders = CreatureView.Cubs = CreatureView.Howling = 0;
@@ -149,6 +153,7 @@ namespace Evolution.Game
 
             // ---- 66: the fire at night
             var t0 = sim.tribes[anchor.tribe];
+            if (!t0.HasFire) { var fq = t0.home + new Vec2(3f, 2f); for (int k = 0; k < 8 && !world.IsWalkable(fq); k++) fq = t0.home + new Vec2(Mathf.Cos(k) * 5f, Mathf.Sin(k) * 5f); t0.fire = world.StartFire(FireKind.Camp, fq, 600f, t0.id); g.WorldView.ForceSync(); for (int i = 0; i < 3; i++) yield return null; }
             if (t0.HasFire)
             {
                 SetHour(world, 22.5f);
@@ -255,14 +260,17 @@ namespace Evolution.Game
         }
 
         /// <summary>Every everyday scene AgeLife built for the town of this age, each from close by, in one grid image.</summary>
-        IEnumerator AgeGrid(EvolutionGame g, Camera cam, string tag, int maxTiles = 40)
+        IEnumerator AgeGrid(EvolutionGame g, Camera cam, string tag, int lo, int hi, int maxTiles = 12)
         {
             var world = g.Sim.world;
             AgeLife.TestAll = true;
             yield return new WaitForSecondsRealtime(2.5f);
+            var oc = cam.GetComponent<ObserverCamera>(); if (oc != null) { oc.Follow(false); oc.Director = false; oc.enabled = false; }
+            float fov0 = cam.fieldOfView; cam.fieldOfView = 55f;
             var al = AgeLife.Instance;
             if (al == null || al.Scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes (built {AgeLife.Built})"); AgeLife.TestAll = false; yield break; }
-            var scenes = new List<AgeLife.Vig>(al.Scenes);
+            // only the scenes new in this age (the older ones were seen in the grids before)
+            var scenes = al.Scenes.Where(v => v.lo >= lo && v.lo <= hi && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ")).ToList();
             if (scenes.Count > maxTiles) scenes = scenes.GetRange(0, maxTiles);
             const int tw = 480, th = 270, cols = 5;
             int rows = (scenes.Count + cols - 1) / cols;
@@ -274,10 +282,12 @@ namespace Evolution.Game
                 var v = scenes[i];
                 // from the south-east, at the scene's own viewing distance
                 Vector3 look = v.look, dir = new Vector3(-0.62f, 0f, -0.78f);
-                Vector3 from = look - dir * v.view + Vector3.up * v.view * 0.35f;
+                // things that move along a street: look at where they are now
+                var dr = v.go.GetComponentInChildren<Driver>(); if (dr != null) look = dr.transform.position + Vector3.up * 1.2f;
+                Vector3 from = look - dir * v.view * 0.6f + Vector3.up * v.view * 0.25f;
                 LookAt(cam, world, look, from);
                 v.go.SetActive(true);
-                for (int k = 0; k < 3; k++) yield return null;
+                yield return null;
                 v.go.SetActive(true);
                 if (!skipping)
                 {
@@ -299,7 +309,7 @@ namespace Evolution.Game
             Destroy(grid); rt.Release();
             log.AppendLine($"agelife {tag}: {scenes.Count} scenes of {AgeLife.Built} built, shown {AgeLife.Shown}\n{names}");
             File.WriteAllText(Path.Combine(dir, "report.txt"), log.ToString());
-            AgeLife.TestAll = false;
+            AgeLife.TestAll = false; cam.fieldOfView = fov0;
         }
     }
 }

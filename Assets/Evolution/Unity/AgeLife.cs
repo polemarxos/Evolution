@@ -112,6 +112,8 @@ namespace Evolution.Game
             if (era < lo || era > hi) return null;
             var v = new Vig { name = name, lo = lo, hi = hi, when = when, at = at, range = range, look = at + Vector3.up * 1.2f };
             v.go = new GameObject(name); v.go.transform.SetParent(root.transform, false); v.go.transform.position = at;
+            // clear the decorative trees and bushes off the spot (ground-level scenes only)
+            if (Mathf.Abs(at.y - world.HeightAt(new Vec2(at.x, at.z))) < 2f) GetComponent<WorldView>()?.ClearDecor(new Vec2(at.x, at.z), 9f);
             v.go.SetActive(false);
             vigs.Add(v);
             return v;
@@ -123,7 +125,7 @@ namespace Evolution.Game
 
         bool Clear(Vec2 q, float r)
         {
-            if (!world.IsWalkable(q) || world.InCave(q)) return false;
+            if (!world.IsWalkable(q) || world.InCave(q) || world.BiomeAt(q) == Biome.Forest) return false;
             if (world.HeightAt(q) < Sea + 0.4f) return false;
             float h0 = world.HeightAt(q);
             for (int i = 0; i < 4; i++) if (Mathf.Abs(world.HeightAt(q + new Vec2(Mathf.Cos(i * 1.57f), Mathf.Sin(i * 1.57f)) * r) - h0) > r * 0.45f + 0.3f) return false;
@@ -227,7 +229,7 @@ namespace Evolution.Game
         {
             var v = new List<Vector3>(); var n = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>();
             foreach (var p in parts) PondLife.Ellipsoid(v, n, c, t, p.at, p.r, _ => p.c, 10, 6);
-            for (int i = 0; i < c.Count; i++) c[i] = c[i].linear;
+            // (PondLife.Ellipsoid already stores linear colours)
             var m = new Mesh { name = name }; m.SetVertices(v); m.SetNormals(n); m.SetColors(c); m.SetTriangles(t, 0); m.RecalculateBounds();
             return m;
         }

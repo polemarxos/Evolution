@@ -15,7 +15,9 @@ namespace Evolution.Game
         World world; Material mat, silver; System.Random rnd;
         public static bool TestSea, TestDay;      // the visual test: everything out whatever the hour and season
         public static int Whales, Dolphins, Seals, Shoals, Gulls, Butterflies, Swifts, Kingfishers, Flies, Toads;
-        public static Transform FirstWhale, FirstDolphin, FirstSeal, FirstButterfly, FirstSwift;
+        public static Transform FirstWhale, FirstDolphin, FirstSeal, FirstButterfly, FirstSwift, FirstToad, FirstKing;
+        /// <summary>For the visual test: the small things hold still so the camera can find them.</summary>
+        public static bool Hold;
 
         public void Init(World w)
         {
@@ -31,7 +33,7 @@ namespace Evolution.Game
         {
             var v = new List<Vector3>(); var n = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>();
             fill(v, n, c, t);
-            for (int i = 0; i < c.Count; i++) c[i] = c[i].linear;
+            // (PondLife.Ellipsoid already stores linear colours)
             var m = new Mesh(); m.SetVertices(v); m.SetNormals(n); m.SetColors(c); m.SetTriangles(t, 0); m.RecalculateBounds();
             return m;
         }
@@ -112,7 +114,7 @@ namespace Evolution.Game
             if (cam == null || world == null || g == null || g.Sim == null || SpaceView.Active) { HideAll(); return; }
             Meshes();
             Vector3 cp = cam.transform.position; var c2 = new Vec2(cp.x, cp.z);
-            float dt = Mathf.Min(Time.deltaTime, 0.25f), h = world.HourOfDay, day = world.DayOfYear, t = Time.time;
+            float dt = Hold ? 0f : Mathf.Min(Time.deltaTime, 0.25f), h = world.HourOfDay, day = world.DayOfYear, t = Time.time;
             bool daylight = TestDay || TestSea || (h > 6.2f && h < 19.5f);
             float temp = world.TemperatureAt(c2);
             float alt = cp.y - world.HeightAt(c2);
@@ -378,7 +380,7 @@ namespace Evolution.Game
                 Color[] cols = { new Color(0.95f, 0.95f, 0.9f), new Color(0.98f, 0.85f, 0.25f), new Color(0.9f, 0.45f, 0.12f), new Color(0.35f, 0.55f, 0.95f), new Color(0.6f, 0.3f, 0.15f) };
                 for (int i = 0; i < 10; i++)
                 {
-                    var b = MakeBird(flutter.transform, cols[i % cols.Length], 0.22f);
+                    var b = MakeBird(flutter.transform, cols[i % cols.Length], 0.34f);
                     b.GetChild(0).localScale = new Vector3(0.4f, 0.4f, 0.8f);       // a slim body
                     flies2.Add((b, Vector3.zero, Vector3.zero));
                 }
@@ -393,7 +395,7 @@ namespace Evolution.Game
                 vel = Vector3.ClampMagnitude(vel, 1.4f);
                 at += vel * dt;
                 float ground = world.HeightAt(new Vec2(at.x, at.z));
-                at.y = Mathf.Clamp(at.y, ground + 0.25f, ground + 1.6f);
+                at.y = Mathf.Clamp(at.y, ground + 0.6f, ground + 2.0f);
                 tr.SetPositionAndRotation(at, Quaternion.LookRotation(new Vector3(vel.x, 0, vel.z).sqrMagnitude > 0.001f ? new Vector3(vel.x, 0, vel.z) : Vector3.forward));
                 Flap(tr, t * 4.5f + i, 70f);
                 flies2[i] = (tr, at, vel);
@@ -475,7 +477,7 @@ namespace Evolution.Game
             {
                 var at = Vector3.Lerp(kfA, kfB, u) + Vector3.up * Mathf.Sin(u * Mathf.PI) * 0.4f;
                 kingfisher.transform.SetPositionAndRotation(at, Quaternion.LookRotation(kfB - kfA));
-                Kingfishers = 1;
+                Kingfishers = 1; FirstKing = kingfisher.transform;
             }
         }
 
@@ -532,7 +534,7 @@ namespace Evolution.Game
                 tr.SetPositionAndRotation(at + Vector3.up * (0.03f + lift), Quaternion.LookRotation(dir.sqrMagnitude > 0.001f ? dir : Vector3.forward));
                 toadList[i] = (tr, at, to, hop);
             }
-            Toads = toadList.Count;
+            Toads = toadList.Count; FirstToad = toadList[0].tr;
         }
 
         // ------------------------------------------------------------ woodpecker

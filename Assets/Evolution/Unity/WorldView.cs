@@ -2317,6 +2317,9 @@ namespace Evolution.Game
         }
 
         /// <summary>Square building lots (centre, half width): their trees are felled and nothing is drawn growing on them.</summary>
+        /// <summary>Takes the decorative trees and bushes off a small spot (AgeLife's scenes), leaving the grass.</summary>
+        public void ClearDecor(Vec2 c, float r) { decor.RemoveWithin(c.x, c.y, r); }
+
         public void ClearLots(List<Vec2> lots, float half)
         {
             lots = lots.FindAll(c => clearedLots.Add(((int)c.x, (int)c.y)));

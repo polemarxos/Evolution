@@ -106,7 +106,6 @@ namespace Evolution.Game
                         PondLife.Ellipsoid(v, n, cc, tr, Vector3.zero, new Vector3(0.05f, 0.05f, 0.11f), _ => w, 8, 5);
                         PondLife.Ellipsoid(v, n, cc, tr, new Vector3(0, 0.07f, 0.09f), new Vector3(0.03f, 0.035f, 0.04f), _ => w, 6, 4);
                         PondLife.Ellipsoid(v, n, cc, tr, new Vector3(0, 0.065f, 0.15f), new Vector3(0.008f, 0.008f, 0.035f), _ => y, 4, 3);
-                        for (int i = 0; i < cc.Count; i++) cc[i] = cc[i].linear;
                         cubBirdMesh = new Mesh { name = "Egret" }; cubBirdMesh.SetVertices(v); cubBirdMesh.SetNormals(n); cubBirdMesh.SetColors(cc); cubBirdMesh.SetTriangles(tr, 0); cubBirdMesh.RecalculateBounds();
                     }
                     b.riders = new List<Transform>();
