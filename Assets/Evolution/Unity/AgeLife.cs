@@ -244,7 +244,7 @@ namespace Evolution.Game
             Color dh = new Color(0.12f, 0.35f, 0.2f), db = new Color(0.5f, 0.42f, 0.32f);
             duck = Blobs("Duck", (new Vector3(0, 0.06f, 0), new Vector3(0.11f, 0.08f, 0.2f), db), (new Vector3(0, 0.17f, 0.15f), new Vector3(0.06f, 0.06f, 0.07f), dh),
                                  (new Vector3(0, 0.16f, 0.23f), new Vector3(0.025f, 0.015f, 0.05f), new Color(0.85f, 0.75f, 0.2f)));
-            Color wool = new Color(0.86f, 0.83f, 0.76f), face = new Color(0.15f, 0.13f, 0.12f);
+            Color wool = new Color(0.74f, 0.7f, 0.62f), face = new Color(0.15f, 0.13f, 0.12f);
             sheep = Blobs("Sheep", (new Vector3(0, 0.62f, 0), new Vector3(0.36f, 0.32f, 0.55f), wool), (new Vector3(0, 0.72f, 0.58f), new Vector3(0.12f, 0.14f, 0.18f), face),
                                    (new Vector3(0.18f, 0.22f, 0.35f), new Vector3(0.04f, 0.24f, 0.04f), face), (new Vector3(-0.18f, 0.22f, 0.35f), new Vector3(0.04f, 0.24f, 0.04f), face),
                                    (new Vector3(0.18f, 0.22f, -0.35f), new Vector3(0.04f, 0.24f, 0.04f), face), (new Vector3(-0.18f, 0.22f, -0.35f), new Vector3(0.04f, 0.24f, 0.04f), face));

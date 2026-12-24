@@ -155,9 +155,9 @@ namespace Evolution.Game
             if (!whale.activeSelf || (whaleAt - cp).sqrMagnitude > 2600f * 2600f)
             {
                 if (!rescan) return;
-                for (int k = 0; k < 12; k++)
+                for (int k = 0; k < 24; k++)
                 {
-                    float a = (float)rnd.NextDouble() * Mathf.PI * 2f, r = TestSea ? 160f : 500f + (float)rnd.NextDouble() * 500f;
+                    float a = (float)rnd.NextDouble() * Mathf.PI * 2f, r = TestSea ? 140f + k * 30f : 500f + (float)rnd.NextDouble() * 500f;
                     var q = c2 + new Vec2(Mathf.Cos(a) * r, Mathf.Sin(a) * r);
                     if (Depth(q) < 12f) continue;
                     whaleAt = new Vector3(q.x, Sea, q.y); float b = a + Mathf.PI * 0.5f;
@@ -216,7 +216,7 @@ namespace Evolution.Game
                 if (!rescan) return;
                 for (int k = 0; k < 16; k++)
                 {
-                    float a = (float)rnd.NextDouble() * Mathf.PI * 2f, r = TestSea ? 45f : 120f + (float)rnd.NextDouble() * 200f;
+                    float a = (float)rnd.NextDouble() * Mathf.PI * 2f, r = TestSea ? 40f + k * 8f : 120f + (float)rnd.NextDouble() * 200f;
                     var q = c2 + new Vec2(Mathf.Cos(a) * r, Mathf.Sin(a) * r);
                     if (Depth(q) < 3f) continue;
                     podAt = new Vector3(q.x, Sea, q.y); float b = a + Mathf.PI * 0.5f; podDir = new Vector3(Mathf.Cos(b), 0, Mathf.Sin(b));

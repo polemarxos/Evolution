@@ -171,8 +171,8 @@ namespace Evolution.Game
                 var rot = b.rig.facing;
                 var toF = fp - b.rig.root.transform.position; toF.y = 0f; if (toF.sqrMagnitude < 0.01f) continue;
                 toF.Normalize();
-                // only while facing the fire more or less
-                if (Vector3.Dot(toF, rot * Vector3.forward) < 0.3f) continue;
+                // turned to face the flames
+                b.rig.facing = Quaternion.Slerp(b.rig.facing, Quaternion.LookRotation(toF), Mathf.Clamp01(Time.deltaTime * 2f)); rot = b.rig.facing;
                 float sc = b.pelvis != null && b.head != null ? Mathf.Clamp(Vector3.Distance(b.head.position, b.pelvis.position) / 0.62f, 0.35f, 1.3f) : 1f;
                 float wave = 0.85f + Mathf.Sin(Time.time * 0.6f + p.id) * 0.1f;
                 Vector3 side = Vector3.Cross(Vector3.up, toF);

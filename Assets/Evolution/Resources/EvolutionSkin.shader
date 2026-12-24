@@ -81,7 +81,7 @@ Shader "Evolution/Skin"
                 // freckles across the nose and cheeks (and the shoulders, below the head)
                 float sh = saturate(1.0 - abs(u + 2.4) / 0.9) * saturate(f + 0.2) * saturate(d - 1.4);
                 float spots = smoothstep(0.74, 0.8, vnoise3(IN.opos * 260.0)) * (front * saturate(1.0 - abs(u + 0.15) / 0.45) + sh * 0.7);
-                alb *= 1.0 - spots * _EvoFaceA.x * float3(0.25, 0.33, 0.42);
+                alb *= 1.0 - spots * _EvoFaceA.x * float3(0.38, 0.48, 0.58);
                 // lines of age: across the brow, at the corners of the eyes
                 float lines = brow * smoothstep(0.55, 0.95, sin(u * 34.0 + vnoise3(IN.opos * 40.0) * 2.0)) + crow * smoothstep(0.5, 0.95, sin(atan2(u - 0.08, ax - 0.5) * 9.0));
                 alb *= 1.0 - lines * _EvoFaceA.y * 0.2;

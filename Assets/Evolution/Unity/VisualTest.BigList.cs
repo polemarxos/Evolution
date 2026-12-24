@@ -42,7 +42,8 @@ namespace Evolution.Game
             LookDir(cam, eye, Quaternion.Euler(-40f, 40f, 0f) * Vector3.forward);
             yield return Shot("64d_meteors");
             WorldView.TestMeteors = false;
-            // the blood moon: a lunar eclipse now
+            // the blood moon: a lunar eclipse at the next full moon
+            for (int dd = 0; dd < 30 && Mathf.Abs(world.MoonPhase - 0.5f) > 0.04f; dd++) world.minute += World.MinutesPerDay;
             sim.SetLunarEclipse(world.minute);
             for (int i = 0; i < 3; i++) yield return null;
             var md = (Vector3)WorldView.SkyMaterial.GetVector("_MoonDir");
@@ -59,6 +60,7 @@ namespace Evolution.Game
             yield return Shot("64e_future_sky_moon");
             LookDir(cam, eye, new Vector3(0.55f, 0.42f, -0.72f));
             yield return Shot("64f_future_sky_mars");
+            { float a2 = Time.timeSinceLevelLoad * 0.004f + 1.3f; var m2 = new Vector3(Mathf.Cos(a2), 0.3f + 0.22f * Mathf.Sin(a2 * 0.7f), Mathf.Sin(a2)); if (m2.y > 0f) { LookDir(cam, eye, m2.normalized); yield return Shot("64g_second_moon"); } }
             AgeLife.TestSky = false;
             yield return new WaitForSecondsRealtime(3.5f);
             // the solar eclipse at midday
@@ -113,7 +115,7 @@ namespace Evolution.Game
                 var rv = world.rivers[0]; var rp = rv.path[rv.path.Count / 2];
                 cam.transform.position = new Vector3(rp.x + 8f, world.HeightAt(rp) + 3f, rp.y + 8f);
                 yield return new WaitForSecondsRealtime(2.5f);
-                if (Wonders.FirstKing != null) { var kq = Wonders.FirstKing.position; LookAt(cam, world, kq, kq + new Vector3(0.9f, 0.3f, 0.7f)); for (int i = 0; i < 1; i++) yield return null; }
+                if (Wonders.FirstKing != null) { var kq = Wonders.FirstKing.position; LookAt(cam, world, kq, kq + new Vector3(1.4f, 0.9f, 1.1f)); for (int i = 0; i < 1; i++) yield return null; }
                 log.AppendLine($"65f: kingfishers {Wonders.Kingfishers}");
                 yield return Shot("65f_river_kingfisher");
             }
@@ -128,11 +130,11 @@ namespace Evolution.Game
                 if (an == null) { log.AppendLine($"{tag}: no animal"); continue; }
                 bool keepOwned = an.ownerTribe >= 0;
                 var ap = WorldView.ToWorld(world, an.pos, 0f);
-                cam.transform.position = ap + new Vector3(dist, 1.5f, dist);
+                cam.transform.position = ap + new Vector3(dist, 2.5f, dist);
                 for (int i = 0; i < 4; i++) yield return null;
                 yield return new WaitForSecondsRealtime(1.5f);
                 if (g.Creatures.BeastAt(an.id, out var bp)) ap = bp;
-                LookAt(cam, world, ap + Vector3.up * 0.6f, ap + new Vector3(dist, 1.2f, dist * 0.8f));
+                LookAt(cam, world, ap + Vector3.up * 0.8f, ap + new Vector3(dist, 2.6f, dist * 0.8f));
                 for (int i = 0; i < 2; i++) yield return null;
                 log.AppendLine($"{tag}: riders {CreatureView.Riders} cubs {CreatureView.Cubs} howling {CreatureView.Howling}");
                 yield return Shot(tag);
@@ -280,6 +282,7 @@ namespace Evolution.Game
             for (int i = 0; i < scenes.Count; i++)
             {
                 var v = scenes[i];
+                if (v == null || v.go == null) { names.AppendLine($"  [{i / cols},{i % cols}] (rebuilt away)"); continue; }
                 // from the south-east, at the scene's own viewing distance
                 Vector3 look = v.look, dir = new Vector3(-0.62f, 0f, -0.78f);
                 // things that move along a street: look at where they are now
@@ -299,6 +302,7 @@ namespace Evolution.Game
                     grid.ReadPixels(new Rect(0, 0, tw, th), (i % cols) * tw, (rows - 1 - i / cols) * th);
                     RenderTexture.active = keep;
                 }
+                if (v.go == null) continue;
                 names.AppendLine($"  [{i / cols},{i % cols}] {v.name} active {v.go.activeInHierarchy} at {v.at} renderers {v.go.GetComponentsInChildren<Renderer>().Length}");
             }
             if (!skipping)
