@@ -77,6 +77,8 @@ jobs:
             early-b) HALF="-evofocus -evopart b" ;;
             *) HALF=-evolate ;;
           esac
+          ( while sleep 600; do free -m | sed -n 2p; done ) &
+          ( sleep 60; tail -F "$GITHUB_WORKSPACE/shots/player.log" 2>/dev/null | grep --line-buffered -E "\[VT\]|Exception|\[AgeLife\]" ) &
           timeout 10800 xvfb-run -a -s "-screen 0 1280x720x24" ./Evolution.x86_64 -force-glcore -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -evoshots "$GITHUB_WORKSPACE/shots" $HALF -logFile "$GITHUB_WORKSPACE/shots/player.log" || true
           ls -la "$GITHUB_WORKSPACE/shots"
       - uses: actions/upload-artifact@v4

@@ -297,6 +297,7 @@ namespace Evolution.Game
                 if (float.IsNaN(look.x + look.y + look.z) || Mathf.Abs(look.x) > 1e5f || Mathf.Abs(look.z) > 1e5f) { names.AppendLine($"  {v.name}: bad position {look}"); continue; }
                 Vector3 from = look - dir * v.view * 0.6f + Vector3.up * v.view * 0.25f;
                 LookAt(cam, world, look, from);
+                Debug.Log($"[VT] tile {tag} {v.name} look {look} from {cam.transform.position}");
                 v.go.SetActive(true);
                 yield return null;
                 v.go.SetActive(true);

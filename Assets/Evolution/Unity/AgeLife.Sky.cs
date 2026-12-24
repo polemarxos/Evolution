@@ -36,7 +36,7 @@ namespace Evolution.Game
         /// <summary>The orbital mirrors light the night: WorldView lifts the night's ambient light while this is set.</summary>
         public static bool Mirrors, TestSky;
 
-        void LateUpdate() { if (sim != null) SkyGlobals(); }
+        void LateUpdate() { LateUpdate0(); if (sim != null) SkyGlobals(); }
 
         void LaunchCrowd()
         {

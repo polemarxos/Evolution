@@ -39,8 +39,21 @@ namespace Evolution.Game
         bool Dry => !world.raining; float Temp => world.TemperatureAt(centre);
         bool Has(Idea i) => sim.TribeHas(tribe.id, i);
 
+        Vector3 lastGoodCam; Quaternion lastGoodRot = Quaternion.identity; public static int CameraRescues;
+        /// <summary>A camera pushed to NaN (by anything) would leave every system working on a broken position: put it
+        /// back where it last was.</summary>
+        void LateUpdate0()
+        {
+            var cam = Camera.main; if (cam == null) return;
+            var p = cam.transform.position; var r = cam.transform.rotation;
+            bool bad = float.IsNaN(p.x + p.y + p.z) || float.IsInfinity(p.x + p.y + p.z) || Mathf.Abs(p.x) > 1e6f || Mathf.Abs(p.z) > 1e6f || float.IsNaN(r.x + r.y + r.z + r.w);
+            if (bad) { cam.transform.SetPositionAndRotation(lastGoodCam, lastGoodRot); CameraRescues++; if (CameraRescues < 5) Debug.LogWarning($"[AgeLife] camera was at {p}, put back at {lastGoodCam}"); }
+            else { lastGoodCam = p; lastGoodRot = r; }
+        }
+
         void Update()
         {
+            LateUpdate0();
             var cam = Camera.main; var g = EvolutionGame.Instance;
             if (sim == null || cam == null || g == null || SpaceView.Active) { if (root != null) root.SetActive(false); return; }
             if (cv == null) cv = g.Creatures;
