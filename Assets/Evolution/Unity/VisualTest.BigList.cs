@@ -266,7 +266,13 @@ namespace Evolution.Game
         {
             var world = g.Sim.world;
             AgeLife.TestAll = true;
-            yield return new WaitForSecondsRealtime(2.5f);
+            // wait for AgeLife to rebuild for this age (it checks once a second)
+            for (int w = 0; w < 30; w++)
+            {
+                yield return new WaitForSecondsRealtime(1f);
+                var al0 = AgeLife.Instance;
+                if (al0 != null && al0.Scenes.Any(v => v != null && v.go != null && v.lo >= lo && v.lo <= hi)) break;
+            }
             var oc = cam.GetComponent<ObserverCamera>(); if (oc != null) { oc.Follow(false); oc.Director = false; oc.enabled = false; }
             float fov0 = cam.fieldOfView; cam.fieldOfView = 55f;
             var al = AgeLife.Instance;
@@ -274,6 +280,7 @@ namespace Evolution.Game
             // only the scenes new in this age (the older ones were seen in the grids before)
             var scenes = al.Scenes.Where(v => v.lo >= lo && v.lo <= hi && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ")).ToList();
             if (scenes.Count > maxTiles) scenes = scenes.GetRange(0, maxTiles);
+            if (scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes of ages {lo}-{hi} (built {AgeLife.Built})"); AgeLife.TestAll = false; cam.fieldOfView = fov0; yield break; }
             const int tw = 480, th = 270, cols = 5;
             int rows = (scenes.Count + cols - 1) / cols;
             var grid = new Texture2D(tw * cols, th * rows, TextureFormat.RGB24, false);

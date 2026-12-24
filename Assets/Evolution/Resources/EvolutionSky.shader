@@ -254,7 +254,7 @@ Shader "Evolution/Sky"
                     {
                         float3 sp = normalize(float3(-0.4 + k * 0.2, 0.62 + 0.05 * sin(k * 1.7), 0.7));
                         float md = dot(d, sp);
-                        sky += float3(1, 0.97, 0.9) * (smoothstep(0.99998, 0.999996, md) * 6 + pow(saturate(md), 20000) * 0.25) * saturate(_Stars * 2 + 0.1);
+                        sky += float3(1, 0.97, 0.9) * (smoothstep(0.999993, 0.999999, md) * 4 + pow(saturate(md), 60000) * 0.08) * saturate(_Stars * 2 + 0.1);
                     }
                 }
                 // A second moon: a small captured asteroid, grey-brown and lit from the sun's side, crossing the sky every night.
