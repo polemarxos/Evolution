@@ -17,7 +17,8 @@ Shader "Evolution/Hair"
         #pragma surface surf Standard fullforwardshadows vertex:vert
         #pragma target 3.0
         sampler2D _MainTex; fixed4 _Color; half _Glossiness;
-        struct Input { float2 uv_MainTex; float3 rel; float3 viewDir; };
+        float4 _EvoHead, _EvoHeadF, _EvoFaceC;      // CreatureView.Faces: the face, and (.y) grey at the temples
+        struct Input { float2 uv_MainTex; float3 rel; float3 viewDir; float3 worldPos; };
         float hash3(float3 p) { p = frac(p * 0.3183099 + 0.1); p *= 17.0; return frac(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float vnoise3(float3 x)
         {
@@ -39,6 +40,16 @@ Shader "Evolution/Hair"
             float lock = vnoise3(IN.rel * float3(90.0, 8.0, 90.0));
             float3 c = tex.rgb * (0.72 + s * 0.4) * (0.85 + lock * 0.3);
             float rim = pow(1.0 - saturate(dot(normalize(IN.viewDir), o.Normal)), 2.5);
+            // greying first at the temples and over the ears
+            if (_EvoHead.w > 0.01 && _EvoFaceC.y > 0.001)
+            {
+                float3 rel = IN.worldPos - _EvoHead.xyz; float r = _EvoHead.w;
+                float3 F = normalize(_EvoHeadF.xyz), R = normalize(cross(float3(0, 1, 0), F));
+                float ax = abs(dot(rel, R)) / r, u = rel.y / r, f = dot(rel, F) / r;
+                float temple = saturate((ax - 0.5) * 4.0) * saturate(1.0 - abs(u - 0.15) / 0.45) * saturate((f + 0.5) * 2.0);
+                float grey = dot(c, float3(0.3, 0.59, 0.11));
+                c = lerp(c, float3(0.62, 0.61, 0.6) * (0.75 + s * 0.5) + grey * 0.1, saturate(temple * (0.4 + 0.6 * vnoise3(IN.rel * 300.0))) * _EvoFaceC.y);
+            }
             o.Albedo = c * (1.0 + rim * 0.35);
             o.Smoothness = _Glossiness * (0.55 + s * 0.7);
             o.Metallic = 0;

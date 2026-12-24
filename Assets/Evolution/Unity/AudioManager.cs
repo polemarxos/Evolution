@@ -320,7 +320,7 @@ namespace Evolution.Game
 
             float amb = ambienceVolume * master * paused;
             // the town: traffic in the motor age, the works while they burn coal, a crowd on the streets by day
-            float townNear = 0f, works = 0f, cars = 0f;
+            float townNear = 0f, works = 0f, cars = 0f, electric = 0f;
             var cv = CityView.Instance;
             if (cv != null)
                 foreach (var t in sim.tribes)
@@ -330,10 +330,13 @@ namespace Evolution.Game
                     townNear = Mathf.Max(townNear, near);
                     works = Mathf.Max(works, near * t.dirtyPower * (t.era <= Era.Modern ? 1f : 0.4f));
                     if (sim.TribeHas(t.id, Idea.Cars)) cars = Mathf.Max(cars, near);
+                    if (t.era >= Era.NearFuture) electric = Mathf.Max(electric, near);
                 }
             float spaceMute = SpaceView.Active ? 0f : 1f;
             float streets = hour > 6.5f && hour < 23f ? 1f : 0.25f;
-            Fade(traffic, amb * spaceMute * cars * 0.55f * streets * (1f - altitude * 0.7f));
+            // electric traffic of the near future: a soft whine and tyre hiss, much quieter than engines
+            Fade(traffic, amb * spaceMute * cars * 0.55f * streets * (1f - altitude * 0.7f) * (1f - electric * 0.7f));
+            if (traffic != null) traffic.pitch = Mathf.Lerp(1f, 1.6f, electric);
             Fade(factory, amb * spaceMute * works * 0.4f * (day > 0.2f ? 1f : 0.5f));
             Fade(crowd, amb * spaceMute * townNear * 0.35f * day * (1f - altitude));
             amb *= spaceMute;                    // no birds, wind or surf in space
@@ -534,7 +537,7 @@ namespace Evolution.Game
                 {
                     Animal wolf = null; float wb = 700f * 700f;
                     foreach (var a in world.animals) if (a.alive && a.species == Species.Wolf) { float d = (WorldView.ToWorld(world, a.pos) - cp).sqrMagnitude; if (d < wb) { wb = d; wolf = a; } }
-                    if (wolf != null && Random.value < 0.35f) PlayAt("sfx_howl", WorldView.ToWorld(world, wolf.pos, 1f), 1f, Random.Range(0.9f, 1.1f), 700f);
+                    if (wolf != null && Random.value < 0.35f) { PlayAt("sfx_howl", WorldView.ToWorld(world, wolf.pos, 1f), 1f, Random.Range(0.9f, 1.1f), 700f); CreatureView.Howl(wolf, world); }
                     else if (pondF > 0.1f && !winter) PlayAt("sfx_frog", near, 0.5f, Random.Range(0.9f, 1.1f), 60f);
                     else PlayAt(Random.value < 0.5f ? "sfx_birdNight" : "sfx_cricket", near, 0.45f, 1f, 70f);
                 }

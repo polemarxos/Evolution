@@ -39,6 +39,8 @@ namespace Evolution.Core
         public float dirtyPower;
         /// <summary>How black the town's sky is from its chimneys (0-1).</summary>
         public float smoke;
+        /// <summary>The day of the band's last kill: while that meat lasts, nobody goes out after more.</summary>
+        [NonSerialized] public int lastKillDay = -99;
         /// <summary>How readily this people turns to clean power once it can (0-1, from its character).</summary>
         public float greenMind => ((id * 37 + 11) % 100) / 100f;
 
@@ -266,6 +268,7 @@ namespace Evolution.Core
             world.TickWeather(rng);
             if (world.minute % 60 == 0) Lightning();
             if (world.quakeAt >= 0 || world.surgeStart >= 0) TickQuake();
+            if (world.solarAt >= 0 || world.lunarAt >= 0 || world.CometNow) TickSky();
             if (world.minute % 60 == 30) { WeatherDamage(); if (Profiling) { long n0 = T0; Prof[5] += n0 - t; t = n0; } }
             TickFires();
             if (Profiling) { long n0 = T0; Prof[0] += n0 - t; t = n0; }
@@ -934,6 +937,8 @@ namespace Evolution.Core
         }
 
         readonly HashSet<int> deadAnimalsSeen = new HashSet<int>();
+        /// <summary>For the headless checks: animals killed by hunters, by species.</summary>
+        public static readonly int[] HuntKills = new int[16], WolfKills = new int[16], Births = new int[16];
 
         void Daily()
         {

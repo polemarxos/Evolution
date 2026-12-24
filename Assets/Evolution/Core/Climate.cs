@@ -82,6 +82,7 @@ namespace Evolution.Core
                 }
 
             MaybeScheduleQuake();
+            MaybeSkyWonders();
             // The volcano: the highest peak sometimes wakes
             if (world.volcanoDay < 0 && rng.Chance(0.00003f))
             {

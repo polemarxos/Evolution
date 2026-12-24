@@ -102,6 +102,8 @@ namespace Evolution.Core
         [NonSerialized] public Animal prey;
         /// <summary>A herd animal that has just bolted from danger (for the view: the first bounds).</summary>
         [NonSerialized] public int boltedAt = -9999;
+        /// <summary>Wolves: when the current rush began, and until when a failed pack rests before hunting again.</summary>
+        [NonSerialized] public long rushFrom = -1, restUntil = -1;
     }
 
     public enum Season { Spring, Summer, Autumn, Winter }
@@ -281,6 +283,25 @@ namespace Evolution.Core
         [NonSerialized] public long quakeAt = -1; [NonSerialized] public Vec2 quakeCentre; [NonSerialized] public float quakeMag;
         /// <summary>The last quake that struck (for the view: the shaking, the rumble).</summary>
         [NonSerialized] public long quakeStruck = -1;
+        /// <summary>Sky wonders (not saved): a comet hanging in the night sky between two days, in a direction; a solar
+        /// eclipse at a minute (darkest then, the dimming lasting forty minutes either side); a lunar eclipse at a minute
+        /// (the full moon red for an hour either side).</summary>
+        [NonSerialized] public int cometFrom = -1, cometTo = -1; [NonSerialized] public float cometAz, cometEl, cometTail;
+        [NonSerialized] public long solarAt = -1, lunarAt = -1;
+        public float MoonPhase => (float)((minute / (double)MinutesPerDay) % 29.53 / 29.53);
+        /// <summary>How much of the sun the moon covers now (0-1; 1 only for the few minutes of totality).</summary>
+        public float SolarNow(double m)
+        {
+            if (solarAt < 0) return 0f; double t = Math.Abs(m - solarAt);
+            return t > 40 ? 0f : t < 3 ? 1f : (float)(1 - (t - 3) / 37) * 0.92f;
+        }
+        /// <summary>How red the moon is now (0-1).</summary>
+        public float LunarNow(double m)
+        {
+            if (lunarAt < 0) return 0f; double t = Math.Abs(m - lunarAt);
+            return t > 90 ? 0f : t < 45 ? 1f : (float)(1 - (t - 45) / 45);
+        }
+        public bool CometNow => cometFrom >= 0 && Day >= cometFrom && Day <= cometTo;
         /// <summary>A tsunami after a strong quake: the minute the sea starts to draw back, and the wave's height in metres.</summary>
         [NonSerialized] public long surgeStart = -1; [NonSerialized] public float surgePeak;
         /// <summary>Where and when the last wave came ashore (for the view: the wrack it left along the shore).</summary>
@@ -933,9 +954,12 @@ namespace Evolution.Core
             }
             if (Season != Season.Spring) return;
             // about one young per two adults each spring, slowing as the land fills up
-            float chance = Math.Min(0.9f, count * 0.006f * (1f - count / (float)cap) * 4f + (count < cap / 4 ? 0.1f : 0.03f));
+            float chance = Math.Min(0.9f, count * 0.006f * (1f - count / (float)cap) * 6f + (count < cap / 4 ? 0.12f : 0.03f));
             if (r.Chance(chance))
+            {
                 animals.Add(new Animal { id = NewId(), species = sp, pos = parent.pos + r.InCircle(5), target = parent.target, herd = parent.herd });
+                Simulation.Births[(int)sp]++;
+            }
         }
 
         void SpawnHerd(int herd, int n)

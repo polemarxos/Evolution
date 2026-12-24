@@ -235,6 +235,45 @@ namespace Evolution.Game
             }, 4300 + variant);
         }
 
+        /// <summary>Swifts screaming: a few thin, buzzing shrieks, sliding down.</summary>
+        public static AudioClip SwiftScream(int variant)
+        {
+            float ph = 0f;
+            return Make("swift" + variant, 1.1f, (i, r) =>
+            {
+                float t = i / (float)Rate;
+                int k = (int)(t / 0.22f); float u = (t - k * 0.22f) / 0.16f;
+                float env = u < 1f && k < 3 + variant % 2 ? Mathf.Sin(u * Mathf.PI) : 0f;
+                float f = 5200f - u * 1400f + 300f * variant + 600f * Mathf.Sin(t * 260f);
+                ph += 2f * Mathf.PI * f / Rate;
+                return Mathf.Sin(ph) * env * 0.5f * (0.7f + 0.3f * Mathf.Sin(t * 900f));
+            }, 4900 + variant);
+        }
+
+        /// <summary>A great spotted woodpecker drumming: a fast roll of knocks on dead wood, slowing a little.</summary>
+        public static AudioClip Drumming(int variant)
+        {
+            var body = new Filter(900f + variant * 120f, 300f);
+            return Make("drum" + variant, 1.0f, (i, r) =>
+            {
+                float t = i / (float)Rate;
+                float rate = 18f - t * 4f, cyc = t * rate, u = (cyc - Mathf.Floor(cyc)) / rate;
+                float env = t < 0.75f ? Mathf.Exp(-u * 260f) : 0f;
+                return body.Run(Noise(r)) * env * 3f;
+            }, 5000 + variant);
+        }
+
+        /// <summary>A log settling in the fire: a sharp crack with a short hiss after it.</summary>
+        public static AudioClip Pop(int variant)
+        {
+            var body = new Filter(2200f + variant * 500f, 1800f);
+            return Make("pop" + variant, 0.4f, (i, r) =>
+            {
+                float t = i / (float)Rate;
+                return body.Run(Noise(r)) * (Mathf.Exp(-t * 90f) * 2.5f + Mathf.Exp(-t * 12f) * 0.25f);
+            }, 5100 + variant);
+        }
+
         /// <summary>A cuckoo in spring: the falling two-note "cuc-koo", four to seven times.</summary>
         public static AudioClip Cuckoo(int variant)
         {

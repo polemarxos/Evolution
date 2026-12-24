@@ -67,7 +67,9 @@ namespace Evolution.Game
         /// that fills in again over a couple of minutes.</summary>
         void Footprints(Person p, Body b, Vector3 camPos)
         {
-            if (world.snow < 0.35f && !TestSnowfall) return;
+            bool snowPrints = world.snow >= 0.35f || TestSnowfall;
+            bool mud = !snowPrints && (world.wet > 0.45f || TestMud) && MuddyAt(p.pos, p.tribe);
+            if (!snowPrints && !mud) return;
             // anyone on their feet who moves leaves prints (not carried, in a boat, lying or sitting); going by the
             // movement, not the clip, since a long frame can carry someone the whole way while the clip says idle
             if (p.onBoat || b.carried || b.rig.current == null || b.rig.current.StartsWith("Sitting") || b.rig.current == "LayToIdle" || b.rig.current.Contains("Swim"))
@@ -91,17 +93,28 @@ namespace Evolution.Game
                 Vector3 at2 = Vector3.Lerp(from, at, k / (float)steps);
                 b.printSide = !b.printSide;
                 Vector3 side = Vector3.Cross(Vector3.up, dir) * (b.printSide ? 0.09f : -0.09f) * b.rig.scale;
-                EmitPrint(at2 + side, yaw, new Vector3(0.1f, 1f, 0.26f) * b.rig.scale);
+                EmitPrint(at2 + side, yaw, new Vector3(0.1f, 1f, 0.26f) * b.rig.scale, mud);
                 FootprintsMade++;
             }
         }
 
         public static int TracksMade;
-        void EmitPrint(Vector3 pos, float yaw, Vector3 size)
+        /// <summary>Tracks in mud after rain: dark, wet prints on bare earth, grass and the beach (not on paved streets).</summary>
+        public static bool TestMud; public static int MudPrints;
+        bool MuddyAt(Vec2 q, int tribe)
+        {
+            var bio = world.BiomeAt(q);
+            if (bio != Biome.Grassland && bio != Biome.Beach && bio != Biome.Forest && bio != Biome.Hills) return false;
+            foreach (var kv in CityView.Layout) if (CityView.HasCity(kv.Key) && Vec2.Dist(kv.Value.centre, q) < kv.Value.maxR + 10f) return false;
+            return true;
+        }
+
+        void EmitPrint(Vector3 pos, float yaw, Vector3 size, bool mud = false)
         {
             if (prints == null) MakePrints();
             pos.y = world.HeightAt(new Vec2(pos.x, pos.z)) + 0.03f;
             var ep = new ParticleSystem.EmitParams { position = pos, rotation3D = new Vector3(0f, yaw, 0f), startSize3D = size, applyShapeToPosition = false };
+            if (mud) { ep.startColor = new Color(0.2f, 0.15f, 0.1f, 0.6f); ep.startLifetime = 150f; MudPrints++; }
             prints.Emit(ep, 1);
             TracksMade++;
         }

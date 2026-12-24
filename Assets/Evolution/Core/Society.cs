@@ -275,6 +275,14 @@ namespace Evolution.Core
                 Vec2 run = Vec2.MoveTowards(d.pos, d.target, 70f);
                 if (world.IsWalkable(run)) d.pos = run;
             }
+            else if (IsAsleep(owner) && d.ownerTribe >= 0 && d.ownerTribe < tribes.Count && tribes[d.ownerTribe].HasFire && Vec2.Dist(owner.pos, tribes[d.ownerTribe].fire.pos) < 30f)
+            {
+                // the night by the fire: curled up a couple of paces from the embers, each dog in its own place
+                var fp = tribes[d.ownerTribe].fire.pos; float ang = (d.id % 7) * 0.9f;
+                d.target = fp + new Vec2((float)System.Math.Cos(ang), (float)System.Math.Sin(ang)) * 2.3f;
+                Vec2 next = Vec2.MoveTowards(d.pos, d.target, 40f);
+                if (world.IsWalkable(next)) d.pos = next;
+            }
             else
             {
                 if (dist > 6) d.target = owner.pos + new Vec2((d.id % 5) - 2, (d.id % 3) - 1);

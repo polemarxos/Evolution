@@ -91,7 +91,9 @@ namespace Evolution.Game
             // some clear winter nights: one in three, decided per night
             int night = world.Day;
             bool clear = !world.raining && world.fog < 0.2f;
-            bool on = world.IsNight && clear && (world.Season == Season.Winter || world.DayOfYear > 255) && ((night * 2654435761u) % 3u == 0u) && !SpaceView.Active;
+            // once the orbital ring is up, its charged wake lights an aurora every clear night, whatever the season
+            bool ring = Shader.GetGlobalFloat("_EvoRing") > 0.5f;
+            bool on = world.IsNight && clear && (ring || (world.Season == Season.Winter || world.DayOfYear > 255) && ((night * 2654435761u) % 3u == 0u)) && !SpaceView.Active;
             if (!on && aurora == null) return;
             if (aurora == null)
             {

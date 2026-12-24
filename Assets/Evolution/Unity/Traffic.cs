@@ -276,6 +276,8 @@ namespace Evolution.Game
             return 0.15f;
         }
         public static float BusyNow(World w) => Busy(w.HourOfDay);
+        /// <summary>From the modern age on, the rush hours jam: everyone crawls nose to tail.</summary>
+        public bool jams;
         public static bool TestRush, TestHold, TestPloughs; public static int Ploughs;
         float ploughCheck; bool ploughsOut, lastTestPloughs;
 
@@ -367,6 +369,7 @@ namespace Evolution.Game
                 if (o.a == v.a && o.b == v.b && o.s > v.s) { float g = o.s - v.s - (o.length + v.length) * 0.5f; if (g < gap) { gap = g; leadSpeed = o.speed; } }
                 else if (v.next >= 0 && o.a == v.b && o.b == v.next) { float g = remaining + o.s - (o.length + v.length) * 0.5f; if (g < gap) { gap = g; leadSpeed = o.speed; } }
             }
+            if (jams && (TestRush || Busy(world.HourOfDay) >= 0.99f)) target = Mathf.Min(target, v.maxSpeed * 0.32f);      // the rush-hour jam
             if (gap < 2.5f) target = 0f;
             else if (gap < 9f + v.speed) target = Mathf.Min(target, leadSpeed * 0.9f, (gap - 2.5f) * 0.8f);
             // a bus pulls up at its stops and waits while people get on and off

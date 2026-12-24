@@ -537,6 +537,7 @@ namespace Evolution.Game
             public int tone;
             public float deathTime = -1;
             public SkinnedMeshRenderer beard, clothes, hair;
+            public bool faceOn;      // the face numbers are set on the skin (CreatureView.Faces)
             public readonly List<SkinnedMeshRenderer> skin = new List<SkinnedMeshRenderer>();
             public string skinVariant = "";
             public readonly List<SkinnedMeshRenderer> eyes = new List<SkinnedMeshRenderer>();
@@ -1695,7 +1696,8 @@ namespace Evolution.Game
         {
             animSpeed = 1f;
             var a = p.action;
-            if (sim.IsAsleep(p)) return "LayToIdle";
+            if (sim.IsAsleep(p)) return NightWatch(p) ? "Sitting_Idle_Loop" : "LayToIdle";
+            if (Dozing(p)) return "LayToIdle";
             // a toddler picked up because it cries sits in her arms, not walking in the air
             if (p.AgeYears >= 1.5f && p.motherId >= 0 && carriedBy.TryGetValue(p.motherId, out int held) && held == p.id
                 && bodies.TryGetValue(p.motherId, out var hm) && hm.babyMode > 0) return "Sitting_Idle_Loop";
@@ -2372,6 +2374,8 @@ namespace Evolution.Game
             public List<SkinnedMeshRenderer> snowShells;
             public Vector3 printLast; public bool printSide;      // tracks in snow
             public float pounceStart = -1f, nextPounce; public bool pounceHit;      // a fox mousing in snow
+            public int animalId; public float howl;      // a wolf howling, muzzle to the sky (CreatureView.Wild)
+            public List<Transform> cubs, riders;         // fox cubs at play by their mother in spring; birds on a cow's back
         }
 
         /// <summary>What a standing animal does: grazes and looks up, drinks at the water's edge, rests with its head low at
@@ -2896,7 +2900,7 @@ namespace Evolution.Game
             {
                 if (!a.alive) continue;
                 if (beasts.TryGetValue(a.id, out var bst) && (bst.species != a.species || bst.owned != (a.ownerTribe >= 0))) { Destroy(bst.rig.root); beasts.Remove(a.id); bst = null; }   // a dog gone wild, a tamed herd
-                if (bst == null) { bst = MakeBeast(a); beasts[a.id] = bst; bst.rig.lastPos = WorldView.ToWorld(world, a.pos); }
+                if (bst == null) { bst = MakeBeast(a); bst.animalId = a.id; beasts[a.id] = bst; bst.rig.lastPos = WorldView.ToWorld(world, a.pos); }
                 bool near = (WorldView.ToWorld(world, a.pos) - camPos).sqrMagnitude < far2;
                 if (bst.rig.root.activeSelf != near) bst.rig.root.SetActive(near);
                 if (near) UpdateBeast(a, bst, dt);
@@ -3097,7 +3101,9 @@ namespace Evolution.Game
             }
             // 4. warm clothes for the cold: a fur cloak over the shoulders in the early ages, a long wool coat in towns
             foreach (var kv in bodies) WinterWrap(kv.Key, kv.Value);
-            foreach (var b in beasts.Values) if (b.rig.root.activeSelf) { b.rig.RestoreScales(); BeastLife(b, t, camPos); }
+            HandsToFire(camPos);
+            Faces(camPos, Time.deltaTime);
+            foreach (var b in beasts.Values) if (b.rig.root.activeSelf) { b.rig.RestoreScales(); BeastLife(b, t, camPos); WildLife(b, t, camPos); }
             for (int i = extras.Count - 1; i >= 0; i--) { if (extras[i].root == null) extras.RemoveAt(i); else if (extras[i].root.activeInHierarchy) extras[i].RestoreScales(); }
         }
 

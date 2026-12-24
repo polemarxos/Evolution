@@ -392,9 +392,9 @@ namespace Evolution.Core
 
         void TickWolf(Animal w, bool night)
         {
-            w.hunger = Math.Min(1f, w.hunger + 1f / (3 * World.MinutesPerDay));
+            w.hunger = Math.Min(1f, w.hunger + 1f / (16 * World.MinutesPerDay));      // a pack kills every week or two: the herds of a small island can bear it
             float speed = 30f;
-            bool hunting = w.hunger > 0.5f && (night || world.HourOfDay < 7 || world.HourOfDay > 18);
+            bool hunting = w.hunger > 0.5f && (night || world.HourOfDay < 7 || world.HourOfDay > 18) && world.minute >= w.restUntil;
 
             if (hunting && world.minute % 5 == 0)
             {
@@ -432,7 +432,7 @@ namespace Evolution.Core
                     else
                     {
                         Animal best = null; float bd = 600 * 600;
-                        foreach (var d in world.animals) if (d.alive && (d.species == Species.Deer || d.species == Species.Alpaca) && (d.ownerTribe < 0 || rng.Chance(0.3f))) { float dd = Vec2.SqrDist(d.pos, w.pos); if (dd < bd) { bd = dd; best = d; } }
+                        foreach (var d in world.animals) if (d.alive && (d.species == Species.Deer || d.species == Species.Alpaca || d.species == Species.Goat) && (d.ownerTribe < 0 || rng.Chance(0.3f))) { float dd = Vec2.SqrDist(d.pos, w.pos) * (d.species == Species.Goat ? 1.5f : 1f); if (dd < bd) { bd = dd; best = d; } }
                         w.prey = best;
                         if (best != null) w.target = best.pos;
                     }
@@ -452,7 +452,14 @@ namespace Evolution.Core
             float toPrey = Vec2.Dist(w.pos, w.target);
             // the final rush: once close, the pack runs the animal down (faster than a fleeing deer over a short way)
             bool rush = hunting && w.prey != null && Vec2.SqrDist(w.pos, w.prey.pos) < 45f * 45f;
-            if (rush) { w.target = w.prey.pos; toPrey = Vec2.Dist(w.pos, w.target); }
+            if (rush) { w.target = w.prey.pos; toPrey = Vec2.Dist(w.pos, w.target); if (w.rushFrom < 0) w.rushFrom = world.minute; }
+            else w.rushFrom = -1;
+            // a rush that has not caught it in a few minutes is lost: the pack gives up and rests the night out
+            if (rush && world.minute - w.rushFrom > 6)
+            {
+                foreach (var m in world.animals) if (m.alive && m.species == Species.Wolf && m.herd == w.herd) { m.restUntil = world.minute + 8 * 60; m.prey = null; m.rushFrom = -1; }
+                return;
+            }
             w.stalking = hunting && !rush && toPrey > 40f && toPrey < 260f;
             Vec2 next = Vec2.MoveTowards(w.pos, w.target, stepMul * (rush ? 150f : hunting ? 60f : speed));      // (the creeping is shown on screen; in game minutes the approach takes as long as before)
             if (world.IsWalkable(next)) w.pos = next; else w.target = w.pos + rng.InCircle(60);
@@ -462,13 +469,14 @@ namespace Evolution.Core
             // Catch deer
             foreach (var d in world.animals)
             {
-                if (!d.alive || (d.species != Species.Deer && d.species != Species.Alpaca) || Vec2.SqrDist(d.pos, w.pos) > 6 * 6) continue;
+                if (!d.alive || (d.species != Species.Deer && d.species != Species.Alpaca && d.species != Species.Goat) || Vec2.SqrDist(d.pos, w.pos) > 6 * 6) continue;
                 // When prey is scarce the last animals are the wariest; wolves mostly fail and go hungry.
                 int prey = 0; foreach (var o in world.animals) if (o.alive && o.species == d.species && o.ownerTribe < 0) prey++;
                 float tries = rush ? 0.3f : 1f;      // checked every minute on the rush, every five otherwise
-                if (rng.Chance(tries * (d.ownerTribe >= 0 ? 0.25f : 0.25f * Math.Min(1f, prey / 30f))))
+                float scarce = Math.Min(1f, prey / 30f);
+                if (rng.Chance(tries * (d.ownerTribe >= 0 ? 0.25f : 0.12f * scarce * scarce)))      // most chases fail, and the last few of a kind are the wariest
                 {
-                    d.alive = false;
+                    d.alive = false; WolfKills[(int)d.species]++;
                     var carcass = world.AddNode(NodeKind.Carcass, Item.RawMeat, d.pos, 10, 0, Item.Hide, 1);
                     carcass.expiresDay = world.Day + 3;
                     foreach (var pack in world.animals) if (pack.alive && pack.herd == w.herd) pack.hunger = 0f;

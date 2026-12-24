@@ -138,7 +138,8 @@ namespace Evolution.Game
         /// <summary>Tracks in lying snow: hoof or paw prints in pairs along the way an animal walks, within 45 m.</summary>
         void BeastTracks(Animal a, Beast bst)
         {
-            if ((world.snow < 0.35f && !TestSnowfall) || !a.alive || bst.lie > 0.3f || Camera.main == null) { bst.printLast = Vector3.zero; return; }
+            bool mud = world.snow < 0.35f && !TestSnowfall && (world.wet > 0.45f || TestMud) && MuddyAt(a.pos, -1);
+            if ((world.snow < 0.35f && !TestSnowfall && !mud) || !a.alive || bst.lie > 0.3f || Camera.main == null) { bst.printLast = Vector3.zero; return; }
             Vector3 at = bst.rig.root.transform.position;
             if ((at - Camera.main.transform.position).sqrMagnitude > 45f * 45f) { bst.printLast = Vector3.zero; return; }
             if (bst.printLast == Vector3.zero) { bst.printLast = at; return; }
@@ -161,8 +162,8 @@ namespace Evolution.Game
                 bst.printSide = !bst.printSide;
                 Vector3 side = Vector3.Cross(Vector3.up, dir) * (bst.printSide ? gauge : -gauge);
                 // fore and hind feet land close together on each side: two prints a hand apart
-                EmitPrint(p + side, yaw, size);
-                EmitPrint(p + side - dir * w * 1.8f, yaw, size);
+                EmitPrint(p + side, yaw, size, mud);
+                EmitPrint(p + side - dir * w * 1.8f, yaw, size, mud);
             }
         }
 

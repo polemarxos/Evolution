@@ -347,9 +347,11 @@ namespace Evolution.Core
                             if (elder != null)
                             {
                                 // those who lived through the earthquake or the wave are asked for that story above all
-                                bool wave = false, quake = false;
-                                foreach (var e in elder.life) { if (e.text == WaveLife) wave = true; else if (e.text == QuakeLife) quake = true; }
-                                string ask = wave && rng.Chance(0.5f) ? $"Tell us about the day the sea came, {elder.name}!" : quake && rng.Chance(0.4f) ? $"Tell us about the day the earth shook, {elder.name}!" : $"Tell us the story again, {elder.name}!";
+                                bool wave = false, quake = false, comet = false, sun = false, moon = false;
+                                foreach (var e in elder.life) { if (e.text == WaveLife) wave = true; else if (e.text == QuakeLife) quake = true; else if (e.text == CometLife) comet = true; else if (e.text == SolarLife) sun = true; else if (e.text == LunarLife) moon = true; }
+                                string ask = wave && rng.Chance(0.5f) ? $"Tell us about the day the sea came, {elder.name}!" : quake && rng.Chance(0.4f) ? $"Tell us about the day the earth shook, {elder.name}!"
+                                    : sun && rng.Chance(0.4f) ? $"Tell us about the day the sun went dark, {elder.name}!" : comet && rng.Chance(0.4f) ? $"Tell us about the star with the burning tail, {elder.name}!"
+                                    : moon && rng.Chance(0.3f) ? $"Tell us about the night the moon bled, {elder.name}!" : $"Tell us the story again, {elder.name}!";
                                 Add(idle * 0.95f, ActionKind.Socialize, elder.pos + rng.InCircle(2.2f), ask, rng.Range(25f, 45f), other: elder);
                             }
                         }

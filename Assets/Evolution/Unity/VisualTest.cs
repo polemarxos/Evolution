@@ -13,7 +13,7 @@ namespace Evolution.Game
     /// flies the camera to a set of places (cave, people up close, forest, grassland, beach, aerial, with UI),
     /// saves a screenshot of each, writes a report of what is being drawn, and quits.
     /// </summary>
-    public class VisualTest : MonoBehaviour
+    public partial class VisualTest : MonoBehaviour
     {
         string dir;
         readonly StringBuilder log = new StringBuilder();
@@ -632,6 +632,8 @@ namespace Evolution.Game
                             Place(cam, world, mother.pos + away * 2.4f + new Vec2(-away.y, away.x) * 0.8f, 1.0f, mother.pos + new Vec2(0.5f, -0.2f), 0.45f);
                             for (int i = 0; i < 3; i++) yield return null;
                             yield return Shot("53b_baby_close");
+                            // the big list: sky wonders, sea and small life, the fire at night, faces
+                            yield return BigListShots(g, cam, mother);
                             // the split between the two early parts
                             if (part == 'a')
                             {
@@ -2338,7 +2340,20 @@ namespace Evolution.Game
                         for (int i = 0; i < 2; i++) yield return null;
                     }
                 }
+                // the everyday scenes of the later ages, before the first city: a Bronze Age town and one of the age of mills
+                foreach (var (era0, tag0) in new[] { (Era.BronzeAge, "bronze"), (Era.MillsAndPrint, "mills") })
+                {
+                    sim.GrantAge(tA, era0, 200f); tA.townsfolk = 200f;
+                    SetHour(world, 11f); world.raining = false;
+                    g.WorldView.ForceSync(); g.WorldView.RefreshVillage(); CityView.Instance.ForceUpdate();
+                    Place(cam, world, tA.home + new Vec2(-20f, -20f), 12f, tA.home, 0f);
+                    for (int i = 0; i < 3; i++) yield return null;
+                    yield return AgeGrid(g, cam, tag0);
+                }
+                yield return CityShot("21b_steam_town", Era.Industry, 20000f, 0.9f, 11f, 70f, 170f);
+                yield return AgeGrid(g, cam, "industry");
                 yield return CityShot("21_industrial_town", Era.EnginesAndWires, 20000f, 0.8f, 11f, 70f, 170f);
+                { var keepC = (cam.transform.position, cam.transform.rotation); yield return AgeGrid(g, cam, "engines"); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); }
                 yield return StreetExtras("66");
                 yield return TransportShots("64");
                 yield return StreetShot("63a_horse_traffic");
@@ -2408,6 +2423,7 @@ namespace Evolution.Game
                     else log.AppendLine("no steamer on the trade road");
                 }
                 yield return CityShot("22_modern_city", Era.Modern, 150000f, 0.5f, 15f, 110f, 260f);
+                { var keepC = (cam.transform.position, cam.transform.rotation); yield return AgeGrid(g, cam, "modern"); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); }
                 yield return StreetExtras("67");
                 yield return TransportShots("65");
                 yield return StreetShot("62a_street_modern");
@@ -2446,6 +2462,7 @@ namespace Evolution.Game
                     if (above > 25f && r.bounds.size.magnitude > 1f) log.AppendLine($"floating: {r.GetType().Name} {r.gameObject.name} (parent {(r.transform.parent != null ? r.transform.parent.name : "-")}, root {r.transform.root.name}) at {bc} size {r.bounds.size} above {above:0} mat {(r.sharedMaterial != null ? r.sharedMaterial.name : "-")}");
                 }
                 yield return CityShot("23_city_night", Era.Information, 400000f, 0.2f, 21.5f, 140f, 300f);
+                { var keepC = (cam.transform.position, cam.transform.rotation); yield return AgeGrid(g, cam, "information_night"); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); }
                 yield return StreetShot("62c_street_night");
                 // 37: a winter evening in the festive weeks: lights over the streets, snow on the roofs
                 {
@@ -2464,6 +2481,7 @@ namespace Evolution.Game
                     }
                 }
                 yield return CityShot("24_future_city", Era.SpaceAge, 2000000f, 0f, 10f, 140f, 320f);
+                { var keepC = (cam.transform.position, cam.transform.rotation); yield return AgeGrid(g, cam, "space"); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); }
                 if (Skycars.First != null)
                 {
                     var scf = Skycars.First;
@@ -2518,6 +2536,7 @@ namespace Evolution.Game
                 }
                 else log.AppendLine("no launch pad");
                 yield return CityShot("26_far_beyond", Era.FarBeyond, 20000000f, 0f, 19.6f, 160f, 380f);
+                { var keepC = (cam.transform.position, cam.transform.rotation); yield return AgeGrid(g, cam, "far_beyond"); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); }
                 if (CityView.SkyIslandAt != null)
                 {
                     world.minute += (long)(((11f - world.HourOfDay) + 24f) % 24f * 60f);

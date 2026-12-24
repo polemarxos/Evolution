@@ -1876,3 +1876,16 @@ Tell us about the day the sea came, {0}!	Πες μας για τη μέρα πο
 Tell us about the day the earth shook, {0}!	Πες μας για τη μέρα που σείστηκε η γη, {0}!
 Lived through the day the earth shook.	Έζησε τη μέρα που σείστηκε η γη.
 Ran from the great wave.	Γλίτωσε τρέχοντας από το μεγάλο κύμα.
+A star with a long burning tail has come into the night sky.	Ένα αστέρι με μακριά φλεγόμενη ουρά φάνηκε στον νυχτερινό ουρανό.
+At midday the moon ate the sun. For a few breaths it was night, and the birds fell silent.	Το μεσημέρι το φεγγάρι έφαγε τον ήλιο. Για λίγες ανάσες έγινε νύχτα και τα πουλιά σώπασαν.
+In the night the full moon turned red as blood, then slowly came back.	Μέσα στη νύχτα η πανσέληνος έγινε κόκκινη σαν αίμα κι ύστερα σιγά σιγά ξαναγύρισε.
+That star with the tail of fire... what does it want of us?	Αυτό το αστέρι με την ουρά της φωτιάς... τι θέλει από μας;
+The tailed star is there again tonight, brighter than before.	Το αστέρι με την ουρά είναι πάλι εκεί απόψε, πιο λαμπερό από πριν.
+The sun is going out! It is dark in the middle of the day!	Ο ήλιος σβήνει! Σκοτείνιασε μέρα μεσημέρι!
+The moon is bleeding... red as a wound.	Το φεγγάρι ματώνει... κόκκινο σαν πληγή.
+Saw the star with the burning tail.	Είδε το αστέρι με τη φλεγόμενη ουρά.
+Saw the sun go dark at midday.	Είδε τον ήλιο να σκοτεινιάζει μέρα μεσημέρι.
+Saw the moon turn red.	Είδε το φεγγάρι να κοκκινίζει.
+Tell us about the day the sun went dark, {0}!	Πες μας για τη μέρα που σκοτείνιασε ο ήλιος, {0}!
+Tell us about the star with the burning tail, {0}!	Πες μας για το αστέρι με τη φλεγόμενη ουρά, {0}!
+Tell us about the night the moon bled, {0}!	Πες μας για τη νύχτα που μάτωσε το φεγγάρι, {0}!

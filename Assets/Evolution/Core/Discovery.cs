@@ -125,9 +125,12 @@ namespace Evolution.Core
                 var deer = NearestPrey(p.pos, p.Knows(Idea.Hunting) ? 1500 : 600);
                 // a day's hunt goes out from the camp and comes back: no chasing a herd for days across the island
                 if (deer != null && Vec2.Dist(deer.pos, home) > (p.Knows(Idea.Hunting) ? 1400f : 600f) && !InTown(t)) deer = null;
+                // a kill in the last few days is still being eaten (and the rest smoked or dried): no hunting yet
+                if (deer != null && world.Day - t.lastKillDay < (meatNeed > 0.8f ? 2 : 4)) deer = null;
                 if (deer != null)
                 {
-                    float s = p.Knows(Idea.Hunting) ? 0.3f + meatNeed * 0.4f : 0.15f + p.genes.curiosity * 0.25f;
+                    // a full meat store keeps the hunters at home: they go out when the meat runs low, not every day
+                    float s = p.Knows(Idea.Hunting) ? 0.14f + meatNeed * 0.56f : 0.15f + p.genes.curiosity * 0.25f;
                     add(s, ActionKind.Hunt, deer.pos, p.Knows(Idea.Hunting) ? "Deer! Quietly, with the spear." : "The deer are fast... but my spear is long.", 90, null, null, Item.None, Idea.Hunting, deer, null, null);
                 }
                 var shoal = FindNode(p, n => n.kind == NodeKind.FishShoal && n.Has, 1500);
@@ -763,7 +766,7 @@ namespace Evolution.Core
             foreach (var a in world.animals)
             {
                 if (!a.alive || a.ownerTribe >= 0) continue;
-                if (wildCount[(int)a.species] < (a.species == Species.Deer ? 25 : 6)) continue;
+                if (wildCount[(int)a.species] < (a.species == Species.Deer ? 25 : 9)) continue;
                 if (a.species != Species.Deer && a.species != Species.Alpaca && a.species != Species.Horse && a.species != Species.Aurochs && a.species != Species.Goat && a.species != Species.Boar) continue;
                 float d = Vec2.SqrDist(a.pos, p);
                 if (a.species == Species.Aurochs) d *= 6f;        // hunters prefer smaller, safer prey when there is a choice
@@ -808,7 +811,7 @@ namespace Evolution.Core
             if (deer.species == Species.Aurochs && rng.Chance(TribeHas(p, Idea.Bow) ? 0.0015f : 0.004f)) { p.injury = Math.Min(1f, p.injury + 0.4f); p.Think(world.minute, "The great bull turned on me! Its horns...", "gored"); chronicle.Add(world, EventKind.Danger, $"{p.name} was gored by an aurochs.", p); }
             if (rng.Chance(chance))
             {
-                deer.alive = false;
+                deer.alive = false; HuntKills[(int)deer.species]++; TribeOf(p).lastKillDay = world.Day;
                 float meat = deer.species == Species.Aurochs ? 60 : deer.species == Species.Horse ? 45 : deer.species == Species.Boar ? 30 : deer.species == Species.Goat ? 14 : deer.species == Species.Alpaca ? 18 : 22;
                 var carcass = world.AddNode(NodeKind.Carcass, Item.RawMeat, deer.pos, meat, 0, Item.Hide, 1);
                 carcass.expiresDay = world.Day + 4;

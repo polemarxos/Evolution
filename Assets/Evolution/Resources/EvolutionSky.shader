@@ -31,6 +31,8 @@ Shader "Evolution/Sky"
             float4 _SunDir, _MoonDir;
             float _MoonPhase;
             float _Stars, _Cloud, _CloudDark, _Ash, _EvoRainbow, _EvoSats, _EvoStation, _EvoRing, _EvoDyson, _EvoCityGlow, _EvoSpace;
+            float _EvoEclipse, _EvoBlood, _EvoMeteors; float4 _EvoComet;
+            float _EvoFlares, _EvoMoonBase, _EvoMiners, _EvoMars, _EvoMirrors, _EvoMoon2;
             struct v2f { float4 pos : SV_POSITION; float3 dir : TEXCOORD0; };
             v2f vert (appdata_base v)
             {
@@ -145,13 +147,54 @@ Shader "Evolution/Sky"
                         float lit = saturate(dot(float3(q, z), lightDir) * 4 + 0.05);
                         float maria = 0.75 + 0.25 * vnoise(q * 3.1 + 2.0) * vnoise(q * 7.3);
                         float3 moon = float3(0.95, 0.93, 0.88) * lit * maria * 1.6 * smoothstep(1, 0.92, r2);
+                        // a lunar eclipse: the earth's shadow turns the full moon a dim copper red
+                        moon = lerp(moon, float3(0.42, 0.11, 0.05) * maria * smoothstep(1, 0.92, r2) * 1.2, _EvoBlood);
                         float disc = smoothstep(1, 0.95, r2) * (1 - _Ash);
                         // the dark side hides the stars at night but is lost in the blue by day
                         sky *= 1 - disc * (1 - saturate(lit * 1.5)) * _Stars * 0.85;
                         sky = lerp(sky, max(sky, moon), disc * saturate(lit * 2));
+                        // the moon base: a scatter of lights on the night side of the moon
+                        if (_EvoMoonBase > 0.5)
+                        {
+                            float lights = step(0.82, vnoise(q * 17.0 + 3.1)) * step(0.6, vnoise(q * 41.0)) * smoothstep(1, 0.8, r2);
+                            sky += float3(1.0, 0.85, 0.55) * lights * saturate(1 - lit * 3) * 0.9 * _Stars;
+                        }
                     }
                 }
                 sky += float3(0.6, 0.65, 0.8) * pow(saturate(mc), 900) * 0.25 * (1 - abs(_MoonPhase * 2 - 1)) * _Stars;   // soft halo
+                // A comet: a bright head and a long faint tail fanning out, pointing away from where the sun went down.
+                if (_EvoComet.w > 0.001 && h > 0)
+                {
+                    float3 C = normalize(_EvoComet.xyz);
+                    float3 cr = normalize(cross(C, float3(0, 1, 0)) + float3(0.0001, 0, 0)), cu = cross(cr, C);
+                    float2 q = float2(dot(d, cr), dot(d, cu)) / 0.22;            // the tail is about 12 degrees long
+                    float2 td = normalize(float2(-L.x * cr.x - L.z * cr.z + 0.3, 0.8));
+                    float along = dot(q, td), perp = abs(q.x * td.y - q.y * td.x);
+                    float head = exp(-dot(q, q) * 900.0) * 3.0;
+                    float tail = step(0, along) * saturate(1 - along) * exp(-perp * perp / (0.0025 + along * along * 0.05)) * (0.6 + 0.4 * vnoise(float2(along * 30.0, perp * 60.0)));
+                    sky += float3(0.75, 0.85, 1.0) * (head + tail * 0.35) * _EvoComet.w * _Stars * (1 - _Cloud * 0.8);
+                }
+                // Shooting stars: now and then a short streak drawn across the dark sky.
+                if (_EvoMeteors > 0 && _Stars > 0.05 && h > 0.05)
+                {
+                    float slot = floor(_Time.y / 2.5);
+                    float3 hs = float3(slot, slot * 1.7 + 3.1, slot * 0.37 + 9.2);
+                    if (hash(hs) < _EvoMeteors)
+                    {
+                        float tt = frac(_Time.y / 2.5) / 0.35;      // the streak lasts a third of a second of each slot
+                        if (tt < 1)
+                        {
+                            float az = hash(hs + 1) * 6.2831853, el = 0.35 + hash(hs + 2) * 0.8;
+                            float3 A = float3(cos(az) * cos(el), sin(el), sin(az) * cos(el));
+                            float3 B = normalize(cross(A, float3(hash(hs + 3) - 0.5, -0.6, hash(hs + 4) - 0.5)));
+                            float3 head = normalize(A + B * tt * 0.12), tailP = normalize(A + B * max(0, tt - 0.35) * 0.12);
+                            float3 seg = head - tailP; float sl = max(1e-5, dot(seg, seg));
+                            float k = saturate(dot(d - tailP, seg) / sl);
+                            float dist = length(d - (tailP + seg * k));
+                            sky += float3(0.9, 0.95, 1.0) * exp(-dist * dist * 4e6) * (0.3 + 0.7 * k) * _Stars * (1 - tt * 0.6) * 2.0 * (1 - _Cloud);
+                        }
+                    }
+                }
                 // Satellites: tiny points crossing the night sky on their orbits (a full pass takes a few minutes).
                 if (_EvoSats > 0.5 && _Stars > 0.05 && h > 0.05)
                 {
@@ -172,6 +215,68 @@ Shader "Evolution/Sky"
                     float a = _Time.y * 0.011;
                     float3 sp = normalize(float3(cos(a), 0.55 + 0.35 * sin(a * 0.5), sin(a)));
                     sky += smoothstep(0.999992, 0.999998, dot(d, sp)) * (3 * _Stars + 0.25) * float3(1, 0.97, 0.9);
+                }
+                // Satellite flares: now and then a satellite's panels catch the sun and it brightens for a few seconds.
+                if (_EvoFlares > 0.5 && _Stars > 0.05 && h > 0.05)
+                {
+                    [loop] for (int k = 0; k < 3; k++)
+                    {
+                        float3 ax = normalize(float3(hash(float3(k, 11, 2)) - 0.5, hash(float3(k, 13, 4)) * 0.5 + 0.3, hash(float3(k, 15, 6)) - 0.5));
+                        float3 b1 = normalize(cross(ax, float3(0.3, 0.2, 1))); float3 b2 = cross(ax, b1);
+                        float a = _Time.y * 0.006 + k * 2.1;
+                        float3 sp = b1 * cos(a) + b2 * sin(a);
+                        float fl = exp(-pow(frac(_Time.y * 0.013 + k * 0.37) - 0.5, 2) * 900);
+                        sky += smoothstep(0.999993, 0.999999, dot(d, sp)) * _Stars * (0.4 + fl * 12);
+                    }
+                }
+                // Asteroid miners: faint orange lights drifting along the ecliptic, the ore haulers coming home.
+                if (_EvoMiners > 0.5 && _Stars > 0.05 && h > 0.0)
+                {
+                    [loop] for (int k = 0; k < 6; k++)
+                    {
+                        float a = _Time.y * (0.0015 + k * 0.0004) + k * 1.05;
+                        float3 sp = normalize(float3(cos(a), 0.25 + 0.12 * sin(k * 2.3), sin(a)));
+                        sky += smoothstep(0.999994, 0.999999, dot(d, sp)) * _Stars * float3(1, 0.6, 0.3) * 1.5;
+                    }
+                }
+                // Mars: a steady red point, turning blue-green as it is terraformed; a soft glow round it once it has air.
+                if (_EvoMars > 0.001 && h > 0.0)
+                {
+                    float3 mp = normalize(float3(0.55, 0.42, -0.72));
+                    float3 mcol = lerp(float3(1.0, 0.45, 0.25), float3(0.45, 0.8, 1.0), saturate(_EvoMars - 1));
+                    float md = dot(d, mp);
+                    sky += mcol * (smoothstep(0.999985, 0.999998, md) * 3 + pow(saturate(md), 40000) * 0.4 * saturate(_EvoMars - 1)) * _Stars;
+                }
+                // Orbital mirrors: a few fixed bright points high in the south that light the night.
+                if (_EvoMirrors > 0.5 && h > 0.1)
+                {
+                    [loop] for (int k = 0; k < 5; k++)
+                    {
+                        float3 sp = normalize(float3(-0.4 + k * 0.2, 0.62 + 0.05 * sin(k * 1.7), 0.7));
+                        float md = dot(d, sp);
+                        sky += float3(1, 0.97, 0.9) * (smoothstep(0.99998, 0.999996, md) * 6 + pow(saturate(md), 20000) * 0.25) * saturate(_Stars * 2 + 0.1);
+                    }
+                }
+                // A second moon: a small captured asteroid, grey-brown and lit from the sun's side, crossing the sky every night.
+                if (_EvoMoon2 > 0.5)
+                {
+                    float a = _Time.y * 0.004 + 1.3;
+                    float3 M2 = normalize(float3(cos(a), 0.3 + 0.22 * sin(a * 0.7), sin(a)));
+                    float c2 = dot(d, M2);
+                    if (c2 > 0.99994 && M2.y > -0.05)
+                    {
+                        float3 r2v = normalize(cross(M2, float3(0, 1, 0)) + 0.0001); float3 u2 = cross(r2v, M2);
+                        float2 q2 = float2(dot(d, r2v), dot(d, u2)) / 0.011;
+                        float rr = dot(q2, q2) * (1 + 0.3 * vnoise(q2 * 2 + 5));
+                        if (rr < 1)
+                        {
+                            float z2 = sqrt(saturate(1 - rr));
+                            float3 nrm = q2.x * r2v + q2.y * u2 - z2 * M2;      // the face turned to us
+                            float lit2 = saturate(dot(nrm, L) * 1.2 + 0.08);
+                            float3 col2 = float3(0.62, 0.55, 0.48) * (0.7 + 0.3 * vnoise(q2 * 6)) * lit2 * 1.4;
+                            sky = lerp(sky, col2 + sky * 0.2, smoothstep(1, 0.85, rr));
+                        }
+                    }
                 }
                 // The orbital ring: a thin bright arc across the whole sky, lit cities along it at night.
                 if (_EvoRing > 0.5 && h > -0.02)
@@ -201,6 +306,15 @@ Shader "Evolution/Sky"
                 }
                 sky += _SunColor.rgb * disc * 20 * (1 - cloudA);
                 sky = lerp(sky, float3(0.32, 0.27, 0.22) * (_SunColor.rgb + 0.15), _Ash * 0.8);
+                // A solar eclipse: the sky darkens towards dusk, the moon's black disc over the sun, the white corona round it.
+                if (_EvoEclipse > 0.001)
+                {
+                    float sd = dot(d, L);
+                    sky *= 1 - _EvoEclipse * 0.82;
+                    float covered = smoothstep(0.99925, 0.99945, sd) * saturate(_EvoEclipse * 1.4);
+                    float corona = pow(saturate(sd), 1800) * saturate((_EvoEclipse - 0.85) * 7);
+                    sky = lerp(sky, float3(0.01, 0.01, 0.015), covered) + float3(0.9, 0.93, 1.0) * corona * (1 - covered) * 1.5;
+                }
                 return fixed4(sky, 1);
             }
             ENDCG

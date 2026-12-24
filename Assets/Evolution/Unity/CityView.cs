@@ -26,9 +26,15 @@ namespace Evolution.Game
         /// <summary>Where each town's middle is (for cameras and tests).</summary>
         public bool TryCentre(int tribe, out Vector3 at) { at = default; if (!centres.TryGetValue(tribe, out var c)) return false; at = Ground(c); return true; }
 
+        /// <summary>Each town's streets for the street life (AgeLife): the centre, its radius, the street lines and the road width.</summary>
+        public static readonly Dictionary<int, (Vec2 centre, float maxR, List<List<Vector3>> lines, float rw)> Layout = new Dictionary<int, (Vec2, float, List<List<Vector3>>, float)>();
+        /// <summary>The street lamps turn cool-white LED once any town reaches the information age.</summary>
+        public static bool LedLamps;
+        public static bool HasCity(int tribe) => Instance != null && Instance.cities.ContainsKey(tribe);
+
         public void Init(Simulation s)
         {
-            sim = s; world = s.world; Instance = this;
+            sim = s; world = s.world; Instance = this; LedLamps = false; Layout.Clear();
             sim.OnFirst += BigMoment;
             sim.OnDisaster += Disaster;
         }
@@ -306,7 +312,7 @@ namespace Evolution.Game
             Shader.SetGlobalFloat("_EvoCityGlow", night * Mathf.Clamp01(cities.Count * 0.6f));
             foreach (var m in nightMaterials)
                 if (m != null) m.SetColor("_EmissionColor", m == shopGlassMat ? new Color(1f, 0.74f, 0.45f) * 0.3f * night : Color.white * 1.2f * night);
-            if (glowMat != null) glowMat.SetColor("_Color", Color.Lerp(new Color(0.75f, 0.74f, 0.7f), new Color(1f, 0.85f, 0.6f) * 3f, night));
+            if (glowMat != null) glowMat.SetColor("_Color", Color.Lerp(new Color(0.75f, 0.74f, 0.7f), (LedLamps ? new Color(0.86f, 0.92f, 1f) : new Color(1f, 0.85f, 0.6f)) * 3f, night));      // sodium-warm, then cool-white LEDs from the information age
         }
         float lastNight = -1f, lastSnow = -1f, lastWet = -1f;
         /// <summary>The hour, day and rain for the town's clocks (markets, fireworks).</summary>
@@ -1147,6 +1153,8 @@ namespace Evolution.Game
             }
             BuildSkyThings(root.transform, t, centre, maxR, era);
             BuildCrowd(root.transform, t, era, lines, rnd);
+            Layout[t.id] = (centre, maxR, lines, rw);
+            if (era >= Era.Information) { LedLamps = true; lastNight = -1f; }
             return root;
         }
 
@@ -1253,7 +1261,7 @@ namespace Evolution.Game
                 // motor traffic on the street grid: cars of the age, buses and lorries, turning at the junctions
                 var tgo = new GameObject("Traffic"); tgo.transform.SetParent(root, false);
                 var net = tgo.AddComponent<TrafficNet>();
-                net.Init(world, t.id, centre, cell, rw, edges, t.id * 977 + 13);
+                net.Init(world, t.id, centre, cell, rw, edges, t.id * 977 + 13); net.jams = era >= Era.Modern;
                 int count = Mathf.Clamp(edges.Count / 3, 8, 70);
                 for (int i = 0; i < count; i++)
                 {
@@ -1365,14 +1373,14 @@ namespace Evolution.Game
                     Part(body.transform, PrimitiveType.Cube, whiteMat, new Vector3(0, -0.5f, 2f), new Vector3(36f, 0.5f, 5f), new Vector3(0, 0, 0));
                     Part(body.transform, PrimitiveType.Cube, whiteMat, new Vector3(0, 3f, -17f), new Vector3(0.5f, 7f, 4f));
                     Part(body.transform, PrimitiveType.Cube, whiteMat, new Vector3(0, 0.5f, -17f), new Vector3(12f, 0.4f, 3f));
-                    var fly = plane.AddComponent<Flyover>(); fly.centre = Ground(centres[t.id]) + Vector3.up * 900f; fly.speed = 220f; fly.contrail = era >= Era.Information;
+                    var fly = plane.AddComponent<Flyover>(); fly.centre = Ground(centres[t.id]) + Vector3.up * 900f; fly.speed = 220f; fly.contrail = era >= Era.Modern; plane.AddComponent<Strobes>();
                 }
                 else
                 {
                     Part(body.transform, PrimitiveType.Capsule, Plain("Canvas", new Color(0.8f, 0.75f, 0.6f), 0.2f), Vector3.zero, new Vector3(0.9f, 3.3f, 0.9f), new Vector3(90, 0, 0));
                     Part(body.transform, PrimitiveType.Cube, Plain("Canvas", new Color(0.8f, 0.75f, 0.6f), 0.2f), new Vector3(0, 0.4f, 0.8f), new Vector3(9f, 0.1f, 1.4f));
                     Part(body.transform, PrimitiveType.Cube, Plain("Canvas", new Color(0.8f, 0.75f, 0.6f), 0.2f), new Vector3(0, 1.6f, 0.8f), new Vector3(9f, 0.1f, 1.4f));
-                    var c = plane.AddComponent<Circler>(); c.centre = Ground(centres[t.id]) + Vector3.up * 180f; c.radius = 420f; c.speed = 38f;
+                    plane.AddComponent<Strobes>(); var c = plane.AddComponent<Circler>(); c.centre = Ground(centres[t.id]) + Vector3.up * 180f; c.radius = 420f; c.speed = 38f;
                 }
             }
             if (sim.TribeHas(t.id, Idea.Robotics))

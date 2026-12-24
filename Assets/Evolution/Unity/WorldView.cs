@@ -110,10 +110,11 @@ namespace Evolution.Game
             BuildSprings();
             gameObject.AddComponent<Birds>().Init(world);
             gameObject.AddComponent<PondLife>().Init(world);
-            gameObject.AddComponent<SmallLife>().Init(world); gameObject.AddComponent<PloughTeam>().Init(world);
+            gameObject.AddComponent<SmallLife>().Init(world); gameObject.AddComponent<Wonders>().Init(world); gameObject.AddComponent<PloughTeam>().Init(world);
             GrassField.UnderWater = UnderWater;      // no grass blades under pond or river water
             gameObject.AddComponent<VillageView>().Init(sim);
             gameObject.AddComponent<CityView>().Init(sim);
+            gameObject.AddComponent<AgeLife>().Init(sim);
             gameObject.AddComponent<SeaTrade>().Init(sim);
             gameObject.AddComponent<SkyExtras>().Init(world);
             if (GetComponent<SpaceView>() == null) gameObject.AddComponent<SpaceView>();
@@ -993,7 +994,26 @@ namespace Evolution.Game
             SkyMaterial.SetColor("_Ground", horizon * 0.6f);
             SkyMaterial.SetVector("_SunDir", -sun.transform.forward);
             SkyMaterial.SetColor("_SunColor", sunCol * (1 - cloud) * day);
-            SkyMaterial.SetFloat("_Stars", (1 - day) * (1 - cloud));
+            // wonders: the eclipse dims the day and lets the brightest stars through, the comet, the red moon, shooting stars
+            double mNow = world.minute + (EvolutionGame.Instance != null ? 0.0 : 0.0);
+            float eclipse = world.SolarNow(mNow) * Mathf.Clamp01(day * 3f);
+            SkyMaterial.SetFloat("_Stars", Mathf.Max((1 - day) * (1 - cloud), eclipse * 0.7f * (1 - cloud)));
+            SkyMaterial.SetFloat("_EvoEclipse", eclipse);
+            SkyMaterial.SetFloat("_EvoBlood", world.LunarNow(mNow) * Mathf.Clamp01(1f - day * 2f));
+            {
+                float dy = world.DayOfYear;
+                bool shower = dy >= 216 && dy <= 226;          // the summer meteor shower, peaking on day 221
+                SkyMaterial.SetFloat("_EvoMeteors", (shower ? 0.35f - Mathf.Abs(dy - 221f) * 0.05f : 0.04f) + (TestMeteors ? 1f : 0f));
+                if (world.CometNow || TestComet)
+                {
+                    float into = TestComet ? 0.5f : (world.Day - world.cometFrom) / (float)Mathf.Max(1, world.cometTo - world.cometFrom);
+                    float bright = Mathf.Sin(Mathf.Clamp01(into) * Mathf.PI) * 0.85f + 0.15f;      // grows, peaks, fades
+                    var cd = Quaternion.Euler(-world.cometEl, world.cometAz, 0f) * Vector3.forward;
+                    SkyMaterial.SetVector("_EvoComet", new Vector4(cd.x, cd.y, cd.z, bright));
+                }
+                else SkyMaterial.SetVector("_EvoComet", Vector4.zero);
+            }
+            sun.intensity *= 1f - eclipse * 0.92f;
             UpdateMoon(day, cloud);
             SkyMaterial.SetFloat("_Cloud", 0.3f + cloud * 0.9f);
             SkyMaterial.SetFloat("_CloudDark", cloud);
@@ -1005,6 +1025,9 @@ namespace Evolution.Game
             RenderSettings.ambientSkyColor = Color.Lerp(new Color(0.06f, 0.07f, 0.12f), zenith * 0.9f + new Color(0.1f, 0.1f, 0.1f), day);
             RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.05f, 0.05f, 0.08f), horizon * 0.7f, day);
             RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.03f, 0.03f, 0.03f), new Color(0.22f, 0.2f, 0.16f), day);
+            // the orbital mirrors of the far future: the night is a silvery dusk
+            if (AgeLife.Mirrors && day < 0.5f) { float k = (0.5f - day) * 2f; RenderSettings.ambientSkyColor += new Color(0.07f, 0.075f, 0.09f) * k; RenderSettings.ambientEquatorColor += new Color(0.05f, 0.05f, 0.06f) * k; RenderSettings.ambientGroundColor += new Color(0.03f, 0.03f, 0.03f) * k; }
+            if (eclipse > 0.01f) { float k = 1f - eclipse * 0.8f; RenderSettings.ambientSkyColor *= k; RenderSettings.ambientEquatorColor *= k; RenderSettings.ambientGroundColor *= k; }
             // in space the sky is black: almost no fill light and no bright sky mirrored in every surface
             // (the island's day sky reflected at grazing angles had washed the planet below to plain white)
             if (SpaceView.Active)
@@ -1148,6 +1171,9 @@ namespace Evolution.Game
             float up = Mathf.Clamp01(moonDir.y * 4f);
             moon.transform.rotation = Quaternion.LookRotation(-moonDir);
             moon.intensity = (1f - day) * full * up * 0.22f * (1f - cloud * 0.85f);
+            float blood = world.LunarNow(world.minute);
+            moon.color = Color.Lerp(new Color(0.62f, 0.72f, 1f), new Color(0.75f, 0.28f, 0.16f), blood);
+            moon.intensity *= 1f - blood * 0.7f;
             moon.enabled = moon.intensity > 0.005f;
             Shader.SetGlobalVector("_EvoMoonDir", new Vector4(moonDir.x, moonDir.y, moonDir.z, moon.intensity * 4.5f));
             moon.shadows = shadowsOn ? LightShadows.Soft : LightShadows.None;
@@ -2120,6 +2146,7 @@ namespace Evolution.Game
         }
 
         GameObject seaPlane; float shownRise = -1f, shownWarm = -99f; public static float shownSurge;
+        public static bool TestMeteors, TestComet;
         /// <summary>A warmer world: the sea stands higher on the beaches and the snow line climbs the mountains.</summary>
         void UpdateClimate()
         {
@@ -2148,6 +2175,7 @@ namespace Evolution.Game
             rebuildTimer -= Time.unscaledDeltaTime;
             if (rebuildTimer <= 0) { RebuildSimNodes(); initialised = true; SyncStructures(); rebuildTimer = 2f; }
             SyncFires();
+            FireLife();
             DrawVegetation();
             UpdateFalling();
             UpdateRockfalls();
