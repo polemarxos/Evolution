@@ -54,7 +54,9 @@ jobs:
       - name: Skip the late half on a focus run
         id: gate
         run: |
-          if [ "${{ matrix.half }}" = "late" ] && [ "${{ contains(github.event.head_commit.message, '[focus]') }}" = "true" ]; then echo "run=false" >> "$GITHUB_OUTPUT"; else echo "run=true" >> "$GITHUB_OUTPUT"; fi
+          if [ "${{ matrix.half }}" = "late" ] && [ "${{ contains(github.event.head_commit.message, '[focus]') }}" = "true" ]; then echo "run=false" >> "$GITHUB_OUTPUT";
+          elif [ "${{ matrix.half }}" != "late" ] && [ "${{ contains(github.event.head_commit.message, '[late]') }}" = "true" ]; then echo "run=false" >> "$GITHUB_OUTPUT";
+          else echo "run=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/download-artifact@v4
         if: steps.gate.outputs.run == 'true'
         with:
