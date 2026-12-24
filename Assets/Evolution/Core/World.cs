@@ -621,6 +621,7 @@ namespace Evolution.Core
         public float HeightAt(Vec2 p)
         {
             float gx = MathUtil.Clamp(p.x / Cell, 0, Grid - 0.001f), gy = MathUtil.Clamp(p.y / Cell, 0, Grid - 0.001f);
+            if (float.IsNaN(gx)) gx = 0f; if (float.IsNaN(gy)) gy = 0f;      // a broken position (NaN) must not take the whole frame down
             int x = (int)gx, y = (int)gy;
             float fx = gx - x, fy = gy - y;
             float a = height[x, y], b = height[x + 1, y], c = height[x, y + 1], d = height[x + 1, y + 1];
@@ -640,8 +641,9 @@ namespace Evolution.Core
 
         public Biome BiomeAt(Vec2 p)
         {
-            int x = (int)MathUtil.Clamp(p.x / Cell, 0, Grid - 1), y = (int)MathUtil.Clamp(p.y / Cell, 0, Grid - 1);
-            return biome[x, y];
+            float fx = MathUtil.Clamp(p.x / Cell, 0, Grid - 1), fy = MathUtil.Clamp(p.y / Cell, 0, Grid - 1);
+            if (float.IsNaN(fx)) fx = 0f; if (float.IsNaN(fy)) fy = 0f;
+            return biome[(int)fx, (int)fy];
         }
 
         public bool IsWaterAt(Vec2 p) { var b = BiomeAt(p); return b == Biome.Sea || b == Biome.DeepSea || b == Biome.Pond; }

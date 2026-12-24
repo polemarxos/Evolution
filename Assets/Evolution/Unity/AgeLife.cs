@@ -110,6 +110,7 @@ namespace Evolution.Game
         Vig V(string name, int lo, int hi, Func<bool> when, Vector3 at, float range = 220f)
         {
             if (era < lo || era > hi) return null;
+            if (float.IsNaN(at.x + at.y + at.z) || float.IsInfinity(at.x + at.y + at.z)) return null;      // a spot that didn't work out
             var v = new Vig { name = name, lo = lo, hi = hi, when = when, at = at, range = range, look = at + Vector3.up * 1.2f };
             v.go = new GameObject(name); v.go.transform.SetParent(root.transform, false); v.go.transform.position = at;
             // clear the decorative trees and bushes off the spot (ground-level scenes only)
@@ -138,7 +139,7 @@ namespace Evolution.Game
         /// <summary>A level, open spot between r0 and r1 from the town centre (outside the city blocks).</summary>
         Vec2 Spot(float r0, float r1, float clear = 3f)
         {
-            if (city) { r0 += townR + 6f; r1 += townR + 6f; }
+            if (city) { r0 += townR + 22f; r1 += townR + 22f; }      // clear of the outer blocks
             Vec2 q = default;
             for (int k = 0; k < 160; k++)
             {
@@ -736,6 +737,7 @@ namespace Evolution.Game
             }
             if (!found) return;
             float level = EvolutionGame.Instance.WorldView.WaterLevelAt(at);
+            if (float.IsNaN(level) || float.IsInfinity(level)) level = world.HeightAt(at);
             var v = V("23 ducks on the pond", 3, 9, () => !(Temp < -1f), new Vector3(at.x, level, at.y)); if (v == null) return;
             AnimalMeshes();
             var ds = new List<Transform>();

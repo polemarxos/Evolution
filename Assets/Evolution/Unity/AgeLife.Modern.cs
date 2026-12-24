@@ -24,6 +24,7 @@ namespace Evolution.Game
             yield return GreenStreet;
         }
 
+        float SafeLevel(Vec2 q) { float l = EvolutionGame.Instance.WorldView.WaterLevelAt(q); return float.IsNaN(l) || float.IsInfinity(l) ? world.HeightAt(q) : l; }
         bool Weekend => Wd >= 5;
         bool Rush => H > 7.3f && H < 9.3f || H > 16.8f && H < 18.8f;
 
@@ -231,7 +232,7 @@ namespace Evolution.Game
             Vec2 at = default; bool found = false; float bd = 400f * 400f;
             for (int i = 0; i < 1200; i++) { float a = i * 0.41f, r = 15f + i * 0.3f; var q = centre + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * r; if (world.BiomeAt(q) == Biome.Pond) { float d = Vec2.SqrDist(q, centre); if (d < bd) { bd = d; at = q; found = true; } } }
             if (!found) return;
-            var v = V("43 skating on the frozen pond", 5, 9, () => Temp < -2f, new Vector3(at.x, EvolutionGame.Instance.WorldView.WaterLevelAt(at) + 0.02f, at.y)); if (v == null) return;
+            var v = V("43 skating on the frozen pond", 5, 9, () => Temp < -2f, new Vector3(at.x, SafeLevel(at) + 0.02f, at.y)); if (v == null) return;
             var ring = new GameObject("Skaters").transform; ring.SetParent(v.go.transform, false);
             for (int i = 0; i < 6; i++) { float a = i / 6f * Mathf.PI * 2f; Person(ring, i % 2 == 0 ? "Idle_Loop" : "Walk_Formal_Loop", new Vector3(Mathf.Cos(a) * (3f + i % 2), 0, Mathf.Sin(a) * (3f + i % 2)), -a * Mathf.Rad2Deg, i == 3); }
             P(v.go.transform, PrimitiveType.Cylinder, M("clay_plaster", new Color(0.82f, 0.9f, 0.96f), 0.9f), new Vector3(0, -0.01f, 0), new Vector3(9f, 0.01f, 9f), default, false);

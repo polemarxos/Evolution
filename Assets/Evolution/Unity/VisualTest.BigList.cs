@@ -294,6 +294,7 @@ namespace Evolution.Game
                 Vector3 look = v.look, dir = new Vector3(-0.62f, 0f, -0.78f);
                 // things that move along a street: look at where they are now
                 var dr = v.go.GetComponentInChildren<Driver>(); if (dr != null) look = dr.transform.position + Vector3.up * 1.2f;
+                if (float.IsNaN(look.x + look.y + look.z) || Mathf.Abs(look.x) > 1e5f || Mathf.Abs(look.z) > 1e5f) { names.AppendLine($"  {v.name}: bad position {look}"); continue; }
                 Vector3 from = look - dir * v.view * 0.6f + Vector3.up * v.view * 0.25f;
                 LookAt(cam, world, look, from);
                 v.go.SetActive(true);
