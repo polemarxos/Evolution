@@ -127,6 +127,8 @@ namespace Evolution.Core
                 if (deer != null && Vec2.Dist(deer.pos, home) > (p.Knows(Idea.Hunting) ? 1400f : 600f) && !InTown(t)) deer = null;
                 // a kill in the last few days is still being eaten (and the rest smoked or dried): no hunting yet
                 if (deer != null && world.Day - t.lastKillDay < (meatNeed > 0.8f ? 2 : 4)) deer = null;
+                // the law: no mother deer in spring (the hunters let the hinds with fawns go by)
+                if (deer != null && deer.species == Species.Deer && world.Season == Season.Spring && HasLaw(t, "spring") && deer.id % 2 == 0 && meatNeed < 0.9f) deer = null;
                 if (deer != null)
                 {
                     // a full meat store keeps the hunters at home: they go out when the meat runs low, not every day
@@ -669,6 +671,7 @@ namespace Evolution.Core
             string text = string.Format(story, p.name);
             if (firstEver) chronicle.Add(world, EventKind.Discovery, $"{text} ({Ideas.Name(idea)} discovered)", p);
             else if (!tribeKnew) chronicle.Add(world, EventKind.Discovery, $"{text} ({Ideas.Name(idea)} rediscovered)", p);
+            if ((firstEver || !tribeKnew) && TribeOf(p) != null && TribeOf(p).townsfolk < 50f) StartShowing(p, idea, firstEver);
             ShowOthers(p, idea);
         }
 

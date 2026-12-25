@@ -20,10 +20,10 @@ namespace Evolution.Game
         void HookSim()
         {
             if (hooked == Sim) return;
-            if (hooked != null) { hooked.OnFirst -= OnFirst; hooked.OnAtomicWar -= OnAtomic; hooked.chronicle.OnEntry -= OnEntry; }
+            if (hooked != null) { hooked.OnShowing -= OnShowing; hooked.OnFirst -= OnFirst; hooked.OnAtomicWar -= OnAtomic; hooked.chronicle.OnEntry -= OnEntry; }
             hooked = Sim;
             if (Sim == null) return;
-            Sim.OnFirst += OnFirst; Sim.OnAtomicWar += OnAtomic; Sim.chronicle.OnEntry += OnEntry;
+            Sim.OnShowing += OnShowing; Sim.OnFirst += OnFirst; Sim.OnAtomicWar += OnAtomic; Sim.chronicle.OnEntry += OnEntry;
             endingShown = Sim.transcended;       // a loaded game that already ended does not end again
             LoadBookmarks();
         }
@@ -31,6 +31,16 @@ namespace Evolution.Game
         void OnEntry(ChronicleEntry e)
         {
             if (e.kind == EventKind.Milestone && e.text.Contains("enter a new age")) Big(e.text, WorldView.ToWorld(Sim.world, e.where), null);
+        }
+
+        /// <summary>Someone shows the others a new thing: in documentary mode the camera goes to watch, with a banner.</summary>
+        void OnShowing(Showing s)
+        {
+            var who = Sim.Get(s.who);
+            if (who == null) return;
+            string text = string.Format(Loc.T("{0} shows the others something new: {1}"), who.name, Loc.T(Ideas.Name(s.idea)));
+            if (Game.Cam.Director) Game.Cam.BigMoment(WorldView.ToWorld(Sim.world, s.at, 1f), null, text);
+            if (s.firstEver) { bigBanner = text; bigBannerUntil = Time.unscaledTime + 10f; }
         }
 
         void OnFirst(Idea i, Tribe t)

@@ -59,7 +59,7 @@ namespace Evolution.Core
                 {
                     int food = 0;
                     foreach (var kv in t.store) if (Items.Get(kv.Key).isFood) food += kv.Value;
-                    if (food < folk.Count * 2 && folk.Average(p => p.hunger) > 0.45f)
+                    if (food < folk.Count * (HasLaw(t, "share") ? 1 : 2) && folk.Average(p => p.hunger) > 0.45f)
                     {
                         t.hungerYear = world.Year;
                         chronicle.Add(world, EventKind.Nature, t.townsfolk > 200f

@@ -258,6 +258,7 @@ namespace Evolution.Game
             CreatureView.TestFaceA = CreatureView.TestFaceB = CreatureView.TestFaceC = -Vector4.one;
 
             yield return Round2Shots(g, cam, anchor);
+            yield return Round3Shots(g, cam, anchor);
 
             world.minute = keepMin; world.raining = keepRain; world.wet = keepWet; world.fog = keepFog;
             for (int i = 0; i < 2; i++) yield return null;
@@ -272,7 +273,7 @@ namespace Evolution.Game
             var t0 = sim.tribes[anchor.tribe];
             var village = g.WorldView.GetComponent<VillageView>();
             // ---- 68a: musicians at the feast
-            SetHour(world, 19f);
+            SetHour(world, 17.3f);
             Vec2 fp = t0.HasFire ? t0.fire.pos : t0.home;
             var folk = sim.Members(t0.id).Where(q => q.alive && q.AgeYears >= 12f).ToList();
             var keep = folk.ToDictionary(q => q.id, q => (q.action, q.pos));
@@ -366,7 +367,9 @@ namespace Evolution.Game
                 foreach (var a in world.animals) if (a.alive && a.herd == horse.herd) { a.target = a.pos + dir * 260f; a.fleeUntil = (int)world.minute + 30; }
                 var hw0 = new Vector3(horse.pos.x, world.HeightAt(horse.pos), horse.pos.y);
                 cam.transform.position = hw0 + new Vector3(0f, 8f, 20f);
-                g.speedIndex = 1; yield return new WaitForSecondsRealtime(2.5f); g.speedIndex = 0;
+                for (int i = 0; i < 4; i++) yield return null;
+                g.speedIndex = 1; yield return new WaitForSecondsRealtime(0.8f); g.speedIndex = 0;
+                log.AppendLine($"68g: horse drawn {g.Creatures.BeastAt(horse.id, out _)}, runs {sim.HorseRuns}");
                 var hw = new Vector3(horse.pos.x, world.HeightAt(horse.pos), horse.pos.y);
                 if (g.Creatures.BeastAt(horse.id, out var ha)) hw = ha;
                 LookAt(cam, world, hw + Vector3.up * 0.8f, hw + new Vector3(8f, 2.5f, 8f));
@@ -378,6 +381,96 @@ namespace Evolution.Game
             g.UI.NextMoment();
             log.AppendLine($"68h: moment jumps {ObserverUI.MomentJumps}, chronicle {sim.chronicle.entries.Count}");
             var oc = cam.GetComponent<ObserverCamera>(); if (oc != null) { oc.Follow(false); oc.Director = false; }
+        }
+
+
+        /// <summary>Round 3: a chief's band and a crown, a coronation crowd, someone showing the wheel, the caravans
+        /// of each age on their roads.</summary>
+        IEnumerator Round3Shots(EvolutionGame g, Camera cam, Person anchor)
+        {
+            var sim = g.Sim; var world = sim.world;
+            var t0 = sim.tribes[anchor.tribe];
+            var keepRule = t0.rule; int keepLeader = t0.leaderId;
+            var folk = sim.Members(t0.id).Where(q => q.alive && q.AgeYears >= 6f).ToList();
+            var leader = folk.FirstOrDefault(q => q.IsAdult) ?? anchor;
+            var keep = folk.ToDictionary(q => q.id, q => (q.action, q.pos));
+            SetHour(world, 11f);
+            // ---- 69a/b: insignia close up
+            foreach (var (rule, tag) in new[] { (Rule.Chiefdom, "69a_chief_band"), (Rule.Kingdom, "69b_crown") })
+            {
+                t0.rule = rule; t0.leaderId = leader.id;
+                leader.action = new PersonAction { kind = ActionKind.Idle, target = leader.pos, arrived = true, workMinutes = 60 };
+                for (int i = 0; i < 4; i++) yield return null;
+                if (g.Creatures.HeadOf(leader.id, out var hp, out var hf))
+                {
+                    var side = Vector3.Cross(Vector3.up, hf).normalized;
+                    LookAt(cam, world, hp + Vector3.up * 0.05f, hp + hf * 0.9f + side * 0.35f + Vector3.up * 0.15f);
+                    for (int i = 0; i < 2; i++) yield return null;
+                    log.AppendLine($"{tag}: crowns {CreatureView.Crowns}, chief bands {CreatureView.ChiefBands}");
+                    yield return Shot(tag);
+                }
+            }
+            // ---- 69c: the crowd at a coronation
+            var centre = t0.home + new Vec2(0f, 3.5f);
+            if (!world.IsWalkable(centre)) centre = leader.pos;
+            for (int i = 0; i < folk.Count; i++)
+            {
+                var q = folk[i];
+                if (q == leader) { q.pos = centre; q.action = new PersonAction { kind = ActionKind.Socialize, target = centre, arrived = true, workMinutes = 60, reason = "Before you all, I take the crown." }; continue; }
+                float a = (i * 2.399f) % 3.14f + 3.3f;
+                var at = centre + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * (4f + (i % 4) * 1.1f);
+                if (!world.IsWalkable(at)) at = centre + new Vec2(3f, -3f);
+                q.pos = at; q.action = new PersonAction { kind = ActionKind.Socialize, target = at, arrived = true, workMinutes = 60, other = leader, reason = $"Long live {leader.name}!" };
+            }
+            g.Creatures.BeforeStep();
+            for (int i = 0; i < 6; i++) yield return null;
+            yield return new WaitForSecondsRealtime(1f);
+            var cw = new Vector3(centre.x, world.HeightAt(centre), centre.y);
+            LookAt(cam, world, cw + Vector3.up * 1.2f, cw + new Vector3(0f, 3.5f, -11f));
+            yield return Shot("69c_coronation");
+            // ---- 69d: showing the wheel
+            t0.rule = keepRule; t0.leaderId = keepLeader;
+            var finder = folk.FirstOrDefault(q => q.IsAdult && q != leader) ?? leader;
+            var sh = sim.TestShowing(finder, Idea.Wheel);
+            var spot = finder.pos;
+            for (int i = 0; i < folk.Count; i++)
+            {
+                var q = folk[i];
+                if (q == finder) { q.action = new PersonAction { kind = ActionKind.Socialize, target = spot, arrived = true, workMinutes = 60, reason = "Look, all of you! See how it rolls? Round and round!" }; continue; }
+                float a = i * 1.3f;
+                var at = spot + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * (2.4f + (i % 3) * 0.7f);
+                if (!world.IsWalkable(at)) at = spot + new Vec2(2.5f, 0f);
+                q.pos = at; q.action = new PersonAction { kind = ActionKind.Socialize, target = at, arrived = true, workMinutes = 60, other = finder, reason = $"{finder.name} has found something new! Show us!" };
+            }
+            g.Creatures.BeforeStep();
+            for (int i = 0; i < 6; i++) yield return null;
+            var sw = new Vector3(spot.x, world.HeightAt(spot), spot.y);
+            LookAt(cam, world, sw + Vector3.up * 0.8f, sw + new Vector3(4.5f, 2.2f, 4f));
+            for (int i = 0; i < 2; i++) yield return null;
+            log.AppendLine($"69d: showing {(sh != null)}, props {CreatureView.ShowProps}, held {sim.ShowingsHeld}");
+            yield return Shot("69d_showing_the_wheel");
+            sim.showings.Clear();
+            foreach (var q in folk) if (keep.TryGetValue(q.id, out var k)) { q.action = k.action; q.pos = k.pos; }
+            // ---- 69e-h: caravans of each age on their roads, on open ground near the camp
+            var cvs = Caravans.Instance;
+            if (cvs != null)
+            {
+                Vec2 a0 = t0.home + new Vec2(60f, -40f), b0 = t0.home + new Vec2(560f, -40f);
+                string[] tags = { "69e_porters_track", "69f_pack_horses", "69g_wagon_cobbles", "69h_lorry_asphalt" };
+                Era[] eras = { Era.NewStoneAge, Era.BronzeAge, Era.Industry, Era.Modern };
+                for (int st = 0; st < 4; st++)
+                {
+                    var cpos = cvs.TestCaravan(a0, b0, eras[st], st);
+                    for (int i = 0; i < 4; i++) yield return null;
+                    if (cpos == Vector3.zero) { log.AppendLine($"{tags[st]}: no road (water?)"); continue; }
+                    LookAt(cam, world, cpos + Vector3.up * 1.2f, cpos + new Vector3(st == 3 ? 12f : 7f, st == 3 ? 4f : 2.6f, st == 3 ? 9f : 6f));
+                    for (int i = 0; i < 2; i++) yield return null;
+                    log.AppendLine($"{tags[st]}: caravans {Caravans.Shown}");
+                    yield return Shot(tags[st]);
+                    cvs.TestClear();
+                }
+            }
+            log.AppendLine($"69: songs {AudioManager.Songs}, claps {AudioManager.Claps}, cheers {AudioManager.Cheers}");
         }
 
         /// <summary>Every everyday scene AgeLife built for the town of this age, each from close by, in one grid image.</summary>

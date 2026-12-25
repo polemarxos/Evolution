@@ -3103,6 +3103,8 @@ namespace Evolution.Game
             foreach (var kv in bodies) WinterWrap(kv.Key, kv.Value);
             HandsToFire(camPos);
             Musicians(camPos);
+            Leaders();
+            ShowingProps();
             Faces(camPos, Time.deltaTime);
             foreach (var b in beasts.Values) if (b.rig.root.activeSelf) { b.rig.RestoreScales(); BeastLife(b, t, camPos); WildLife(b, t, camPos); }
             for (int i = extras.Count - 1; i >= 0; i--) { if (extras[i].root == null) extras.RemoveAt(i); else if (extras[i].root.activeInHierarchy) extras[i].RestoreScales(); }

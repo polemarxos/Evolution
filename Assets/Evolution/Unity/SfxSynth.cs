@@ -313,6 +313,84 @@ namespace Evolution.Game
             }, 5200 + instrument * 10 + variant);
         }
 
+        /// <summary>A songbird's phrase: 0 blackbird (fluting, falling), 1 robin (thin, liquid trills), 2 great tit
+        /// ("tea-cher tea-cher"), 3 wren (a fast loud rattle of notes). Variants change the tune.</summary>
+        public static AudioClip Songbird(int kind, int variant)
+        {
+            var rnd = new System.Random(700 + kind * 31 + variant);
+            int notes = kind == 3 ? 22 : kind == 2 ? 6 : kind == 1 ? 9 : 7;
+            var f0 = new float[notes]; var f1 = new float[notes]; var len = new float[notes]; var gap = new float[notes];
+            for (int n = 0; n < notes; n++)
+            {
+                switch (kind)
+                {
+                    case 0: f0[n] = 1500f + (float)rnd.NextDouble() * 900f; f1[n] = f0[n] * (0.75f + (float)rnd.NextDouble() * 0.2f); len[n] = 0.12f + (float)rnd.NextDouble() * 0.14f; gap[n] = 0.04f; break;
+                    case 1: f0[n] = 3500f + (float)rnd.NextDouble() * 3000f; f1[n] = f0[n] + ((float)rnd.NextDouble() - 0.5f) * 1800f; len[n] = 0.05f + (float)rnd.NextDouble() * 0.09f; gap[n] = 0.03f; break;
+                    case 2: f0[n] = n % 2 == 0 ? 5200f : 3600f; f1[n] = f0[n] * 0.96f; len[n] = n % 2 == 0 ? 0.08f : 0.12f; gap[n] = n % 2 == 0 ? 0.03f : 0.11f; break;
+                    default: f0[n] = 4000f + (float)rnd.NextDouble() * 2200f; f1[n] = f0[n] * 1.1f; len[n] = 0.03f; gap[n] = 0.012f; break;
+                }
+            }
+            float total = 0.1f; for (int n = 0; n < notes; n++) total += len[n] + gap[n];
+            float ph = 0f;
+            return Make("bird" + kind + "_" + variant, total + 0.2f, (i, r) =>
+            {
+                float t = i / (float)Rate - 0.05f, acc = 0f;
+                for (int n = 0; n < notes; n++)
+                {
+                    if (t >= acc && t < acc + len[n])
+                    {
+                        float u = (t - acc) / len[n];
+                        float f = Mathf.Lerp(f0[n], f1[n], u) * (1f + 0.012f * Mathf.Sin(t * 180f));
+                        ph += 2f * Mathf.PI * f / Rate;
+                        return Mathf.Sin(ph) * Mathf.Sin(u * Mathf.PI) * (kind == 3 ? 0.7f : 0.55f);
+                    }
+                    acc += len[n] + gap[n];
+                }
+                return 0f;
+            }, 5600 + kind * 10 + variant);
+        }
+
+        /// <summary>A crowd clapping in time to a dance (a few dozen hands, each a little early or late).</summary>
+        public static AudioClip Clapping(int variant)
+        {
+            float beat = 0.5f - variant * 0.06f; const float len = 4f;
+            var offs = new float[18]; var rr = new System.Random(77 + variant); for (int k = 0; k < offs.Length; k++) offs[k] = (float)(rr.NextDouble() * 0.04);
+            var hp = new Filter(2000f, 1800f);
+            return Make("clap" + variant, len, (i, r) =>
+            {
+                float t = i / (float)Rate, v = 0f;
+                foreach (var o in offs) { float u = (t - o) % beat; if (u >= 0f && u < 0.02f) v += Mathf.Exp(-u * 260f); }
+                return hp.Run(Noise(r) * v) * 1.6f;
+            }, 5700 + variant);
+        }
+
+        /// <summary>A crowd cheering: many voices rising together and falling away.</summary>
+        public static AudioClip Cheer(int variant)
+        {
+            const float len = 2.8f;
+            var f1 = new Filter(620f, 380f); var f2 = new Filter(1150f, 600f); var f3 = new Filter(2400f, 900f);
+            return Make("cheer" + variant, len, (i, r) =>
+            {
+                float t = i / (float)Rate;
+                float env = Mathf.Clamp01(t / 0.25f) * Mathf.Clamp01((len - t) / 1.6f) * (1f + 0.2f * Mathf.Sin(t * (11f + variant * 3f)));
+                float n = Noise(r);
+                return (f1.Run(n) * 2.2f + f2.Run(n) * 1.5f + f3.Run(n) * 0.7f) * env * 1.4f;
+            }, 5800 + variant);
+        }
+
+        /// <summary>Hooves on a road: a walking horse's four beats (on hard ground a ringing clop, on earth a thud).</summary>
+        public static AudioClip Hooves(bool hard)
+        {
+            const float len = 2.4f, step = 0.3f;
+            var bp = new Filter(hard ? 1400f : 260f, hard ? 600f : 180f);
+            return Make("hooves" + hard, len, (i, r) =>
+            {
+                float t = i / (float)Rate, u = t % step;
+                float v = u < 0.05f ? Mathf.Exp(-u * (hard ? 90f : 60f)) : 0f;
+                return bp.Run(Noise(r) * v) * (hard ? 3f : 5f);
+            }, 5900 + (hard ? 1 : 0));
+        }
+
         /// <summary>A cuckoo in spring: the falling two-note "cuc-koo", four to seven times.</summary>
         public static AudioClip Cuckoo(int variant)
         {

@@ -449,6 +449,7 @@ namespace Evolution.Core
             if (TribeHas(t.id, Idea.SteamPower) && t.dirtyPower <= 0f) t.dirtyPower = 1f;
             RefreshTribeKnowledge(t.id);
             foreach (var i in bigMoments.Keys) if (TribeHas(t.id, i)) firstsSeen.Add(i);
+            var fit = RuleForAge(t); if (fit > t.rule) t.rule = fit;
         }
 
         /// <summary>A new town elsewhere on the islands with a couple to follow.</summary>
@@ -461,6 +462,7 @@ namespace Evolution.Core
             tribes.Add(t);
             MoveInFromTown(t);
             GrantAge(t, era, townsfolk);
+            t.rule = RuleForAge(t);
             return t;
         }
 

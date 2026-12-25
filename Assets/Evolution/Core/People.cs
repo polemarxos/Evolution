@@ -92,7 +92,7 @@ namespace Evolution.Core
                             foreach (var k1 in members) if (k1.alive && (k1.motherId == a.id || k1.fatherId == a.id)) foreach (var k2 in members) if (k2.alive && (k2.motherId == b.id || k2.fatherId == b.id)) { k1.affinity[k2.id] = Math.Max(k1.Affinity(k2.id), 0f); k2.affinity[k1.id] = Math.Max(k2.Affinity(k1.id), 0f); }
                             continue;
                         }
-                        if (!rng.Chance(0.05f)) continue;
+                        if (!rng.Chance(0.05f) || HasLaw(TribeOf(a), "nofeud")) continue;      // the law sends quarrels to the elders
                         bool told = false;
                         foreach (var k1 in members)
                         {
@@ -123,14 +123,14 @@ namespace Evolution.Core
                         if (y.Skill(y.masterCraft) >= 0.6f)
                         {
                             string title = CraftTitle(y.masterCraft);
-                            chronicle.Add(world, EventKind.Milestone, $"{y.name} has mastered the craft, taught by {m.name}.", y);
+                            chronicle.Add(world, EventKind.Milestone, $"{y.name} is a {title} now, taught by {m.name}.", y);
                             m.Think(world.minute, $"{y.name} works as well as I do now. I am proud.", "apprentice-done" + y.id);
                             y.Think(world.minute, $"{m.name} says I have nothing more to learn from {(m.sex == Sex.Female ? "her" : "him")}. Not true... but I am ready.", "master-done");
-                            y.masterId = -1;
+                            y.masterId = -1; y.wasApprentice = true; m.masterOf = -1;
                         }
                         continue;
                     }
-                    if (!rng.Chance(0.03f)) continue;
+                    if (y.wasApprentice || !rng.Chance(0.03f)) continue;      // one apprenticeship in a life
                     Person best = null; Idea bestIdea = default; float bs = 0.55f;
                     foreach (var c in crafts)
                     {

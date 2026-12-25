@@ -1944,3 +1944,74 @@ Big moments (,)	Μεγάλες στιγμές (,)
 <b>Big moments</b>: the comma key flies to the last big moment in the history, then the one before it.\n	<b>Μεγάλες στιγμές</b>: το κόμμα σε πάει στην τελευταία μεγάλη στιγμή της ιστορίας, κι ύστερα στην προηγούμενη.\n
 <b>Follow a family</b>: when the one you follow dies, the camera stays a moment, then goes on with their eldest living child or grandchild.\n	<b>Ακολούθησε μια οικογένεια</b>: όταν πεθάνει αυτός που ακολουθείς, η κάμερα μένει λίγο, κι ύστερα συνεχίζει με το μεγαλύτερο ζωντανό παιδί ή εγγόνι του.\n
 {0} has died. The story goes on with {1}.	Ο/Η {0} πέθανε. Η ιστορία συνεχίζει με τον/την {1}.
+chief	αρχηγός
+king	βασιλιάς
+queen	βασίλισσα
+president	πρόεδρος
+first of the assembly	πρώτος της συνέλευσης
+{0} became the first chief of {1}.	Ο/Η {0} έγινε ο πρώτος αρχηγός της φυλής {1}.
+Today {0} becomes our chief. I will stand with the others.	Σήμερα ο/η {0} γίνεται αρχηγός μας. Θα σταθώ με τους άλλους.
+They gave me the chief's staff. Their lives are in my hands now.	Μου έδωσαν το ραβδί του αρχηγού. Οι ζωές τους είναι τώρα στα χέρια μου.
+{0} was crowned {1} of {2}. Their children will rule after them.	Ο/Η {0} στέφθηκε {1} της φυλής {2}. Τα παιδιά του/της θα βασιλέψουν μετά.
+Today {0} is crowned. We all go to see it.	Σήμερα στέφεται ο/η {0}. Πάμε όλοι να το δούμε.
+A crown is heavy. My children will wear it after me.	Το στέμμα είναι βαρύ. Τα παιδιά μου θα το φορέσουν μετά από μένα.
+The people of {0} rose against {1} {2}. The crown was taken away, and an assembly chosen by the people rules now.	Ο λαός της φυλής {0} ξεσηκώθηκε ενάντια στον/στην {1} {2}. Το στέμμα καταργήθηκε, και τώρα κυβερνά μια συνέλευση που εκλέγει ο λαός.
+They took my crown. Was I so hard on them?	Μου πήραν το στέμμα. Ήμουν τόσο σκληρός μαζί τους;
+No more kings! From now on we choose who leads us.	Τέρμα οι βασιλιάδες! Από τώρα διαλέγουμε εμείς ποιος μας οδηγεί.
+{0} {1} gave up the power of the crown to an assembly chosen by the people of {2}.	Ο/Η {0} {1} παρέδωσε την εξουσία του στέμματος σε μια συνέλευση που εκλέγει ο λαός της φυλής {2}.
+Let them choose for themselves now. It is time.	Ας διαλέγουν μόνοι τους πια. Ήρθε η ώρα.
+{0} gave the power to all of us. We will vote.	Ο/Η {0} έδωσε την εξουσία σε όλους μας. Θα ψηφίσουμε.
+{0} of {1} made a law: {2}.	Ο/Η {0} της φυλής {1} έβγαλε νόμο: {2}.
+in hard years the store is shared by all, and no family goes hungry alone	στα δύσκολα χρόνια η αποθήκη μοιράζεται σε όλους, και καμία οικογένεια δεν πεινάει μόνη της
+no one may kill a mother deer in spring	κανείς δεν σκοτώνει μάνα ελαφίνα την άνοιξη
+blood feuds are forbidden; quarrels go before the elders	οι βεντέτες απαγορεύονται· οι διαφορές πάνε στους γέροντες
+every family gives ten days a year to mend the roads	κάθε οικογένεια δίνει δέκα μέρες τον χρόνο για να φτιάχνει τους δρόμους
+every child must learn to read and count	κάθε παιδί πρέπει να μάθει γράμματα και αριθμητική
+every grown woman and man has a vote	κάθε ενήλικη γυναίκα και κάθε ενήλικος άντρας έχει ψήφο
+no war may be made without the vote of the assembly	κανένας πόλεμος δεν γίνεται χωρίς την ψήφο της συνέλευσης
+no one may be made to work more than six days in seven	κανείς δεν δουλεύει πάνω από έξι μέρες την εβδομάδα
+{0}, too old to rule, gave the crown of {1} to {2}.	Ο/Η {0}, πολύ γέρος/γριά για να κυβερνά, έδωσε το στέμμα της φυλής {1} στον/στην {2}.
+{0} is dead. {1} was crowned {2} of {3}.	Ο/Η {0} πέθανε. Ο/Η {1} στέφθηκε {2} της φυλής {3}.
+I wear my parent's crown now. I must be worthy of it.	Φοράω τώρα το στέμμα του γονιού μου. Πρέπει να φανώ άξιος/άξια.
+I wear my family's crown now. I must be worthy of it.	Φοράω τώρα το στέμμα της οικογένειάς μου. Πρέπει να φανώ άξιος/άξια.
+The old royal line of {0} has died out. {1} was crowned, and a new house rules.	Η παλιά βασιλική γενιά της φυλής {0} έσβησε. Ο/Η {1} στέφθηκε, και βασιλεύει νέος οίκος.
+{0} won the vote. We go to hear the speech.	Ο/Η {0} κέρδισε την ψηφοφορία. Πάμε να ακούσουμε τον λόγο.
+Thank you, all of you. I will not let you down.	Σας ευχαριστώ όλους. Δεν θα σας απογοητεύσω.
+Before you all, I take the crown.	Μπροστά σε όλους σας, παίρνω το στέμμα.
+I will lead you as well as I can.	Θα σας οδηγήσω όσο καλύτερα μπορώ.
+Let us hear what {0} says.	Ας ακούσουμε τι λέει ο/η {0}.
+Long live {0}!	Ζήτω ο/η {0}!
+{0} is our chief now.	Ο/Η {0} είναι τώρα ο αρχηγός μας.
+{0} has found something new! Show us!	Ο/Η {0} βρήκε κάτι καινούριο! Δείξε μας!
+Look, all of you! {0}	Κοιτάξτε όλοι! {0}
+See how it rolls? Round and round!	Βλέπετε πώς κυλάει; Γύρω γύρω!
+Clay that the fire made hard. It holds water!	Πηλός που τον έκανε σκληρό η φωτιά. Κρατάει νερό!
+Pull the string back... and let go!	Τράβα τη χορδή πίσω... κι άφησέ την!
+Watch: I make fire with my own hands!	Κοιτάξτε: ανάβω φωτιά με τα χέρια μου!
+It floats, and it carries me!	Επιπλέει, και με κουβαλάει!
+The wind pushes it. No paddling!	Το σπρώχνει ο αέρας. Χωρίς κουπί!
+Threads over and under, and it is cloth!	Νήματα από πάνω κι από κάτω, και γίνεται ύφασμα!
+Bread! Taste it!	Ψωμί! Δοκιμάστε!
+Listen to the sound it makes!	Ακούστε τι ήχο βγάζει!
+Look at the wall: it is the deer we hunted!	Κοιτάξτε τον τοίχο: είναι το ελάφι που κυνηγήσαμε!
+Metal from stone! See how it shines!	Μέταλλο από πέτρα! Δείτε πώς λάμπει!
+These marks say what I said. They will say it after I am gone.	Αυτά τα σημάδια λένε ό,τι είπα. Θα το λένε κι όταν δεν θα υπάρχω.
+It cuts the earth so the seed goes in deep.	Σκίζει το χώμα για να μπαίνει βαθιά ο σπόρος.
+I found a new way. Come and see!	Βρήκα νέο τρόπο. Ελάτε να δείτε!
+{0} shows the others something new: {1}	Ο/Η {0} δείχνει στους άλλους κάτι καινούριο: {1}
+About {0} people left {1} for {2}, looking for work.	Περίπου {0} άνθρωποι έφυγαν από τη φυλή {1} για τη φυλή {2}, ψάχνοντας δουλειά.
+There is nothing for me here. I will go and live with {0}.	Δεν υπάρχει τίποτα για μένα εδώ. Θα πάω να ζήσω με τη φυλή {0}.
+{0} has gone to live with {1}. I will miss them.	Ο/Η {0} πήγε να ζήσει με τη φυλή {1}. Θα μου λείψει.
+{0} left {1} to live with {2}.	Ο/Η {0} έφυγε από τη φυλή {1} για να ζήσει με τη φυλή {2}.
+The woods round {0} are going: timber for houses and ships, firewood for the hearths, and the cleared ground for fields.	Τα δάση γύρω από τη φυλή {0} χάνονται: ξυλεία για σπίτια και καράβια, καυσόξυλα για τις εστίες, και το ξέφωτο για χωράφια.
+The people of {0} are planting trees on the bare hills round the town again.	Ο λαός της φυλής {0} φυτεύει ξανά δέντρα στους γυμνούς λόφους γύρω από την πόλη.
+{0} is a {1} now, taught by {2}.	Ο/Η {0} είναι πια {1}, με δάσκαλο τον/την {2}.
+flint-knapper	πελεκητής πυριτόλιθου
+potter	αγγειοπλάστης
+weaver	υφαντής
+metalworker	μεταλλουργός
+mason	χτίστης
+herbalist	βοτανολόγος
+boat-builder	καραβομαραγκός
+baker	φούρναρης
+scribe	γραφέας

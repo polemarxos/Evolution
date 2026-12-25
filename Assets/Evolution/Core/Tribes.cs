@@ -44,6 +44,8 @@ namespace Evolution.Core
                     if (dist < 1200) drift -= 0.0006f;                                 // crowding
                     if (scarce > 0.6f && (world.drought || world.Season == Season.Winter)) drift -= 0.002f;   // hunger breeds mistrust
                     if (TribeHas(a.id, Idea.Laws) || TribeHas(b.id, Idea.Laws)) drift += 0.002f;
+                    if (LeaderTrait(a) == "warlike" || LeaderTrait(b) == "warlike") drift -= 0.0008f;      // a hard leader looks for a fight
+                    if (LeaderTrait(a) == "generous" || LeaderTrait(b) == "generous") drift += 0.0005f;
                     ChangeAttitude(a.id, b.id, drift);
 
                     float att = Attitude(a.id, b.id);
@@ -57,7 +59,7 @@ namespace Evolution.Core
                     if (!rng.Chance(dist < 1500 || route ? 0.03f : 0.008f)) continue;
                     if (att > -0.2f) Trade(a, b);
                     else if (att < -0.45f && scarce > 0.5f && rng.Chance(0.5f)) Raid(StrongerHungrier(a, b), a, b);
-                    else if (att < -0.55f && a.townsfolk > 100f && b.townsfolk > 100f && world.Day - LastWar(a, b) > 3 * World.DaysPerYear && rng.Chance(TribeHas(a.id, Idea.NuclearFission) && TribeHas(b.id, Idea.NuclearFission) ? 0.04f : 0.15f))
+                    else if (att < -0.55f && a.townsfolk > 100f && b.townsfolk > 100f && world.Day - LastWar(a, b) > 3 * World.DaysPerYear && rng.Chance((TribeHas(a.id, Idea.NuclearFission) && TribeHas(b.id, Idea.NuclearFission) ? 0.04f : 0.15f) * (HasLaw(a, "peace") || HasLaw(b, "peace") ? 0.4f : 1f)))
                         Raid(StrongerHungrier(a, b), a, b);      // rival states go to war over land and pride, not only hunger
                 }
             alliancesPrimed = true;

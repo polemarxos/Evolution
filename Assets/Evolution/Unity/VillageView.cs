@@ -97,7 +97,7 @@ namespace Evolution.Game
         public static readonly Dictionary<int, Vector3> HolyAt = new Dictionary<int, Vector3>();
         void HolyStones(Transform parent, Vec2 c, Tribe t)
         {
-            var stone = StructureVisuals.Mat("stacked_stone_wall", 1.4f, new Color(0.78f, 0.76f, 0.72f));
+            var stone = StructureVisuals.Mat("stacked_stone_wall", 1.4f, new Color(1.15f, 1.12f, 1.08f), 0.08f, "Building", 0.85f);
             var r = new System.Random(t.id * 31 + 5);
             for (int i = 0; i < 9; i++)
             {
@@ -114,7 +114,7 @@ namespace Evolution.Game
         public static int MemorialsShown, RaidFires;
         void MemorialStone(Transform parent, Memorial m, Tribe t)
         {
-            var stone = StructureVisuals.Mat("stacked_stone_wall", 0.9f, new Color(0.95f, 0.93f, 0.9f));
+            var stone = StructureVisuals.Mat("stacked_stone_wall", 0.9f, new Color(1.2f, 1.18f, 1.14f), 0.08f, "Building", 0.85f);
             float yaw = (m.year * 53 + t.id * 17) % 360;
             var q = Quaternion.Euler(0, yaw, 0);
             Part(parent, PrimitiveType.Cube, stone, Ground(m.pos, 0.12f), new Vector3(1.6f, 0.3f, 1.1f), q);

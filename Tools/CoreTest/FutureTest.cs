@@ -46,6 +46,7 @@ static class FutureTest
             }
         }
         if (Simulation.Profiling) for (int i = 0; i < Simulation.Prof.Length; i++) Console.WriteLine($"  {Simulation.ProfNames[i]}: {Simulation.Prof[i] / (double)System.Diagnostics.Stopwatch.Frequency:0.0}s");
+        if (Simulation.Profiling) for (int i = 0; i < 11; i++) Console.WriteLine($"  animal {(i < 10 ? ((Species)i).ToString() : "feelings")}: {Simulation.ProfA[i] / (double)System.Diagnostics.Stopwatch.Frequency:0.0}s over {Simulation.CountA[i]} ticks");
         Console.WriteLine($"end Y{sim.world.Year}: transcended {sim.transcended} ({sim.transcendedYear}), ideas {sim.everDiscovered.Count}");
         {
             // a long game must save and load whole

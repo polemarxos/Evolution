@@ -118,7 +118,7 @@ namespace Evolution.Core
         public int partnerId = -1;
         /// <summary>Courting (People.cs): whom, since when, for how many days, and no new courtship before this day. A youth's master and craft, a master's apprentice. Not saved: they start again after a load.</summary>
         [NonSerialized] public int courting = -1, courtFrom, courtDays, courtCool, masterId = -1, masterOf = -1;
-        [NonSerialized] public Idea masterCraft;
+        [NonSerialized] public Idea masterCraft; [NonSerialized] public bool wasApprentice;
         public int tribe;
         public bool alive = true;
         public string causeOfDeath;

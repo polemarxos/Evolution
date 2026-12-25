@@ -119,7 +119,7 @@ namespace Evolution.Game
             bool daylight = TestDay || TestSea || (h > 6.2f && h < 19.5f);
             float temp = world.TemperatureAt(c2);
             float alt = cp.y - world.HeightAt(c2);
-            scan -= dt;
+            scan -= Mathf.Min(Time.unscaledDeltaTime, 0.25f);      // looking around goes on while the test holds the animals still
             bool rescan = scan <= 0f; if (rescan) scan = 2f;
             Whale(c2, cp, dt, t, daylight && alt < 300f, rescan);
             DolphinPod(c2, cp, dt, t, daylight && alt < 200f && (TestSea || day > 60 && day < 270), rescan);

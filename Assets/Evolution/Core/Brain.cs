@@ -384,6 +384,39 @@ namespace Evolution.Core
 
             // ---- people
             float hrP = world.HourOfDay;
+            // something new has been found: the finder shows it, and everyone near comes to see
+            {
+                var sh = ShowingOf(p.tribe);
+                if (sh != null && !IsAsleep(p))
+                {
+                    var finder = Get(sh.who);
+                    if (finder != null && finder.alive)
+                    {
+                        if (p.id == sh.who) Add(1.3f, ActionKind.Socialize, sh.at, $"Look, all of you! {ShowWords(sh.idea)}", 60);
+                        else if (Vec2.Dist(p.pos, sh.at) < 450f && p.hunger < 0.85f && p.thirst < 0.85f && p.fear < 0.6f)
+                        {
+                            float a = (p.id * 2.399f) % 6.283f;
+                            var spot = sh.at + new Vec2((float)Math.Cos(a), (float)Math.Sin(a)) * (2.2f + (p.id % 3) * 0.7f);
+                            Add(1.15f, ActionKind.Socialize, spot, $"{finder.name} has found something new! Show us!", 50, other: finder);
+                        }
+                    }
+                }
+            }
+            // a ceremony at home: a chief named, a crown, an election
+            if (InCeremony(tribe) && !IsAsleep(p) && distHome < 600 && p.AgeYears >= 4f && p.hunger < 0.85f)
+            {
+                var lead = Get(tribe.leaderId);
+                if (lead != null)
+                {
+                    if (p.id == lead.id) Add(1.25f, ActionKind.Socialize, tribe.home + new Vec2(0f, 3.5f), tribe.ceremony == "vote" ? "Thank you, all of you. I will not let you down." : tribe.ceremony == "crown" ? "Before you all, I take the crown." : "I will lead you as well as I can.", 60);
+                    else
+                    {
+                        float a = (p.id * 2.399f) % 3.14f + 3.3f;      // a half-ring facing the leader
+                        var spot = tribe.home + new Vec2(0f, 3.5f) + new Vec2((float)Math.Cos(a), (float)Math.Sin(a)) * (4f + (p.id % 4) * 1.1f);
+                        Add(1.1f, ActionKind.Socialize, spot, tribe.ceremony == "vote" ? $"Let us hear what {lead.name} says." : tribe.ceremony == "crown" ? $"Long live {lead.name}!" : $"{lead.name} is our chief now.", 60, other: lead);
+                    }
+                }
+            }
             // courting: an evening walk with the one they are courting
             if (p.courting >= 0 && hrP > 17f && hrP < 21.5f && distHome < 300 && p.hunger < 0.6f)
             {
@@ -566,7 +599,7 @@ namespace Evolution.Core
         }
 
         /// <summary>True if both points are on the main island, or both on the same small island.</summary>
-        bool OnSameLand(Vec2 a, Vec2 b)
+        public bool OnSameLand(Vec2 a, Vec2 b)
         {
             int la = LandOf(a), lb = LandOf(b);
             if (la >= 0 && lb >= 0) return la == lb;

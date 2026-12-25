@@ -20,6 +20,8 @@ namespace Evolution.Core
             return true;
         }
 
+        public static readonly long[] ProfA = new long[11]; public static readonly long[] CountA = new long[11];
+        const int FarStep = 5;
         void TickAnimals()
         {
             // only once a band has grown past the iron age: the small early bands live off the wild herds and are
@@ -37,10 +39,13 @@ namespace Evolution.Core
                 // Wild animals far from everyone (people and the watching camera) move in three-minute steps: a late
                 // game has hundreds of animals and ticking each every minute was over half of the simulation's time.
                 // (checked on every step it takes, so someone walking up finds it back at full pace within three minutes)
-                if ((a.far && (world.minute + a.id) % 3 == 0) || (world.minute + a.id) % 10 == 0) a.far = lod && a.ownerTribe < 0 && world.minute >= a.fleeUntil && NobodyNear(a.pos, 900f);
-                if (a.far && (world.minute + a.id) % 3 != 0) continue;
-                stepMul = a.far ? 3f : 1f;
-                if ((world.minute + a.id) % 10 == 0) AnimalFeelings(a);
+                // (five-minute steps far away since round three: big late worlds spent most of their time on unseen herds)
+                if ((a.far && (world.minute + a.id) % FarStep == 0) || (world.minute + a.id) % 10 == 0) a.far = lod && a.ownerTribe < 0 && world.minute >= a.fleeUntil && NobodyNear(a.pos, 700f);
+                if (a.far && (world.minute + a.id) % FarStep != 0) continue;
+                stepMul = a.far ? FarStep : 1f;
+                long pt = Profiling ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+                if ((world.minute + a.id) % (a.far ? 30 : 10) == 0) AnimalFeelings(a);
+                if (Profiling) { long n1 = System.Diagnostics.Stopwatch.GetTimestamp(); ProfA[10] += n1 - pt; pt = n1; }
                 switch (a.species)
                 {
                     case Species.Deer: TickDeer(a); break;
@@ -50,6 +55,7 @@ namespace Evolution.Core
                     case Species.Bear: TickBear(a); break;
                     default: TickGrazer(a); break;
                 }
+                if (Profiling) { ProfA[(int)a.species] += System.Diagnostics.Stopwatch.GetTimestamp() - pt; CountA[(int)a.species]++; }
             }
         }
 

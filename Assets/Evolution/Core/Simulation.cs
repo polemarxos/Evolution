@@ -23,6 +23,9 @@ namespace Evolution.Core
         public readonly HashSet<Idea> written = new HashSet<Idea>();
         public Era era;
         public int leaderId = -1;
+        /// <summary>How the tribe is ruled (saved), the house that rules a kingdom, since when, and the laws it has made.</summary>
+        public Rule rule; public int dynastyId = -1, ruleSince; public List<string> laws = new List<string>();
+        [NonSerialized] public long ceremonyUntil; [NonSerialized] public string ceremony;
         public readonly List<Myth> myths = new List<Myth>();
         public readonly HashSet<int> visitedIslets = new HashSet<int>();
         public readonly List<ToolRecord> tools = new List<ToolRecord>();
@@ -965,6 +968,9 @@ namespace Evolution.Core
                 YearlyTowns();
                 YearlyCulture();
                 YearlyRecovery();
+                YearlyPolitics();
+                YearlyMigration();
+                YearlyForestry();
                 foreach (var t in tribes) if (!t.extinct) ChooseLeader(t);
             }
             membersMinute = -1;
@@ -1399,6 +1405,7 @@ namespace Evolution.Core
                 foreach (var m in t.myths) nt.myths.Add(m);
                 tribes.Add(nt);
                 SplitBeliefs(t, nt);
+                nt.rule = t.rule == Rule.Kingdom ? Rule.Chiefdom : t.rule;      // the ones who leave a crown behind follow a chief of their own
                 relations[(t.id, nt.id)] = 0.6f;
                 foreach (var it in t.store.Keys.ToList()) { int half = t.Stock(it) / 3; if (half > 0) { t.Take(it, half); nt.Put(it, half); } }
                 bool canMakeFire = leavers.Any(p => p.Knows(Idea.FireBySparks) || p.Knows(Idea.FireByFriction));

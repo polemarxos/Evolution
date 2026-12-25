@@ -56,6 +56,7 @@ namespace Evolution.Core
         {
             var members = Members(t.id).Where(p => p.AgeYears >= 20).ToList();
             if (members.Count < 4) return;
+            if (KingdomSuccession(t)) return;
             Person best = null; float bestScore = float.MinValue;
             foreach (var p in members)
             {
@@ -65,7 +66,7 @@ namespace Evolution.Core
                 if (respect > bestScore) { bestScore = respect; best = p; }
             }
             // once a town has laws, printing and a parliament of sorts, the leader is chosen by vote every four years
-            if (best != null && InTown(t) && TribeHas(t.id, Idea.Laws) && TribeHas(t.id, Idea.Printing))
+            if (best != null && t.rule == Rule.Republic)
             {
                 if (world.Year % 4 != 0) return;
                 var rival = members.Where(p => p != best && p.IsAdult).OrderByDescending(p => p.genes.sociability + p.IQ * 0.01f).FirstOrDefault();
@@ -74,7 +75,7 @@ namespace Evolution.Core
                 chronicle.Add(world, EventKind.Tribe, rival != null
                     ? $"{t.name} voted. {best.name} won with {share:0}% against {rival.name}."
                     : $"{t.name} voted. {best.name} was chosen to lead them.", best);
-                if (best.id != t.leaderId) best.Think(world.minute, "They voted for me. Now I have to keep my promises.", "elected");
+                if (best.id != t.leaderId) { best.Think(world.minute, "They voted for me. Now I have to keep my promises.", "elected"); Ceremony(t, "vote", $"{best.name} won the vote. We go to hear the speech."); }
                 t.leaderId = best.id;
                 return;
             }
@@ -82,6 +83,13 @@ namespace Evolution.Core
             {
                 var old = Get(t.leaderId);
                 t.leaderId = best.id;
+                if (t.rule == Rule.Kingdom)
+                {
+                    t.dynastyId = best.id;
+                    chronicle.Add(world, EventKind.Tribe, $"The old royal line of {t.name} has died out. {best.name} was crowned, and a new house rules.", best);
+                    Ceremony(t, "crown", $"Today {best.name} is crowned. We all go to see it.");
+                    return;
+                }
                 chronicle.Add(world, EventKind.Tribe, old != null && old.alive ? $"{best.name} is now the leader of {t.name} instead of {old.name}." : $"The people of {t.name} now follow {best.name}.", best);
                 best.Think(world.minute, "The others look to me when we must decide. I must choose well for all of us.", "leader");
             }

@@ -116,6 +116,7 @@ namespace Evolution.Game
             gameObject.AddComponent<CityView>().Init(sim);
             gameObject.AddComponent<AgeLife>().Init(sim);
             gameObject.AddComponent<SeaTrade>().Init(sim);
+            gameObject.AddComponent<Caravans>().Init(sim);
             gameObject.AddComponent<SkyExtras>().Init(world);
             if (GetComponent<SpaceView>() == null) gameObject.AddComponent<SpaceView>();
         }
@@ -1536,6 +1537,7 @@ namespace Evolution.Game
         void RebuildSimNodes()
         {
             simNodes.Clear();
+            int falls = 0;      // a town's year of felling arrives all at once: only a few are seen to fall
             foreach (var n in world.nodes)
             {
                 if (!n.alive) continue;
@@ -1553,7 +1555,7 @@ namespace Evolution.Game
                         {
                             simNodes.Add(ArtLibrary.Rock("tree_stump_01", Color.white, "", 50f), Ground(p, 0.1f), yaw, sc * 0.9f);
                             // it was standing a moment ago: let it fall
-                            if (standingTrees.Remove(n.id) && initialised) FellTree(pine ? ArtLibrary.Conifer(1 + v % 3) : ArtLibrary.Broadleaf(1 + v), Ground(p, 0.3f), yaw, sc);
+                            if (standingTrees.Remove(n.id) && initialised && falls++ < 4) FellTree(pine ? ArtLibrary.Conifer(1 + v % 3) : ArtLibrary.Broadleaf(1 + v), Ground(p, 0.3f), yaw, sc);
                             break;
                         }
                         standingTrees.Add(n.id);

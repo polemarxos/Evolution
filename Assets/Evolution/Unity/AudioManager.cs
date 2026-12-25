@@ -546,6 +546,7 @@ namespace Evolution.Game
             }
 
             NightAndSpringCalls(cp, c2, hour, day, paused, greenF, altitude);
+            SoundsOfLife(cp, c2, hour, paused, greenF, altitude);
             UpdateMusic(day);
         }
 
@@ -580,6 +581,63 @@ namespace Evolution.Game
                     var at = new Vector3(cp.x + Mathf.Cos(a) * d, 0f, cp.z + Mathf.Sin(a) * d); at.y = world.HeightAt(new Vec2(at.x, at.z)) + 8f;
                     PlaySynth(SfxSynth.Cuckoo(Random.Range(0, 2)), at, 0.4f, Random.Range(0.97f, 1.03f), 250f);
                 }
+            }
+        }
+
+        // ------------------------------------------------------------ birdsong, feasts, crowds and hooves
+
+        float songTimer, clapTimer, hoofTimer; int lastCeremony = -1, lastShowing = -1;
+        public static int Songs, Claps, Cheers;
+        /// <summary>Songbirds in the trees by season and hour (a dawn chorus in spring, a robin alone in winter), clapping
+        /// at a feast, a cheer when a chief is named or a crown put on, and hooves on the trade roads.</summary>
+        void SoundsOfLife(Vector3 cp, Vec2 c2, float hour, float paused, float greenF, float altitude)
+        {
+            if (paused < 0.9f || altitude > 0.5f || SpaceView.Active) return;
+            float dt = Time.unscaledDeltaTime;
+            float doy = world.DayOfYear;
+            songTimer -= dt;
+            if (songTimer <= 0f)
+            {
+                bool spring = doy > 35f && doy < 170f, winter = world.Season == Season.Winter;
+                bool dawn = hour > 4.8f && hour < 8.5f, dusk = hour > 18.5f && hour < 21f, dayT = hour > 8.5f && hour < 18.5f;
+                float rate = (dawn ? (spring ? 3.5f : 1.6f) : dusk ? 1.2f : dayT ? 0.6f : 0f) * (winter ? 0.3f : 1f) * (world.raining ? 0.2f : 1f) * Mathf.Clamp01(greenF * 1.6f);
+                songTimer = rate > 0.01f ? Random.Range(1.5f, 6f) / rate : 8f;
+                if (rate > 0.01f)
+                {
+                    int kind = winter ? 1 : Random.Range(0, 4);
+                    float a = Random.Range(0f, Mathf.PI * 2f), d = Random.Range(12f, 70f);
+                    var at = new Vector3(cp.x + Mathf.Cos(a) * d, 0f, cp.z + Mathf.Sin(a) * d); at.y = world.HeightAt(new Vec2(at.x, at.z)) + Random.Range(3f, 9f);
+                    PlaySynth(SfxSynth.Songbird(kind, Random.Range(0, 4)), at, kind == 3 ? 0.22f : 0.3f, Random.Range(0.96f, 1.04f), 110f);
+                    Songs++;
+                }
+            }
+            // the tribe nearest the camera
+            Tribe near = null; float nd = 140f * 140f;
+            foreach (var t in sim.tribes) { if (t.extinct) continue; float d = Vec2.SqrDist(t.home, c2); if (d < nd) { nd = d; near = t; } }
+            if (near == null) return;
+            var home = WorldView.ToWorld(world, near.home, 1.5f);
+            // a feast: hands clapping to the music
+            clapTimer -= dt;
+            if (clapTimer <= 0f)
+            {
+                clapTimer = 3.6f;
+                int dancing = 0;
+                foreach (var p in sim.Members(near.id)) if (p.action.kind == ActionKind.Dance && p.action.arrived) dancing++;
+                if (dancing >= 3) { PlaySynth(SfxSynth.Clapping(near.id % 3), home, Mathf.Clamp01(0.15f + dancing * 0.04f), 1f, 90f); Claps++; }
+            }
+            // a ceremony or a showing begins: the crowd cheers
+            int cer = sim.InCeremony(near) ? (int)(near.ceremonyUntil / 60) : -1;
+            if (cer >= 0 && cer != lastCeremony && Mathf.Repeat(hour, 24f) > 9.5f) { lastCeremony = cer; PlaySynth(SfxSynth.Cheer(Random.Range(0, 3)), home, 0.6f, 1f, 150f); Cheers++; }
+            var sh = sim.ShowingOf(near.id);
+            int shk = sh != null ? sh.who * 100 + (int)sh.idea : -1;
+            if (sh != null && shk != lastShowing && sim.world.minute > sh.until - 70) { lastShowing = shk; PlaySynth(SfxSynth.Cheer(2), WorldView.ToWorld(world, sh.at, 1.5f), 0.35f, 1.15f, 90f); Cheers++; }
+            // hooves on the road
+            hoofTimer -= dt;
+            if (hoofTimer <= 0f)
+            {
+                hoofTimer = 2.4f;
+                if (Caravans.Shown > 0 && Caravans.FirstHooves && Caravans.FirstCaravan != Vector3.zero && (Caravans.FirstCaravan - cp).sqrMagnitude < 60f * 60f)
+                    PlaySynth(SfxSynth.Hooves(near.era >= Era.MillsAndPrint), Caravans.FirstCaravan, 0.45f, Random.Range(0.95f, 1.05f), 60f);
             }
         }
 

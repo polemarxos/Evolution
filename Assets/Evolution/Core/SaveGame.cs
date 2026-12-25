@@ -12,7 +12,7 @@ namespace Evolution.Core
     public static class SaveGame
     {
         const int Magic = 0x45564F31;   // "EVO1"
-        const int Version = 11;
+        const int Version = 12;
 
         public class Info
         {
@@ -97,6 +97,14 @@ namespace Evolution.Core
                 w.Write(sim.firstYear.Count); foreach (var kv in sim.firstYear) { w.Write((int)kv.Key); w.Write(kv.Value); }
                 w.Write(world.carbon); w.Write(sim.transcended); w.Write(sim.transcendedYear); w.Write(world.seaRise);
                 w.Write(sim.worldHistory.Count); foreach (var h in sim.worldHistory) { w.Write(h.year); w.Write(h.town); w.Write(h.carbon); w.Write(h.sea); w.Write(h.towns); }
+                // v12: how each tribe is ruled, its laws, and its hard times and memorials
+                foreach (var t in sim.tribes)
+                {
+                    w.Write((byte)t.rule); w.Write(t.dynastyId); w.Write(t.ruleSince);
+                    w.Write(t.laws?.Count ?? 0); if (t.laws != null) foreach (var l in t.laws) w.Write(l);
+                    w.Write(t.raidedDay); w.Write(t.lossKind ?? ""); w.Write(t.lossDay); w.Write(t.lossDead);
+                    w.Write(t.memorials?.Count ?? 0); if (t.memorials != null) foreach (var m in t.memorials) { WriteVec(w, m.pos); w.Write(m.year); w.Write(m.what ?? ""); }
+                }
             }
         }
 
@@ -286,6 +294,20 @@ namespace Evolution.Core
                 if (version >= 9) world.seaRise = r.ReadSingle();
                 if (version >= 10) { int nh = r.ReadInt32(); for (int i = 0; i < nh; i++) sim.worldHistory.Add((r.ReadInt32(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadInt32())); }
                 if (version < 11) sim.RebuildLives();
+                if (version >= 12)
+                    foreach (var t in sim.tribes)
+                    {
+                        t.rule = (Rule)r.ReadByte(); t.dynastyId = r.ReadInt32(); t.ruleSince = r.ReadInt32();
+                        int nl = r.ReadInt32(); t.laws = new List<string>(); for (int i = 0; i < nl; i++) t.laws.Add(r.ReadString());
+                        t.raidedDay = r.ReadInt32(); string lk = r.ReadString(); t.lossKind = lk.Length > 0 ? lk : null; t.lossDay = r.ReadInt32(); t.lossDead = r.ReadInt32();
+                        int nm = r.ReadInt32(); t.memorials = new List<Memorial>(); for (int i = 0; i < nm; i++) t.memorials.Add(new Memorial { pos = ReadVec(r), year = r.ReadInt32(), what = r.ReadString() });
+                    }
+                else
+                    foreach (var t in sim.tribes)
+                    {
+                        // older saves: a people already in its kingdom or republic years gets the rule that fits
+                        t.rule = sim.RuleForAge(t);
+                    }
                 return sim;
             }
         }

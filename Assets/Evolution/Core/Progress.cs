@@ -61,6 +61,7 @@ namespace Evolution.Core
         float InventionBoost(int tribe)
         {
             float b = 1f;
+            if (tribe >= 0 && tribe < tribes.Count && LeaderTrait(tribes[tribe]) == "wise") b *= 1.1f;      // a curious leader keeps the clever ones at it
             if (TribeHas(tribe, Idea.Writing)) b *= 1.3f;
             if (TribeHas(tribe, Idea.Mathematics)) b *= 1.4f;
             if (TribeHas(tribe, Idea.Printing)) b *= 1.5f;
