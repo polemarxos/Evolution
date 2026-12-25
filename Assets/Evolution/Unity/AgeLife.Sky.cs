@@ -94,7 +94,7 @@ namespace Evolution.Game
             var glass = new Material(Shader.Find("Standard")) { name = "DomeGlass" };
             glass.SetFloat("_Mode", 3f); glass.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.One); glass.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
             glass.SetInt("_ZWrite", 0); glass.EnableKeyword("_ALPHAPREMULTIPLY_ON"); glass.renderQueue = 3000;
-            glass.SetColor("_Color", new Color(0.7f, 0.85f, 0.95f, 0.18f)); glass.SetFloat("_Glossiness", 0.95f);
+            glass.SetColor("_Color", new Color(0.55f, 0.7f, 0.8f, 0.1f)); glass.SetFloat("_Glossiness", 0.7f);      // less mirror: at 0.95 the dome read as a white shell in daylight
             var dome = P(tr, PrimitiveType.Sphere, glass, new Vector3(0, 0, 0), new Vector3(70f, 44f, 70f), default, false);
             P(tr, PrimitiveType.Cylinder, Paint(new Color(0.8f, 0.82f, 0.85f), 0.5f), new Vector3(0, 0.5f, 0), new Vector3(71f, 0.5f, 71f));
             // towers and gardens under the glass

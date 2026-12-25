@@ -84,6 +84,20 @@ bleating, horses, boars snuffling, deer barking when people come close and stags
 the fields, and the wind in the leaves when you're under the trees. Temple bells ring the hours and steamers sound their horns. The game keeps a copy of the world
 every ten years so you can go back, and photo mode has black and white, sepia and film filters.
 
+The sky does its own thing too. Every few decades a comet hangs over the island for a few weeks, there's a
+meteor shower in August, and now and then the sun goes out at midday or the full moon turns copper red, which
+people remember and the old ones tell stories about for years. Whales blow out at sea, dolphins jump alongside,
+seals haul out on the rocks and slide off when someone walks up, gulls follow the boats in. Wolves howl with their
+heads up and the rest of the pack joins in, foxes have cubs in spring, egrets ride on the cattle, toads cross on
+wet spring nights and everybody leaves muddy prints after rain. The camp fire burns down to coals late at night,
+throws sparks when someone feeds it and casts people's shadows; one grown-up sits up keeping watch, the small kids
+nod off where they sit and the dogs curl up by the embers. Faces go red in the cold, the fair ones freckle, the old
+ones line and go grey at the temples first, and in the stone age people paint ochre on their cheeks to dance.
+Every later age has its own street life round the town you're looking at: potters, processions, ox carts and
+washing at the river; windmills, maypoles, shepherds and funerals; lamplighters, barges, brass bands and kites;
+joggers, ice-cream vans, concerts and helicopters; drones, holograms and air taxis; and at the very end starships
+leaving at dawn, a second moon, and the lights going up.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.
