@@ -2366,7 +2366,7 @@ namespace Evolution.Game
             foreach (var (ia, ib) in sim.TradeRoutes)
             {
                 if (ia >= sim.tribes.Count || ib >= sim.tribes.Count || !clearedRoutes.Add((ia, ib))) continue;
-                ClearRoads(new List<(Vec2, Vec2)> { (sim.tribes[ia].home, sim.tribes[ib].home) }, 2f);
+                ClearRoads(new List<(Vec2, Vec2)> { (sim.tribes[ia].home, sim.tribes[ib].home) }, 3.5f);
             }
         }
         public void RefreshVillage() { var v = GetComponent<VillageView>(); if (v != null) v.ForceUpdate(); }

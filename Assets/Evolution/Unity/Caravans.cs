@@ -86,8 +86,8 @@ namespace Evolution.Game
         GameObject BuildRoad(List<Vector3> path, int stage)
         {
             float half = stage <= 1 ? 1.4f : stage == 2 ? 2.2f : 3.2f;
-            Material m = stage <= 1 ? StructureVisuals.Mat("clay_plaster", 3f, new Color(0.46f, 0.38f, 0.28f), 0.03f)
-                       : stage == 2 ? StructureVisuals.Mat("stacked_stone_wall", 1.2f, new Color(0.62f, 0.6f, 0.56f), 0.1f)
+            Material m = stage <= 1 ? StructureVisuals.Mat("clay_plaster", 3f, new Color(0.66f, 0.56f, 0.43f), 0.03f)
+                       : stage == 2 ? StructureVisuals.Mat("stacked_stone_wall", 1.2f, new Color(0.9f, 0.87f, 0.82f), 0.1f, "Building", 0.6f)
                        : StructureVisuals.Mat("clay_plaster", 4f, new Color(0.3f, 0.29f, 0.28f), 0.12f);
             var go = new GameObject("Trade road"); go.transform.SetParent(transform, false);
             var v = new List<Vector3>(); var t = new List<int>(); var uv = new List<Vector2>();
@@ -201,6 +201,7 @@ namespace Evolution.Game
         {
             if (routes.TryGetValue((-1, stage), out var old)) { Drop(old); routes.Remove((-1, stage)); }
             var ta = new Tribe { home = a, era = era }; var tb = new Tribe { home = b, era = era };
+            GetComponent<WorldView>()?.ClearRoads(new List<(Vec2, Vec2)> { (a, b) }, 3.5f);      // a real road is cleared of trees as it is worn
             var r = Build(ta, tb, era, "test" + stage, 77 + stage);
             routes[(-1, stage)] = r;
             if (r.path.Count < 2) return Vector3.zero;
