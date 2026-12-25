@@ -46,16 +46,21 @@ namespace Evolution.Game
             float doy = world.DayOfYear, hour = world.HourOfDay;
             // fox cubs: born in early spring, out playing at the den mouth from late April to midsummer, near dusk and dawn
             bool cubTime = TestCubs || (doy > 110f && doy < 185f && (hour > 17f || hour < 8f));
-            if (b.species == Species.Fox && b.animalId % 2 == 0)
+            // bear cubs: two, with the she-bear from late spring to autumn, by day
+            bool bearCubs = b.species == Species.Bear && b.animalId % 2 == 0 && (TestCubs || doy > 110f && doy < 280f && hour > 7f && hour < 19f);
+            if (b.species == Species.Bear && b.animalId % 2 == 0) { cubTime = bearCubs; }
+            if ((b.species == Species.Fox || b.species == Species.Bear) && b.animalId % 2 == 0)
             {
-                if (cubTime && b.cubs == null && foxPrefab != null)
+                var cubPrefab = b.species == Species.Fox ? foxPrefab : b.prefab;
+                int nCubs = b.species == Species.Fox ? 3 : 2;
+                if (cubTime && b.cubs == null && cubPrefab != null)
                 {
                     b.cubs = new List<Transform>();
-                    for (int i = 0; i < 3; i++)
+                    for (int i = 0; i < nCubs; i++)
                     {
-                        var c = Instantiate(foxPrefab, b.rig.root.transform.parent, false);
+                        var c = Instantiate(cubPrefab, b.rig.root.transform.parent, false);
                         c.name = "FoxCub";
-                        float s = b.rig.scale * 0.42f;
+                        float s = b.rig.scale * (b.species == Species.Bear ? 0.36f : 0.42f);
                         c.transform.localScale = Vector3.one * s;
                         foreach (var col in c.GetComponentsInChildren<Collider>()) Destroy(col);
                         foreach (var r in c.GetComponentsInChildren<Renderer>())
@@ -78,7 +83,8 @@ namespace Evolution.Game
                         c.gameObject.SetActive(cubTime);
                         if (!cubTime) continue;
                         // round and round their mother, pouncing on each other
-                        float a = t * (0.9f + i * 0.25f) + i * 2.1f, r = 1.1f + 0.5f * Mathf.Sin(t * 0.7f + i);
+                        float spread = b.species == Species.Bear ? 2.2f : 1f;
+                        float a = t * (0.9f + i * 0.25f) / spread + i * 2.1f, r = (1.1f + 0.5f * Mathf.Sin(t * 0.7f + i)) * spread;
                         var at = b.rig.root.transform.position + new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r);
                         at.y = world.HeightAt(new Vec2(at.x, at.z)) + Mathf.Max(0f, Mathf.Sin(t * 5f + i * 1.7f)) * 0.12f;
                         c.position = at;

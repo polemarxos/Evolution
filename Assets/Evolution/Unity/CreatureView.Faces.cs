@@ -119,7 +119,7 @@ namespace Evolution.Game
             if (p.tribe < 0 || p.tribe >= sim.tribes.Count) return false;
             var t = sim.tribes[p.tribe];
             float h = world.HourOfDay;
-            if ((int)t.era > 1 || !t.HasFire || !(h > 21f || h < 1.5f) || p.AgeYears < 18f || p.AgeYears > 50f) return false;
+            if (((int)t.era > 1 && !sim.Raided(t)) || !t.HasFire || !(h > 21f || h < 1.5f) || p.AgeYears < 18f || p.AgeYears > 50f) return false;
             if (Vec2.Dist(p.pos, t.fire.pos) > 9f) return false;
             long hr = world.minute / 60;
             if (!watch.TryGetValue(t.id, out var w) || w.hour != hr)
@@ -155,18 +155,20 @@ namespace Evolution.Game
         void HandsToFire(Vector3 camPos)
         {
             WarmHands = 0;
+            int[] why = new int[6];
             float h = world.HourOfDay;
             foreach (var kv in bodies)
             {
                 var b = kv.Value;
-                if (!b.rig.root.activeSelf || b.upperArmL == null || b.upperArmR == null || b.carried) continue;
-                if ((b.rig.root.transform.position - camPos).sqrMagnitude > 40f * 40f) continue;
+                if (!b.rig.root.activeSelf || b.upperArmL == null || b.upperArmR == null || b.carried) { why[0]++; continue; }
+                if ((b.rig.root.transform.position - camPos).sqrMagnitude > 40f * 40f) { why[1]++; continue; }
                 var p = sim.Get(kv.Key);
-                if (p == null || p.action.kind != ActionKind.WarmUp || p.AgeYears < 4f || b.babyMode != 0 || StoryTeller(p)) continue;
-                if (world.TemperatureAt(p.pos) > 12f && !(h > 20f || h < 6f)) continue;
+                if (p == null || p.action.kind != ActionKind.WarmUp) { why[2]++; continue; }
+                if (p.AgeYears < 4f || b.babyMode != 0 || StoryTeller(p)) { why[3]++; continue; }
+                if (world.TemperatureAt(p.pos) > 12f && !(h > 20f || h < 6f)) { why[4]++; continue; }
                 Fire near = null; float nd = 4.5f * 4.5f;
                 foreach (var f in world.fires) if (f.alive && f.kind != FireKind.Wild) { float d = Vec2.SqrDist(f.pos, p.pos); if (d < nd) { nd = d; near = f; } }
-                if (near == null) continue;
+                if (near == null) { why[5]++; continue; }
                 var fp = WorldView.ToWorld(world, near.pos, 0.6f);
                 var rot = b.rig.facing;
                 var toF = fp - b.rig.root.transform.position; toF.y = 0f; if (toF.sqrMagnitude < 0.01f) continue;
@@ -182,6 +184,8 @@ namespace Evolution.Game
                 TwoBoneIK(b.upperArmR, b.lowerArmR, b.handR, r, rot * Vector3.right + Vector3.down, wave);
                 WarmHands++;
             }
+            WarmWhy = $"inactive {why[0]} far {why[1]} not warming {why[2]} child/story {why[3]} warm day {why[4]} no fire {why[5]}";
         }
+        public static string WarmWhy = "";
     }
 }

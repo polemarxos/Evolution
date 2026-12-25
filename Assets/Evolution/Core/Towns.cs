@@ -195,7 +195,7 @@ namespace Evolution.Core
                     float lost = t.townsfolk * rng.Range(0.12f, 0.3f); t.townsfolk -= lost;
                     chronicle.Add(world, EventKind.Danger, $"The plague came to {t.name}. Carts went through the streets for the dead; about {(int)lost:N0} people died.", null, t.home);
                     if (!epidemic) { epidemic = true; epidemicUntil = world.Day + rng.Range(30, 80); var first = Members(t.id).FirstOrDefault(); if (first != null) { first.sickness = 0.6f; first.contagious = true; } }
-                    OnDisaster?.Invoke("plague", t);
+                    OnDisaster?.Invoke("plague", t); MarkLoss(t, "plague", (int)lost);
                 }
                 if (t.era >= Era.Industry && t.dirtyPower > 0.2f && rng.Chance(0.025f))
                 {
@@ -204,7 +204,7 @@ namespace Evolution.Core
                     chronicle.Add(world, EventKind.Danger, rng.Chance(0.5f)
                         ? $"A boiler exploded in the works of {t.name}. {dead} workers were killed."
                         : $"Fire swept through a factory of {t.name}. {dead} people died before it was put out.", null, t.home);
-                    OnDisaster?.Invoke("accident", t);
+                    OnDisaster?.Invoke("accident", t); MarkLoss(t, "fire", dead);
                 }
                 if (TribeHas(t.id, Idea.Electricity) && rng.Chance(TribeHas(t.id, Idea.FusionPower) ? 0.005f : TribeHas(t.id, Idea.Computers) ? 0.02f : 0.04f))
                 {
@@ -223,7 +223,7 @@ namespace Evolution.Core
                     float share = TribeHas(t.id, Idea.GeneEditing) ? 0.003f : TribeHas(t.id, Idea.Genetics) ? 0.008f : TribeHas(t.id, Idea.Vaccines) ? 0.02f : 0.05f;
                     float lost = t.townsfolk * share; t.townsfolk -= lost; total += lost;
                     t.quietUntil = world.minute + 40L * World.MinutesPerDay;
-                    OnDisaster?.Invoke("pandemic", t);
+                    OnDisaster?.Invoke("pandemic", t); MarkLoss(t, "sickness", (int)lost);
                 }
                 if (!epidemic) { epidemic = true; epidemicUntil = world.Day + rng.Range(60, 150); var first = people.FirstOrDefault(p => p.alive); if (first != null) { first.sickness = 0.5f; first.contagious = true; } }
                 chronicle.Add(world, EventKind.Danger, $"A new sickness flew from town to town with the aeroplanes. Schools closed, streets emptied; about {(int)total:N0} people died before it passed.");

@@ -274,6 +274,45 @@ namespace Evolution.Game
             }, 5100 + variant);
         }
 
+        /// <summary>A short phrase on an instrument of the age: 0 drum and bone flute, 1 lyre, 2 fiddle, 3 accordion,
+        /// 4 guitar, 5 far-future synth. Variants pick the tune.</summary>
+        public static AudioClip Tune(int instrument, int variant)
+        {
+            int[][] tunes = { new[] { 0, 2, 4, 2, 5, 4, 2, 0 }, new[] { 4, 5, 7, 5, 4, 2, 0, 2 }, new[] { 0, 4, 7, 9, 7, 4, 2, 4 } };
+            var tune = tunes[variant % tunes.Length];
+            float root = instrument == 0 ? 520f : instrument == 1 ? 330f : instrument == 2 ? 440f : instrument == 3 ? 262f : instrument == 4 ? 196f : 262f;
+            int[] scale = { 0, 2, 4, 5, 7, 9, 11, 12, 14, 16 };
+            float noteLen = instrument == 2 ? 0.26f : 0.32f;
+            var drum = new Filter(160f, 120f);
+            return Make("tune" + instrument + "_" + variant, noteLen * tune.Length + 0.4f, (i, r) =>
+            {
+                float t = i / (float)Rate;
+                int k = Mathf.Min(tune.Length - 1, (int)(t / noteLen)); float u = t - k * noteLen;
+                float f = root * Mathf.Pow(2f, scale[Mathf.Clamp(tune[k], 0, scale.Length - 1)] / 12f);
+                float ph = 2f * Mathf.PI * f * t, v;
+                switch (instrument)
+                {
+                    case 0: // bone flute over a skin drum on every other note
+                        v = (Mathf.Sin(ph) * 0.6f + Noise(r) * 0.05f) * Mathf.Min(1f, u * 30f) * Mathf.Exp(-u * 2f) * 0.6f;
+                        if (k % 2 == 0) v += drum.Run(Noise(r)) * Mathf.Exp(-u * 18f) * 4f;
+                        break;
+                    case 1: case 4: // plucked strings: lyre, guitar
+                        v = (Mathf.Sin(ph) + 0.5f * Mathf.Sin(ph * 2f) + 0.25f * Mathf.Sin(ph * 3f)) * Mathf.Exp(-u * (instrument == 1 ? 5f : 3.5f)) * 0.45f;
+                        break;
+                    case 2: // bowed fiddle: a sawtooth swelling with vibrato
+                        { float vib = 1f + 0.006f * Mathf.Sin(t * 34f); float saw = 2f * ((f * vib * t) % 1f) - 1f; v = saw * Mathf.Min(1f, u * 12f) * 0.25f; }
+                        break;
+                    case 3: // accordion: reedy chord
+                        { float sq(float x) => Mathf.Sign(Mathf.Sin(x)) * 0.5f + Mathf.Sin(x) * 0.5f; v = (sq(ph) + sq(ph * 1.2599f) * 0.6f + sq(ph * 1.4983f) * 0.5f) * Mathf.Min(1f, u * 20f) * 0.18f; }
+                        break;
+                    default: // the far future: soft sine pads
+                        v = (Mathf.Sin(ph) + Mathf.Sin(ph * 1.5f) * 0.5f + Mathf.Sin(ph * 0.5f) * 0.4f) * Mathf.Min(1f, u * 4f) * Mathf.Exp(-u * 1.2f) * 0.3f;
+                        break;
+                }
+                return v * Mathf.Clamp01((noteLen * tune.Length + 0.4f - t) * 4f);
+            }, 5200 + instrument * 10 + variant);
+        }
+
         /// <summary>A cuckoo in spring: the falling two-note "cuc-koo", four to seven times.</summary>
         public static AudioClip Cuckoo(int variant)
         {

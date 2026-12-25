@@ -86,8 +86,9 @@ namespace Evolution.Game
                     if (on) Shown++;
                 }
             }
+            BuildSome(TestAll ? 100 : 2);
             float dt = Mathf.Min(Time.deltaTime, 0.25f);
-            foreach (var v in vigs) if (v.tick != null && v.go.activeSelf) v.tick(dt);
+            foreach (var v in vigs) if (v.tick != null && v.go != null && v.go.activeSelf) v.tick(dt);
         }
 
         void Rebuild(Tribe t, Vec2 c, bool hasCity)
@@ -99,9 +100,19 @@ namespace Evolution.Game
             if (hasCity) { var l = CityView.Layout[t.id]; townR = l.maxR; streets = l.lines; roadW = l.rw; }
             else { townR = 18f + Mathf.Sqrt(sim.Members(t.id).Count) * 4f; streets = null; roadW = 0f; }
             Built = 0;
-            foreach (var b in Builders())
+            // built a few scenes a frame, so a new age or a new town doesn't stall the game
+            pending = Builders().GetEnumerator(); Building = true;
+        }
+        IEnumerator<Action> pending;
+        /// <summary>Still putting the town's scenes together (a few each frame).</summary>
+        public static bool Building;
+        void BuildSome(int n)
+        {
+            if (pending == null) return;
+            for (int i = 0; i < n; i++)
             {
-                try { b(); }
+                if (!pending.MoveNext()) { pending = null; Building = false; Built = vigs.Count; return; }
+                try { pending.Current(); }
                 catch (Exception e) { Debug.LogWarning($"AgeLife {vigs.Count}: {e.Message}"); }
             }
             Built = vigs.Count;

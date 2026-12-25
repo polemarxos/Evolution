@@ -181,7 +181,13 @@ namespace Evolution.Core
                 p.festiveUntil = world.minute + 180;
             }
             if (harvestHome) chronicle.Add(world, EventKind.Belief, $"The harvest is in. {t.name} feasted and danced around the fire" + (music ? " to drums and flutes" : "") + (ale ? ", with ale" : "") + " late into the night.", here[0]);
-            else if (special) chronicle.Add(world, EventKind.Belief, $"{t.name} danced around the fire" + (music ? " to drums and bone flutes" : "") + (ale ? ", drinking sour ale" : "") + ".", here[0]);
+            else if (special)
+            {
+                // the feast days have names in the band's own words, and come round every year
+                string feast = FeastName(t, (int)world.DayOfYear);
+                if (feast.Length > 0) chronicle.Add(world, EventKind.Belief, music ? $"{t.name} kept the feast of {feast}, dancing to drums and flutes." : $"{t.name} kept the feast of {feast}, dancing round the fire.", here[0]);
+                else chronicle.Add(world, EventKind.Belief, $"{t.name} danced around the fire" + (music ? " to drums and bone flutes" : "") + (ale ? ", drinking sour ale" : "") + ".", here[0]);
+            }
         }
 
         // ------------------------------------------------------------ feelings and dreams
@@ -299,6 +305,9 @@ namespace Evolution.Core
             }
         }
 
+        /// <summary>How many times a wild horse has broken into a run for no reason but the morning.</summary>
+        [NonSerialized] public int HorseRuns;
+
         /// <summary>Grazing animals: wild herds wander (and migrate with the seasons); tame herds stay near home.</summary>
         void TickGrazer(Animal a)
         {
@@ -308,6 +317,19 @@ namespace Evolution.Core
                     if (p.alive && p.Stage != LifeStage.Baby && Vec2.SqrDist(p.pos, a.pos) < 30 * 30 && p.action.kind != ActionKind.Hunt)
                     { if (world.minute >= a.fleeUntil) Bolt(a, a.pos - p.pos); else { a.target = a.pos + (a.pos - p.pos).Normalized * 140; a.fleeUntil = (int)world.minute + 10; } break; }
             if (world.minute % 2 == 0 && a.species != Species.Aurochs) FleeWolves(a);      // aurochs stand their ground
+            // wild horses run for the joy of it, the whole herd together, on some mornings of the warm months
+            if (a.species == Species.Horse && a.ownerTribe < 0 && world.minute % 1440 == 390 + a.herd % 40 && world.minute >= a.fleeUntil && world.Season != Season.Winter)
+            {
+                int day = (int)(world.minute / 1440);
+                uint h = (uint)(day * 73856093) ^ (uint)(a.herd * 19349663);
+                if (h % 100 < 18)
+                {
+                    float ang = (h >> 8) % 628 / 100f;
+                    var dir = new Vec2((float)Math.Cos(ang), (float)Math.Sin(ang));
+                    var to = a.pos + dir * 260f;
+                    if (world.IsWalkable(to)) { a.target = to; a.fleeUntil = (int)world.minute + 3; HorseRuns++; }
+                }
+            }
             if (world.minute < a.fleeUntil) speed = a.species == Species.Horse ? 140f : 100f;
             else if (Sheltering(a)) { }      // stays in under the trees till the storm passes
             else if (Vec2.SqrDist(a.pos, a.target) < 9 || world.minute % 300 == a.id % 300)

@@ -115,7 +115,7 @@ namespace Evolution.Game
                 var rv = world.rivers[0]; var rp = rv.path[rv.path.Count / 2];
                 cam.transform.position = new Vector3(rp.x + 8f, world.HeightAt(rp) + 3f, rp.y + 8f);
                 yield return new WaitForSecondsRealtime(2.5f);
-                if (Wonders.FirstKing != null) { var kq = Wonders.FirstKing.position; LookAt(cam, world, kq, kq + new Vector3(1.4f, 0.9f, 1.1f)); for (int i = 0; i < 1; i++) yield return null; }
+                if (Wonders.FirstKing != null) { var kq = Wonders.FirstKing.position; LookAt(cam, world, kq, kq + new Vector3(2.2f, 2.6f, 1.6f)); for (int i = 0; i < 1; i++) yield return null; }
                 log.AppendLine($"65f: kingfishers {Wonders.Kingfishers}");
                 yield return Shot("65f_river_kingfisher");
             }
@@ -147,7 +147,7 @@ namespace Evolution.Game
             g.speedIndex = 0;
             {
                 Person walker = null; foreach (var q in sim.people) if (q.alive && q.IsAdult && Vec2.Dist(q.pos, home) < 80f) { walker = q; break; }
-                if (walker != null) { var wp = WorldView.ToWorld(world, walker.pos, 0f); LookAt(cam, world, wp, wp + new Vector3(3f, 2.2f, 3f)); }
+                if (walker != null) { var wp = WorldView.ToWorld(world, walker.pos, 0f); LookAt(cam, world, wp, wp + new Vector3(3.5f, 5.5f, 3f)); }
                 log.AppendLine($"65m: mud prints {CreatureView.MudPrints}");
                 yield return Shot("65m_mud_tracks");
             }
@@ -181,7 +181,7 @@ namespace Evolution.Game
                 yield return new WaitForSecondsRealtime(1.5f);
                 var f3 = new Vector3(fp.x, world.HeightAt(fp), fp.y);
                 LookAt(cam, world, f3 + Vector3.up * 0.6f, f3 + new Vector3(5.5f, 2.4f, 4.5f));
-                log.AppendLine($"66a: warm hands {CreatureView.WarmHands}, watchers {CreatureView.NightWatchers}, dozers {CreatureView.Dozers}");
+                log.AppendLine($"66a: warm hands {CreatureView.WarmHands} ({CreatureView.WarmWhy}), watchers {CreatureView.NightWatchers}, dozers {CreatureView.Dozers}, fires {world.fires.Count}");
                 yield return Shot("66a_hands_to_fire");
                 LookAt(cam, world, f3 + Vector3.up * 0.4f, f3 + new Vector3(-2.2f, 1.1f, 2.4f));
                 yield return Shot("66a2_hands_close");
@@ -257,8 +257,125 @@ namespace Evolution.Game
             }
             CreatureView.TestFaceA = CreatureView.TestFaceB = CreatureView.TestFaceC = -Vector4.one;
 
+            yield return Round2Shots(g, cam, anchor);
+
             world.minute = keepMin; world.raining = keepRain; world.wet = keepWet; world.fog = keepFog;
             for (int i = 0; i < 2; i++) yield return null;
+        }
+
+
+        /// <summary>Round 2: musicians at the feast, the holy stones, a memorial and a raided camp, an eagle's stoop,
+        /// a she-bear with cubs, wild horses running, and the watcher's big-moments jump.</summary>
+        IEnumerator Round2Shots(EvolutionGame g, Camera cam, Person anchor)
+        {
+            var sim = g.Sim; var world = sim.world;
+            var t0 = sim.tribes[anchor.tribe];
+            var village = g.WorldView.GetComponent<VillageView>();
+            // ---- 68a: musicians at the feast
+            SetHour(world, 20.5f);
+            Vec2 fp = t0.HasFire ? t0.fire.pos : t0.home;
+            var folk = sim.Members(t0.id).Where(q => q.alive && q.AgeYears >= 12f).ToList();
+            var keep = folk.ToDictionary(q => q.id, q => (q.action, q.pos));
+            for (int i = 0; i < folk.Count; i++)
+            {
+                var q = folk[i]; bool plays = i < 2;
+                float ang = i * 1.1f;
+                var at = fp + (plays ? new Vec2(4.5f + i * 1.4f, 1.5f) : new Vec2(Mathf.Cos(ang), Mathf.Sin(ang)) * 3f);
+                if (!world.IsWalkable(at)) at = fp + new Vec2(3f, 0f);
+                q.pos = at;
+                q.action = new PersonAction { kind = ActionKind.Dance, target = at, arrived = true, workMinutes = 120, reason = plays ? Simulation.MusicThought(i == 0 ? Era.OldStoneAge : t0.era) : "Dance!" };
+            }
+            g.Creatures.BeforeStep();
+            for (int i = 0; i < 6; i++) yield return null;
+            yield return new WaitForSecondsRealtime(1f);
+            var fw = new Vector3(fp.x, world.HeightAt(fp), fp.y);
+            LookAt(cam, world, fw + new Vector3(4.5f, 0.8f, 1.5f), fw + new Vector3(9f, 2.2f, 6f));
+            log.AppendLine($"68a: musicians playing {CreatureView.Playing}");
+            yield return Shot("68a_musicians_feast");
+            foreach (var q in folk) if (keep.TryGetValue(q.id, out var k)) { q.action = k.action; q.pos = k.pos; }
+
+            // ---- 68b: the holy stones on the high ground
+            SetHour(world, 7.2f);
+            var holy = sim.HolyPlace(t0);
+            village?.ForceUpdate();
+            for (int i = 0; i < 3; i++) yield return null;
+            if (holy.HasValue)
+            {
+                var h = new Vector3(holy.Value.x, world.HeightAt(holy.Value), holy.Value.y);
+                LookAt(cam, world, h + Vector3.up * 1.2f, h + new Vector3(12f, 5f, 9f));
+                log.AppendLine($"68b: holy place at {holy.Value.x:0},{holy.Value.y:0}");
+                yield return Shot("68b_holy_stones_dawn");
+            }
+            else log.AppendLine("68b: no holy place");
+
+            // ---- 68c: a memorial stone, and a camp still smoking after a raid
+            SetHour(world, 11f);
+            if (t0.memorials == null) t0.memorials = new List<Memorial>();
+            var mem = new Memorial { pos = t0.home + new Vec2(-9f, 8f), year = world.Year, what = "the war" };
+            if (!world.IsWalkable(mem.pos)) mem.pos = t0.home + new Vec2(8f, 9f);
+            t0.memorials.Add(mem);
+            int keepRaid = t0.raidedDay; t0.raidedDay = world.Day;
+            village?.ForceUpdate();
+            for (int i = 0; i < 4; i++) yield return null;
+            yield return new WaitForSecondsRealtime(2f);
+            var mw = new Vector3(mem.pos.x, world.HeightAt(mem.pos), mem.pos.y);
+            LookAt(cam, world, mw + Vector3.up * 1f, mw + new Vector3(4f, 2f, 3.5f));
+            log.AppendLine($"68c: memorials {VillageView.MemorialsShown}, raid fires {VillageView.RaidFires}");
+            yield return Shot("68c_memorial_stone");
+            var rp = t0.home + new Vec2(7f + t0.id % 3, -5f);
+            var rw = new Vector3(rp.x, world.HeightAt(rp), rp.y);
+            LookAt(cam, world, rw + Vector3.up * 1.5f, rw + new Vector3(8f, 4f, 7f));
+            yield return Shot("68d_after_the_raid");
+            t0.memorials.Remove(mem); t0.raidedDay = keepRaid;
+            village?.ForceUpdate();
+
+            // ---- 68e: an eagle stooping
+            SetHour(world, 12f);
+            Birds.TestStoop = true; Birds.StoopAt = Vector3.zero;
+            g.speedIndex = 1;
+            float until = Time.realtimeSinceStartup + 8f;
+            while (Time.realtimeSinceStartup < until && (Birds.StoopAt == Vector3.zero || Birds.StoopAt.y - world.HeightAt(new Vec2(Birds.StoopAt.x, Birds.StoopAt.z)) > 25f)) yield return null;
+            g.speedIndex = 0;
+            if (Birds.StoopAt != Vector3.zero) { var e = Birds.StoopAt; LookAt(cam, world, e, e + new Vector3(10f, -3f, 8f)); for (int i = 0; i < 2; i++) yield return null; yield return Shot("68e_eagle_stoop"); }
+            log.AppendLine($"68e: stoop frames {Birds.Stoops}");
+
+            // ---- 68f: a she-bear and her cubs
+            CreatureView.TestCubs = true;
+            var bear = world.animals.FirstOrDefault(a => a.alive && a.species == Species.Bear && a.id % 2 == 0);
+            if (bear != null)
+            {
+                var bw = new Vector3(bear.pos.x, world.HeightAt(bear.pos), bear.pos.y);
+                cam.transform.position = bw + new Vector3(10f, 4f, 8f);
+                for (int i = 0; i < 4; i++) yield return null;
+                g.speedIndex = 1; yield return new WaitForSecondsRealtime(1.5f); g.speedIndex = 0;
+                if (g.Creatures.BeastAt(bear.id, out var ba)) bw = ba;
+                LookAt(cam, world, bw + Vector3.up * 0.6f, bw + new Vector3(7f, 2.6f, 6f));
+                log.AppendLine($"68f: cubs {CreatureView.Cubs}");
+                yield return Shot("68f_bear_cubs");
+            }
+            else log.AppendLine("68f: no she-bear");
+            CreatureView.TestCubs = false;
+
+            // ---- 68g: wild horses running
+            var horse = world.animals.FirstOrDefault(a => a.alive && a.species == Species.Horse && a.ownerTribe < 0);
+            if (horse != null)
+            {
+                var dir = new Vec2(1f, 0.3f).Normalized;
+                foreach (var a in world.animals) if (a.alive && a.herd == horse.herd) { a.target = a.pos + dir * 260f; a.fleeUntil = (int)world.minute + 30; }
+                var hw0 = new Vector3(horse.pos.x, world.HeightAt(horse.pos), horse.pos.y);
+                cam.transform.position = hw0 + new Vector3(0f, 8f, 20f);
+                g.speedIndex = 1; yield return new WaitForSecondsRealtime(2.5f); g.speedIndex = 0;
+                var hw = new Vector3(horse.pos.x, world.HeightAt(horse.pos), horse.pos.y);
+                if (g.Creatures.BeastAt(horse.id, out var ha)) hw = ha;
+                LookAt(cam, world, hw + Vector3.up * 0.8f, hw + new Vector3(-6f, 3f, 14f));
+                yield return Shot("68g_wild_horses_run");
+            }
+            else log.AppendLine("68g: no wild horses");
+
+            // ---- 68h: the watcher's jump to big moments
+            g.UI.NextMoment();
+            log.AppendLine($"68h: moment jumps {ObserverUI.MomentJumps}, chronicle {sim.chronicle.entries.Count}");
+            var oc = cam.GetComponent<ObserverCamera>(); if (oc != null) { oc.Follow(false); oc.Director = false; }
         }
 
         /// <summary>Every everyday scene AgeLife built for the town of this age, each from close by, in one grid image.</summary>
@@ -271,7 +388,7 @@ namespace Evolution.Game
             {
                 yield return new WaitForSecondsRealtime(1f);
                 var al0 = AgeLife.Instance;
-                if (al0 != null && al0.Scenes.Any(v => v != null && v.go != null && v.lo >= lo && v.lo <= hi)) break;
+                if (al0 != null && !AgeLife.Building && al0.Scenes.Any(v => v != null && v.go != null && v.lo >= lo && v.lo <= hi)) break;
             }
             var oc = cam.GetComponent<ObserverCamera>(); if (oc != null) { oc.Follow(false); oc.Director = false; oc.enabled = false; }
             float fov0 = cam.fieldOfView; cam.fieldOfView = 55f;

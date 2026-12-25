@@ -348,6 +348,8 @@ namespace Evolution.Game
             yaw = transform.eulerAngles.y; pitch = transform.eulerAngles.x;
         }
         public bool Following => following;
+        /// <summary>The one the camera was following when they died (the UI hands on to the family line).</summary>
+        public Person DiedWhileFollowed;
 
         void LateUpdate()
         {
@@ -417,7 +419,7 @@ namespace Evolution.Game
             }
             else
             {
-                if (following) following = false;
+                if (following) { if (sel != null && !sel.alive) DiedWhileFollowed = sel; following = false; }
                 float speed = moveSpeed * (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ? 4f : 1f);
                 Vector3 pos = transform.position + rot * move * speed * dt;
                 if (flying)

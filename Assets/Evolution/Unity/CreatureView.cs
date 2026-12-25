@@ -1712,7 +1712,7 @@ namespace Evolution.Game
             if (b.toddling && !moving) { animSpeed = 0.75f; return "Walk_Loop"; }
             if (p.onBoat) return moving ? "Sitting_Talking_Loop" : "Sitting_Idle_Loop";
             if (p.driving) return "Sitting_Idle_Loop";
-            if (a.kind == ActionKind.Dance && a.arrived) return "Dance_Loop";
+            if (a.kind == ActionKind.Dance && a.arrived) return a.reason != null && a.reason.StartsWith("I play") ? "Sitting_Idle_Loop" : "Dance_Loop";      // the musicians sit and play
             if (moving)
             {
                 bool inWater = world.IsWaterAt(p.pos) && world.HeightAt(p.pos) < World.SeaLevel - 0.6f;
@@ -3102,6 +3102,7 @@ namespace Evolution.Game
             // 4. warm clothes for the cold: a fur cloak over the shoulders in the early ages, a long wool coat in towns
             foreach (var kv in bodies) WinterWrap(kv.Key, kv.Value);
             HandsToFire(camPos);
+            Musicians(camPos);
             Faces(camPos, Time.deltaTime);
             foreach (var b in beasts.Values) if (b.rig.root.activeSelf) { b.rig.RestoreScales(); BeastLife(b, t, camPos); WildLife(b, t, camPos); }
             for (int i = extras.Count - 1; i >= 0; i--) { if (extras[i].root == null) extras.RemoveAt(i); else if (extras[i].root.activeInHierarchy) extras[i].RestoreScales(); }

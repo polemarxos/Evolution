@@ -75,6 +75,7 @@ namespace Evolution.Game
             if (Sim == null) return;
             if (ShowMap) Minimap(W, H);
             Bookmarks(W);
+            FamilyLine();
             if (bigBanner != null && Time.unscaledTime < bigBannerUntil)
             {
                 float bw = Mathf.Min(900f, W - 80f);
@@ -203,6 +204,56 @@ namespace Evolution.Game
                 Game.Cam.FocusOn(q, Sim.world, false);
                 e.Use();
             }
+        }
+
+        // ------------------------------------------------------------ big moments and the family line
+
+        int momentPick = -1; long momentAt;
+        public static int MomentJumps, FamilyHandoffs;
+        static bool IsBigMoment(ChronicleEntry e) =>
+            e.kind == EventKind.War || e.kind == EventKind.Discovery || e.kind == EventKind.Milestone
+            || (e.kind == EventKind.Danger && e.text.Length > 40) || (e.kind == EventKind.Nature && (e.text.Contains("wave") || e.text.Contains("mountain") || e.text.Contains("comet")))
+            || (e.kind == EventKind.Tribe && (e.text.Contains("rebuilt") || e.text.Contains("found a new town") || e.text.Contains("stone")));
+
+        /// <summary>Flies to the last big moment of the history; pressed again, to the one before it, and so on back.</summary>
+        public void NextMoment()
+        {
+            if (Sim == null) return;
+            var list = Sim.chronicle.entries;
+            if (list.Count == 0) return;
+            // a new entry since the last press starts again from the newest
+            if (momentPick < 0 || momentPick >= list.Count || list[list.Count - 1].minute != momentAt) { momentPick = list.Count; momentAt = list[list.Count - 1].minute; }
+            for (int i = momentPick - 1; i >= 0; i--)
+            {
+                var e = list[i];
+                if (!IsBigMoment(e) || (e.where.x == 0f && e.where.y == 0f)) continue;
+                momentPick = i;
+                Game.Cam.SetDirector(false);
+                var who = e.personId >= 0 ? Sim.Get(e.personId) : null;
+                if (who != null && who.alive) { Game.Selected = who; Game.Cam.Follow(true); }
+                else Game.Cam.FocusOn(e.where, Sim.world, false);
+                bigBanner = Loc.YD(e.year, e.day) + " · " + Loc.T(e.text); bigBannerUntil = Time.unscaledTime + 10f;
+                MomentJumps++;
+                return;
+            }
+            momentPick = -1;
+        }
+
+        Person lineDead; float lineDeadAt;
+        /// <summary>Following someone who dies: the camera stays a few seconds, then goes on with the family line.</summary>
+        void FamilyLine()
+        {
+            var dead = Game.Cam.DiedWhileFollowed;
+            if (dead == null) { lineDead = null; return; }
+            if (Game.Cam.Following || Game.Cam.Director || (Game.Selected != null && Game.Selected != dead)) { Game.Cam.DiedWhileFollowed = null; lineDead = null; return; }
+            if (lineDead != dead) { lineDead = dead; lineDeadAt = Time.unscaledTime; return; }
+            if (Time.unscaledTime - lineDeadAt < 6f) return;
+            var heir = Heir(dead.id, out _);
+            lineDead = null; Game.Cam.DiedWhileFollowed = null;
+            if (heir == null) return;
+            Game.Selected = heir; Game.Cam.Follow(true);
+            bigBanner = string.Format(Loc.T("{0} has died. The story goes on with {1}."), dead.name, heir.name); bigBannerUntil = Time.unscaledTime + 9f;
+            FamilyHandoffs++;
         }
 
         // ------------------------------------------------------------ family bookmarks

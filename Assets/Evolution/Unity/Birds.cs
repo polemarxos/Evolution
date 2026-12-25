@@ -14,7 +14,9 @@ namespace Evolution.Game
     {
         enum Kind { Gull, Crow, Starling, Eagle, Goose, Butterfly, Dragonfly, Robin, Tit }
 
-        class Bird { public Vector3 pos, vel, ground; public float phase, flapUntil, offset, height, yaw, peck, hopAt; public bool down; }
+        /// <summary>For the visual test: the next eagle stoops now. Stoops counts frames spent diving.</summary>
+        public static bool TestStoop; public static int Stoops; public static Vector3 StoopAt;
+        class Bird { public Vector3 pos, vel, ground; public float phase, flapUntil, offset, height, yaw, peck, hopAt, stoopAt = -1f, nextStoop; public Vector3 stoopTo; public bool down; }
 
         class Flock
         {
@@ -208,10 +210,29 @@ namespace Evolution.Game
                     Vector3 target = f.anchor + new Vector3(Mathf.Cos(ang) * rad, f.altitude + b.height * 5f + 3f * Mathf.Sin(time * 0.2f + b.offset), Mathf.Sin(ang) * rad);
                     float groundY = Mathf.Max(world.HeightAt(new Vec2(target.x, target.z)), World.SeaLevel);
                     if (target.y < groundY + 12f) target.y = groundY + 12f;
+                    // an eagle now and then folds its wings and stoops on something in the grass, then climbs away
+                    bool stooping = false;
+                    if (f.kind == Kind.Eagle)
+                    {
+                        if (b.nextStoop == 0f) b.nextStoop = time + 20f + (float)rnd.NextDouble() * 60f;
+                        if (TestStoop || time > b.nextStoop)
+                        {
+                            TestStoop = false;
+                            b.nextStoop = time + 70f + (float)rnd.NextDouble() * 90f; b.stoopAt = time;
+                            var g = new Vec2(b.pos.x + b.vel.x * 2.5f, b.pos.z + b.vel.z * 2.5f);
+                            b.stoopTo = new Vector3(g.x, Mathf.Max(world.HeightAt(g), World.SeaLevel) + 0.6f, g.y);
+                        }
+                        float st = time - b.stoopAt;
+                        if (b.stoopAt >= 0f && st < 9f)
+                        {
+                            if (st < 4f && (b.pos - b.stoopTo).sqrMagnitude > 4f) { target = b.stoopTo; stooping = true; Stoops++; StoopAt = b.pos; }
+                            else if (st < 5.2f) { target = b.stoopTo + Vector3.up * 1.5f + b.vel.normalized * 4f; stooping = true; }      // the strike, wings mantling
+                        }
+                    }
                     Vector3 want = (target - b.pos);
-                    Vector3 desired = want.normalized * f.speed;
+                    Vector3 desired = want.normalized * (stooping ? f.speed * 3.2f : f.speed);
                     if (want.magnitude < 6f) desired *= want.magnitude / 6f + 0.4f;
-                    b.vel = Vector3.MoveTowards(b.vel, desired, 6f * dt);
+                    b.vel = Vector3.MoveTowards(b.vel, desired, (stooping ? 22f : 6f) * dt);
                     if (b.vel.sqrMagnitude < 4f) b.vel = (b.vel.sqrMagnitude < 0.01f ? Vector3.forward : b.vel.normalized) * 2f;   // birds never hover
                     b.pos += b.vel * dt;
                     // flap to climb or speed up, glide otherwise (gulls glide most)
@@ -222,6 +243,7 @@ namespace Evolution.Game
                     float rate = f.kind == Kind.Gull ? 3.2f : f.kind == Kind.Crow ? 4f : f.kind == Kind.Eagle ? 1.8f : 11f;
                     if (flap) b.phase += dt * rate * Mathf.PI * 2f;
                     int frame = flap ? (Mathf.Sin(b.phase) > 0.35f ? 0 : Mathf.Sin(b.phase) < -0.35f ? 2 : 1) : 1;
+                    if (stooping) frame = 2;      // wings folded back
                     // bank into the turn
                     Vector3 fwd = b.vel.sqrMagnitude > 0.01f ? b.vel.normalized : Vector3.forward;
                     float bank = Mathf.Clamp(Vector3.Cross(fwd, want.normalized).y * 50f, -40f, 40f);

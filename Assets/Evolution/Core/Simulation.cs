@@ -39,6 +39,12 @@ namespace Evolution.Core
         public float dirtyPower;
         /// <summary>How black the town's sky is from its chimneys (0-1).</summary>
         public float smoke;
+        /// <summary>The band's holy place on the high ground (Culture.cs), worked out from its home; not saved.</summary>
+        [NonSerialized] public Vec2 holy, holyFor; [NonSerialized] public bool holySet;
+        /// <summary>Hard times and what came after: the last raid on the camp, the loss being mourned and the stones raised for the dead.</summary>
+        [NonSerialized] public int raidedDay = -99999, lossDay, lossDead, hungerYear = -1;
+        [NonSerialized] public string lossKind;
+        [NonSerialized] public List<Memorial> memorials = new List<Memorial>();
         /// <summary>The day of the band's last kill: while that meat lasts, nobody goes out after more.</summary>
         [NonSerialized] public int lastKillDay = -99;
         /// <summary>How readily this people turns to clean power once it can (0-1, from its character).</summary>
@@ -957,6 +963,8 @@ namespace Evolution.Core
                 chronicle.Add(world, EventKind.Info, $"Year {world.Year} begins. {Population} people live.");
                 YearlyClimate();
                 YearlyTowns();
+                YearlyCulture();
+                YearlyRecovery();
                 foreach (var t in tribes) if (!t.extinct) ChooseLeader(t);
             }
             membersMinute = -1;
@@ -980,6 +988,8 @@ namespace Evolution.Core
             DailyTribeRelations();
             DailyStories();
             DailyCharacters();
+            DailyPeople();
+            DailyHardTimes();
 
             foreach (var p in people.ToList())
             {
@@ -1081,7 +1091,9 @@ namespace Evolution.Core
             var single = people.Where(p => p.alive && p.AgeYears >= 16 && p.partnerId < 0).ToList();
             foreach (var a in single)
             {
-                if (a.partnerId >= 0 || !rng.Chance(0.04f + a.genes.sociability * 0.03f)) continue;
+                if (a.partnerId >= 0) continue;
+                if (a.courting >= 0) { var cb = Get(a.courting); if (Court(a, single) && cb != null && cb.partnerId < 0) Bond(a, cb, true); continue; }
+                if (world.Day < a.courtCool || !rng.Chance(0.04f + a.genes.sociability * 0.03f)) continue;
                 Person best = null; float bestScore = float.MinValue;
                 foreach (var b in single)
                 {
@@ -1093,6 +1105,8 @@ namespace Evolution.Core
                     float score = a.Affinity(b.id) + b.genes.intelligence * 0.25f + b.genes.strength * 0.1f - kin * 6f - ageGap * 0.03f + rng.Value() * 0.3f - (b.AgeYears > 45 ? 0.5f : 0);
                     if (score > bestScore) { bestScore = score; best = b; }
                 }
+                // most couples begin with a courtship: days of walking together and small gifts, then an answer
+                if (best != null && a.courting < 0 && best.tribe == a.tribe && world.Day > 30 && rng.Chance(0.8f)) { BeginCourting(a, best); best = null; }
                 if (best != null)
                 {
                     Bond(a, best, true);
@@ -1384,6 +1398,7 @@ namespace Evolution.Core
                 nt.written.UnionWith(t.written);
                 foreach (var m in t.myths) nt.myths.Add(m);
                 tribes.Add(nt);
+                SplitBeliefs(t, nt);
                 relations[(t.id, nt.id)] = 0.6f;
                 foreach (var it in t.store.Keys.ToList()) { int half = t.Stock(it) / 3; if (half > 0) { t.Take(it, half); nt.Put(it, half); } }
                 bool canMakeFire = leavers.Any(p => p.Knows(Idea.FireBySparks) || p.Knows(Idea.FireByFriction));

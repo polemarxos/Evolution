@@ -58,12 +58,17 @@ namespace Evolution.Game
                 bool plough = TribeKnows(t.id, Idea.Plough), iron = TribeKnows(t.id, Idea.Ironworking);
                 bool steam = TribeKnows(t.id, Idea.SteamPower), electric = TribeKnows(t.id, Idea.Electricity);
                 int tame = 0; foreach (var a in world.animals) if (a.alive && a.ownerTribe == t.id && a.species != Species.Dog) tame++;
-                string key = $"{(int)t.home.x},{(int)t.home.y}|{n / 6}|{(herd && tame > 0 ? 1 : 0)}{(dry ? 1 : 0)}{(fish ? 1 : 0)}{(hide ? 1 : 0)}{(pots ? 1 : 0)}{(boats ? 1 : 0)}{(wheel ? 1 : 0)}{(sail ? 1 : 0)}{(mill ? 1 : 0)}{(well ? 1 : 0)}{(plough ? 1 : 0)}{(iron ? 1 : 0)}{(steam ? 1 : 0)}{(electric ? 1 : 0)}";
+                var holy = sim.HolyPlace(t);
+                bool burnt = sim.Raided(t, 8);
+                string key = $"{(holy.HasValue ? 1 : 0)}|{t.memorials?.Count ?? 0}|{(burnt ? 1 : 0)}|{(int)t.home.x},{(int)t.home.y}|{n / 6}|{(herd && tame > 0 ? 1 : 0)}{(dry ? 1 : 0)}{(fish ? 1 : 0)}{(hide ? 1 : 0)}{(pots ? 1 : 0)}{(boats ? 1 : 0)}{(wheel ? 1 : 0)}{(sail ? 1 : 0)}{(mill ? 1 : 0)}{(well ? 1 : 0)}{(plough ? 1 : 0)}{(iron ? 1 : 0)}{(steam ? 1 : 0)}{(electric ? 1 : 0)}";
                 if (camps.TryGetValue(t.id, out var c) && c.key == key) continue;
                 if (c.go != null) Destroy(c.go);
                 var camp = BuildCamp(t, n, herd && tame > 0, dry, fish, hide, pots, boats && !sail);
                 LaterAges(camp.transform, t, n, wheel, sail, mill, well, plough, iron);
                 if (steam) SteamAge(camp.transform, t, n, electric);
+                if (holy.HasValue) HolyStones(camp.transform, holy.Value, t);
+                if (t.memorials != null) foreach (var mm in t.memorials) MemorialStone(camp.transform, mm, t);
+                if (burnt) RaidSmoke(camp.transform, t);
                 Batch(camp);
                 camps[t.id] = (key, camp);
             }
@@ -86,6 +91,52 @@ namespace Evolution.Game
             var gone = new List<int>();
             foreach (var kv in plots) if (!alive.Contains(kv.Key)) { Destroy(kv.Value); gone.Add(kv.Key); }
             foreach (var id in gone) plots.Remove(id);
+        }
+
+        /// <summary>The holy place on the high ground: a ring of standing stones round a flat altar stone.</summary>
+        public static readonly Dictionary<int, Vector3> HolyAt = new Dictionary<int, Vector3>();
+        void HolyStones(Transform parent, Vec2 c, Tribe t)
+        {
+            var stone = StructureVisuals.Mat("stacked_stone_wall", 1.4f, new Color(0.78f, 0.76f, 0.72f));
+            var r = new System.Random(t.id * 31 + 5);
+            for (int i = 0; i < 9; i++)
+            {
+                float a = i / 9f * Mathf.PI * 2f; var q = c + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * 5.5f;
+                float h = 1.6f + (float)r.NextDouble() * 1.2f;
+                Part(parent, PrimitiveType.Cube, stone, Ground(q, h * 0.5f - 0.2f), new Vector3(0.7f + (float)r.NextDouble() * 0.3f, h, 0.45f), Quaternion.Euler((float)r.NextDouble() * 6f - 3f, -a * Mathf.Rad2Deg + 90f, (float)r.NextDouble() * 6f - 3f));
+            }
+            Part(parent, PrimitiveType.Cube, stone, Ground(c, 0.3f), new Vector3(1.6f, 0.5f, 1.0f), Quaternion.Euler(0, t.id * 37f, 0));
+            HolyAt[t.id] = Ground(c);
+            GetComponent<WorldView>()?.ClearDecor(c, 9f);      // the trees and bushes off the ring
+        }
+
+        /// <summary>A stone raised for the dead: a tall dressed slab on a low step, with offerings at its foot.</summary>
+        public static int MemorialsShown, RaidFires;
+        void MemorialStone(Transform parent, Memorial m, Tribe t)
+        {
+            var stone = StructureVisuals.Mat("stacked_stone_wall", 0.9f, new Color(0.7f, 0.69f, 0.66f));
+            float yaw = (m.year * 53 + t.id * 17) % 360;
+            var q = Quaternion.Euler(0, yaw, 0);
+            Part(parent, PrimitiveType.Cube, stone, Ground(m.pos, 0.12f), new Vector3(1.6f, 0.3f, 1.1f), q);
+            Part(parent, PrimitiveType.Cube, stone, Ground(m.pos, 1.15f), new Vector3(0.75f, 1.8f, 0.28f), q);
+            var flower = StructureVisuals.Mat("clay_plaster", 2f, new Color(0.85f, 0.2f, 0.25f));
+            for (int i = 0; i < 4; i++) Part(parent, PrimitiveType.Sphere, flower, Ground(m.pos + new Vec2(Mathf.Cos(i * 1.7f + yaw) * 0.55f, Mathf.Sin(i * 1.7f + yaw) * 0.55f), 0.32f), Vector3.one * 0.12f, Quaternion.identity);
+            MemorialsShown++;
+        }
+
+        /// <summary>The days after a raid: a hut burnt to its frame, still smoking.</summary>
+        void RaidSmoke(Transform parent, Tribe t)
+        {
+            var at = t.home + new Vec2(7f + t.id % 3, -5f);
+            var charred = StructureVisuals.Mat("rough_wood", 0.8f, new Color(0.08f, 0.07f, 0.06f), 0.1f);
+            for (int i = 0; i < 6; i++)
+            {
+                float a = i / 6f * Mathf.PI * 2f;
+                Part(parent, PrimitiveType.Cylinder, charred, Ground(at + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * 1.3f, 0.7f), new Vector3(0.12f, 0.75f, 0.12f), Quaternion.Euler(Mathf.Sin(a) * 25f, 0, Mathf.Cos(a) * 25f));
+            }
+            var go = new GameObject("Raid smoke"); go.transform.SetParent(parent, false); go.transform.position = Ground(at, 0.5f);
+            Puff(go.transform, Vector3.zero, 2.2f, new Color(0.2f, 0.19f, 0.18f, 0.55f), 8f);
+            RaidFires++;
         }
 
         static Vec2 RotV(Quaternion r, float along) { var v = r * Vector3.right * along; return new Vec2(v.x, v.z); }

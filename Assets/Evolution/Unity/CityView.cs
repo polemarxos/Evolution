@@ -74,7 +74,7 @@ namespace Evolution.Game
                     if (cities.TryGetValue(t.id, out var old)) { Destroy(old.go); cities.Remove(t.id); }
                     continue;
                 }
-                int size = Mathf.RoundToInt(Mathf.Log(t.townsfolk, 1.35f));
+                int size = Mathf.RoundToInt(Mathf.Log(t.townsfolk, 1.5f));      // rebuilt in coarser steps as the town grows: each rebuild is a stall
                 string flags = string.Concat(new[] { Idea.Cars, Idea.Flight, Idea.NuclearFission, Idea.SolarPower, Idea.WindPower, Idea.Rocketry, Idea.ReusableRockets, Idea.FusionPower,
                                                      Idea.SpaceElevator, Idea.Robotics, Idea.Transcendence, Idea.Superconductors }.Select(i => sim.TribeHas(t.id, i) ? "1" : "0"));
                 string key = $"{(int)t.era}|{size}|{Mathf.RoundToInt(t.dirtyPower * 4)}|{flags}";

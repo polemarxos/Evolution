@@ -383,6 +383,32 @@ namespace Evolution.Core
             }
 
             // ---- people
+            float hrP = world.HourOfDay;
+            // courting: an evening walk with the one they are courting
+            if (p.courting >= 0 && hrP > 17f && hrP < 21.5f && distHome < 300 && p.hunger < 0.6f)
+            {
+                var c = Get(p.courting);
+                if (c != null && c.alive && !IsAsleep(c) && Vec2.Dist(c.pos, p.pos) < 400f)
+                    Add(0.6f + p.genes.sociability * 0.2f, ActionKind.Socialize, c.pos + rng.InCircle(1.4f), rng.Chance(0.5f) ? $"Walk with me a while, {c.name}?" : $"I saved the best seat by the fire for {c.name}.", rng.Range(30f, 60f), other: c);
+            }
+            // a best friend: sit together in the evening
+            if (hrP > 17.5f && hrP < 21f && distHome < 200 && p.IsAdult && rng.Chance(0.3f))
+            {
+                var f = BestFriend(p);
+                if (f != null && !IsAsleep(f) && Vec2.Dist(f.pos, p.pos) < 300f)
+                    Add(0.35f + p.genes.sociability * 0.25f, ActionKind.Socialize, f.pos + rng.InCircle(1.5f), $"{f.name}! Sit with me a while.", rng.Range(25f, 45f), other: f);
+            }
+            // an apprentice works beside the master
+            if (p.masterId >= 0 && !world.IsDark && p.hunger < 0.6f && p.thirst < 0.6f)
+            {
+                var m = Get(p.masterId);
+                if (m != null && m.alive && m.action.arrived && Vec2.Dist(m.pos, p.pos) < 250f)
+                {
+                    var mk = m.action.kind;
+                    if (mk == ActionKind.Craft || mk == ActionKind.Build || mk == ActionKind.Experiment || mk == ActionKind.Cook || mk == ActionKind.Heal || mk == ActionKind.Work)
+                        Add(0.75f, ActionKind.Wander, m.pos + rng.InCircle(1.2f) + new Vec2(1.3f, 0.6f), $"Like {m.name} showed me, I try it myself.", rng.Range(30f, 60f), other: m);
+                }
+            }
             if ((world.HourOfDay > 17 || p.loneliness > 0.6f) && distHome < 200)
                 Add(0.25f + p.genes.sociability * 0.35f + p.loneliness * 0.4f, ActionKind.Socialize, tribe.home + rng.InCircle(8), SocialThought(p), 40);
 
@@ -407,7 +433,22 @@ namespace Evolution.Core
                 };
                 if (bonus > 0) { o.score += bonus; opts[i] = o; }
             }
-            if (world.minute < p.festiveUntil && AtHome(p, 80)) Add(1.0f, ActionKind.Dance, TribeOf(p).home + rng.InCircle(7), "We dance! The drums are in my chest.", 60);
+            if (world.minute < p.festiveUntil && AtHome(p, 80))
+            {
+                // two of them play for the others: the instrument of the age
+                if (IsMusician(p)) Add(1.1f, ActionKind.Dance, TribeOf(p).home + new Vec2(4.5f + (p.id % 2) * 1.4f, 1.5f), MusicThought(TribeOf(p).era), 60);
+                else Add(1.0f, ActionKind.Dance, TribeOf(p).home + rng.InCircle(7), "We dance! The drums are in my chest.", 60);
+            }
+            // at dawn the old ones and the priests go up to the holy place to greet the sun
+            {
+                float hd = world.HourOfDay;
+                if (hd > 5.5f && hd < 7.5f && (p.role == Role.Priest || p.AgeYears >= 45f) && p.hunger < 0.6f && rng.Chance(0.15f))
+                {
+                    var holy = HolyPlace(TribeOf(p));
+                    if (holy.HasValue && Vec2.Dist(holy.Value, p.pos) < 450f)
+                        Add(p.role == Role.Priest ? 0.7f : 0.35f, ActionKind.Wander, holy.Value + rng.InCircle(3f), "I go up to the stones to greet the sun.", 40);
+                }
+            }
             Choose(p, opts);
         }
 

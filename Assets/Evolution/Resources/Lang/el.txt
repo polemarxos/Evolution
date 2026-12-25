@@ -1889,3 +1889,58 @@ Saw the moon turn red.	Είδε το φεγγάρι να κοκκινίζει.
 Tell us about the day the sun went dark, {0}!	Πες μας για τη μέρα που σκοτείνιασε ο ήλιος, {0}!
 Tell us about the star with the burning tail, {0}!	Πες μας για το αστέρι με τη φλεγόμενη ουρά, {0}!
 Tell us about the night the moon bled, {0}!	Πες μας για τη νύχτα που μάτωσε το φεγγάρι, {0}!
+{0} brought me something to eat. Just for me.	Ο/Η {0} μου έφερε κάτι να φάω. Μόνο για μένα.
+{0} turned {1} away.	Ο/Η {0} απέρριψε τον/την {1}.
+{0} said no. Something in my chest hurts.	Ο/Η {0} είπε όχι. Κάτι πονάει μέσα στο στήθος μου.
+I could not say yes to {0}. I hope she finds someone.	Δεν μπορούσα να πω ναι στον/στην {0}. Ελπίζω να βρει κάποιον.
+I could not say yes to {0}. I hope he finds someone.	Δεν μπορούσα να πω ναι στον/στην {0}. Ελπίζω να βρει κάποια.
+I keep finding reasons to be near {0}.	Βρίσκω συνέχεια αφορμές να είμαι κοντά στον/στην {0}.
+{0} keeps turning up wherever I am.	Ο/Η {0} εμφανίζεται όπου κι αν βρίσκομαι.
+{0} has been courting {1}.	Ο/Η {0} φλερτάρει τον/την {1}.
+{0} and {1} made peace after years of bad blood.	Ο/Η {0} και ο/η {1} τα βρήκαν ύστερα από χρόνια έχθρας.
+{0} and I sat together and spoke at last. It is over.	Ο/Η {0} κι εγώ καθίσαμε και μιλήσαμε επιτέλους. Τελείωσε.
+The families of {0} and {1} are feuding now.	Οι οικογένειες του/της {0} και του/της {1} είναι πια σε έχθρα.
+Mother says {0}'s family cannot be trusted.	Η μάνα λέει πως η οικογένεια του/της {0} δεν είναι για εμπιστοσύνη.
+{0} has mastered the craft, taught by {1}.	Ο/Η {0} έμαθε την τέχνη, με δάσκαλο τον/την {1}.
+{0} works as well as I do now. I am proud.	Ο/Η {0} δουλεύει πια όσο καλά κι εγώ. Είμαι περήφανος.
+{0} says I have nothing more to learn from her. Not true... but I am ready.	Η {0} λέει πως δεν έχω τίποτα άλλο να μάθω από εκείνη. Δεν είναι αλήθεια... αλλά είμαι έτοιμος.
+{0} says I have nothing more to learn from him. Not true... but I am ready.	Ο {0} λέει πως δεν έχω τίποτα άλλο να μάθω από εκείνον. Δεν είναι αλήθεια... αλλά είμαι έτοιμος.
+{0} became apprentice to {1}.	Ο/Η {0} μαθητεύει πλάι στον/στην {1}.
+{0} will teach me. I will watch every move of her hands.	Η {0} θα με μάθει. Θα προσέχω κάθε κίνηση των χεριών της.
+{0} will teach me. I will watch every move of his hands.	Ο {0} θα με μάθει. Θα προσέχω κάθε κίνηση των χεριών του.
+Walk with me a while, {0}?	Περπατάς λίγο μαζί μου, {0};
+I saved the best seat by the fire for {0}.	Κράτησα την καλύτερη θέση δίπλα στη φωτιά για τον/την {0}.
+{0}! Sit with me a while.	{0}! Κάτσε λίγο μαζί μου.
+Like {0} showed me, I try it myself.	Όπως μου έδειξε ο/η {0}, το δοκιμάζω κι εγώ.
+{0} kept the feast of {1}, dancing to drums and flutes.	Η φυλή {0} γιόρτασε τη γιορτή {1}, χορεύοντας με τύμπανα και φλογέρες.
+{0} kept the feast of {1}, dancing round the fire.	Η φυλή {0} γιόρτασε τη γιορτή {1}, χορεύοντας γύρω από τη φωτιά.
+the returning sun	του ήλιου που γυρίζει
+the spring fire	της ανοιξιάτικης φωτιάς
+the summer hunt	του καλοκαιρινού κυνηγιού
+the long night	της μεγάλης νύχτας
+the harvest	του θερισμού
+In {0}, the story "{1}" is told differently now — {2}	Στη φυλή {0}, η ιστορία "{1}" λέγεται πια αλλιώς — {2}
+{0} tell the story "{1}" their own way — {2}	Η φυλή {0} λέει την ιστορία "{1}" με τον δικό της τρόπο — {2}
+I play: the drum, and the bone flute after it.	Παίζω: το τύμπανο, κι ύστερα τη φλογέρα από κόκαλο.
+I play the lyre, and they dance to it.	Παίζω λύρα, κι αυτοί χορεύουν.
+I play the fiddle, faster and faster.	Παίζω βιολί, όλο και πιο γρήγορα.
+I play the accordion. Everyone knows this tune.	Παίζω ακορντεόν. Όλοι ξέρουν αυτό το τραγούδι.
+I play the guitar. They sing along.	Παίζω κιθάρα. Τραγουδάνε μαζί.
+I play the light-strings. The music is everywhere.	Παίζω τις χορδές από φως. Η μουσική είναι παντού.
+I go up to the stones to greet the sun.	Ανεβαίνω στις πέτρες να χαιρετήσω τον ήλιο.
+{0} has rebuilt after {1}. A stone by the square names the {2} who died.	Η φυλή {0} ξαναχτίστηκε μετά {1}. Μια πέτρα στην πλατεία γράφει τα ονόματα των {2} νεκρών.
+{0} raised a stone for the ones lost to {1}. The old ones tell the children their names.	Η φυλή {0} έστησε μια πέτρα για όσους χάθηκαν από {1}. Οι γέροι λένε στα παιδιά τα ονόματά τους.
+We raised a stone for the ones lost to {0}. We are still here.	Στήσαμε μια πέτρα για όσους χάθηκαν από {0}. Είμαστε ακόμα εδώ.
+the plague	την πανούκλα
+the fire	τη φωτιά
+the sickness	την αρρώστια
+the war	τον πόλεμο
+the hard years	τα δύσκολα χρόνια
+Bread is dear in {0}. The dry year burned the fields, and the poor go hungry.	Το ψωμί είναι ακριβό στη φυλή {0}. Η ξερή χρονιά έκαψε τα χωράφια, κι οι φτωχοί πεινάνε.
+Hunger in {0}: the drought took the berries, and the children are thin.	Πείνα στη φυλή {0}: η ξηρασία πήρε τα μούρα, και τα παιδιά αδυνάτισαν.
+Little rain. We walk far for roots, and still the children cry for food.	Λίγη βροχή. Περπατάμε μακριά για ρίζες, κι ακόμα τα παιδιά κλαίνε για φαγητό.
+I keep watch tonight. They may come back.	Φυλάω σκοπιά απόψε. Μπορεί να ξανάρθουν.
+Big moments (,)	Μεγάλες στιγμές (,)
+<b>Big moments</b>: the comma key flies to the last big moment in the history, then the one before it.\n	<b>Μεγάλες στιγμές</b>: το κόμμα σε πάει στην τελευταία μεγάλη στιγμή της ιστορίας, κι ύστερα στην προηγούμενη.\n
+<b>Follow a family</b>: when the one you follow dies, the camera stays a moment, then goes on with their eldest living child or grandchild.\n	<b>Ακολούθησε μια οικογένεια</b>: όταν πεθάνει αυτός που ακολουθείς, η κάμερα μένει λίγο, κι ύστερα συνεχίζει με το μεγαλύτερο ζωντανό παιδί ή εγγόνι του.\n
+{0} has died. The story goes on with {1}.	Ο/Η {0} πέθανε. Η ιστορία συνεχίζει με τον/την {1}.

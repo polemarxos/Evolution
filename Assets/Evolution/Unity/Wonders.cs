@@ -490,8 +490,8 @@ namespace Evolution.Game
             Flies = 0;
             if (rescan && on)
             {
-                carcassNear = false;
-                foreach (var n in world.NodesNear(c2, 30f)) if (n.alive && n.kind == NodeKind.Carcass) { carcassAt = new Vector3(n.pos.x, world.HeightAt(n.pos) + 0.35f, n.pos.y); carcassNear = true; break; }
+                carcassNear = false;      // (new carcasses are not in the node index until it is rebuilt: look through the list)
+                foreach (var n in world.nodes) if (n.alive && n.kind == NodeKind.Carcass && Vec2.SqrDist(n.pos, c2) < 30f * 30f) { carcassAt = new Vector3(n.pos.x, world.HeightAt(n.pos) + 0.35f, n.pos.y); carcassNear = true; break; }
             }
             if (!on || !carcassNear) { if (flies != null) flies.SetActive(false); return; }
             if (flies == null) { flies = new GameObject("Flies"); flies.transform.SetParent(transform, false); for (int i = 0; i < 16; i++) flyList.Add(Part(flyMesh, flies.transform).transform); }
