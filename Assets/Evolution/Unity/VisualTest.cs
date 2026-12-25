@@ -86,6 +86,13 @@ namespace Evolution.Game
             {
                 Person first = null; foreach (var q in sim.people) if (q.alive && q.IsAdult) { first = q; break; }
                 if (first != null) yield return BigListShots(g, cam, first);
+                // "-evoquick": only the newest shots (a commit with [quick])
+                if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-evoquick") >= 0)
+                {
+                    File.WriteAllText(Path.Combine(dir, "report.txt"), log.ToString());
+                    Application.Quit(0);
+                    yield break;
+                }
             }
             Place(cam, world, home + new Vec2(-22, -18), 6f, home, 1.5f);
             yield return Shot("01_cave");

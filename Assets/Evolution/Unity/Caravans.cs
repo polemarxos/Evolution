@@ -102,12 +102,12 @@ namespace Evolution.Game
                 {
                     var c = Vector3.Lerp(a, b, s / 4f);
                     float yl = world.HeightAt(new Vec2(c.x - side.x * half, c.z - side.z * half)), yr = world.HeightAt(new Vec2(c.x + side.x * half, c.z + side.z * half));
-                    v.Add(new Vector3(c.x - side.x * half, yl + 0.06f, c.z - side.z * half)); v.Add(new Vector3(c.x + side.x * half, yr + 0.06f, c.z + side.z * half));
+                    v.Add(new Vector3(c.x - side.x * half, yl + 0.12f, c.z - side.z * half)); v.Add(new Vector3(c.x + side.x * half, yr + 0.12f, c.z + side.z * half));
                     uv.Add(new Vector2(0f, along)); uv.Add(new Vector2(1f, along));
                     along += Vector3.Distance(a, b) / 4f / (half * 2f);
                 }
             }
-            for (int i = 0; i + 3 < v.Count; i += 2) { t.Add(i); t.Add(i + 2); t.Add(i + 1); t.Add(i + 1); t.Add(i + 2); t.Add(i + 3); }
+            for (int i = 0; i + 3 < v.Count; i += 2) { t.Add(i); t.Add(i + 1); t.Add(i + 2); t.Add(i + 1); t.Add(i + 3); t.Add(i + 2); }      // facing up
             var mesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             mesh.SetVertices(v); mesh.SetTriangles(t, 0); mesh.SetUVs(0, uv); mesh.RecalculateNormals(); mesh.RecalculateTangents(); mesh.RecalculateBounds();
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
