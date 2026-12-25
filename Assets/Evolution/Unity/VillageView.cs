@@ -114,7 +114,7 @@ namespace Evolution.Game
         public static int MemorialsShown, RaidFires;
         void MemorialStone(Transform parent, Memorial m, Tribe t)
         {
-            var stone = StructureVisuals.Mat("stacked_stone_wall", 0.9f, new Color(0.7f, 0.69f, 0.66f));
+            var stone = StructureVisuals.Mat("stacked_stone_wall", 0.9f, new Color(0.95f, 0.93f, 0.9f));
             float yaw = (m.year * 53 + t.id * 17) % 360;
             var q = Quaternion.Euler(0, yaw, 0);
             Part(parent, PrimitiveType.Cube, stone, Ground(m.pos, 0.12f), new Vector3(1.6f, 0.3f, 1.1f), q);
@@ -135,7 +135,9 @@ namespace Evolution.Game
                 Part(parent, PrimitiveType.Cylinder, charred, Ground(at + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * 1.3f, 0.7f), new Vector3(0.12f, 0.75f, 0.12f), Quaternion.Euler(Mathf.Sin(a) * 25f, 0, Mathf.Cos(a) * 25f));
             }
             var go = new GameObject("Raid smoke"); go.transform.SetParent(parent, false); go.transform.position = Ground(at, 0.5f);
-            Puff(go.transform, Vector3.zero, 2.2f, new Color(0.2f, 0.19f, 0.18f, 0.55f), 8f);
+            Puff(go.transform, Vector3.zero, 2.6f, new Color(0.42f, 0.4f, 0.38f, 0.6f), 14f);
+            var ash = StructureVisuals.Mat("clay_plaster", 2f, new Color(0.1f, 0.09f, 0.08f), 0.02f);
+            Part(parent, PrimitiveType.Cylinder, ash, Ground(at, 0.02f), new Vector3(3.4f, 0.02f, 3.4f), Quaternion.identity);
             RaidFires++;
         }
 

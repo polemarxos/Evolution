@@ -21,10 +21,13 @@ namespace Evolution.Core
             return w != null ? $"\"{w}\"" : key == "sun" ? "the returning sun" : key == "fire" ? "the spring fire" : key == "deer" ? "the summer hunt" : key == "moon" ? "the long night" : "the harvest";
         }
 
+        /// <summary>For the visual test: every band has its holy place.</summary>
+        public static bool TestHoly;
+
         /// <summary>The high ground near home that a band with myths holds sacred (null if none yet).</summary>
         public Vec2? HolyPlace(Tribe t)
         {
-            if (t.extinct || t.era < Era.NewStoneAge || !TribeHas(t.id, Idea.Myths)) return null;
+            if (t.extinct || (!TestHoly && (t.era < Era.NewStoneAge || !TribeHas(t.id, Idea.Myths)))) return null;
             if (t.holySet && t.holyFor.x == t.home.x && t.holyFor.y == t.home.y) return t.holy;
             // the highest open ground 120-320 m from home, the same every time for the same home
             var r = new Rng(t.id * 7349 + (int)t.home.x * 13 + (int)t.home.y);

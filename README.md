@@ -98,6 +98,18 @@ washing at the river; windmills, maypoles, shepherds and funerals; lamplighters,
 joggers, ice-cream vans, concerts and helicopters; drones, holograms and air taxis; and at the very end starships
 leaving at dawn, a second moon, and the lights going up.
 
+People's lives go deeper too. Most couples now court for a while first: walks in the evening, small gifts of
+food, and sometimes a no, which stings for a while. Grudges between two people can turn into feuds between their
+families, and years later someone makes peace. Teenagers get taken on as apprentices by the best hand at a craft
+and keep at it until they've mastered it. Every tribe has its own feasts through the year, named in its own
+language, with musicians playing the instrument of their age (a drum and bone flute at first, later a lyre, a
+fiddle, an accordion, a guitar), and a ring of standing stones on the high ground where the old ones go to greet
+the sun. Their old stories change a little as they're retold, and a tribe that splits off tells them its own way.
+Eagles fold their wings and drop on something in the grass, she-bears walk with two cubs, and wild horses
+sometimes run the whole herd together on a summer morning just because. Hard times show: a dry year means hunger
+and thin children, a raided camp keeps a hut smoking for days and the men take turns on watch, and a year or two
+after a plague, a war or a big fire the town rebuilds and puts up a stone for the dead.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.
@@ -115,7 +127,10 @@ people in towns, warming and sea level, graphed year by year. Cities sound like 
 crowds, trains, jets overhead. Sit by a camp fire at night and you'll hear people talking and laughing. The music
 changes with the age, from drums and caves to open fields.
 
-Bookmark a person and the bookmark follows their family line after they die. The map in the corner (X)
+Bookmark a person and the bookmark follows their family line after they die. If you're following someone when
+they die, the camera stays a moment and then carries on with their eldest living child or grandchild. The comma
+key jumps to the last big moment in the history (a war, a discovery, a new age, a disaster), and again to the one
+before it. The map in the corner (X)
 flies you anywhere. Big moments can slow the game to real time so you don't miss them. Once they have a space
 station, Z takes the camera up there, and then to the moon base if they've built one.
 
@@ -134,6 +149,7 @@ download.
 | F / Tab | follow / next person |
 | Space, 1-8 | pause, speed |
 | N | documentary mode |
+| , | jump to the last big moment, then the one before |
 | I | what's happening now, watch the town grow |
 | X | island map |
 | Z | space station / moon base / back home |
