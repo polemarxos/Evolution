@@ -30,7 +30,7 @@ namespace Evolution.Game
                 ins.go.SetActive(true);
                 float k = b.pelvis != null ? Mathf.Clamp(Vector3.Distance(b.head.position, b.pelvis.position) / 0.62f, 0.35f, 1.3f) : 1f;
                 var fwd = b.rig.facing * Vector3.forward;
-                ins.go.transform.position = b.head.position + Vector3.up * 0.1f * k - fwd * 0.01f * k;
+                ins.go.transform.position = b.head.position + Vector3.up * (kind == 2 ? 0.165f : 0.13f) * k - fwd * 0.012f * k;      // on top of the hair (the head joint is low in the skull)
                 ins.go.transform.rotation = b.rig.facing;
                 ins.go.transform.localScale = Vector3.one * k;
                 if (kind == 2) Crowns++; else ChiefBands++;
@@ -58,7 +58,7 @@ namespace Evolution.Game
         {
             InsigniaMats();
             var root = new GameObject("Crown"); root.transform.SetParent(transform, false);
-            const int n = 10; const float R = 0.095f;
+            const int n = 12; const float R = 0.108f;
             for (int i = 0; i < n; i++)
             {
                 float a = i / (float)n * Mathf.PI * 2f;
@@ -74,7 +74,7 @@ namespace Evolution.Game
         {
             InsigniaMats();
             var root = new GameObject("Chief band"); root.transform.SetParent(transform, false);
-            const int n = 12; const float R = 0.098f;
+            const int n = 14; const float R = 0.114f;
             for (int i = 0; i < n; i++)
             {
                 float a = i / (float)n * Mathf.PI * 2f;

@@ -426,7 +426,17 @@ namespace Evolution.Game
             for (int i = 0; i < 6; i++) yield return null;
             yield return new WaitForSecondsRealtime(1f);
             var cw = new Vector3(centre.x, world.HeightAt(centre), centre.y);
-            LookAt(cam, world, cw + Vector3.up * 1.2f, cw + new Vector3(0f, 3.5f, -11f));
+            // from the side away from the cave rock: the first direction with open ground all the way to the camera
+            Vector3 from = cw + new Vector3(0f, 3.5f, -11f);
+            var cave = world.caveEntrance;
+            for (int k = 0; k < 12; k++)
+            {
+                float ang = k * 0.5236f; var d = new Vec2(Mathf.Cos(ang), Mathf.Sin(ang));
+                bool open = Vec2.Dist(centre + d * 11f, cave) > 14f;
+                for (float x = 2f; x <= 11f && open; x += 1f) open = world.HeightAt(centre + d * x) < cw.y + 0.8f + x * 0.25f;
+                if (open) { from = new Vector3(centre.x + d.x * 11f, cw.y + 3.5f, centre.y + d.y * 11f); break; }
+            }
+            LookAt(cam, world, cw + Vector3.up * 1.2f, from);
             yield return Shot("69c_coronation");
             // ---- 69d: showing the wheel
             t0.rule = keepRule; t0.leaderId = keepLeader;
@@ -455,7 +465,15 @@ namespace Evolution.Game
             var cvs = Caravans.Instance;
             if (cvs != null)
             {
-                Vec2 a0 = t0.home + new Vec2(60f, -40f), b0 = t0.home + new Vec2(560f, -40f);
+                // open dry ground for 400 m in some direction from near the camp
+                Vec2 a0 = t0.home, b0 = t0.home;
+                for (int k = 0; k < 16; k++)
+                {
+                    float ang = k * 0.3927f; var d = new Vec2(Mathf.Cos(ang), Mathf.Sin(ang));
+                    var s0 = t0.home + d * 50f; bool dry = true;
+                    for (float x = 0f; x <= 420f && dry; x += 8f) dry = !world.IsWaterAt(s0 + d * x);
+                    if (dry) { a0 = s0; b0 = s0 + d * 420f; break; }
+                }
                 string[] tags = { "69e_porters_track", "69f_pack_horses", "69g_wagon_cobbles", "69h_lorry_asphalt" };
                 Era[] eras = { Era.NewStoneAge, Era.BronzeAge, Era.Industry, Era.Modern };
                 for (int st = 0; st < 4; st++)

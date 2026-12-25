@@ -110,6 +110,19 @@ sometimes run the whole herd together on a summer morning just because. Hard tim
 and thin children, a raided camp keeps a hut smoking for days and the men take turns on watch, and a year or two
 after a plague, a war or a big fire the town rebuilds and puts up a stone for the dead.
 
+As the people grow, so does how they're ruled. A band just follows whoever it trusts; later it names a
+chief (who wears a band of ochre and feathers), then crowns a king or queen whose children inherit the crown,
+and in the end either the ruler hands power to an elected assembly or the people take it. Everyone gathers to
+watch a chief named, a crown put on or an election speech. Rulers make laws that actually change things:
+shared stores in hard years, no hunting mother deer in spring, no blood feuds, no war without a vote. A warlike
+leader makes enemies faster, a clever one keeps the inventors at it. When someone finds something new, the
+whole camp comes running to watch them show it off: the first wheel turning, the first pot, the first bow.
+Between friendly peoples a track gets worn, then cobbled, then paved, with porters, pack horses, wagons and
+finally lorries going up and down it. Families move to bigger towns for work, a lonely young person goes to
+live with the neighbours, and towns clear a ring of woods for timber and fields that a later age plants
+again. You hear birdsong by season and hour (a dawn chorus in spring, a lone robin in winter), clapping at
+the dances, cheering at a coronation and hooves on the road.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.
