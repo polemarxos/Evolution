@@ -672,7 +672,7 @@ namespace Evolution.Game
                 village?.ForceUpdate();
                 for (int i = 0; i < 4; i++) yield return null;
                 var hw = new Vector3(t0.home.x, world.HeightAt(t0.home), t0.home.y);
-                LookAt(cam, world, hw + Vector3.up * 2f, hw + new Vector3(38f, 22f, -34f));
+                LookAt(cam, world, hw + Vector3.up * 2f, hw + new Vector3(30f, 48f, -28f));
                 for (int i = 0; i < 2; i++) yield return null;
                 log.AppendLine($"{tag}: wall pieces {VillageView.WallPieces}");
                 yield return Shot(tag);
@@ -697,12 +697,12 @@ namespace Evolution.Game
             for (int i = 0; i < 30; i++) yield return null;
             {
                 var yw = VillageView.HenAt;
-                LookAt(cam, world, yw + Vector3.up * 0.25f, yw + new Vector3(1.6f, 0.9f, -1.8f));
+                LookAt(cam, world, yw + Vector3.up * 0.25f, yw + new Vector3(0.9f, 1.4f, -1.1f));
                 for (int i = 0; i < 4; i++) yield return null;
                 log.AppendLine($"71g: hens {VillageView.Hens}, stables {VillageView.Stables}");
                 yield return Shot("71g_hens");
                 var st = t0.home + new Vec2(30f, 30f); var stw = new Vector3(st.x, world.HeightAt(st), st.y);
-                LookAt(cam, world, stw + Vector3.up * 1.5f, stw + new Vector3(4f, 3.5f, -11f));
+                LookAt(cam, world, stw + Vector3.up * 1.5f, stw + new Vector3(3f, 5f, -10f));
                 for (int i = 0; i < 2; i++) yield return null;
                 yield return Shot("71h_stable");
             }
@@ -725,7 +725,7 @@ namespace Evolution.Game
                 {
                     for (int i = 0; i < 6; i++) yield return null;
                     var aw = new Vector3(herd.pos.x, world.HeightAt(herd.pos), herd.pos.y);
-                    LookAt(cam, world, aw + Vector3.up * 0.8f, aw + new Vector3(8f, 4f, -8f));
+                    LookAt(cam, world, aw + Vector3.up * 0.8f, aw + new Vector3(7f, 9f, -7f));
                     for (int i = 0; i < 2; i++) yield return null;
                     yield return Shot("71i_bred_herd");
                 }

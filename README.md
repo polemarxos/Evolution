@@ -135,6 +135,17 @@ low towns either move up the hill or, in the concrete age, build a sea wall. Up 
 its own shape, people go thin after a hungry season, and early peoples wear shell and bead necklaces, later
 bronze torcs. Stone and wood go dark and shiny in the rain, and drops splash on the ground around you.
 
+Wars are something you can go and watch now. When one people raids another, the warriors actually walk
+there in a column (riding if they have horses, much faster in the modern age), the two sides line up in a
+field and fight for a while, and whoever's left walks home. They carry spears and round shields, then bronze
+and iron helmets, then rifles. A camp that has known war puts up a palisade of logs, iron age peoples who work
+stone build proper walls with towers, and a kingdom of the middle ages builds a castle on the nearest high
+ground. Once a people can sail, a town can send a fleet across the sea to start a colony on another island,
+and ships keep going back and forth. Big floods sometimes cut a river straight through one of its bends, and
+the old loop stays behind as a curved, still lake. Herds kept for years get tamer and smaller and come in all
+sorts of colours, hens peck about between the huts and riders get a stable. When a sickness goes round the
+towns, the streets empty out, the few people still out wear masks and ambulances keep coming and going.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.

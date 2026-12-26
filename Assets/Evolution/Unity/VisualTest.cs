@@ -2452,16 +2452,23 @@ namespace Evolution.Game
                 {
                     long keepQ = tA.quietUntil; tA.quietUntil = world.minute + 2L * World.MinutesPerDay;
                     for (int i = 0; i < 4; i++) yield return null;
-                    yield return StreetShot("62m_masked_street");
+                    TrafficNet.TestRush = true;
+                    for (int i = 0; i < 8; i++) yield return null;
                     TrafficNet.TestHold = true;
                     if (CityView.FirstMasked != null)
                     {
-                        var mk = CityView.FirstMasked.position; var fw = CityView.FirstMasked.parent.forward;
-                        var from = mk + fw * 1.6f + Vector3.up * 0.15f + Vector3.Cross(Vector3.up, fw) * 0.5f;
-                        cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(mk - from));
+                        var who = CityView.FirstMasked.parent; var root = who.position; var fw = who.forward; fw.y = 0f; fw.Normalize();
+                        log.AppendLine($"62m: mask at {CityView.FirstMasked.position - root} from the walker");
+                        var from = root + fw * 9f + Vector3.Cross(Vector3.up, fw) * 3f + Vector3.up * 4f;
+                        cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(root + Vector3.up * 1.2f - from));
+                        for (int i = 0; i < 2; i++) yield return null;
+                        yield return Shot("62m_masked_street");
+                        from = root + fw * 1.8f + Vector3.Cross(Vector3.up, fw) * 0.4f + Vector3.up * 1.6f;
+                        cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(root + Vector3.up * 1.5f - from));
                         for (int i = 0; i < 2; i++) yield return null;
                         yield return Shot("62n_mask_close");
                     }
+                    TrafficNet.TestRush = false;
                     TrafficNet.TestHold = false;
                     log.AppendLine($"62c: masked {CityView.Masked}");
                     tA.quietUntil = keepQ;
