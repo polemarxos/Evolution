@@ -2452,7 +2452,17 @@ namespace Evolution.Game
                 {
                     long keepQ = tA.quietUntil; tA.quietUntil = world.minute + 2L * World.MinutesPerDay;
                     for (int i = 0; i < 4; i++) yield return null;
-                    yield return StreetShot("62c_masked_street");
+                    yield return StreetShot("62m_masked_street");
+                    TrafficNet.TestHold = true;
+                    if (CityView.FirstMasked != null)
+                    {
+                        var mk = CityView.FirstMasked.position; var fw = CityView.FirstMasked.parent.forward;
+                        var from = mk + fw * 1.6f + Vector3.up * 0.15f + Vector3.Cross(Vector3.up, fw) * 0.5f;
+                        cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(mk - from));
+                        for (int i = 0; i < 2; i++) yield return null;
+                        yield return Shot("62n_mask_close");
+                    }
+                    TrafficNet.TestHold = false;
                     log.AppendLine($"62c: masked {CityView.Masked}");
                     tA.quietUntil = keepQ;
                     for (int i = 0; i < 2; i++) yield return null;

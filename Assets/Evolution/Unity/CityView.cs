@@ -275,7 +275,7 @@ namespace Evolution.Game
                 for (int i = 0; i < n; i++)
                 {
                     var ch = c.transform.GetChild(i).gameObject; bool on = i < want; if (ch.activeSelf != on) ch.SetActive(on);
-                    if (on) { var mk = ch.transform.Find("Mask"); if (mk != null && mk.gameObject.activeSelf != quiet) mk.gameObject.SetActive(quiet); }
+                    if (on) { var mk = ch.transform.Find("Mask"); if (mk != null && mk.gameObject.activeSelf != quiet) mk.gameObject.SetActive(quiet); if (mk != null && quiet) FirstMasked = mk; }
                 }
                 Masked = quiet ? want : 0;
             }
@@ -1404,7 +1404,7 @@ namespace Evolution.Game
         }
 
         readonly List<GameObject> crowds = new List<GameObject>();
-        public static int Masked;
+        public static int Masked; public static Transform FirstMasked;
         static Material[] maskMats;
         static Material MaskMaterial(int i)
         {

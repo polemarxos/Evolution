@@ -696,8 +696,8 @@ namespace Evolution.Game
             village?.ForceUpdate();
             for (int i = 0; i < 30; i++) yield return null;
             {
-                var y = t0.home + new Vec2(-10f, 12f); var yw = new Vector3(y.x, world.HeightAt(y), y.y);
-                LookAt(cam, world, yw + Vector3.up * 0.3f, yw + new Vector3(3.5f, 1.6f, -3.5f));
+                var yw = VillageView.HenAt;
+                LookAt(cam, world, yw + Vector3.up * 0.25f, yw + new Vector3(1.6f, 0.9f, -1.8f));
                 for (int i = 0; i < 4; i++) yield return null;
                 log.AppendLine($"71g: hens {VillageView.Hens}, stables {VillageView.Stables}");
                 yield return Shot("71g_hens");
@@ -712,6 +712,14 @@ namespace Evolution.Game
             {
                 int keepBreed = t0.breedYears; t0.breedYears = 40;
                 var herd = world.animals.FirstOrDefault(a => a.alive && a.ownerTribe == t0.id && a.species != Species.Dog);
+                // no herd of their own yet: lend them the nearest wild horses for the picture
+                var lent = new System.Collections.Generic.List<Animal>();
+                if (herd == null)
+                {
+                    foreach (var a in world.animals.Where(a => a.alive && a.species == Species.Horse && a.ownerTribe < 0).OrderBy(a => Vec2.SqrDist(a.pos, t0.home)).Take(5)) { a.ownerTribe = t0.id; lent.Add(a); }
+                    herd = lent.FirstOrDefault();
+                    if (herd != null) foreach (var a in lent) a.pos = herd.pos + new Vec2(Random.Range(-4f, 4f), Random.Range(-4f, 4f));
+                }
                 log.AppendLine($"71i: bred herd {(herd != null ? herd.species.ToString() : "none")}");
                 if (herd != null)
                 {
@@ -721,6 +729,7 @@ namespace Evolution.Game
                     for (int i = 0; i < 2; i++) yield return null;
                     yield return Shot("71i_bred_herd");
                 }
+                foreach (var a in lent) a.ownerTribe = -1;
                 t0.breedYears = keepBreed;
             }
             for (int i = 0; i < 2; i++) yield return null;

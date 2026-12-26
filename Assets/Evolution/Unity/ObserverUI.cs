@@ -320,6 +320,7 @@ namespace Evolution.Game
             string[] menuNames = { "Now", "People", "Family", "Graph", "Knowledge", "Minds", "Tools", "Words", "Tribes", "Beliefs", "History", "Real history", "World", "Big moments (,)", "Documentary (N)", "Photo", "Save", "Settings", "AI", "?", "Exit" };
             float[] menuMin = { 50, 62, 62, 56, 80, 56, 52, 56, 58, 62, 62, 92, 56, 116, 120, 56, 50, 70, 36, 26, 44 };
             float want = 0f; for (int i = 0; i < menuNames.Length; i++) want += Mathf.Max(menuMin[i], button.CalcSize(new GUIContent(Loc.T(menuNames[i]))).x + 10) + 4f;
+            want = want * 1.06f + 12f;      // CalcSize comes out a little short for the Greek letters
             float squeeze = Mathf.Min(1f, (W - 16f) / Mathf.Max(1f, want));
             bool tight = squeeze < 0.97f;
             if (menuBtn == null || tight != menuTight)
@@ -385,7 +386,7 @@ namespace Evolution.Game
 
         void Chronicle(float H)
         {
-            var r = Panel(new Rect(8, Top, 380, H - Top - 8));
+            var r = Panel(new Rect(8, Top, 404, H - Top - 8));
             GUILayout.BeginArea(new Rect(r.x + 8, r.y + 6, r.width - 16, r.height - 12));
             GUILayout.BeginHorizontal();
             chronHeader ??= new GUIStyle(header) { wordWrap = false };

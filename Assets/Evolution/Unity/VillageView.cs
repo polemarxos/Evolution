@@ -182,7 +182,7 @@ namespace Evolution.Game
 
         /// <summary>The farmyard of a herding people: a few hens scratching between the huts, and once they ride, an
         /// open-fronted stable of planks by the pen with hay inside.</summary>
-        public static int Hens, Stables; public static bool TestYard;
+        public static int Hens, Stables; public static bool TestYard; public static Vector3 HenAt;
         void Farmyard(Transform parent, Tribe t, bool stable)
         {
             var feathers = new[] { ArtLibrary.ColorMat(new Color(0.55f, 0.32f, 0.16f), 0.1f), ArtLibrary.ColorMat(new Color(0.9f, 0.88f, 0.82f), 0.1f), ArtLibrary.ColorMat(new Color(0.2f, 0.17f, 0.15f), 0.15f) };
@@ -193,7 +193,8 @@ namespace Evolution.Game
             {
                 var hen = new GameObject("Hen"); hen.transform.SetParent(parent, false);
                 var q = yard + new Vec2(Random.Range(-3f, 3f), Random.Range(-3f, 3f));
-                hen.transform.position = Ground(q, 0.02f);
+                hen.transform.position = Ground(q, 0.02f); hen.transform.localScale = Vector3.one * 1.3f;
+                if (i == 0) HenAt = hen.transform.position;
                 // a head (child 0) that dips to peck, a round body, a tail
                 var head = new GameObject("Head"); head.transform.SetParent(hen.transform, false); head.transform.localPosition = new Vector3(0, 0.3f, 0.12f);
                 var hb = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(hb.GetComponent<Collider>()); hb.transform.SetParent(head.transform, false); hb.transform.localPosition = new Vector3(0, 0, 0.05f); hb.transform.localScale = Vector3.one * 0.1f; hb.GetComponent<Renderer>().sharedMaterial = feathers[i % 3];
@@ -206,7 +207,7 @@ namespace Evolution.Game
             }
             if (stable)
             {
-                var plank = StructureVisuals.Mat("rough_wood", 0.6f, new Color(0.52f, 0.38f, 0.24f), 0.1f);
+                var plank = Planks;
                 var hay = ArtLibrary.ColorMat(new Color(0.78f, 0.68f, 0.38f), 0.05f);
                 var c = t.home + new Vec2(30f, 30f);
                 float y = world.HeightAt(c);
@@ -216,7 +217,7 @@ namespace Evolution.Game
                 Part(parent, PrimitiveType.Cube, plank, S(4f, 1.4f, 0.5f), new Vector3(0.2f, 2.8f, 3.6f), Quaternion.identity);
                 for (int i = 1; i < 4; i++) Part(parent, PrimitiveType.Cube, plank, S(-4f + i * 2f, 1.2f, 0.5f), new Vector3(0.12f, 2.4f, 3.2f), Quaternion.identity);      // the stalls
                 Part(parent, PrimitiveType.Cube, plank, S(0, 3.0f, 0.4f), new Vector3(8.6f, 0.15f, 4.4f), Quaternion.Euler(-10f, 0, 0));      // the roof
-                for (int i = 0; i < 4; i++) Part(parent, PrimitiveType.Sphere, hay, S(-3f + i * 2f, 0.3f, 1.3f), new Vector3(1.1f, 0.6f, 0.9f), Quaternion.identity);
+                for (int i = 0; i < 4; i++) Part(parent, PrimitiveType.Cube, hay, S(-3f + i * 2f, 0.25f, 1.5f), new Vector3(1.2f, 0.5f, 0.7f), Quaternion.Euler(0, (i * 37) % 20 - 10, 0));      // hay bales
                 Stables++;
             }
         }
@@ -227,20 +228,20 @@ namespace Evolution.Game
         void Walls(Transform parent, Tribe t, int n, int kind)
         {
             float r = Mathf.Clamp(26f + n * 0.6f, 26f, 48f);
-            var wood = StructureVisuals.Mat("rough_wood", 0.6f, new Color(0.5f, 0.36f, 0.22f), 0.1f);
-            var stone = StructureVisuals.Mat("stacked_stone_wall", 1.2f, new Color(1.1f, 1.06f, 1.0f), 0.08f, "Building", 0.7f);
+            var wood = Wood;
+            var stone = StructureVisuals.Mat("stacked_stone_wall", 1.2f, new Color(1.45f, 1.4f, 1.32f), 0.08f, "Building", 0.88f);
             float gate = (t.id * 73) % 360 * Mathf.Deg2Rad;
             if (kind == 1)
             {
-                int stakes = (int)(2f * Mathf.PI * r / 0.9f);
+                int stakes = (int)(2f * Mathf.PI * r / 0.34f);      // logs side by side, no gaps
                 for (int i = 0; i < stakes; i++)
                 {
                     float a = i / (float)stakes * Mathf.PI * 2f;
-                    if (Mathf.Abs(Mathf.DeltaAngle(a * Mathf.Rad2Deg, gate * Mathf.Rad2Deg)) < 6f) continue;      // the gate
+                    if (Mathf.Abs(Mathf.DeltaAngle(a * Mathf.Rad2Deg, gate * Mathf.Rad2Deg)) < 4f) continue;      // the gate
                     var q = t.home + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * r;
                     if (!world.IsWalkable(q)) continue;
                     float h = 2.2f + Mathf.Sin(i * 7.3f) * 0.25f;
-                    Part(parent, PrimitiveType.Cylinder, wood, Ground(q, h * 0.5f - 0.2f), new Vector3(0.24f, h * 0.5f, 0.24f), Quaternion.Euler(Mathf.Sin(i) * 3f, 0, Mathf.Cos(i) * 3f));
+                    Part(parent, PrimitiveType.Cylinder, wood, Ground(q, h * 0.5f - 0.2f), new Vector3(0.34f, h * 0.5f, 0.34f), Quaternion.Euler(Mathf.Sin(i) * 2f, 0, Mathf.Cos(i) * 2f));
                     WallPieces++;
                 }
             }
@@ -264,7 +265,7 @@ namespace Evolution.Game
         /// <summary>A kingdom's castle on the high ground near home: a square keep, a curtain wall, four corner towers.</summary>
         void Castle(Transform parent, Tribe t)
         {
-            var stone = StructureVisuals.Mat("stacked_stone_wall", 1.3f, new Color(1.05f, 1.02f, 0.96f), 0.08f, "Building", 0.6f);
+            var stone = StructureVisuals.Mat("stacked_stone_wall", 1.3f, new Color(1.45f, 1.4f, 1.32f), 0.08f, "Building", 0.88f);
             var r = new System.Random(t.id * 911 + 7);
             Vec2 best = t.home; float bh = float.MinValue;
             for (int k = 0; k < 80; k++)
