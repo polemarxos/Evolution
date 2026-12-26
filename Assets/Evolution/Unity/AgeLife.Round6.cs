@@ -253,7 +253,7 @@ namespace Evolution.Game
             P(tr, PrimitiveType.Cube, StructureVisuals.Mat("clay_plaster", 1.4f, new Color(0.62f, 0.3f, 0.2f), 0.1f), new Vector3(0, 7f, -4f), new Vector3(12.6f, 1.2f, 7.6f));
             for (int w = 0; w < 5; w++) for (int f = 0; f < 2; f++) P(tr, PrimitiveType.Cube, Paint(new Color(0.15f, 0.18f, 0.22f), 0.8f), new Vector3(-4.4f + w * 2.2f, 1.8f + f * 2.6f, -0.48f), new Vector3(0.9f, 1.5f, 0.05f), default, false);
             // the garden: a hedge round it, a path to the door, a fountain, a gardener
-            var hedge = StructureVisuals.Mat("clay_plaster", 1f, new Color(0.18f, 0.34f, 0.14f), 0.05f);
+            var hedge = StructureVisuals.Mat("clay_plaster", 1f, new Color(0.42f, 0.66f, 0.3f), 0.05f, "Building", 0.6f);
             P(tr, PrimitiveType.Cube, hedge, new Vector3(-7f, 0.6f, 4f), new Vector3(0.8f, 1.2f, 16f)); P(tr, PrimitiveType.Cube, hedge, new Vector3(7f, 0.6f, 4f), new Vector3(0.8f, 1.2f, 16f));
             P(tr, PrimitiveType.Cube, hedge, new Vector3(-4.6f, 0.6f, 12f), new Vector3(5f, 1.2f, 0.8f)); P(tr, PrimitiveType.Cube, hedge, new Vector3(4.6f, 0.6f, 12f), new Vector3(5f, 1.2f, 0.8f));
             P(tr, PrimitiveType.Cube, StructureVisuals.Mat("dirt", 1f, new Color(0.9f, 0.85f, 0.75f), 0.05f, "Ground"), new Vector3(0, 0.02f, 5.5f), new Vector3(1.6f, 0.04f, 12f));
