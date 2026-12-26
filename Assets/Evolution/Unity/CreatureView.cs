@@ -1878,6 +1878,7 @@ namespace Evolution.Game
             rig.scale = height / humanBaseHeight;
             // build: slender to stocky, growing into it with age
             float width = 1f + (p.genes.build - 0.5f) * 0.2f * Mathf.Clamp01((y - 8f) / 10f);
+            width *= Nourished(p);      // thin after a hungry season, filled out in good years
             if (rig.model != null) rig.model.localScale = new Vector3(rig.scale * width, rig.scale, rig.scale * width);
 
             // The clip is chosen from how fast the person really goes (in game time: walk, jog, sprint); its playback rate
@@ -3105,6 +3106,7 @@ namespace Evolution.Game
             Musicians(camPos);
             Leaders();
             ShowingProps();
+            Looks(camPos);
             Faces(camPos, Time.deltaTime);
             foreach (var b in beasts.Values) if (b.rig.root.activeSelf) { b.rig.RestoreScales(); BeastLife(b, t, camPos); WildLife(b, t, camPos); }
             for (int i = extras.Count - 1; i >= 0; i--) { if (extras[i].root == null) extras.RemoveAt(i); else if (extras[i].root.activeInHierarchy) extras[i].RestoreScales(); }

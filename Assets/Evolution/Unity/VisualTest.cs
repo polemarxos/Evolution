@@ -26,10 +26,14 @@ namespace Evolution.Game
         /// <summary>"-evopart a" / "-evopart b": the early half split in two at the children's shots, on two machines.
         /// Part a stops there; part b runs everything before it without drawing.</summary>
         static char part;
+        /// <summary>"-evolatepart 1|2": the late half split again at <see cref="LateMid"/>, on two machines.
+        /// "-evonobig": part a without the big-list shots (those run on their own machine with -evoquick).</summary>
+        static int latePart; static bool noBig, holdSkip;
+        const string LateMid = "21_industrial_town";
         bool skipping;
         int keepMask; Rect keepRect;
         void BeginSkip(Camera cam) { skipping = true; keepMask = cam.cullingMask; keepRect = cam.rect; cam.cullingMask = 0; cam.rect = new Rect(0, 0, 0.02f, 0.02f); log.AppendLine("the shots before this part are run without drawing"); }
-        void EndSkip(Camera cam) { if (!skipping) return; skipping = false; cam.cullingMask = keepMask; cam.rect = keepRect; log.AppendLine("drawing from here"); }
+        void EndSkip(Camera cam) { if (!skipping || holdSkip) return; skipping = false; cam.cullingMask = keepMask; cam.rect = keepRect; log.AppendLine("drawing from here"); }
 
         public static bool TryStart(GameObject host)
         {
@@ -43,6 +47,9 @@ namespace Evolution.Game
                     late = System.Array.IndexOf(args, "-evolate") >= 0;
                     int pi = System.Array.IndexOf(args, "-evopart");
                     if (pi >= 0 && pi + 1 < args.Length && args[pi + 1].Length > 0) part = char.ToLowerInvariant(args[pi + 1][0]);
+                    int li = System.Array.IndexOf(args, "-evolatepart");
+                    if (li >= 0 && li + 1 < args.Length) latePart = args[li + 1] == "2" ? 2 : 1;
+                    noBig = System.Array.IndexOf(args, "-evonobig") >= 0;
                     return true;
                 }
             return false;
@@ -77,12 +84,13 @@ namespace Evolution.Game
             Vec2 home = sim.tribes[0].home;
             var cam = Camera.main;
             if (late || part == 'b') BeginSkip(cam);
+            if (late && latePart == 2) holdSkip = true;      // the second late machine draws only from the middle on
 
             // 1: the cave from outside
             g.UI.SetHidden(true);
             // the big list first (sky wonders, sea and small life, the fire at night, faces): the newest shots go first,
             // so a slow runner that hits the time limit loses only the old ones
-            if (!late && part == 'a')
+            if (!late && part == 'a' && !noBig)
             {
                 Person first = null; foreach (var q in sim.people) if (q.alive && q.IsAdult) { first = q; break; }
                 if (first != null) yield return BigListShots(g, cam, first);
@@ -2737,6 +2745,14 @@ namespace Evolution.Game
 
         IEnumerator Shot(string name)
         {
+            if (late && name == LateMid && latePart == 1)
+            {
+                log.AppendLine("late part 1: stops here, late part 2 takes the rest");
+                File.WriteAllText(Path.Combine(dir, "report.txt"), log.ToString());
+                Application.Quit(0);
+                yield break;
+            }
+            if (late && name == LateMid && latePart == 2) { holdSkip = false; var c = Camera.main; if (c != null) EndSkip(c); }
             if (skipping) { log.AppendLine($"shot {name}: left to the other half"); yield break; }
             for (int i = 0; i < 2; i++) yield return null;     // let ground cover and LODs settle
             yield return new WaitForEndOfFrame();

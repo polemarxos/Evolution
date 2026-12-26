@@ -2015,3 +2015,29 @@ herbalist	βοτανολόγος
 boat-builder	καραβομαραγκός
 baker	φούρναρης
 scribe	γραφέας
+{0} and {1} both pray to {2}, but now each says the other does it wrong. Their ways have parted.	Η φυλή {0} και η φυλή {1} προσεύχονται και οι δύο στον/στη {2}, αλλά τώρα η καθεμιά λέει ότι η άλλη το κάνει λάθος. Οι δρόμοι τους χώρισαν.
+I go on the long walk to the {0} of {1}, to pray to {2}.	Κάνω τον μακρύ δρόμο ως το {0} της φυλής {1}, για να προσευχηθώ στον/στη {2}.
+{0} pilgrims set out from {1} for the {2} of {3}.	{0} προσκυνητές ξεκίνησαν από τη φυλή {1} για το {2} της φυλής {3}.
+shrine	ιερό
+temple	ναό
+At the holy place of {0} at last. I pray for all of us at home.	Επιτέλους στον ιερό τόπο της φυλής {0}. Προσεύχομαι για όλους μας στο σπίτι.
+The long road to the holy place. My feet hurt, but I go on.	Ο μακρύς δρόμος για τον ιερό τόπο. Πονάνε τα πόδια μου, αλλά συνεχίζω.
+{0} raised a statue of {1} {2}.	Η φυλή {0} έστησε άγαλμα του/της {1} {2}.
+{0} raised a monument to {1}.	Η φυλή {0} έστησε μνημείο για {1}.
+the first steam engine	την πρώτη ατμομηχανή
+the first flight	την πρώτη πτήση
+the first rocket	τον πρώτο πύραυλο
+the first people to live in space	τους πρώτους ανθρώπους που έζησαν στο διάστημα
+the first people on the Moon	τους πρώτους ανθρώπους στη Σελήνη
+the first starship	το πρώτο διαστημόπλοιο
+The ones who drank the yarrow and the willow lived. I will grow them by my door.	Όσοι ήπιαν αχιλλέα και ιτιά έζησαν. Θα τα φυτέψω δίπλα στην πόρτα μου.
+{0} watched who lived through the fever and who did not, and learned which herbs heal	Ο/Η {0} πρόσεξε ποιος γλίτωσε από τον πυρετό και ποιος όχι, κι έμαθε ποια βότανα γιατρεύουν
+So many sick, and I could do so little. Next time I will know more.	Τόσοι άρρωστοι, κι εγώ μπόρεσα να κάνω τόσο λίγα. Την άλλη φορά θα ξέρω περισσότερα.
+{0} built a sea wall of concrete to hold back the rising sea.	Η φυλή {0} έχτισε τείχος από μπετόν για να κρατήσει πίσω τη θάλασσα που ανεβαίνει.
+The sea took the lowest houses of {0}. They rebuilt on higher ground.	Η θάλασσα πήρε τα πιο χαμηλά σπίτια της φυλής {0}. Τα ξανάχτισαν πιο ψηλά.
+The fever has passed. {0} died of it.	Ο πυρετός πέρασε. Πέθαναν {0} από αυτόν.
+The fever has passed. No one died of it.	Ο πυρετός πέρασε. Κανείς δεν πέθανε.
+Flood after flood, the river has carried mud down to the sea: there is new land at its mouth now, sandbanks and reeds.	Πλημμύρα με την πλημμύρα, το ποτάμι κατέβασε λάσπη στη θάλασσα: στις εκβολές του υπάρχει τώρα καινούρια γη, αμμουδιές και καλαμιές.
+I lie down in the fever shelter, away from the little ones, so they don't catch it.	Ξαπλώνω στο καταφύγιο του πυρετού, μακριά από τα μικρά, για να μην κολλήσουν.
+Hear us, {0}. We have kept the fire, and we thank you.	Άκουσέ μας, {0}. Κρατήσαμε τη φωτιά, και σε ευχαριστούμε.
+We sing to {0} at the holy stones.	Τραγουδάμε στον/στη {0} στις ιερές πέτρες.

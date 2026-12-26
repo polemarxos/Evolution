@@ -27,7 +27,7 @@ Shader "Evolution/Triplanar"
         // a plain uniform, not an instanced property: instanced _Color drew retinted copies black under Mesa
         fixed4 _Color;
         fixed4 _Emission;
-        float _EvoSnow;
+        float _EvoSnow, _EvoWet;
         fixed4 _EvoAmbSky, _EvoAmbGround;
         struct Input { float3 worldPos; float3 worldNormal; };
 
@@ -44,9 +44,12 @@ Shader "Evolution/Triplanar"
             c = lerp(c, dot(c, fixed3(0.3, 0.59, 0.11)).xxx, _Desat);
             c *= _Color.rgb;
             float snow = _EvoSnow * saturate(n.y * 2.2 - 0.9);
+            // rain: stone, plaster and wood darken and shine, tops most, walls a little (streaked by the grain)
+            float wet = _EvoWet * saturate(n.y * 0.6 + 0.5) * lerp(0.75, 1.0, cy.g) * (1 - snow);
+            c *= 1 - wet * 0.32;
             o.Albedo = lerp(c, fixed3(0.66, 0.68, 0.72), snow);      // as bright as the snow on the ground (it glowed under bloom at 0.8 with the sky light added)
-            o.Specular = 0.1 + lerp(_Glossiness, 0.35, snow) * 0.5;
-            o.Gloss = lerp(_Glossiness, 0.35, snow) * 0.5;
+            o.Specular = 0.1 + lerp(_Glossiness, 0.35, snow) * 0.5 + wet * 0.35;
+            o.Gloss = lerp(_Glossiness, 0.35, snow) * 0.5 + wet * 0.4;
             // sky and ground light in the shade (Unity's own ambient light can be missing without baked lighting)
             o.Emission = _Emission.rgb + o.Albedo * lerp(_EvoAmbGround.rgb, _EvoAmbSky.rgb, saturate(n.y * 0.5 + 0.5)) * 0.55;
             o.Alpha = 1;

@@ -230,6 +230,8 @@ namespace Evolution.Core
         public float wet;
         /// <summary>How far the rivers have risen over their banks after long heavy rain, 0-1 (about 3 m at 1).</summary>
         public float flood;
+        /// <summary>Floods so far (saved, v13: the river mouths grow new land) and the day the last one went down.</summary>
+        public int floodCount; [NonSerialized] public int lastFloodDay = -999;
         /// <summary>Rain water still running off the hills into the rivers (hours of rain, fading).</summary>
         public float runoff;
         /// <summary>A bank of fog rolling in from the sea on still mornings (0-1), and how many more hours it lies.</summary>

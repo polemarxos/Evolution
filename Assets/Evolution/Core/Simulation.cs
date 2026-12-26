@@ -26,6 +26,9 @@ namespace Evolution.Core
         /// <summary>How the tribe is ruled (saved), the house that rules a kingdom, since when, and the laws it has made.</summary>
         public Rule rule; public int dynastyId = -1, ruleSince; public List<string> laws = new List<string>();
         [NonSerialized] public long ceremonyUntil; [NonSerialized] public string ceremony;
+        /// <summary>Round four (saved, v13): the way of their faith, statues and monuments raised, a sea wall, the camp moved up from the sea.</summary>
+        public int faithWay; public List<Statue> statues = new List<Statue>(); public bool seawall;
+        [NonSerialized] public long pilgrimUntil; [NonSerialized] public Vec2 pilgrimTo; [NonSerialized] public int pilgrimFrom = -1;
         public readonly List<Myth> myths = new List<Myth>();
         public readonly HashSet<int> visitedIslets = new HashSet<int>();
         public readonly List<ToolRecord> tools = new List<ToolRecord>();
@@ -501,6 +504,8 @@ namespace Evolution.Core
             {
                 floodTold = false;
                 chronicle.Add(world, EventKind.Nature, "The water goes down. The river is back in its bed.", null, world.rivers[0].path[world.rivers[0].path.Count / 2]);
+                world.floodCount++; world.lastFloodDay = world.Day;
+                if (world.floodCount % 3 == 0) chronicle.Add(world, EventKind.Nature, "Flood after flood, the river has carried mud down to the sea: there is new land at its mouth now, sandbanks and reeds.", null, world.rivers[0].path[world.rivers[0].path.Count - 1]);
             }
             foreach (var s in world.structures)
             {
@@ -871,6 +876,8 @@ namespace Evolution.Core
             deaths++;
             string age = p.AgeYears < 1 ? $"{(int)(p.ageDays)} days old" : $"aged {(int)p.AgeYears}";
             chronicle.Add(world, EventKind.Death, $"{p.name} died of {cause}, {age}.", p);
+            MaybeStatue(p);
+            if (epidemic && (cause.Contains("fever") || cause.Contains("sick") || cause.Contains("plague"))) epidemicDead++;
             Remember(p);
             if (p.partnerId >= 0) { var partner = Get(p.partnerId); if (partner != null && partner.partnerId == p.id) partner.partnerId = -1; }
             // Drop what they carried at home if close, otherwise it lies where they fell.
@@ -971,6 +978,8 @@ namespace Evolution.Core
                 YearlyPolitics();
                 YearlyMigration();
                 YearlyForestry();
+                YearlyFaith();
+                YearlySea();
                 foreach (var t in tribes) if (!t.extinct) ChooseLeader(t);
             }
             membersMinute = -1;

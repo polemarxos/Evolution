@@ -27,7 +27,7 @@ for (int s = first; s < first + seeds; s++)
     var ideas = string.Join(", ", sim.everDiscovered.Select(i => i.ToString()));
     var causes = string.Join(", ", sim.people.Where(p => !p.alive).GroupBy(p => p.causeOfDeath).Select(g => $"{g.Key}:{g.Count()}"));
     Console.WriteLine($"seed {s}: year {sim.world.Year}, pop {sim.Population} (peak {sim.peakPopulation}), births {sim.births}, deaths {sim.deaths}, tribes {sim.tribes.Count}\n   ideas[{sim.everDiscovered.Count}]: {ideas}\n   deaths: {causes}");
-    Console.WriteLine($"   rule: {string.Join(", ", sim.tribes.Where(t => !t.extinct).Select(t => t.name + " " + t.rule + " laws " + (t.laws?.Count ?? 0)))}; showings {sim.ShowingsHeld}, movers {sim.Movers}, felled {sim.TreesFelled}");
+    Console.WriteLine($"   rule: {string.Join(", ", sim.tribes.Where(t => !t.extinct).Select(t => t.name + " " + t.rule + " laws " + (t.laws?.Count ?? 0)))}; showings {sim.ShowingsHeld}, movers {sim.Movers}, felled {sim.TreesFelled}; pilgrims {sim.Pilgrims}, statues {sim.StatuesRaised}, schisms {sim.Schisms}, floods {sim.world.floodCount}");
 }
 Console.WriteLine("wolves took: " + string.Join(" ", Enumerable.Range(0, 10).Where(i => Simulation.WolfKills[i] > 0).Select(i => (Species)i + ":" + Simulation.WolfKills[i])) + "  born: " + string.Join(" ", Enumerable.Range(0, 10).Where(i => Simulation.Births[i] > 0).Select(i => (Species)i + ":" + Simulation.Births[i])));
 Console.WriteLine("hunted: " + string.Join(" ", Enumerable.Range(0, 10).Where(i => Simulation.HuntKills[i] > 0).Select(i => (Species)i + ":" + Simulation.HuntKills[i])));

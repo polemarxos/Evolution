@@ -87,6 +87,24 @@ namespace Evolution.Game
             return root;
         }
 
+        /// <summary>A figure in stone: a passer-by's body, held still in its standing pose, every part in the same stone.</summary>
+        public GameObject MakeStatue(Transform parent, int seed, bool female, int era, Material stone)
+        {
+            // pick a seed that gives the wanted sex (MakeExtra chooses it from the seed)
+            int s = seed; for (int k = 0; k < 8 && (new System.Random(s).Next(2) == 0) != female; k++) s++;
+            var go = MakeExtra(s, Mathf.Min(era, 4), parent);
+            if (go == null) return null;
+            HoldExtra(go, "Idle_Loop");
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                r.SetPropertyBlock(null);
+                var mats = r.sharedMaterials; for (int i = 0; i < mats.Length; i++) mats[i] = stone; r.sharedMaterials = mats;
+            }
+            go.transform.localScale = Vector3.one * 1.15f;      // a little larger than life
+            go.name = "Statue";
+            return go;
+        }
+
         // ------------------------------------------------------------ the new thing, shown
 
         GameObject showProp; Idea showIdea; int showWho = -1;

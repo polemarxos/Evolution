@@ -10,7 +10,8 @@ namespace Evolution.Core
         readonly HashSet<int> feverCrossed = new HashSet<int>();
 
         bool epidemic;
-        int epidemicUntil;
+        int epidemicUntil; [NonSerialized] int epidemicDead;
+        public bool Epidemic => epidemic;
 
         void YearlyClimate()
         {
@@ -53,7 +54,9 @@ namespace Evolution.Core
             {
                 epidemic = false; feverCrossed.Clear();
                 foreach (var p in alivePeople) { if (p.alive && p.contagious) p.immunity = Math.Max(p.immunity, 0.8f); p.contagious = false; }
-                chronicle.Add(world, EventKind.Info, "The fever has passed.");
+                chronicle.Add(world, EventKind.Info, epidemicDead > 0 ? $"The fever has passed. {epidemicDead} died of it." : "The fever has passed. No one died of it.");
+                AfterFever();
+                epidemicDead = 0;
             }
             if (epidemic)
                 foreach (var p in alivePeople)

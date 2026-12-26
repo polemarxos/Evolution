@@ -335,6 +335,8 @@ namespace Evolution.Core
                         var who = Members(t.id).Where(p => p.IsAdult).OrderBy(_ => rng.Value()).FirstOrDefault();
                         chronicle.Add(world, EventKind.Milestone, string.Format(bigMoments[i], t.name, who?.name ?? t.name), who, t.home);
                         OnFirst?.Invoke(i, t);
+                        string mon = i switch { Idea.SteamPower => "the first steam engine", Idea.Flight => "the first flight", Idea.Rocketry => "the first rocket", Idea.SpaceStations => "the first people to live in space", Idea.MoonBase => "the first people on the Moon", Idea.Starships => "the first starship", _ => null };
+                        if (mon != null) RaiseMonument(t, mon);
                         if (i == Idea.Transcendence && !transcended) { transcended = true; transcendedYear = world.Year; }
                     }
             }

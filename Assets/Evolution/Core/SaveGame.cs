@@ -12,7 +12,7 @@ namespace Evolution.Core
     public static class SaveGame
     {
         const int Magic = 0x45564F31;   // "EVO1"
-        const int Version = 12;
+        const int Version = 13;
 
         public class Info
         {
@@ -104,6 +104,13 @@ namespace Evolution.Core
                     w.Write(t.laws?.Count ?? 0); if (t.laws != null) foreach (var l in t.laws) w.Write(l);
                     w.Write(t.raidedDay); w.Write(t.lossKind ?? ""); w.Write(t.lossDay); w.Write(t.lossDead);
                     w.Write(t.memorials?.Count ?? 0); if (t.memorials != null) foreach (var m in t.memorials) { WriteVec(w, m.pos); w.Write(m.year); w.Write(m.what ?? ""); }
+                }
+                // v13: faith, statues and monuments, the sea wall; floods so far
+                w.Write(world.floodCount);
+                foreach (var t in sim.tribes)
+                {
+                    w.Write(t.faithWay); w.Write(t.seawall);
+                    w.Write(t.statues?.Count ?? 0); if (t.statues != null) foreach (var st in t.statues) { WriteVec(w, st.pos); w.Write(st.year); w.Write(st.name ?? ""); w.Write(st.title ?? ""); w.Write(st.female); w.Write(st.monument); w.Write(st.personId); }
                 }
             }
         }
@@ -302,7 +309,15 @@ namespace Evolution.Core
                         t.raidedDay = r.ReadInt32(); string lk = r.ReadString(); t.lossKind = lk.Length > 0 ? lk : null; t.lossDay = r.ReadInt32(); t.lossDead = r.ReadInt32();
                         int nm = r.ReadInt32(); t.memorials = new List<Memorial>(); for (int i = 0; i < nm; i++) t.memorials.Add(new Memorial { pos = ReadVec(r), year = r.ReadInt32(), what = r.ReadString() });
                     }
-                else
+                if (version >= 13) world.floodCount = r.ReadInt32();
+                if (version >= 13)
+                    foreach (var t in sim.tribes)
+                    {
+                        t.faithWay = r.ReadInt32(); t.seawall = r.ReadBoolean();
+                        int nst = r.ReadInt32(); t.statues = new List<Statue>();
+                        for (int i = 0; i < nst; i++) t.statues.Add(new Statue { pos = ReadVec(r), year = r.ReadInt32(), name = r.ReadString(), title = r.ReadString(), female = r.ReadBoolean(), monument = r.ReadBoolean(), personId = r.ReadInt32() });
+                    }
+                if (version < 12)
                     foreach (var t in sim.tribes)
                     {
                         // older saves: a people already in its kingdom or republic years gets the rule that fits

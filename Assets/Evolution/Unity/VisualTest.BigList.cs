@@ -259,6 +259,7 @@ namespace Evolution.Game
 
             yield return Round2Shots(g, cam, anchor);
             yield return Round3Shots(g, cam, anchor);
+            yield return Round4Shots(g, cam, anchor);
 
             world.minute = keepMin; world.raining = keepRain; world.wet = keepWet; world.fog = keepFog;
             for (int i = 0; i < 2; i++) yield return null;
@@ -489,6 +490,124 @@ namespace Evolution.Game
                 }
             }
             log.AppendLine($"69: songs {AudioManager.Songs}, claps {AudioManager.Claps}, cheers {AudioManager.Cheers}");
+        }
+
+
+        /// <summary>Round 4: the shrine and the temple at the holy place, in rain; a statue and a monument; the fever
+        /// shelter; a sea wall; new land at a river mouth and mud after a flood; faces and necklaces; rain splashing.</summary>
+        IEnumerator Round4Shots(EvolutionGame g, Camera cam, Person anchor)
+        {
+            var sim = g.Sim; var world = sim.world;
+            var t0 = sim.tribes[anchor.tribe];
+            var village = g.WorldView.GetComponent<VillageView>();
+            SetHour(world, 10.5f);
+            Simulation.TestHoly = true;
+            var holy = sim.HolyPlace(t0);
+            if (holy.HasValue)
+            {
+                var hw = new Vector3(holy.Value.x, world.HeightAt(holy.Value), holy.Value.y);
+                foreach (var (stage, tag) in new[] { (1, "70a_shrine"), (2, "70b_temple") })
+                {
+                    Simulation.TestShrine = stage;
+                    village?.ForceUpdate();
+                    for (int i = 0; i < 3; i++) yield return null;
+                    LookAt(cam, world, hw + Vector3.up * 2f, hw + new Vector3(13f, 5f, 10f));
+                    for (int i = 0; i < 2; i++) yield return null;
+                    log.AppendLine($"{tag}: shrines {VillageView.ShrinesShown}");
+                    yield return Shot(tag);
+                }
+                // the temple in the rain: wet stone, splashes on the ground
+                world.raining = true; world.wet = 1f; WorldView.TestSplash = true;
+                for (int i = 0; i < 20; i++) yield return null;
+                LookAt(cam, world, hw + Vector3.up * 2f, hw + new Vector3(9f, 2.2f, 7f));
+                for (int i = 0; i < 4; i++) yield return null;
+                log.AppendLine($"70c: splashes {WorldView.Splashes}, wet {Shader.GetGlobalFloat("_EvoWet"):0.00}");
+                yield return Shot("70c_temple_in_rain");
+                world.raining = false; world.wet = 0f; WorldView.TestSplash = false;
+                Simulation.TestShrine = -1;
+            }
+            Simulation.TestHoly = false;
+            // a statue and a monument by the camp
+            t0.statues ??= new System.Collections.Generic.List<Statue>();
+            var keepStatues = new System.Collections.Generic.List<Statue>(t0.statues);
+            var sp = t0.home + new Vec2(-10f, -8f); if (!world.IsWalkable(sp)) sp = t0.home + new Vec2(10f, 8f);
+            var mp = sp + new Vec2(5f, 2f);
+            t0.statues.Add(new Statue { pos = sp, year = world.Year, name = anchor.name, title = "the Wise", female = anchor.sex == Sex.Female, personId = anchor.id });
+            t0.statues.Add(new Statue { pos = mp, year = world.Year, title = "the first flight", monument = true });
+            village?.ForceUpdate();
+            for (int i = 0; i < 4; i++) yield return null;
+            var sw = new Vector3(sp.x, world.HeightAt(sp), sp.y);
+            LookAt(cam, world, sw + Vector3.up * 2f, sw + new Vector3(4f, 2.4f, -5f));
+            for (int i = 0; i < 2; i++) yield return null;
+            log.AppendLine($"70d: statues {VillageView.StatuesShown}");
+            yield return Shot("70d_statue_and_monument");
+            t0.statues = keepStatues;
+            // the fever shelter
+            Simulation.TestFever = true;
+            village?.ForceUpdate();
+            for (int i = 0; i < 3; i++) yield return null;
+            var hut = sim.SickHut(t0); var huw = new Vector3(hut.x, world.HeightAt(hut), hut.y);
+            LookAt(cam, world, huw + Vector3.up * 0.8f, huw + new Vector3(5f, 2.2f, -5.5f));
+            for (int i = 0; i < 2; i++) yield return null;
+            log.AppendLine($"70e: fever shelters {VillageView.FeverShelters}");
+            yield return Shot("70e_fever_shelter");
+            Simulation.TestFever = false;
+            // a sea wall
+            t0.seawall = true;
+            village?.ForceUpdate();
+            for (int i = 0; i < 3; i++) yield return null;
+            log.AppendLine($"70f: sea wall pieces {VillageView.SeaWallPieces}");
+            if (VillageView.SeaWallPieces > 0)
+            {
+                // the nearest shore from home
+                Vec2 shore = t0.home;
+                for (int k = 0; k < 36 && shore.x == t0.home.x; k++) { var d = new Vec2(Mathf.Cos(k * 0.1745f), Mathf.Sin(k * 0.1745f)); for (float r = 20f; r < 700f; r += 6f) if (world.IsWaterAt(t0.home + d * r)) { shore = t0.home + d * (r - 5f); break; } }
+                var shw = new Vector3(shore.x, world.HeightAt(shore), shore.y);
+                LookAt(cam, world, shw + Vector3.up * 1.5f, shw + new Vector3(-14f, 7f, -10f));
+                for (int i = 0; i < 2; i++) yield return null;
+                yield return Shot("70f_sea_wall");
+            }
+            t0.seawall = false;
+            village?.ForceUpdate();
+            // new land at a river mouth, and mud and logs after a flood
+            if (world.rivers.Count > 0)
+            {
+                WorldView.TestFloods = 7;
+                int keepFloodDay = world.lastFloodDay; world.lastFloodDay = world.Day;
+                for (int i = 0; i < 3; i++) yield return null;
+                var rv = world.rivers[0]; var m = rv.path[rv.path.Count - 1];
+                var mw = new Vector3(m.x, World.SeaLevel, m.y);
+                var dir3 = new Vector3(m.x - rv.path[rv.path.Count - 4].x, 0, m.y - rv.path[rv.path.Count - 4].y).normalized;
+                LookAt(cam, world, mw + dir3 * 30f, mw - dir3 * 25f + Vector3.up * 28f);
+                for (int i = 0; i < 2; i++) yield return null;
+                log.AppendLine($"70g: delta banks {WorldView.DeltaBanks}, silt {WorldView.SiltPieces}");
+                yield return Shot("70g_river_delta");
+                var mid = rv.path[rv.path.Count / 2]; var mm = new Vector3(mid.x, world.HeightAt(mid), mid.y);
+                LookAt(cam, world, mm, mm + new Vector3(18f, 9f, 14f));
+                for (int i = 0; i < 2; i++) yield return null;
+                yield return Shot("70h_after_the_flood");
+                WorldView.TestFloods = -1; world.lastFloodDay = keepFloodDay;
+            }
+            // faces side by side, and necklaces
+            SetHour(world, 11f);
+            var folk = sim.Members(t0.id).Where(q => q.alive && q.AgeYears >= 12f).Take(4).ToList();
+            var keep = folk.ToDictionary(q => q.id, q => (q.action, q.pos));
+            var c0 = anchor.pos;
+            for (int i = 0; i < folk.Count; i++)
+            {
+                var at = c0 + new Vec2(i * 0.9f - folk.Count * 0.45f, 0f);
+                folk[i].pos = at; folk[i].action = new PersonAction { kind = ActionKind.Idle, target = at, arrived = true, workMinutes = 60 };
+            }
+            g.Creatures.BeforeStep();
+            for (int i = 0; i < 4; i++) yield return null;
+            foreach (var q in folk) g.Creatures.TestTurnPerson(q.id, new Vector3(0, 0, -1));
+            for (int i = 0; i < 3; i++) yield return null;
+            var fw = new Vector3(c0.x, world.HeightAt(c0) + 1.5f, c0.y);
+            LookAt(cam, world, fw, fw + new Vector3(0f, 0.1f, -2.6f));
+            for (int i = 0; i < 2; i++) yield return null;
+            log.AppendLine($"70i: heads shaped {CreatureView.HeadsShaped}, necklaces {CreatureView.Necklaces}");
+            yield return Shot("70i_faces_and_necklaces");
+            foreach (var q in folk) if (keep.TryGetValue(q.id, out var k)) { q.action = k.action; q.pos = k.pos; }
         }
 
         /// <summary>Every everyday scene AgeLife built for the town of this age, each from close by, in one grid image.</summary>

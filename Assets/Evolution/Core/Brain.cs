@@ -168,6 +168,8 @@ namespace Evolution.Core
             {
                 if (p.Knows(Idea.Medicine) && (p.Count(Item.WillowBark) > 0 || tribe.Stock(Item.WillowBark) > 0))
                     Add(1.2f, ActionKind.Heal, tribe.home, "Sick. Chew the bitter bark.", 10);
+                else if (p.contagious && p.AgeYears >= 8f && TribeHas(p.tribe, Idea.Medicine) && tribe.townsfolk < 50f && world.TemperatureAt(tribe.home) > 8f)
+                    Add(p.sickness * 1.0f, ActionKind.Sleep, SickHut(tribe) + rng.InCircle(1.2f), "I lie down in the fever shelter, away from the little ones, so they don't catch it.");      // the healers keep the sick apart
                 else
                     Add(p.sickness * 0.9f, ActionKind.Sleep, SleepSpot(p), "Belly hurts. Lie down.");
             }
@@ -384,6 +386,21 @@ namespace Evolution.Core
 
             // ---- people
             float hrP = world.HourOfDay;
+            // the seventh morning: the band goes up to its holy place and sings to its spirit (towns go to their temple)
+            if (world.Day % 7 == 3 && hrP > 8f && hrP < 10.5f && tribe.townsfolk < 50f && p.AgeYears >= 5f && p.hunger < 0.8f && !IsAsleep(p))
+            {
+                var holy = HolyPlace(tribe); string spirit = Spirit(tribe);
+                if (holy.HasValue && spirit != null && Vec2.Dist(holy.Value, p.pos) < 600f)
+                {
+                    bool leads = p.role == Role.Priest || (p.id == tribe.leaderId && !Members(p.tribe).Any(o => o.role == Role.Priest));
+                    float a = (p.id * 2.399f) % 6.283f;
+                    var spot = leads ? holy.Value : holy.Value + new Vec2((float)Math.Cos(a), (float)Math.Sin(a)) * (3.5f + (p.id % 3) * 1.2f);
+                    Add(leads ? 1.0f : 0.8f, ActionKind.Socialize, spot, leads ? $"Hear us, {spirit}. We have kept the fire, and we thank you." : $"We sing to {spirit} at the holy stones.", 60);
+                }
+            }
+            // a pilgrim on the long walk to another people's shrine
+            if (!world.IsDark && p.hunger < 0.7f && p.thirst < 0.7f && PilgrimTarget(p, out var pto, out var pwhy))
+                Add(Vec2.Dist(p.pos, pto) < 15f ? 0.9f : 1.0f, Vec2.Dist(p.pos, pto) < 15f ? ActionKind.Socialize : ActionKind.Explore, pto, pwhy, 60);
             // something new has been found: the finder shows it, and everyone near comes to see
             {
                 var sh = ShowingOf(p.tribe);

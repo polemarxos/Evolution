@@ -60,13 +60,18 @@ namespace Evolution.Game
                 int tame = 0; foreach (var a in world.animals) if (a.alive && a.ownerTribe == t.id && a.species != Species.Dog) tame++;
                 var holy = sim.HolyPlace(t);
                 bool burnt = sim.Raided(t, 8);
-                string key = $"{(holy.HasValue ? 1 : 0)}|{t.memorials?.Count ?? 0}|{(burnt ? 1 : 0)}|{(int)t.home.x},{(int)t.home.y}|{n / 6}|{(herd && tame > 0 ? 1 : 0)}{(dry ? 1 : 0)}{(fish ? 1 : 0)}{(hide ? 1 : 0)}{(pots ? 1 : 0)}{(boats ? 1 : 0)}{(wheel ? 1 : 0)}{(sail ? 1 : 0)}{(mill ? 1 : 0)}{(well ? 1 : 0)}{(plough ? 1 : 0)}{(iron ? 1 : 0)}{(steam ? 1 : 0)}{(electric ? 1 : 0)}";
+                int shrine = sim.ShrineStage(t);
+                bool fever = sim.FeverShelter(t);
+                string key = $"{(fever ? 1 : 0)}|{(t.seawall ? 1 : 0)}|{shrine}|{t.statues?.Count ?? 0}|{(holy.HasValue ? 1 : 0)}|{t.memorials?.Count ?? 0}|{(burnt ? 1 : 0)}|{(int)t.home.x},{(int)t.home.y}|{n / 6}|{(herd && tame > 0 ? 1 : 0)}{(dry ? 1 : 0)}{(fish ? 1 : 0)}{(hide ? 1 : 0)}{(pots ? 1 : 0)}{(boats ? 1 : 0)}{(wheel ? 1 : 0)}{(sail ? 1 : 0)}{(mill ? 1 : 0)}{(well ? 1 : 0)}{(plough ? 1 : 0)}{(iron ? 1 : 0)}{(steam ? 1 : 0)}{(electric ? 1 : 0)}";
                 if (camps.TryGetValue(t.id, out var c) && c.key == key) continue;
                 if (c.go != null) Destroy(c.go);
                 var camp = BuildCamp(t, n, herd && tame > 0, dry, fish, hide, pots, boats && !sail);
                 LaterAges(camp.transform, t, n, wheel, sail, mill, well, plough, iron);
                 if (steam) SteamAge(camp.transform, t, n, electric);
-                if (holy.HasValue) HolyStones(camp.transform, holy.Value, t);
+                if (holy.HasValue) { HolyStones(camp.transform, holy.Value, t); if (shrine >= 1) Shrine(camp.transform, holy.Value, t, shrine); }
+                if (t.statues != null) foreach (var st in t.statues) StatueOrMonument(camp.transform, st, t);
+                if (t.seawall) SeaWall(camp.transform, t);
+                if (fever) FeverShelter(camp.transform, t);
                 if (t.memorials != null) foreach (var mm in t.memorials) MemorialStone(camp.transform, mm, t);
                 if (burnt) RaidSmoke(camp.transform, t);
                 Batch(camp);
@@ -108,6 +113,101 @@ namespace Evolution.Game
             Part(parent, PrimitiveType.Cube, stone, Ground(c, 0.3f), new Vector3(1.6f, 0.5f, 1.0f), Quaternion.Euler(0, t.id * 37f, 0));
             HolyAt[t.id] = Ground(c);
             GetComponent<WorldView>()?.ClearDecor(c, 9f);      // the trees and bushes off the ring
+        }
+
+        /// <summary>The holy place grows with the age: a small shrine of four posts and a roof over the altar stone in the
+        /// bronze age, then a temple of pale columns on steps, with a pediment, from the iron age.</summary>
+        public static int ShrinesShown, StatuesShown;
+        void Shrine(Transform parent, Vec2 c, Tribe t, int stage)
+        {
+            var pale = StructureVisuals.Mat("stacked_stone_wall", 1.1f, new Color(1.25f, 1.2f, 1.12f), 0.1f, "Building", 0.9f);
+            var wood = StructureVisuals.Mat("rough_wood", 0.6f, new Color(0.55f, 0.38f, 0.24f), 0.1f);
+            var tile = StructureVisuals.Mat("clay_plaster", 1.4f, new Color(0.62f, 0.3f, 0.2f), 0.1f);
+            var rot = Quaternion.Euler(0, t.id * 37f, 0);
+            Vector3 L(float x, float y, float z) { var w = rot * new Vector3(x, 0, z); var q = c + new Vec2(w.x, w.z); return Ground(q, y); }
+            if (stage == 1)
+            {
+                for (int i = 0; i < 4; i++) Part(parent, PrimitiveType.Cylinder, wood, L(i % 2 == 0 ? -1.3f : 1.3f, 1.1f, i < 2 ? -0.9f : 0.9f), new Vector3(0.18f, 1.1f, 0.18f), rot);
+                var roof = Part(parent, PrimitiveType.Cube, tile, L(0, 2.35f, 0), new Vector3(3.2f, 0.18f, 2.4f), rot);
+                Part(parent, PrimitiveType.Cube, tile, L(0, 2.62f, 0), new Vector3(2.4f, 0.35f, 1.6f), rot);
+            }
+            else
+            {
+                // the steps, eight columns, the beam and a low pediment
+                Part(parent, PrimitiveType.Cube, pale, L(0, 0.25f, 0), new Vector3(9f, 0.5f, 6f), rot);
+                Part(parent, PrimitiveType.Cube, pale, L(0, 0.6f, 0), new Vector3(8.2f, 0.3f, 5.2f), rot);
+                for (int i = 0; i < 8; i++)
+                {
+                    float x = i < 4 ? -3.3f + i * 2.2f : -3.3f + (i - 4) * 2.2f, z = i < 4 ? -2.1f : 2.1f;
+                    Part(parent, PrimitiveType.Cylinder, pale, L(x, 2.45f, z), new Vector3(0.55f, 1.7f, 0.55f), rot);
+                }
+                Part(parent, PrimitiveType.Cube, pale, L(0, 4.4f, 0), new Vector3(8.2f, 0.5f, 5.2f), rot);
+                var ped = Part(parent, PrimitiveType.Cube, pale, L(0, 5.0f, 0), new Vector3(8.2f, 0.9f, 3.6f), rot * Quaternion.Euler(0, 0, 0));
+                Part(parent, PrimitiveType.Cube, tile, L(0, 5.25f, 0), new Vector3(8.4f, 0.12f, 5.6f), rot);
+            }
+            ShrinesShown++;
+        }
+
+        /// <summary>A statue of someone remembered on a stone plinth, or a monument to a great day (a tall obelisk).</summary>
+        void StatueOrMonument(Transform parent, Statue st, Tribe t)
+        {
+            var stone = StructureVisuals.Mat("stacked_stone_wall", 1.1f, new Color(1.2f, 1.17f, 1.1f), 0.1f, "Building", 0.9f);
+            Part(parent, PrimitiveType.Cube, stone, Ground(st.pos, 0.6f), new Vector3(1.4f, 1.2f, 1.4f), Quaternion.Euler(0, st.year * 13 % 90, 0));
+            if (st.monument)
+            {
+                Part(parent, PrimitiveType.Cube, stone, Ground(st.pos, 4.2f), new Vector3(0.8f, 6f, 0.8f), Quaternion.Euler(0, st.year * 13 % 90, 0));
+                Part(parent, PrimitiveType.Cube, stone, Ground(st.pos, 7.4f), new Vector3(0.5f, 0.5f, 0.5f), Quaternion.Euler(45, st.year * 13 % 90, 45));
+            }
+            else
+            {
+                var cv = EvolutionGame.Instance != null ? EvolutionGame.Instance.Creatures : null;
+                var fig = cv != null ? cv.MakeStatue(parent, st.personId * 7 + 3, st.female, (int)t.era, stone) : null;
+                if (fig != null) { fig.transform.position = Ground(st.pos, 1.2f); fig.transform.rotation = Quaternion.LookRotation(new Vector3(t.home.x - st.pos.x, 0, t.home.y - st.pos.y).normalized + Vector3.forward * 0.001f); }
+            }
+            StatuesShown++;
+        }
+
+        /// <summary>The fever shelter: a lean-to of poles and hides away from the camp, sleeping skins under it, a pot of
+        /// herbs steaming on a small fire beside it.</summary>
+        public static int FeverShelters;
+        void FeverShelter(Transform parent, Tribe t)
+        {
+            var c = sim.SickHut(t);
+            var wood = StructureVisuals.Mat("rough_wood", 0.6f, new Color(0.5f, 0.36f, 0.22f), 0.1f);
+            var hide = StructureVisuals.Mat("clay_plaster", 1f, new Color(0.55f, 0.42f, 0.3f), 0.05f);
+            var skin = StructureVisuals.Mat("clay_plaster", 1f, new Color(0.45f, 0.34f, 0.24f), 0.05f);
+            for (int i = 0; i < 3; i++) Part(parent, PrimitiveType.Cylinder, wood, Ground(c + new Vec2(-2f + i * 2f, 1.2f), 1.0f), new Vector3(0.1f, 1.05f, 0.1f), Quaternion.identity);
+            Part(parent, PrimitiveType.Cube, hide, Ground(c + new Vec2(0f, 0f), 1.1f), new Vector3(4.6f, 0.06f, 3.0f), Quaternion.Euler(35f, 0, 0));
+            for (int i = 0; i < 3; i++) Part(parent, PrimitiveType.Cube, skin, Ground(c + new Vec2(-1.5f + i * 1.5f, -0.3f), 0.04f), new Vector3(0.8f, 0.05f, 1.8f), Quaternion.identity);
+            var fire = new GameObject("Herb fire"); fire.transform.SetParent(parent, false); fire.transform.position = Ground(c + new Vec2(0f, -2.6f), 0.2f);
+            Puff(fire.transform, Vector3.zero, 0.35f, new Color(0.85f, 0.85f, 0.82f, 0.5f), 6f);
+            FeverShelters++;
+        }
+
+        /// <summary>A concrete sea wall along the shore in front of a low town: wherever the land meets the risen sea
+        /// within 700 m, a wall 3 m high on the land side of the water line.</summary>
+        public static int SeaWallPieces;
+        void SeaWall(Transform parent, Tribe t)
+        {
+            var concrete = StructureVisuals.Mat("clay_plaster", 2.5f, new Color(0.78f, 0.77f, 0.74f), 0.08f);
+            Vec2? prev = null;
+            for (int i = 0; i < 180; i++)
+            {
+                float a = i / 180f * Mathf.PI * 2f; var d = new Vec2(Mathf.Cos(a), Mathf.Sin(a));
+                // walk out from home until the water: the wall stands a few metres before it
+                Vec2? shore = null;
+                for (float r = 20f; r < 700f; r += 6f) if (world.IsWaterAt(t.home + d * r)) { shore = t.home + d * Mathf.Max(20f, r - 5f); break; }
+                if (shore == null) { prev = null; continue; }
+                var q = shore.Value;
+                if (prev.HasValue && Vec2.Dist(prev.Value, q) < 40f)
+                {
+                    var m = (prev.Value + q) * 0.5f; float len = Vec2.Dist(prev.Value, q);
+                    var yaw = Mathf.Atan2(q.x - prev.Value.x, q.y - prev.Value.y) * Mathf.Rad2Deg;
+                    Part(parent, PrimitiveType.Cube, concrete, Ground(m, 0.8f), new Vector3(1.2f, 3.2f, len + 0.4f), Quaternion.Euler(0, yaw, 0));
+                    SeaWallPieces++;
+                }
+                prev = q;
+            }
         }
 
         /// <summary>A stone raised for the dead: a tall dressed slab on a low step, with offerings at its foot.</summary>
