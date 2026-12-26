@@ -29,7 +29,7 @@ namespace Evolution.Game
         /// <summary>"-evolatepart 1|2": the late half split again at <see cref="LateMid"/>, on two machines.
         /// "-evonobig": part a without the big-list shots (those run on their own machine with -evoquick).</summary>
         static int latePart; static bool noBig, holdSkip;
-        const string LateMid = "21_industrial_town";
+        const string LateMid = "21_industrial_town", EarlyMid = "59r_bee";
         bool skipping;
         int keepMask; Rect keepRect;
         void BeginSkip(Camera cam) { skipping = true; keepMask = cam.cullingMask; keepRect = cam.rect; cam.cullingMask = 0; cam.rect = new Rect(0, 0, 0.02f, 0.02f); log.AppendLine("the shots before this part are run without drawing"); }
@@ -83,7 +83,8 @@ namespace Evolution.Game
 
             Vec2 home = sim.tribes[0].home;
             var cam = Camera.main;
-            if (late || part == 'b') BeginSkip(cam);
+            if (late || part == 'b' || part == 'c') BeginSkip(cam);
+            if (!late && part == 'c') holdSkip = true;      // the third early machine draws only from the middle of part b on
             if (late && latePart == 2) holdSkip = true;      // the second late machine draws only from the middle on
 
             // 1: the cave from outside
@@ -663,7 +664,7 @@ namespace Evolution.Game
                                 Application.Quit(0);
                                 yield break;
                             }
-                            if (part == 'b') EndSkip(cam);
+                            if (part == 'b' || part == 'c') EndSkip(cam);
                             // the baby's own body, close up (and the toddler's)
                             foreach (var who in new[] { tbaby, tod })
                             {
@@ -2753,6 +2754,14 @@ namespace Evolution.Game
                 yield break;
             }
             if (late && name == LateMid && latePart == 2) { holdSkip = false; var c = Camera.main; if (c != null) EndSkip(c); }
+            if (!late && name == EarlyMid && part == 'b')
+            {
+                log.AppendLine("part b: stops here, part c takes the rest");
+                File.WriteAllText(Path.Combine(dir, "report.txt"), log.ToString());
+                Application.Quit(0);
+                yield break;
+            }
+            if (!late && name == EarlyMid && part == 'c') { holdSkip = false; var c2 = Camera.main; if (c2 != null) EndSkip(c2); }
             if (skipping) { log.AppendLine($"shot {name}: left to the other half"); yield break; }
             for (int i = 0; i < 2; i++) yield return null;     // let ground cover and LODs settle
             yield return new WaitForEndOfFrame();
