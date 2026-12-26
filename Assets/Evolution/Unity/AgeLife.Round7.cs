@@ -52,10 +52,18 @@ namespace Evolution.Game
 
         void QuarantineShip()
         {
-            if (!Waterside(out var bank, out var water, 500f)) return;
-            var dir = (water - bank).Normalized;
-            var at = bank + dir * 70f;
-            if (!world.IsWaterAt(at)) return;
+            // the open sea off the town (not a river: the ship floats on the sea's own level)
+            Vec2 at = default, dir = default; bool found = false;
+            for (float r = 80f; r < 1400f && !found; r += 40f)
+                for (int k = 0; k < 24 && !found; k++)
+                {
+                    var d = new Vec2(Mathf.Cos(k * 0.2618f), Mathf.Sin(k * 0.2618f));
+                    var q = centre + d * r;
+                    var b = world.BiomeAt(q);
+                    if ((b == Biome.Sea || b == Biome.DeepSea) && world.HeightAt(q) < Sea - 2f) { at = q; dir = d; found = true; }
+                }
+            if (!found) return;
+            if (world.IsWaterAt(at + dir * 60f)) at += dir * 60f;      // well out, at anchor
             var v = V("S21 ship in quarantine", 3, 6, () => PlagueNow || tribe.quarantined && world.minute < tribe.quarantineUntil, new Vector3(at.x, Sea, at.y), 600f); if (v == null) return;
             var tr = v.go.transform; tr.rotation = Quaternion.LookRotation(new Vector3(dir.y, 0, -dir.x));
             var hull = StructureVisuals.Mat("rough_wood", 1f, new Color(0.45f, 0.32f, 0.22f));
@@ -136,7 +144,7 @@ namespace Evolution.Game
             var tr = v.go.transform;
             // a work bench under an open shed, and what the age is working on
             for (int i = 0; i < 4; i++) P(tr, PrimitiveType.Cylinder, Wood, new Vector3(i % 2 == 0 ? -2.5f : 2.5f, 1.3f, i < 2 ? -1.8f : 1.8f), new Vector3(0.1f, 1.3f, 0.1f));
-            P(tr, PrimitiveType.Cube, Planks, new Vector3(0, 2.65f, 0), new Vector3(5.6f, 0.08f, 4.2f), new Vector3(6f, 0, 0));
+            P(tr, PrimitiveType.Cube, Planks, new Vector3(0, 2.65f, -1.6f), new Vector3(5.6f, 0.08f, 1.4f), new Vector3(12f, 0, 0));      // a narrow lean-to roof over the bench
             P(tr, PrimitiveType.Cube, Planks, new Vector3(0, 0.85f, -1.2f), new Vector3(3.2f, 0.08f, 0.9f));
             var brass = StructureVisuals.Mat("rusty_metal_02", 0.5f, new Color(1.2f, 0.9f, 0.45f), 0.7f, "Building", 0.9f);
             var steel = Metal(new Color(0.55f, 0.56f, 0.58f));
@@ -175,7 +183,7 @@ namespace Evolution.Game
             var v = Place("S25 orchard at picking time", 2, 9, () => Day && (Autumn || TestAll), 30f, 120f, 9f); if (v == null) return;
             var tr = v.go.transform;
             var bark = StructureVisuals.Mat("rough_wood", 0.6f, new Color(0.45f, 0.36f, 0.28f));
-            var leaf = StructureVisuals.Mat("clay_plaster", 1f, new Color(0.35f, 0.55f, 0.25f), 0.1f, "Building", 0.4f);
+            var leaf = StructureVisuals.Mat("clay_plaster", 1f, new Color(0.62f, 0.9f, 0.42f), 0.1f, "Building", 0.55f);
             var apple = Paint(new Color(0.85f, 0.15f, 0.1f), 0.4f);
             for (int r = 0; r < 3; r++)
                 for (int c = 0; c < 4; c++)

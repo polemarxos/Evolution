@@ -161,6 +161,21 @@ at the start, a lyre, lutes, a piano waltz, electric piano, synths at the end), 
 night. Towns at night have pools of light under the lamps, red blinking lights on the tall towers, and over a
 big city you only see the brightest stars.
 
+When the plague comes to a town now you see it: doctors in long black coats and beaked masks, the cart for the
+dead going down the street, and ships with a yellow flag held at anchor off the coast for forty days. Towns
+with medicine build hospitals (a long hall of beds at first, a white block with an ambulance at the door later),
+and once someone finds vaccines there's a queue of mothers and children at the doctor's table. Whoever is the
+first anywhere to master something gets remembered: there's a Great minds window with a painted portrait of each
+one, what they found and when they lived, and a statue goes up when they die. The farms change with the ages
+too, from orchards at picking time, vineyards and people treading grapes in a vat, beehives and harvest
+festivals with long tables and dancing, to tractors ploughing, combine harvesters and rows of greenhouses. The
+weather can get much worse than before: a hurricane every few decades (with a name, once there's radio), week-long
+heatwaves when the children jump in the fountains, blizzards that close the roads, and droughts long enough
+for the rivers to sink between their banks. The documentary camera now goes looking for the big things happening
+right now (an army at the walls, explorers far from home, a play, a town burning, a hurricane) and dips through
+black between shots. Saves come with a little picture, you can keep the last few autosaves, and the settings
+have one-click graphics presets.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.

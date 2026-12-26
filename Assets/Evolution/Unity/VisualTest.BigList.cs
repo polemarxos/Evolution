@@ -802,8 +802,9 @@ namespace Evolution.Game
                 var rv = world.rivers[0]; var m = rv.path[rv.path.Count / 2];
                 var mw = new Vector3(m.x, world.HeightAt(m), m.y);
                 var dir = rv.path[rv.path.Count / 2 + 1] - rv.path[rv.path.Count / 2 - 1]; var side = new Vec2(-dir.y, dir.x).Normalized;
-                var eye = m + side * 14f;
-                LookAt(cam, world, mw, new Vector3(eye.x, Mathf.Max(world.HeightAt(eye), mw.y) + 6f, eye.y));
+                var eye = m + side * 22f;
+                g.WorldView.ClearDecor(eye, 8f); g.WorldView.ClearDecor(m + side * 11f, 6f);
+                LookAt(cam, world, mw, new Vector3(eye.x, Mathf.Max(world.HeightAt(eye), mw.y) + 11f, eye.y));
                 for (int i = 0; i < 2; i++) yield return null;
                 log.AppendLine($"73a: river low {WorldView.RiverLow:0.00}");
                 yield return Shot("73a_drought_river");
@@ -843,7 +844,7 @@ namespace Evolution.Game
             var al = AgeLife.Instance;
             if (al == null || al.Scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes (built {AgeLife.Built})"); AgeLife.TestAll = false; yield break; }
             // only the scenes new in this age (the older ones were seen in the grids before)
-            var scenes = al.Scenes.Where(v => v.lo >= lo && v.lo <= hi && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") && !v.name.StartsWith("S") : v.name.StartsWith(only))).ToList();
+            var scenes = al.Scenes.Where(v => ((v.lo >= lo && v.lo <= hi) || (only == "S" && lo >= 7 && v.name.StartsWith("S22"))) && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") && !v.name.StartsWith("S") : v.name.StartsWith(only))).ToList();
             if (scenes.Count > maxTiles) scenes = scenes.GetRange(0, maxTiles);
             if (scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes of ages {lo}-{hi} (built {AgeLife.Built})"); AgeLife.TestAll = false; cam.fieldOfView = fov0; yield break; }
             const int tw = 480, th = 270, cols = 5;
@@ -857,7 +858,9 @@ namespace Evolution.Game
                 if (v == null || v.go == null)
                 {
                     // the town's scenes were rebuilt while we went round: take the same scene from the new set
-                    var fresh = AgeLife.Instance != null ? AgeLife.Instance.Scenes.FirstOrDefault(x => x != null && x.go != null && v != null && x.name == v.name) : null;
+                    string nm = v != null ? v.name : null;
+                    for (int w = 0; w < 40 && AgeLife.Building; w++) yield return new WaitForSecondsRealtime(0.1f);
+                    var fresh = AgeLife.Instance != null && nm != null ? AgeLife.Instance.Scenes.FirstOrDefault(x => x != null && x.go != null && x.name == nm) : null;
                     if (fresh == null) { names.AppendLine($"  [{i / cols},{i % cols}] (rebuilt away)"); continue; }
                     v = fresh;
                 }
@@ -882,7 +885,7 @@ namespace Evolution.Game
                     grid.ReadPixels(new Rect(0, 0, tw, th), (i % cols) * tw, (rows - 1 - i / cols) * th);
                     RenderTexture.active = keep;
                 }
-                if (v.go == null) continue;
+                if (v.go == null) { names.AppendLine($"  [{i / cols},{i % cols}] {v.name} (rebuilt after the shot)"); continue; }
                 names.AppendLine($"  [{i / cols},{i % cols}] {v.name} active {v.go.activeInHierarchy} at {v.at} renderers {v.go.GetComponentsInChildren<Renderer>().Length}");
             }
             if (!skipping)
