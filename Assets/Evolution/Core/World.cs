@@ -350,6 +350,8 @@ namespace Evolution.Core
         public float pondIce;          // 0-1 ice on the ponds
         public float yearTempOffset;   // a cold or warm year
         public bool drought;
+        /// <summary>What anyone has seen of the world (Simulation.Reveal), saved from v15; bumped on every change for the map.</summary>
+        public bool[,] seen = new bool[Simulation.SeenN, Simulation.SeenN]; [NonSerialized] public int seenVersion;
         /// <summary>Extra carbon in the air from burning (ppm above the old sky's 280).</summary>
         public float carbon;
         /// <summary>How far the sea has risen since the engines began (metres): warm water swells and ice on land melts.</summary>

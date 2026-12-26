@@ -281,6 +281,7 @@ namespace Evolution.Game
             }
             float night = Mathf.Clamp01(Mathf.Max(Mathf.InverseLerp(18.3f, 20f, h), Mathf.InverseLerp(6.5f, 5f, h)));
             if (dark) night *= 0.03f;
+            NightLights(night);
             NightNow = night;                                    // a blackout: the windows and street lamps go out
             HourNow = h; DayNow = world.DayOfYear; RainingNow = world.raining;
             // rain: the streets darken and shine, more so the wetter they are
@@ -322,6 +323,51 @@ namespace Evolution.Game
             if (glowMat != null) glowMat.SetColor("_Color", Color.Lerp(new Color(0.75f, 0.74f, 0.7f), (LedLamps ? new Color(0.86f, 0.92f, 1f) : new Color(1f, 0.85f, 0.6f)) * 3f, night));      // sodium-warm, then cool-white LEDs from the information age
         }
         float lastNight = -1f, lastSnow = -1f, lastWet = -1f;
+        public static int LampPools, Beacons;
+        static Material poolMat, beaconMat;
+        static Material PoolMat
+        {
+            get
+            {
+                if (poolMat != null) return poolMat;
+                var tex = new Texture2D(64, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+                for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++)
+                {
+                    float dx = (x - 31.5f) / 31.5f, dy = (y - 31.5f) / 31.5f; float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float a = Mathf.Clamp01(1f - r); a = a * a * (3f - 2f * a);
+                    tex.SetPixel(x, y, new Color(a, a, a, a));
+                }
+                tex.Apply();
+                poolMat = new Material(Shader.Find("Evolution/Particle")) { name = "LampPool", mainTexture = tex };
+                poolMat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.One);
+                poolMat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
+                poolMat.SetColor("_Color", Color.black);
+                poolMat.renderQueue = 2990;
+                return poolMat;
+            }
+        }
+        static Material BeaconMat => beaconMat != null ? beaconMat : beaconMat = Glow(new Color(1f, 0.05f, 0.02f) * 3f);
+        /// <summary>The light pools, blinking tower lights and how few stars show over the town.</summary>
+        void NightLights(float night)
+        {
+            if (poolMat != null) poolMat.SetColor("_Color", (LedLamps ? new Color(0.5f, 0.55f, 0.62f) : new Color(0.62f, 0.45f, 0.22f)) * night * (RainingNow ? 1.4f : 1f));
+            if (beaconMat != null)
+            {
+                bool on = night > 0.2f && (Time.time % 1.6f) < 0.35f;
+                beaconMat.SetColor("_Color", on ? new Color(1f, 0.05f, 0.02f) * 4f : new Color(0.25f, 0.02f, 0.01f));
+            }
+            // light pollution: the bigger and nearer the town, the fewer stars
+            float dim = 0f; var cam = Camera.main;
+            if (cam != null)
+                foreach (var t in sim.tribes)
+                {
+                    if (t.extinct || t.townsfolk < 2000f || !Layout.TryGetValue(t.id, out var l)) continue;
+                    float d = Vector2.Distance(new Vector2(cam.transform.position.x, cam.transform.position.z), new Vector2(l.centre.x, l.centre.y));
+                    float size = Mathf.Clamp01((Mathf.Log10(t.townsfolk) - 3.3f) / 2.5f);
+                    dim = Mathf.Max(dim, size * Mathf.Clamp01(1f - (d - l.maxR) / 2500f));
+                }
+            Shader.SetGlobalFloat("_EvoStarsDim", dim * 0.9f);
+        }
         /// <summary>The hour, day and rain for the town's clocks (markets, fireworks).</summary>
         public static float HourNow; public static int DayNow; public static bool RainingNow;
         public static Vector3 MarketAt, ChristmasTreeAt, BeachAt, BeachDir, LeavesAt;
@@ -628,6 +674,7 @@ namespace Evolution.Game
             var shopGlass = new Builder(); var trim = new Builder(); var awnings = new[] { new Builder(), new Builder(), new Builder() };
             var neon = new[] { new Builder(), new Builder(), new Builder() };
             var roofGarden = new Builder(); var solar = new Builder(); var screens = new[] { new Builder(), new Builder(), new Builder() };
+            var beacons = new Builder();
             var cafeCv = EvolutionGame.Instance != null ? EvolutionGame.Instance.Creatures : null; int cafes = 0;
             float maxR = Mathf.Sqrt(want) * cell * 0.6f + cell;
             // the school, the clinic and the works on their own blocks (Simulation.CivicSpot sends people there)
@@ -791,6 +838,12 @@ namespace Evolution.Game
                     }
                     // a slimmer tower stage on the tallest
                     if (floors > 25) b.Box(new Vector3(c.x, lo - 3f + floors * storey + 3f, c.y), w * 0.7f, d * 0.7f, floors * 0.2f * storey, 0f, storey, roof);
+                    // red lights on the tall towers for the aeroplanes, blinking at night
+                    if (era >= Era.EnginesAndWires && floors > 14)
+                    {
+                        float roofY = floors > 25 ? lo + floors * storey + floors * 0.2f * storey : top + 1.2f;
+                        beacons.Box(new Vector3(c.x, roofY, c.y), 0.45f, 0.45f, 0.45f, 0f, storey, null); Beacons++;
+                    }
                 }
             }
             GetComponent<WorldView>()?.ClearLots(lots, foot * 0.5f + 1f);
@@ -804,6 +857,7 @@ namespace Evolution.Game
             for (int k = 0; k < 3; k++) if (screens[k].v.Count > 0) { var sm = Glow(neonCols[k] * 1.6f); scr.Add(sm); Holder(root.transform, "Screens", screens[k].Make("Screens" + k), sm); }
             if (scr.Count > 0) root.AddComponent<ScreenCycler>().mats = scr.ToArray();
             if (shopGlass.v.Count > 0) Holder(root.transform, "Shop windows", shopGlass.Make("ShopWindows"), ShopGlass());
+            if (beacons.v.Count > 0) { var bg = Holder(root.transform, "Tower beacons", beacons.Make("Beacons"), BeaconMat, false); }
             if (trim.v.Count > 0) Holder(root.transform, "Parapets and plant", trim.Make("Trim"), Plain("Trim", new Color(0.42f, 0.42f, 0.41f), 0.12f));
             var awCols = new[] { new Color(0.55f, 0.12f, 0.1f), new Color(0.12f, 0.3f, 0.22f), new Color(0.2f, 0.25f, 0.45f) };
             for (int k = 0; k < 3; k++) if (awnings[k].v.Count > 0) Holder(root.transform, "Awnings", awnings[k].Make("Awnings" + k), Plain("Awning" + k, awCols[k], 0.1f));
@@ -1056,6 +1110,16 @@ namespace Evolution.Game
                 }
                 Holder(root.transform, "Lamp posts", lamps.Make("LampPosts"), darkMetal);
                 Holder(root.transform, "Lamp heads", heads.Make("LampHeads"), glowMat, false);
+                // the pool of light each lamp throws on the pavement and the road
+                var pools = new Builder();
+                foreach (var p in lampSpots.Take(300))
+                {
+                    float r = 5.5f; var c0 = p + Vector3.up * 0.16f;
+                    pools.Quad(c0 + new Vector3(-r, 0, -r), c0 + new Vector3(-r, 0, r), c0 + new Vector3(r, 0, r), c0 + new Vector3(r, 0, -r), new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0));
+                    LampPools++;
+                }
+                var pg = Holder(root.transform, "Lamp pools", pools.Make("LampPools"), PoolMat, false);
+                if (pg != null) { var pr = pg.GetComponent<MeshRenderer>(); if (pr != null) pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
             }
 
             // smoke stacks and power plants
@@ -1405,6 +1469,15 @@ namespace Evolution.Game
 
         readonly List<GameObject> crowds = new List<GameObject>();
         public static int Masked; public static Transform FirstMasked;
+        public static GameObject AddMask(GameObject go, bool child, int i)
+        {
+            var mask = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(mask.GetComponent<Collider>());
+            mask.name = "Mask"; mask.transform.SetParent(go.transform, false);
+            mask.transform.localPosition = new Vector3(0f, child ? 1.08f : 1.55f, child ? 0.075f : 0.1f);
+            mask.transform.localScale = child ? new Vector3(0.1f, 0.06f, 0.03f) : new Vector3(0.13f, 0.08f, 0.035f);
+            mask.GetComponent<Renderer>().sharedMaterial = MaskMaterial(i);
+            return mask;
+        }
         static Material[] maskMats;
         static Material MaskMaterial(int i)
         {
@@ -1427,16 +1500,7 @@ namespace Evolution.Game
                 dr.points = lines[rnd.Next(lines.Count)]; dr.lane = (era >= Era.Modern ? 5.4f : 4.2f) * (rnd.Next(2) == 0 ? 1f : -1f);
                 dr.speed = 1.2f + (float)rnd.NextDouble() * 0.3f; dr.offset = (float)rnd.NextDouble();
                 // a face mask, worn only while a sickness goes round the towns
-                if (era >= Era.Industry)
-                {
-                    bool child = era >= Era.Industry && i % 5 == 2;
-                    var mask = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(mask.GetComponent<Collider>());
-                    mask.name = "Mask"; mask.transform.SetParent(go.transform, false);
-                    mask.transform.localPosition = new Vector3(0f, child ? 1.08f : 1.55f, child ? 0.075f : 0.1f);
-                    mask.transform.localScale = child ? new Vector3(0.1f, 0.06f, 0.03f) : new Vector3(0.13f, 0.08f, 0.035f);
-                    mask.GetComponent<Renderer>().sharedMaterial = MaskMaterial(i);
-                    mask.SetActive(false);
-                }
+                if (era >= Era.Industry) AddMask(go, era >= Era.Industry && i % 5 == 2, i).SetActive(false);
             }
             crowds.Add(crowd);
         }

@@ -268,6 +268,7 @@ namespace Evolution.Game
                 yield return Round3Shots(g, cam, anchor);
                 yield return Round4Shots(g, cam, anchor);
                 yield return Round5Shots(g, cam, anchor);
+                yield return Round6Shots(g, cam, anchor);
             }
 
             world.minute = keepMin; world.raining = keepRain; world.wet = keepWet; world.fog = keepFog;
@@ -735,8 +736,58 @@ namespace Evolution.Game
             for (int i = 0; i < 2; i++) yield return null;
         }
 
+        IEnumerator Round6Shots(EvolutionGame g, Camera cam, Person anchor)
+        {
+            var sim = g.Sim; var world = sim.world;
+            var t0 = sim.tribes[anchor.tribe];
+            var village = g.WorldView.GetComponent<VillageView>();
+            SetHour(world, 15f);
+            // a siege: the camp before the stone walls, then the assault with ladders and the ram
+            Simulation.TestWalls = 2;
+            village?.ForceUpdate();
+            for (int i = 0; i < 4; i++) yield return null;
+            Vec2 from = t0.home + new Vec2(-300f, 0f);
+            for (int k = 0; k < 16; k++)
+            {
+                var d = new Vec2(Mathf.Cos(k * 0.3927f), Mathf.Sin(k * 0.3927f));
+                bool dry = true; for (float r = 20f; r <= 120f && dry; r += 10f) dry = world.IsWalkable(t0.home + d * r);
+                if (dry) { from = t0.home + d * 300f; break; }
+            }
+            foreach (var (assault, tag) in new[] { (false, "72a_siege_camp"), (true, "72b_siege_assault") })
+            {
+                var c = sim.TestSiege(t0, from, Era.IronAge, assault);
+                for (int i = 0; i < 8; i++) yield return null;
+                var dir = (t0.home - from).Normalized; var side = new Vec2(-dir.y, dir.x);
+                var wall = t0.home - dir * sim.WallRadius(t0);
+                var look = assault ? wall - dir * 2f : c.to - dir * 6f;
+                var lw = new Vector3(look.x, world.HeightAt(look) + 1.5f, look.y);
+                var eye = look - dir * 22f + side * 14f;
+                LookAt(cam, world, lw, new Vector3(eye.x, world.HeightAt(eye) + 10f, eye.y));
+                for (int i = 0; i < 4; i++) yield return null;
+                log.AppendLine($"{tag}: besieging {Armies.Besieging}, fighting {Armies.Fighting}, tents {Armies.Tents}, ladders {Armies.Ladders}, rams {Armies.Rams}");
+                yield return Shot(tag);
+            }
+            sim.campaigns.Clear();
+            // the town that fell: burning at dusk
+            SetHour(world, 20.3f);
+            VillageView.TestFallen = true;
+            village?.ForceUpdate();
+            for (int i = 0; i < 6; i++) yield return null;
+            {
+                var hw = new Vector3(t0.home.x, world.HeightAt(t0.home), t0.home.y);
+                LookAt(cam, world, hw + Vector3.up * 3f, hw + new Vector3(32f, 18f, -30f));
+                for (int i = 0; i < 4; i++) yield return null;
+                log.AppendLine($"72c: burning {VillageView.Burning}");
+                yield return Shot("72c_town_burning");
+            }
+            VillageView.TestFallen = false; Simulation.TestWalls = -1;
+            village?.ForceUpdate();
+            SetHour(world, 11f);
+            for (int i = 0; i < 2; i++) yield return null;
+        }
+
         /// <summary>Every everyday scene AgeLife built for the town of this age, each from close by, in one grid image.</summary>
-        IEnumerator AgeGrid(EvolutionGame g, Camera cam, string tag, int lo, int hi, int maxTiles = 12)
+        IEnumerator AgeGrid(EvolutionGame g, Camera cam, string tag, int lo, int hi, int maxTiles = 12, string only = null)
         {
             var world = g.Sim.world;
             AgeLife.TestAll = true;
@@ -752,7 +803,7 @@ namespace Evolution.Game
             var al = AgeLife.Instance;
             if (al == null || al.Scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes (built {AgeLife.Built})"); AgeLife.TestAll = false; yield break; }
             // only the scenes new in this age (the older ones were seen in the grids before)
-            var scenes = al.Scenes.Where(v => v.lo >= lo && v.lo <= hi && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ")).ToList();
+            var scenes = al.Scenes.Where(v => v.lo >= lo && v.lo <= hi && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") : v.name.StartsWith(only))).ToList();
             if (scenes.Count > maxTiles) scenes = scenes.GetRange(0, maxTiles);
             if (scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes of ages {lo}-{hi} (built {AgeLife.Built})"); AgeLife.TestAll = false; cam.fieldOfView = fov0; yield break; }
             const int tw = 480, th = 270, cols = 5;

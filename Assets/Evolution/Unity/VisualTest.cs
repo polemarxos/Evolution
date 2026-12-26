@@ -2370,9 +2370,11 @@ namespace Evolution.Game
                     Place(cam, world, tA.home + new Vec2(-20f, -20f), 12f, tA.home, 0f);
                     for (int i = 0; i < 3; i++) yield return null;
                     yield return AgeGrid(g, cam, tag0, era0 == Era.BronzeAge ? 2 : 3, era0 == Era.BronzeAge ? 2 : 4);
+                    if (era0 == Era.IronAge) { tA.coins = true; tA.library = true; tA.plays = 3; yield return AgeGrid(g, cam, "iron_round6", 2, 5, 12, "R"); }
                 }
                 yield return CityShot("21b_steam_town", Era.Industry, 20000f, 0.9f, 11f, 70f, 170f);
                 yield return AgeGrid(g, cam, "industry", 5, 5);
+                yield return AgeGrid(g, cam, "industry_round6", 4, 6, 12, "R");
                 yield return CityShot("21_industrial_town", Era.EnginesAndWires, 20000f, 0.8f, 11f, 70f, 170f);
                 { var keepC = (cam.transform.position, cam.transform.rotation); yield return AgeGrid(g, cam, "engines", 6, 6); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); }
                 yield return StreetExtras("66");
@@ -2444,7 +2446,7 @@ namespace Evolution.Game
                     else log.AppendLine("no steamer on the trade road");
                 }
                 yield return CityShot("22_modern_city", Era.Modern, 150000f, 0.5f, 15f, 110f, 260f);
-                { var keepC = (cam.transform.position, cam.transform.rotation); yield return AgeGrid(g, cam, "modern", 7, 7); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); }
+                { var keepC = (cam.transform.position, cam.transform.rotation); yield return AgeGrid(g, cam, "modern", 7, 7); yield return AgeGrid(g, cam, "modern_round6", 4, 9, 12, "R"); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); }
                 yield return StreetExtras("67");
                 yield return TransportShots("65");
                 yield return StreetShot("62a_street_modern");
@@ -2463,10 +2465,26 @@ namespace Evolution.Game
                         cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(root + Vector3.up * 1.2f - from));
                         for (int i = 0; i < 2; i++) yield return null;
                         yield return Shot("62m_masked_street");
-                        from = root + fw * 1.8f + Vector3.Cross(Vector3.up, fw) * 0.4f + Vector3.up * 1.6f;
-                        cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(root + Vector3.up * 1.5f - from));
-                        for (int i = 0; i < 2; i++) yield return null;
+                    }
+                    // a close look: two masked passers-by standing on the open square
+                    {
+                        var cvx = g.Creatures; var sq = CityView.MarketAt != Vector3.zero ? CityView.MarketAt : new Vector3(tA.home.x, world.HeightAt(tA.home), tA.home.y);
+                        var tmp = new GameObject("MaskTest");
+                        for (int mk2 = 0; mk2 < 2; mk2++)
+                        {
+                            var e = cvx.MakeExtra(9100 + mk2, (int)Era.Modern, tmp.transform);
+                            if (e == null) continue;
+                            var at = new Vec2(sq.x + mk2 * 0.9f, sq.z + 3f);
+                            e.transform.position = new Vector3(at.x, world.HeightAt(at), at.y); e.transform.rotation = Quaternion.Euler(0, 180f, 0);
+                            CityView.AddMask(e, false, mk2);
+                            cvx.PlayExtra(e, "Idle_Loop", 0f);
+                        }
+                        var fc = new Vector3(sq.x + 0.45f, world.HeightAt(new Vec2(sq.x, sq.z + 3f)) + 1.55f, sq.z + 3f);
+                        var from = fc + new Vector3(0.3f, 0.05f, -2.2f);
+                        cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(fc - from));
+                        for (int i = 0; i < 3; i++) yield return null;
                         yield return Shot("62n_mask_close");
+                        Object.Destroy(tmp);
                     }
                     TrafficNet.TestRush = false;
                     TrafficNet.TestHold = false;

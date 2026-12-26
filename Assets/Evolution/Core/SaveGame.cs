@@ -12,7 +12,7 @@ namespace Evolution.Core
     public static class SaveGame
     {
         const int Magic = 0x45564F31;   // "EVO1"
-        const int Version = 14;
+        const int Version = 15;
 
         public class Info
         {
@@ -108,6 +108,16 @@ namespace Evolution.Core
                 // v14: bends of the rivers cut through by floods
                 w.Write(world.riverCuts.Count); foreach (var c in world.riverCuts) { w.Write(c.river); w.Write(c.from); w.Write(c.to); }
                 foreach (var t in sim.tribes) { w.Write(t.everAtWar); w.Write(t.breedYears); }
+                foreach (var t in sim.tribes)
+                {
+                    w.Write(t.coins); w.Write(t.library); w.Write(t.price); w.Write(t.books); w.Write(t.plays); w.Write(t.fallenDay); w.Write(t.tributeTo); w.Write(t.tributeUntil);
+                    w.Write(t.met.Count); foreach (var m in t.met) w.Write(m);
+                }
+                {
+                    var bits = new byte[Simulation.SeenN * Simulation.SeenN / 8];
+                    for (int y = 0; y < Simulation.SeenN; y++) for (int x = 0; x < Simulation.SeenN; x++) if (world.seen[x, y]) { int i = y * Simulation.SeenN + x; bits[i >> 3] |= (byte)(1 << (i & 7)); }
+                    w.Write(bits);
+                }
                 // v13: faith, statues and monuments, the sea wall; floods so far
                 w.Write(world.floodCount);
                 foreach (var t in sim.tribes)
@@ -314,6 +324,18 @@ namespace Evolution.Core
                     }
                 if (version >= 14) { int ncut = r.ReadInt32(); var cuts = new List<(int, int, int)>(); for (int i = 0; i < ncut; i++) cuts.Add((r.ReadInt32(), r.ReadInt32(), r.ReadInt32())); world.ReplayCuts(cuts); }
                 if (version >= 14) foreach (var t in sim.tribes) { t.everAtWar = r.ReadBoolean(); t.breedYears = r.ReadInt32(); }
+                if (version >= 15)
+                {
+                    foreach (var t in sim.tribes)
+                    {
+                        t.coins = r.ReadBoolean(); t.library = r.ReadBoolean(); t.price = r.ReadSingle(); t.books = r.ReadInt32(); t.plays = r.ReadInt32(); t.fallenDay = r.ReadInt32(); t.tributeTo = r.ReadInt32(); t.tributeUntil = r.ReadInt32();
+                        int nm = r.ReadInt32(); t.met.Clear(); for (int i = 0; i < nm; i++) t.met.Add(r.ReadInt32());
+                    }
+                    var bits = r.ReadBytes(Simulation.SeenN * Simulation.SeenN / 8);
+                    for (int y = 0; y < Simulation.SeenN; y++) for (int x = 0; x < Simulation.SeenN; x++) { int i = y * Simulation.SeenN + x; world.seen[x, y] = (bits[i >> 3] & (1 << (i & 7))) != 0; }
+                    world.seenVersion++;
+                }
+                else foreach (var t in sim.tribes) if (!t.extinct) sim.Reveal(t.home, 1500f);      // an old save: what the peoples know around their homes
                 if (version >= 13) world.floodCount = r.ReadInt32();
                 if (version >= 13)
                     foreach (var t in sim.tribes)

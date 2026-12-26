@@ -361,6 +361,7 @@ namespace Evolution.Core
                         Person mate = null; float md = 25f * 25f;
                         foreach (var o in alivePeople) if (o != p && o.tribe == p.tribe && o.AgeYears >= 3f && o.AgeYears < 12f) { float dd = Vec2.SqrDist(o.pos, p.pos); if (dd < md) { md = dd; mate = o; } }
                         if (mate != null && p.hunger < 0.4f && p.thirst < 0.4f && p.cold < 0.2f && world.Season != Season.Winter) Add(idle * 0.5f, ActionKind.Wander, mate.pos + rng.InCircle(2f), rng.Chance(0.5f) ? "Tag! You're it!" : $"I'll catch you, {mate.name}!", 3);
+                        KidsGames(p, tribe, mate, idle, distHome, Add);
                         // the tame goats (or other herded grazers) near camp: hold out a handful of greens to one
                         if (mate == null || rng.Chance(0.25f))
                         {
@@ -398,6 +399,9 @@ namespace Evolution.Core
                     Add(leads ? 1.0f : 0.8f, ActionKind.Socialize, spot, leads ? $"Hear us, {spirit}. We have kept the fire, and we thank you." : $"We sing to {spirit} at the holy stones.", 60);
                 }
             }
+            // an explorer out at the edge of the known land
+            if (!world.IsDark && p.hunger < 0.75f && p.thirst < 0.7f && ExplorerTarget(p, out var eto, out var ewhy))
+                Add(1.05f, ActionKind.Explore, eto, ewhy, 60);
             // a pilgrim on the long walk to another people's shrine
             if (!world.IsDark && p.hunger < 0.7f && p.thirst < 0.7f && PilgrimTarget(p, out var pto, out var pwhy))
                 Add(Vec2.Dist(p.pos, pto) < 15f ? 0.9f : 1.0f, Vec2.Dist(p.pos, pto) < 15f ? ActionKind.Socialize : ActionKind.Explore, pto, pwhy, 60);
@@ -1109,6 +1113,7 @@ namespace Evolution.Core
         Vec2 SleepSpot(Person p)
         {
             var t = TribeOf(p);
+            if (p.explorer || p.pilgrim) return p.pos;      // out on the long road: sleep wherever night finds them
             if (p.exiledUntil > world.Day)
             {
                 // sent away: a lonely spot a long walk from the camp

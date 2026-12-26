@@ -201,6 +201,10 @@ namespace Evolution.Core
             }
             foreach (var p in Members(defender.id)) { p.fear = Math.Max(p.fear, 0.6f); p.anger = Math.Min(1f, p.anger + 0.6f); p.React("anger"); p.Think(world.minute, $"Men from {attacker.name} came with spears! " + (win ? "They took our food." : "We drove them away."), "raid" + world.Day); foreach (var w in warriors) p.AddAffinity(w.id, -0.5f); }
             March(attacker, defender, win, warriors.Count + (int)Math.Sqrt(Math.Max(0f, attacker.townsfolk)) / 4);
+            {
+                var camp = campaigns.Count > 0 ? campaigns[campaigns.Count - 1] : null;
+                if (camp != null && camp.siege && camp.defender == defender.id && camp.start == world.minute && win && (TestFall || rng.Chance(0.35f))) { camp.fell = true; TownFalls(attacker, defender); }
+            }
             defender.raidedDay = world.Day;
             if (deaths > 0 || townLoss >= 1f) MarkLoss(win ? defender : attacker, "war", Math.Max(deaths, (int)townLoss));
             ChangeAttitude(attacker.id, defender.id, -0.25f);

@@ -30,7 +30,7 @@ Shader "Evolution/Sky"
             fixed4 _Zenith, _Horizon, _Ground, _SunColor, _CloudLight;
             float4 _SunDir, _MoonDir;
             float _MoonPhase;
-            float _Stars, _Cloud, _CloudDark, _Ash, _EvoRainbow, _EvoSats, _EvoStation, _EvoRing, _EvoDyson, _EvoCityGlow, _EvoSpace;
+            float _Stars, _Cloud, _CloudDark, _Ash, _EvoRainbow, _EvoSats, _EvoStation, _EvoRing, _EvoDyson, _EvoCityGlow, _EvoSpace, _EvoStarsDim;
             float _EvoEclipse, _EvoBlood, _EvoMeteors; float4 _EvoComet;
             float _EvoFlares, _EvoMoonBase, _EvoMiners, _EvoMars, _EvoMirrors, _EvoMoon2;
             struct v2f { float4 pos : SV_POSITION; float3 dir : TEXCOORD0; };
@@ -81,7 +81,9 @@ Shader "Evolution/Sky"
                     // the sky turns through the night
                     float ang = _Time.y * 0.0;
                     float3 cell = floor(d * 260);
-                    float st = step(0.9978, hash(cell));
+                    // over a big city only the brightest stars show, and the milky way is gone
+                    float dimS = saturate(_EvoStarsDim);
+                    float st = step(0.9978 + dimS * 0.0019, hash(cell));
                     float tw = 0.7 + 0.3 * sin(_Time.y * 3 + hash(cell + 7) * 40);
                     sky += st * _Stars * (0.5 + 0.5 * hash(cell + 3)) * tw;
                     // Milky way band
@@ -91,10 +93,10 @@ Shader "Evolution/Sky"
                     float core = exp(-pow(bd * 9, 2));
                     float clouds = fbm(d.xz * 18) * 0.7 + fbm(d.xz * 47 + 3) * 0.3;
                     float dust = smoothstep(0.45, 0.75, fbm(d.xz * 30 + 11)) * core;          // dark dust lanes along the middle
-                    sky += (band * 0.09 + core * 0.06) * _Stars * clouds * (1 - dust * 0.8) * float3(0.82, 0.86, 1);
+                    sky += (band * 0.09 + core * 0.06) * _Stars * clouds * (1 - dust * 0.8) * float3(0.82, 0.86, 1) * (1 - dimS);
                     // many more faint stars inside the band
                     float st2 = step(0.985, hash(floor(d * 520))) * band;
-                    sky += st2 * _Stars * 0.25;
+                    sky += st2 * _Stars * 0.25 * (1 - dimS);
                 }
 
                 // Clouds on a curved layer above the island.

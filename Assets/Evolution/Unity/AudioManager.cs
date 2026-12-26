@@ -647,6 +647,24 @@ namespace Evolution.Game
             s.volume = Mathf.MoveTowards(s.volume, Mathf.Clamp01(target), Time.unscaledDeltaTime * 0.35f);
         }
 
+        float[] synthReady; string synthName; volatile bool synthBusy;
+        public static int SynthPlayed;
+        /// <summary>Starts building the next piece for the age most advanced now, in the mood the world is in.</summary>
+        void StartSynth(string mood)
+        {
+            if (synthBusy || sim == null) return;
+            Era top = Era.OldStoneAge; foreach (var t in sim.tribes) if (!t.extinct && t.era > top) top = t.era;
+            var m = mood == "music_krakatoa" ? MusicSynth.Mood.Tense : mood == "music_contemplation" || sim.world.IsNight ? MusicSynth.Mood.Sad : MusicSynth.Mood.Calm;
+            int era = (int)top, seed = Random.Range(0, 1 << 30);
+            synthBusy = true;
+            System.Threading.ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try { var d = MusicSynth.Make(era, m, seed, out var nm); synthName = nm; synthReady = d; }
+                catch (System.Exception) { }
+                finally { synthBusy = false; }
+            });
+        }
+
         void UpdateMusic(float day)
         {
             float target = musicVolume * master;
@@ -654,6 +672,21 @@ namespace Evolution.Game
             musicGap -= Time.unscaledDeltaTime;
             if (musicGap > 0) return;
             string pick = nextMood;
+            // most of the time, a piece made for this age and mood (built on a worker thread while the last one played)
+            if (synthReady != null && (pick == null || Random.value < 0.5f))
+            {
+                var data = synthReady; synthReady = null;
+                var clip = AudioClip.Create(synthName, data.Length, 1, MusicSynth.Rate, false);
+                clip.SetData(data, 0);
+                if (music.clip != null && music.clip.name.StartsWith("synth_")) Destroy(music.clip);
+                nextMood = null;
+                music.clip = clip; music.volume = 0f; music.Play();
+                musicGap = Random.Range(45f, 140f);
+                SynthPlayed++;
+                StartSynth(pick);
+                return;
+            }
+            if (synthReady == null && !synthBusy) StartSynth(pick);
             if (pick == null)
             {
                 // the age sets the mood: drums and caves early on, open fields later

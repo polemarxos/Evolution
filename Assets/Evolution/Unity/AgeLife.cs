@@ -128,6 +128,7 @@ namespace Evolution.Game
             yield return Windmill; yield return SundayCrowd; yield return HarvestFire; yield return ShepherdFlock; yield return HayCart;
             yield return Busker; yield return Watchman; yield return Ducks; yield return Funeral; yield return RoofSnow;
             yield return WinterSmoke; yield return Caravan; yield return Juggler; yield return Maypole; yield return Shearing;
+            foreach (var b in Round6Builders()) yield return b;
             foreach (var b in ModernBuilders()) yield return b;
             foreach (var b in SkyBuilders()) yield return b;
         }

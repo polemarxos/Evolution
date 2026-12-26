@@ -30,6 +30,11 @@ namespace Evolution.Core
         public int faithWay; public List<Statue> statues = new List<Statue>(); public bool seawall;
         /// <summary>Round five (saved, v14): has known war (and builds walls), how many generations its herds have been bred.</summary>
         public bool everAtWar; public int breedYears;
+        /// <summary>Round six (saved, v15): coins and the price of bread, books and a library, plays staged, the day the walls
+        /// fell and the tribute owed since, the peoples met.</summary>
+        public bool coins, library; public float price = 1f; public int books, plays, fallenDay = -99999, tributeTo = -1, tributeUntil;
+        public HashSet<int> met = new HashSet<int>();
+        [NonSerialized] public long expeditionUntil; [NonSerialized] public Vec2 expeditionTo; [NonSerialized] public bool expeditionReached;
         [NonSerialized] public long pilgrimUntil; [NonSerialized] public Vec2 pilgrimTo; [NonSerialized] public int pilgrimFrom = -1;
         public readonly List<Myth> myths = new List<Myth>();
         public readonly HashSet<int> visitedIslets = new HashSet<int>();
@@ -287,6 +292,7 @@ namespace Evolution.Core
             if (world.solarAt >= 0 || world.lunarAt >= 0 || world.CometNow) TickSky();
             if (world.minute % 60 == 30) { WeatherDamage(); if (Profiling) { long n0 = T0; Prof[5] += n0 - t; t = n0; } }
             TickFires();
+            TickSeen();
             if (Profiling) { long n0 = T0; Prof[0] += n0 - t; t = n0; }
             TickAnimals();
             if (Profiling) { long n0 = T0; Prof[1] += n0 - t; t = n0; }
@@ -1001,6 +1007,7 @@ namespace Evolution.Core
                 YearlyFaith();
                 YearlySea();
                 YearlyBreeding();
+                YearlyRound6();
                 foreach (var t in tribes) if (!t.extinct) ChooseLeader(t);
             }
             membersMinute = -1;

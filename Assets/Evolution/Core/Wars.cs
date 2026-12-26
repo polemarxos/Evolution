@@ -6,7 +6,7 @@ namespace Evolution.Core
 {
     /// <summary>A war seen on the ground: the attackers march from their home to the other's, fight at its edge, and
     /// go home again (the outcome is decided when the war begins; the march shows it).</summary>
-    public class Campaign { public int attacker, defender; public long start, arrive, battleEnd, home; public int soldiers; public bool won; public Vec2 from, to; public Era era; }
+    public class Campaign { public int attacker, defender; public long start, arrive, battleEnd, home; public int soldiers; public bool won, siege, fell; public Vec2 from, to; public Era era; }
 
     public partial class Simulation
     {
@@ -30,6 +30,7 @@ namespace Evolution.Core
                 start = world.minute
             };
             c.arrive = c.start + march; c.battleEnd = c.arrive + 40; c.home = c.battleEnd + march;
+            MaybeSiege(c, defender);
             campaigns.Add(c);
             CampaignsMarched++;
             attacker.everAtWar = true; defender.everAtWar = true;

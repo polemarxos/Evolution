@@ -25,7 +25,7 @@ static class FutureTest
             var other = sim.FoundTown(t0.home + new Vec2(2500f, 1500f), "The Rivals", era, t0.townsfolk * 0.7f);
             sim.SetAttitude(t0.id, other.id, -0.9f);
         }
-        sim.chronicle.OnEntry += e => { if (e.kind == EventKind.Milestone || e.kind == EventKind.War || e.kind == EventKind.Nature || e.kind == EventKind.Discovery) Console.WriteLine($"  Y{e.year} [{e.kind}] {e.text}"); };
+        sim.chronicle.OnEntry += e => { if (e.kind == EventKind.Milestone || e.kind == EventKind.War || e.kind == EventKind.Nature || e.kind == EventKind.Discovery || (e.kind == EventKind.Tribe && Environment.GetEnvironmentVariable("FUT_TRIBE") == "1")) Console.WriteLine($"  Y{e.year} [{e.kind}] {e.text}"); };
         long end = sim.world.minute + (long)years * World.DaysPerYear * World.MinutesPerDay;
         int last = -1;
         var sw = System.Diagnostics.Stopwatch.StartNew();

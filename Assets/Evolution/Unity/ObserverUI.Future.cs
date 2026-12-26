@@ -130,6 +130,29 @@ namespace Evolution.Game
             mapSeed = Sim.GetHashCode();
         }
 
+        Texture2D fogTex; int fogVersion = -1; float fogCheck; Color32[] fogPx;
+        public static float KnownShare;
+        void UpdateFog()
+        {
+            const int N = Simulation.SeenN;
+            var w = Sim.world;
+            fogCheck -= Time.unscaledDeltaTime;
+            if (fogTex != null && (fogVersion == w.seenVersion || fogCheck > 0f)) return;
+            fogCheck = 1f; fogVersion = w.seenVersion;
+            if (fogTex == null) { fogTex = new Texture2D(N, N, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp }; fogPx = new Color32[N * N]; }
+            int known = 0;
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    // the texture's rows run up the map like the world's y
+                    bool s = w.seen[x, y]; if (s) known++;
+                    int n = (x * 73856093 ^ y * 19349663) & 15;
+                    fogPx[y * N + x] = s ? new Color32(0, 0, 0, 0) : new Color32((byte)(150 + n), (byte)(128 + n), (byte)(92 + n / 2), 238);
+                }
+            KnownShare = known / (float)(N * N);
+            fogTex.SetPixels32(fogPx); fogTex.Apply();
+        }
+
         int animalPick = -1;
         void Minimap(float W, float H)
         {
@@ -163,10 +186,13 @@ namespace Evolution.Game
                         prev = pt;
                     }
                 }
+            // the land nobody has seen yet: old parchment over it, cleared as people walk and explorers go out
+            UpdateFog();
+            if (fogTex != null) GUI.DrawTexture(m, fogTex);
             // towns, then people
             foreach (var t in Sim.tribes)
             {
-                if (t.extinct) continue;
+                if (t.extinct || !Sim.Seen(t.home)) continue;
                 var c = ToMap(t.home);
                 float s = 5f + Mathf.Clamp(Mathf.Log10(Mathf.Max(1f, t.townsfolk)) * 2.5f, 0f, 14f);
                 // a camp (no town yet) is only a faint ring, so the people standing in it can be seen
@@ -194,7 +220,7 @@ namespace Evolution.Game
                 if (f.sqrMagnitude > 0.01f) { f.Normalize(); for (int k = 1; k < 7; k++) GUI.DrawTexture(new Rect(cp.x + f.x * k * 2.5f - 1, cp.y - f.z * k * 2.5f - 1, 2, 2), white); }
             }
             GUI.color = Color.white;
-            GUI.Label(new Rect(r.x + 6, r.y + size + 6, size - 92, 20), Loc.T("Map (X) · click to fly there"), small);
+            GUI.Label(new Rect(r.x + 6, r.y + size + 6, size - 92, 20), Loc.T($"Map (X) · {KnownShare * 100f:0}% known"), small);
             // fly to the next wild animal (each press goes on to another)
             if (GUI.Button(new Rect(r.x + size - 86, r.y + size + 5, 88, 20), Loc.T("Find animals"), new GUIStyle(button) { fontSize = 11 }))
             {

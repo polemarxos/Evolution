@@ -59,13 +59,13 @@ namespace Evolution.Game
                 bool steam = TribeKnows(t.id, Idea.SteamPower), electric = TribeKnows(t.id, Idea.Electricity);
                 int tame = 0; foreach (var a in world.animals) if (a.alive && a.ownerTribe == t.id && a.species != Species.Dog) tame++;
                 var holy = sim.HolyPlace(t);
-                bool burnt = sim.Raided(t, 8);
+                bool burnt = sim.Raided(t, 8); bool fallen = world.Day - t.fallenDay <= 3 || TestFallen;
                 int shrine = sim.ShrineStage(t);
                 bool fever = sim.FeverShelter(t);
                 int walls = t.townsfolk < 300f ? sim.Walls(t) : 0; bool castle = sim.Castle(t);
                 bool yardHens = TestYard || t.townsfolk < 300f && TribeKnows(t.id, Idea.Herding) && TribeKnows(t.id, Idea.Granary);
                 bool horses = TestYard || yardHens && TribeKnows(t.id, Idea.Riding) && sim.world.animals.Exists(a => a.alive && a.ownerTribe == t.id && a.species == Species.Horse);
-                string key = $"{(yardHens ? 1 : 0)}{(horses ? 1 : 0)}{walls}{(castle ? 1 : 0)}|{(fever ? 1 : 0)}|{(t.seawall ? 1 : 0)}|{shrine}|{t.statues?.Count ?? 0}|{(holy.HasValue ? 1 : 0)}|{t.memorials?.Count ?? 0}|{(burnt ? 1 : 0)}|{(int)t.home.x},{(int)t.home.y}|{n / 6}|{(herd && tame > 0 ? 1 : 0)}{(dry ? 1 : 0)}{(fish ? 1 : 0)}{(hide ? 1 : 0)}{(pots ? 1 : 0)}{(boats ? 1 : 0)}{(wheel ? 1 : 0)}{(sail ? 1 : 0)}{(mill ? 1 : 0)}{(well ? 1 : 0)}{(plough ? 1 : 0)}{(iron ? 1 : 0)}{(steam ? 1 : 0)}{(electric ? 1 : 0)}";
+                string key = $"{(yardHens ? 1 : 0)}{(horses ? 1 : 0)}{walls}{(castle ? 1 : 0)}|{(fever ? 1 : 0)}|{(t.seawall ? 1 : 0)}|{shrine}|{t.statues?.Count ?? 0}|{(holy.HasValue ? 1 : 0)}|{t.memorials?.Count ?? 0}|{(burnt ? 1 : 0)}{(fallen ? 1 : 0)}|{(int)t.home.x},{(int)t.home.y}|{n / 6}|{(herd && tame > 0 ? 1 : 0)}{(dry ? 1 : 0)}{(fish ? 1 : 0)}{(hide ? 1 : 0)}{(pots ? 1 : 0)}{(boats ? 1 : 0)}{(wheel ? 1 : 0)}{(sail ? 1 : 0)}{(mill ? 1 : 0)}{(well ? 1 : 0)}{(plough ? 1 : 0)}{(iron ? 1 : 0)}{(steam ? 1 : 0)}{(electric ? 1 : 0)}";
                 if (camps.TryGetValue(t.id, out var c) && c.key == key) continue;
                 if (c.go != null) Destroy(c.go);
                 var camp = BuildCamp(t, n, herd && tame > 0, dry, fish, hide, pots, boats && !sail);
@@ -80,6 +80,7 @@ namespace Evolution.Game
                 if (castle) Castle(camp.transform, t);
                 if (t.memorials != null) foreach (var mm in t.memorials) MemorialStone(camp.transform, mm, t);
                 if (burnt) RaidSmoke(camp.transform, t);
+                if (fallen) FallenFires(camp.transform, t);
                 Batch(camp);
                 camps[t.id] = (key, camp);
             }
@@ -189,6 +190,7 @@ namespace Evolution.Game
             var red = ArtLibrary.ColorMat(new Color(0.8f, 0.12f, 0.1f), 0.2f);
             var beak = ArtLibrary.ColorMat(new Color(0.85f, 0.65f, 0.2f), 0.2f);
             var yard = t.home + new Vec2(-10f, 12f);
+            GetComponent<WorldView>()?.ClearDecor(yard, 6f);      // the hens scratch on bare ground, not lost in the ferns
             for (int i = 0; i < 6; i++)
             {
                 var hen = new GameObject("Hen"); hen.transform.SetParent(parent, false);
@@ -275,7 +277,8 @@ namespace Evolution.Game
                 if (!world.IsWalkable(q) || world.InCave(q)) continue;
                 float h = world.HeightAt(q), slope = 0f;
                 for (int j = 0; j < 4; j++) slope = Mathf.Max(slope, Mathf.Abs(world.HeightAt(q + new Vec2(Mathf.Cos(j * 1.571f), Mathf.Sin(j * 1.571f)) * 12f) - h));
-                h -= slope * 5f;
+                if (slope > 4f) continue;      // not on a knife-edge ridge: the rock under it came out as a great wedge
+                h -= slope * 12f;
                 if (h > bh) { bh = h; best = q; }
             }
             float lo = float.MaxValue; for (int j = 0; j < 4; j++) lo = Mathf.Min(lo, world.HeightAt(best + new Vec2(Mathf.Cos(j * 1.571f + 0.785f), Mathf.Sin(j * 1.571f + 0.785f)) * 14f));
@@ -366,6 +369,44 @@ namespace Evolution.Game
             RaidFires++;
         }
 
+        /// <summary>The town the walls could not save: houses burning through the night, smoke over everything.</summary>
+        public static bool TestFallen; public static int Burning;
+        void FallenFires(Transform parent, Tribe t)
+        {
+            var charred = StructureVisuals.Mat("rough_wood", 0.8f, new Color(0.08f, 0.07f, 0.06f), 0.1f);
+            var flame = ArtLibrary.ColorMat(new Color(1f, 0.45f, 0.1f) * 3f, 0f);
+            var flame2 = ArtLibrary.ColorMat(new Color(1f, 0.8f, 0.3f) * 3.5f, 0f);
+            for (int k = 0; k < 4; k++)
+            {
+                float a = k * 1.7f + t.id;
+                var at = t.home + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * (8f + k * 2.5f);
+                if (!world.IsWalkable(at)) continue;
+                for (int i = 0; i < 5; i++)
+                {
+                    float b = i / 5f * Mathf.PI * 2f;
+                    Part(parent, PrimitiveType.Cylinder, charred, Ground(at + new Vec2(Mathf.Cos(b), Mathf.Sin(b)) * 1.2f, 0.8f), new Vector3(0.13f, 0.85f, 0.13f), Quaternion.Euler(Mathf.Sin(b) * 20f, 0, Mathf.Cos(b) * 20f));
+                }
+                var go = new GameObject("Burning"); go.transform.SetParent(parent, false); go.transform.position = Ground(at, 0f);
+                var fl = go.AddComponent<BurnFlicker>();
+                for (int j = 0; j < 4; j++)
+                {
+                    var f = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(f.GetComponent<Collider>());
+                    f.transform.SetParent(go.transform, false); f.transform.localPosition = new Vector3(Mathf.Sin(j * 1.9f) * 0.6f, 0.7f + j * 0.35f, Mathf.Cos(j * 1.9f) * 0.6f);
+                    f.transform.localScale = new Vector3(0.9f, 1.6f, 0.9f) * (1f - j * 0.15f);
+                    f.GetComponent<Renderer>().sharedMaterial = j % 2 == 0 ? flame : flame2;
+                    f.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    fl.parts.Add(f.transform);
+                }
+                if (k == 0)
+                {
+                    var lg = new GameObject("FireLight"); lg.transform.SetParent(go.transform, false); lg.transform.localPosition = Vector3.up * 2.5f;
+                    var l = lg.AddComponent<Light>(); l.type = LightType.Point; l.color = new Color(1f, 0.55f, 0.25f); l.range = 26f; l.intensity = 2.5f; fl.light = l;
+                }
+                Puff(go.transform, Vector3.up * 1.5f, 3.5f, new Color(0.2f, 0.19f, 0.18f, 0.7f), 22f);
+                Burning++;
+            }
+        }
+
         static Vec2 RotV(Quaternion r, float along) { var v = r * Vector3.right * along; return new Vec2(v.x, v.z); }
 
         readonly Dictionary<Simulation.Fair, GameObject> fairGos = new Dictionary<Simulation.Fair, GameObject>();
@@ -416,7 +457,7 @@ namespace Evolution.Game
             var list = new List<GameObject>();
             foreach (var r in root.GetComponentsInChildren<MeshRenderer>())
             {
-                if (r.GetComponentInParent<Spinner>() != null || r.GetComponentInParent<Bob>() != null || r.GetComponentInParent<Shuttle>() != null || r.GetComponentInParent<Circler>() != null || r.GetComponentInParent<FishingBoat>() != null || r.GetComponentInParent<Pecker>() != null) continue;
+                if (r.GetComponentInParent<Spinner>() != null || r.GetComponentInParent<Bob>() != null || r.GetComponentInParent<Shuttle>() != null || r.GetComponentInParent<Circler>() != null || r.GetComponentInParent<FishingBoat>() != null || r.GetComponentInParent<Pecker>() != null || r.GetComponentInParent<BurnFlicker>() != null) continue;
                 list.Add(r.gameObject);
             }
             if (list.Count > 1) StaticBatchingUtility.Combine(list.ToArray(), root);
@@ -986,6 +1027,24 @@ namespace Evolution.Game
 
     /// <summary>A boat riding the swell.</summary>
     /// <summary>A hen scratching about: short runs to a new spot near where it lives, then pecking at the ground.</summary>
+    /// <summary>Flames that lick up and die back, with their light.</summary>
+    public class BurnFlicker : MonoBehaviour
+    {
+        public readonly List<Transform> parts = new List<Transform>(); public Light light;
+        readonly List<Vector3> rest = new List<Vector3>();
+        void Update()
+        {
+            if (rest.Count != parts.Count) { rest.Clear(); foreach (var p in parts) rest.Add(p.localScale); }
+            float t = Time.time;
+            for (int i = 0; i < parts.Count; i++)
+            {
+                float n = Mathf.PerlinNoise(t * 4f + i * 3.1f, i);
+                parts[i].localScale = new Vector3(rest[i].x * (0.85f + n * 0.3f), rest[i].y * (0.7f + n * 0.6f), rest[i].z * (0.85f + n * 0.3f));
+            }
+            if (light != null) light.intensity = 2f + Mathf.PerlinNoise(t * 6f, 0.5f) * 1.5f;
+        }
+    }
+
     public class Pecker : MonoBehaviour
     {
         public Vector3 home; public float range = 4f; public World world;

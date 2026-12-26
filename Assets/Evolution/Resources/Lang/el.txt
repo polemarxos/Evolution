@@ -2046,3 +2046,63 @@ The flood cut straight through a great bend of the river. The old loop is a stil
 A fleet sailed from {0} with about {1} settlers aboard, across the sea to found {2} on another shore.	Ένας στόλος έφυγε από τη φυλή {0} με περίπου {1} αποίκους, πέρα από τη θάλασσα, για να ιδρύσει την πόλη {2} σε μια άλλη ακτή.
 The herds of {0} have been bred for many generations now: tamer and calmer than their wild kin, and no two coats alike.	Τα κοπάδια της φυλής {0} εκτρέφονται πια για πολλές γενιές: πιο ήμερα και πιο ήρεμα από τα άγρια ξαδέρφια τους, και δεν υπάρχουν δύο ίδια τριχώματα.
 The cattle of {0} are smaller than the wild aurochs now, patched black and white and brown, and give milk all year.	Τα βόδια της φυλής {0} είναι πια μικρότερα από τα άγρια ούρους, με μαύρα, άσπρα και καφέ μπαλώματα, και δίνουν γάλα όλο τον χρόνο.
+They came over the walls in the night. The houses are burning. Where are the children?	Ήρθαν πάνω από τα τείχη μέσα στη νύχτα. Τα σπίτια καίγονται. Πού είναι τα παιδιά;
+{0} stormed the walls of {1}. The houses burned through the night.	Η φυλή {0} κατέλαβε με έφοδο τα τείχη της φυλής {1}. Τα σπίτια καίγονταν όλη τη νύχτα.
+{0} was cast out of {1}, and {2} rules there now.	Ο/Η {0} διώχτηκε από τη φυλή {1}, και τώρα κυβερνά εκεί ο/η {2}.
+{0} must send a share of every harvest to {1} for ten years.	Η φυλή {0} πρέπει να στέλνει μερίδιο από κάθε σοδειά στη φυλή {1} για δέκα χρόνια.
+the taking of {0}	την κατάληψη της φυλής {0}
+{0} has paid its last tribute to {1} and is its own master again.	Η φυλή {0} πλήρωσε τον τελευταίο της φόρο στη φυλή {1} και είναι ξανά κύριος του εαυτού της.
+{0} struck its first coins: little discs of silver, stamped with {1}.	Η φυλή {0} έκοψε τα πρώτα της νομίσματα: μικρούς ασημένιους δίσκους με χαραγμένο πάνω τους {1}.
+{0} struck its first coins: little discs of bronze, stamped with {1}.	Η φυλή {0} έκοψε τα πρώτα της νομίσματα: μικρούς μπρούντζινους δίσκους με χαραγμένο πάνω τους {1}.
+the ruler's head	το κεφάλι του άρχοντα
+an owl	μια κουκουβάγια
+an ear of wheat	ένα στάχυ
+a horse	ένα άλογο
+a ship	ένα καράβι
+the sun	τον ήλιο
+a bull	έναν ταύρο
+Bread costs twice what it did in {0}. The poor line up at the granary doors, and the merchants keep their shutters closed.	Το ψωμί κοστίζει διπλάσια στη φυλή {0}. Οι φτωχοί στέκονται στην ουρά στις πόρτες της αποθήκης και οι έμποροι κρατούν κλειστά τα ρολά τους.
+The harvest was good and prices in {0} have fallen again.	Η σοδειά ήταν καλή και οι τιμές στη φυλή {0} έπεσαν ξανά.
+{0} opened a library: {1} books on its shelves, and anyone who can read may come in.	Η φυλή {0} άνοιξε βιβλιοθήκη: {1} βιβλία στα ράφια της, και όποιος ξέρει να διαβάζει μπορεί να μπει.
+{0} built a library: {1} scrolls on its shelves, and anyone who can read may come in.	Η φυλή {0} έχτισε βιβλιοθήκη: {1} πάπυροι στα ράφια της, και όποιος ξέρει να διαβάζει μπορεί να μπει.
+The first play was staged in {0}: actors in masks told the story of {1}, and the whole town came to watch.	Το πρώτο θεατρικό έργο ανέβηκε στη φυλή {0}: ηθοποιοί με μάσκες έπαιξαν την ιστορία του/της {1}, και όλη η πόλη ήρθε να δει.
+The first play was staged in {0}: actors in masks told an old story, and the whole town came to watch.	Το πρώτο θεατρικό έργο ανέβηκε στη φυλή {0}: ηθοποιοί με μάσκες έπαιξαν μια παλιά ιστορία, και όλη η πόλη ήρθε να δει.
+We go out to the land nobody has seen. I will remember every hill and river.	Πάμε στη γη που κανείς δεν έχει δει. Θα θυμάμαι κάθε λόφο και κάθε ποτάμι.
+{0} explorers set out from {1} towards the unknown land {2}.	{0} εξερευνητές ξεκίνησαν από τη φυλή {1} για την άγνωστη γη {2}.
+in the north	στον βορρά
+in the east	στην ανατολή
+in the south	στον νότο
+in the west	στη δύση
+On and on, to where no one of us has been. What is past that ridge?	Όλο και πιο πέρα, εκεί που κανείς μας δεν έχει πάει. Τι υπάρχει πίσω από εκείνη την κορυφογραμμή;
+Home again, with so much to tell.	Πίσω στο σπίτι, με τόσα να πούμε.
+Explorers from {0} came upon {1}: people they had never seen, speaking words they did not know. They came home with {2} and a new name to remember.	Εξερευνητές της φυλής {0} συνάντησαν τη φυλή {1}: ανθρώπους που δεν είχαν ξαναδεί, που μιλούσαν λέξεις άγνωστες. Γύρισαν σπίτι με {2} και ένα καινούργιο όνομα να θυμούνται.
+bronze pins	μπρούντζινες καρφίτσες
+painted pots	ζωγραφιστά πιθάρια
+shell beads	χάντρες από όστρακα
+The explorers of {0} reached {1}.	Οι εξερευνητές της φυλής {0} έφτασαν σε {1}.
+high mountains, cold and bare, with the whole land below them	ψηλά βουνά, κρύα και γυμνά, με όλη τη χώρα κάτω από τα πόδια τους
+a great river, wide and full of fish	ένα μεγάλο ποτάμι, πλατύ και γεμάτο ψάρια
+the shore of a far sea	μια ακτή μακρινής θάλασσας
+deep forest where the deer have never seen a hunter	ένα βαθύ δάσος όπου τα ελάφια δεν έχουν δει ποτέ κυνηγό
+open grassland with herds as far as they could see	ανοιχτά λιβάδια με κοπάδια όσο έφτανε το μάτι
+A tower of stones! Higher, higher... it falls! Again!	Ένας πύργος από πέτρες! Πιο ψηλά, πιο ψηλά... έπεσε! Πάλι!
+One stone, two stones, three stones.	Μία πέτρα, δύο πέτρες, τρεις πέτρες.
+...eight, nine, ten! Ready or not, here I come!	...οχτώ, εννιά, δέκα! Έτοιμοι ή όχι, έρχομαι!
+Eyes shut. One, two, three, four...	Μάτια κλειστά. Ένα, δύο, τρία, τέσσερα...
+Shh! Behind the {0}. {1} won't find me here.	Σςς! Πίσω από {0}. Ο/Η {1} δεν θα με βρει εδώ.
+big tree	το μεγάλο δέντρο
+rocks	τα βράχια
+That's mine! Give it back, {0}!	Είναι δικό μου! Δώσ' το πίσω, {0}!
+{0} always gets the best one. It's not fair!	Ο/Η {0} παίρνει πάντα το καλύτερο. Δεν είναι δίκαιο!
+I had it first! Go away, {0}!	Εγώ το είχα πρώτος! Φύγε, {0}!
+Sorry, {0}. You can have it.	Συγγνώμη, {0}. Πάρ' το εσύ.
+{0} and me, we are best together.	Ο/Η {0} κι εγώ είμαστε καλύτερα μαζί.
+Lessons with {0}: we write our names {1}.	Μάθημα με τον/την {0}: γράφουμε τα ονόματά μας {1}.
+on our screens	στις οθόνες μας
+in our exercise books	στα τετράδιά μας
+on our slates	στις πλάκες μας
+on wax tablets	σε κέρινες πινακίδες
+in the wet clay	στον υγρό πηλό
+Mother sent me for water. The jar is heavy, but I don't spill any.	Η μαμά με έστειλε για νερό. Η στάμνα είναι βαριά, αλλά δεν χύνω ούτε σταγόνα.
+I carry sticks for the fire. Bigger ones than last year!	Κουβαλάω ξύλα για τη φωτιά. Πιο μεγάλα από πέρσι!
+Map (X) · {0}% known	Χάρτης (X) · {0}% γνωστό
