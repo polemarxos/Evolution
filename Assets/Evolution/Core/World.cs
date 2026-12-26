@@ -350,6 +350,10 @@ namespace Evolution.Core
         public float pondIce;          // 0-1 ice on the ponds
         public float yearTempOffset;   // a cold or warm year
         public bool drought;
+        /// <summary>Round seven: a hurricane, heatwave or blizzard coming or under way (not saved: they pass in days), and
+        /// how many days the drought has lasted (the rivers shrink after 45).</summary>
+        [NonSerialized] public long hurricaneAt, hurricaneUntil, heatAt, heatUntil, blizzardAt, blizzardUntil; [NonSerialized] public string hurricaneName;
+        [NonSerialized] public int droughtDays, lastStormDay = -999;
         /// <summary>What anyone has seen of the world (Simulation.Reveal), saved from v15; bumped on every change for the map.</summary>
         public bool[,] seen = new bool[Simulation.SeenN, Simulation.SeenN]; [NonSerialized] public int seenVersion;
         /// <summary>Extra carbon in the air from burning (ppm above the old sky's 280).</summary>
@@ -1074,7 +1078,7 @@ namespace Evolution.Core
             float daily = -5f * (float)Math.Cos((HourOfDay - 3f) / 24f * 6.2831853f);
             float altitude = -Math.Max(0, HeightAt(p) - SeaLevel) * 0.0065f;
             float rain = raining ? -3f : 0f;
-            return seasonal + daily + altitude + rain + yearTempOffset + baseTempOffset + Warming - ash * 5f;
+            return seasonal + daily + altitude + rain + yearTempOffset + baseTempOffset + Warming - ash * 5f + Simulation.ExtremeTemperature(this);
         }
 
         public void TickWeather(Rng r)

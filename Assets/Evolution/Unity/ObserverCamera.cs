@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using Evolution.Core;
 using UnityEngine;
@@ -157,6 +158,10 @@ namespace Evolution.Game
                 return;
             }
 
+            // 1b. Something big going on right now that no single entry points at: an army on the march or at the walls,
+            // explorers far from home, a play on the stone stage, a town burning, a hurricane on the coast.
+            if (Time.unscaledTime - lastSpectacle > 70f && Spectacle(game)) { lastSpectacle = Time.unscaledTime; return; }
+
             // 2. Two people together: an over-the-shoulder two-shot of a talk, a quarrel or lovers.
             var busy = new List<Person>();
             foreach (var p in sim.people) if (Interesting(p)) busy.Add(p);
@@ -229,6 +234,87 @@ namespace Evolution.Game
             int members = 0; foreach (var p in sim.people) if (p.alive && p.tribe == tribe.id) members++;
             string summary = sim.yearSummaries.Count > 0 && Random.value < 0.5f ? sim.yearSummaries[sim.yearSummaries.Count - 1] : null;
             Say(summary ?? $"Year {world.Year}. {tribe.name}: {members} people in the {Ideas.EraNames[(int)tribe.era]}.");
+        }
+
+        float lastSpectacle = -999f; int spectacleTurn;
+        public static int Spectacles;
+        bool Spectacle(EvolutionGame game)
+        {
+            var sim = game.Sim; var world = sim.world;
+            var options = new List<System.Func<bool>>();
+            // an army: marching, before the walls, or fighting
+            foreach (var c in sim.campaigns)
+            {
+                if (world.minute > c.home) continue;
+                var cc = c;
+                options.Add(() =>
+                {
+                    var at = sim.CampaignPos(cc, out int phase);
+                    shotCenter = WorldView.ToWorld(world, at); shotKind = 7; shotRadius = cc.siege && phase == 1 ? 45f : 28f; shotHeight = cc.siege && phase == 1 ? 22f : 10f; shotFov = 50f; shotLength = 16f;
+                    shotAngle = BestAngle(game, shotCenter, shotRadius, shotHeight);
+                    string a = sim.tribes[cc.attacker].name, d = sim.tribes[cc.defender].name;
+                    Say(phase == 0 ? $"The soldiers of {a} are on the march to {d}." : phase == 1 ? (cc.siege ? $"{a} have camped before the walls of {d}." : $"{a} and {d} meet in battle.") : $"The soldiers of {a} walk home.");
+                    return true;
+                });
+            }
+            // explorers far from home
+            foreach (var p in sim.people)
+            {
+                if (!p.alive || !p.explorer) continue;
+                var pp = p;
+                options.Add(() =>
+                {
+                    shotPerson = pp.id; shotKind = 5; shotFov = 42f; shotLength = 12f; shotRadius = 5f; shotHeight = 0.8f;
+                    var t = sim.TribeOf(pp);
+                    Say($"{pp.name} of {(t != null ? t.name : "")}, far from home: \"{pp.action.reason}\"");
+                    return true;
+                });
+                break;
+            }
+            // a town burning after its walls fell
+            foreach (var t in sim.tribes)
+            {
+                if (t.extinct || world.Day - t.fallenDay > 2) continue;
+                var tt = t;
+                options.Add(() =>
+                {
+                    shotCenter = WorldView.ToWorld(world, tt.home); shotKind = 7; shotRadius = 40f; shotHeight = 20f; shotFov = 55f; shotLength = 14f;
+                    shotAngle = BestAngle(game, shotCenter, shotRadius, shotHeight);
+                    Say($"{tt.name} burns. Its walls did not hold.");
+                    return true;
+                });
+            }
+            // a play on the stone stage
+            var al = AgeLife.Instance;
+            if (al != null)
+                foreach (var v in al.Scenes)
+                {
+                    if (v == null || v.go == null || !v.go.activeSelf || !v.name.StartsWith("R4 ")) continue;
+                    var vv = v;
+                    options.Add(() =>
+                    {
+                        shotCenter = vv.look; shotKind = 3; shotRadius = 16f; shotHeight = 7f; shotFov = 45f; shotLength = 14f;
+                        shotAngle = BestAngle(game, shotCenter, shotRadius, shotHeight);
+                        Say("A play tonight: masked actors tell the old story, and the whole town has come to watch.");
+                        return true;
+                    });
+                }
+            // a hurricane on the coast
+            if (world.minute < world.hurricaneUntil)
+            {
+                var home = sim.tribes.FirstOrDefault(t => !t.extinct);
+                if (home != null)
+                    options.Add(() =>
+                    {
+                        shotCenter = WorldView.ToWorld(world, home.home); shotKind = 3; shotRadius = 90f; shotHeight = 30f; shotFov = 55f; shotLength = 14f;
+                        shotAngle = BestAngle(game, shotCenter, shotRadius, shotHeight);
+                        Say(world.hurricaneName != null ? $"{world.hurricaneName} tears across the island." : "The great storm tears across the island.");
+                        return true;
+                    });
+            }
+            if (options.Count == 0) return false;
+            Spectacles++;
+            return options[(spectacleTurn++) % options.Count]();
         }
 
         Vector3 HeadOr(EvolutionGame game, int personId, Vector3 fallback)
@@ -341,12 +427,15 @@ namespace Evolution.Game
             float floor = Mathf.Max(world.HeightAt(new Vec2(pos.x, pos.z)), World.SeaLevel) + 0.6f;
             if (pos.y < floor) pos.y = floor;
             bool cut = shotTime < 0.05f;
+            if (cut) CutFade = 1f;      // a moment of black between shots, as in a film
             transform.position = cut ? pos : Vector3.Lerp(transform.position, pos, Mathf.Clamp01(dt * (shotKind == 5 ? 5f : 2.5f)));
             var look = Quaternion.LookRotation(center - transform.position);
             transform.rotation = cut ? look : Quaternion.Slerp(transform.rotation, look, Mathf.Clamp01(dt * 3f));
             cam.fieldOfView = cut ? shotFov : Mathf.Lerp(cam.fieldOfView, shotFov, dt * 1.5f);
             yaw = transform.eulerAngles.y; pitch = transform.eulerAngles.x;
         }
+        /// <summary>1 right after a documentary cut, fading to 0 (the UI dips the screen through black).</summary>
+        public static float CutFade;
         public bool Following => following;
         /// <summary>The one the camera was following when they died (the UI hands on to the family line).</summary>
         public Person DiedWhileFollowed;

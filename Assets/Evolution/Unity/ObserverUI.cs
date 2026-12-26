@@ -8,7 +8,7 @@ namespace Evolution.Game
     /// <summary>The observer's screens: time controls, chronicle, person details, family tree, graphs, knowledge map.</summary>
     public partial class ObserverUI : MonoBehaviour
     {
-        enum Window { None, People, FamilyTree, Population, Knowledge, AI, Help, Mind, Tools, Words, Saves, History, Tribes, Beliefs, Timeline, Settings, Photo, Exit, World, Now }
+        enum Window { None, People, FamilyTree, Population, Knowledge, AI, Help, Mind, Tools, Words, Saves, History, Tribes, Beliefs, Timeline, Settings, Photo, Exit, World, Now, Greats }
         Window window = Window.None;
 
         public bool MouseOverUI { get; private set; }
@@ -103,6 +103,7 @@ namespace Evolution.Game
                 case Window.Words: WordsWindow(W, H); break;
                 case Window.Saves: SavesWindow(W, H); break;
                 case Window.History: HistoryWindow(W, H); break;
+                case Window.Greats: GreatsWindow(W, H); break;
                 case Window.Tribes: TribesWindow(W, H); break;
                 case Window.Beliefs: BeliefsWindow(W, H); break;
                 case Window.Timeline: TimelineWindow(W, H); break;
@@ -160,6 +161,9 @@ namespace Evolution.Game
         public void ShowWorld() { window = Window.World; windowScroll = Vector2.zero; }
         public void ShowNow() { window = Window.Now; windowScroll = Vector2.zero; nowRefresh = 0f; }
         public void CloseWindow() { window = Window.None; }
+        public void ShowGreats() { window = Window.Greats; }
+        public void ShowSettings() { window = Window.Settings; }
+        public void ShowSaves() { window = Window.Saves; savesCache = null; }
 
         void Toggle(Window w) { window = window == w ? Window.None : w; windowScroll = Vector2.zero; }
 
@@ -317,8 +321,8 @@ namespace Evolution.Game
             GUILayout.BeginHorizontal();
             // the menu row: if all the buttons do not fit (Greek words are long, at 1280 wide "Exit" was cut off),
             // they get a smaller font and are squeezed to fit
-            string[] menuNames = { "Now", "People", "Family", "Graph", "Knowledge", "Minds", "Tools", "Words", "Tribes", "Beliefs", "History", "Real history", "World", "Big moments (,)", "Documentary (N)", "Photo", "Save", "Settings", "AI", "?", "Exit" };
-            float[] menuMin = { 50, 62, 62, 56, 80, 56, 52, 56, 58, 62, 62, 92, 56, 116, 120, 56, 50, 70, 36, 26, 44 };
+            string[] menuNames = { "Now", "People", "Family", "Graph", "Knowledge", "Minds", "Tools", "Words", "Tribes", "Beliefs", "History", "Great minds", "Real history", "World", "Big moments (,)", "Documentary (N)", "Photo", "Save", "Settings", "AI", "?", "Exit" };
+            float[] menuMin = { 50, 62, 62, 56, 80, 56, 52, 56, 58, 62, 62, 80, 92, 56, 116, 120, 56, 50, 70, 36, 26, 44 };
             float want = 0f; for (int i = 0; i < menuNames.Length; i++) want += Mathf.Max(menuMin[i], button.CalcSize(new GUIContent(Loc.T(menuNames[i]))).x + 10) + 4f;
             want = want * 1.06f + 12f;      // CalcSize comes out a little short for the Greek letters
             float squeeze = Mathf.Min(1f, (W - 16f) / Mathf.Max(1f, want));
@@ -332,7 +336,7 @@ namespace Evolution.Game
             void B(string text, Window win, float width) { string tt = Loc.T(text); if (GUILayout.Button(tt, window == win ? menuBtnOn : menuBtn, GUILayout.Width(Wd(tt, width)))) Toggle(win); }
             B("Now", Window.Now, 50); B("People", Window.People, 62); B("Family", Window.FamilyTree, 62); B("Graph", Window.Population, 56); B("Knowledge", Window.Knowledge, 80);
             B("Minds", Window.Mind, 56); B("Tools", Window.Tools, 52); B("Words", Window.Words, 56); B("Tribes", Window.Tribes, 58);
-            B("Beliefs", Window.Beliefs, 62); B("History", Window.History, 62); B("Real history", Window.Timeline, 92); B("World", Window.World, 56);
+            B("Beliefs", Window.Beliefs, 62); B("History", Window.History, 62); B("Great minds", Window.Greats, 80); B("Real history", Window.Timeline, 92); B("World", Window.World, 56);
             GUILayout.FlexibleSpace();
             if (GUILayout.Button(Loc.T("Big moments (,)"), menuBtn, GUILayout.Width(Wd(Loc.T("Big moments (,)"), 116)))) NextMoment();
             if (GUILayout.Button(Loc.T("Documentary (N)"), Game.Cam.Director ? menuBtnOn : menuBtn, GUILayout.Width(Wd(Loc.T("Documentary (N)"), 120)))) Game.Cam.SetDirector(!Game.Cam.Director);
@@ -344,6 +348,12 @@ namespace Evolution.Game
         GUIStyle subStyle, subShadow;
         void Subtitles(float W, float H)
         {
+            if (ObserverCamera.CutFade > 0.01f)
+            {
+                var gc0 = GUI.color; GUI.color = new Color(0, 0, 0, Mathf.Clamp01(ObserverCamera.CutFade * 1.3f) * 0.95f);
+                GUI.DrawTexture(new Rect(0, 0, W, H), Texture2D.whiteTexture); GUI.color = gc0;
+                if (Event.current.type == EventType.Repaint) ObserverCamera.CutFade = Mathf.Max(0f, ObserverCamera.CutFade - Time.unscaledDeltaTime * 2.5f);
+            }
             // cinema bars: the frame becomes wide (2.39:1) in documentary mode
             float barH = Mathf.Max(0f, (H - W / 2.39f) * 0.5f);
             if (barH > 1f)
@@ -953,6 +963,23 @@ namespace Evolution.Game
         string saveName = "My world";
         Vector2 saveScroll;
         Vector2 rewindScroll;
+        System.Collections.Generic.List<(string path, SaveGame.Info info)> savesCache; float savesListed;
+        readonly System.Collections.Generic.Dictionary<string, (System.DateTime when, Texture2D tex)> thumbs = new System.Collections.Generic.Dictionary<string, (System.DateTime, Texture2D)>();
+        Texture2D Thumb(string path)
+        {
+            string f = path + ".jpg";
+            try
+            {
+                if (!System.IO.File.Exists(f)) return null;
+                var when = System.IO.File.GetLastWriteTimeUtc(f);
+                if (thumbs.TryGetValue(path, out var t) && t.when == when && t.tex != null) return t.tex;
+                var tex = new Texture2D(2, 2); tex.LoadImage(System.IO.File.ReadAllBytes(f));
+                if (thumbs.TryGetValue(path, out var old) && old.tex != null) Destroy(old.tex);
+                thumbs[path] = (when, tex); return tex;
+            }
+            catch { return null; }
+        }
+
         void SavesWindow(float W, float H)
         {
             var area = CenterWindow(W, H, 720, 520, "Save and load");
@@ -960,7 +987,7 @@ namespace Evolution.Game
             GUILayout.BeginHorizontal();
             GUILayout.Label(Loc.T("Name:"), bold, GUILayout.Width(50));
             saveName = GUILayout.TextField(saveName, 40, GUILayout.Width(300));
-            if (GUILayout.Button(Loc.T("Save"), button, GUILayout.Width(Loc.W(Loc.T("Save"), button, 80))) && Sim.Population > 0) Game.SaveTo(saveName);
+            if (GUILayout.Button(Loc.T("Save"), button, GUILayout.Width(Loc.W(Loc.T("Save"), button, 80))) && Sim.Population > 0) { Game.SaveTo(saveName); savesCache = null; }
             GUILayout.EndHorizontal();
             GUILayout.Label(Loc.T("F5 = quick save, F9 = quick load. The game also autosaves and saves when you quit. \"What if…\" replays a save with a different future."), small);
             if (!string.IsNullOrEmpty(Game.LastSaveMessage)) GUILayout.Label(Loc.T(Game.LastSaveMessage), bold);
@@ -979,16 +1006,20 @@ namespace Evolution.Game
             }
             GUILayout.Space(6);
             saveScroll = GUILayout.BeginScrollView(saveScroll);
-            foreach (var (path, info) in Game.ListSaves())
+            if (Time.unscaledTime - savesListed > 2f || savesCache == null) { savesCache = Game.ListSaves(); savesListed = Time.unscaledTime; }
+            foreach (var (path, info) in savesCache)
             {
                 GUILayout.BeginHorizontal();
-                GUILayout.Label(Loc.T($"<b>{info.name}</b>  <color=#999>Year {info.year} · {info.population} people · {info.ideas} ideas · seed {info.seed} · {info.savedAt.ToLocalTime():g}</color>"), new GUIStyle(label) { richText = true }, GUILayout.Width(400));
+                var thumb = Thumb(path);
+                var tr = GUILayoutUtility.GetRect(96, 54, GUILayout.Width(96), GUILayout.Height(54));
+                if (thumb != null) GUI.DrawTexture(tr, thumb, ScaleMode.ScaleAndCrop); else GUI.Box(tr, GUIContent.none);
+                GUILayout.Label(Loc.T($"<b>{info.name}</b>  <color=#999>Year {info.year} · {info.population} people · {info.ideas} ideas · seed {info.seed} · {info.savedAt.ToLocalTime():g}</color>"), new GUIStyle(label) { richText = true }, GUILayout.Width(330));
                 if (GUILayout.Button(Loc.T("Load"), button, GUILayout.Width(Loc.W(Loc.T("Load"), button, 60)))) { Game.LoadFrom(path); window = Window.None; }
                 if (GUILayout.Button(Loc.T(new GUIContent(Loc.T("What if…"), "Load this world but let the dice fall differently from here: same past, a different future.")), button, GUILayout.Width(Loc.W(Loc.T(new GUIContent(Loc.T("What if…"), "Load this world but let the dice fall differently from here: same past, a different future.")), button, 70))))
                 {
                     if (Game.LoadFrom(path)) { Sim.Reseed(Random.Range(1, int.MaxValue)); window = Window.None; Game.speedIndex = 3; }
                 }
-                if (GUILayout.Button(Loc.T("Delete"), button, GUILayout.Width(Loc.W(Loc.T("Delete"), button, 60)))) { try { System.IO.File.Delete(path); } catch { } }
+                if (GUILayout.Button(Loc.T("Delete"), button, GUILayout.Width(Loc.W(Loc.T("Delete"), button, 60)))) { try { System.IO.File.Delete(path); if (System.IO.File.Exists(path + ".jpg")) System.IO.File.Delete(path + ".jpg"); } catch { } savesCache = null; }
                 GUILayout.EndHorizontal();
             }
             GUILayout.EndScrollView();

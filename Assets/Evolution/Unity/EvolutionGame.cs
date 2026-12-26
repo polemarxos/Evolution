@@ -165,14 +165,48 @@ namespace Evolution.Game
             try
             {
                 string path = System.IO.Path.Combine(SaveDir, Safe(name) + ".evo");
+                // the older autosaves are kept as "Autosave 2", "Autosave 3"... (as many as the settings say)
+                if (name == "Autosave" && AutosaveKeep > 1 && System.IO.File.Exists(path))
+                {
+                    for (int k = AutosaveKeep; k >= 2; k--)
+                    {
+                        string to = System.IO.Path.Combine(SaveDir, $"Autosave {k}.evo"), from = k == 2 ? path : System.IO.Path.Combine(SaveDir, $"Autosave {k - 1}.evo");
+                        if (!System.IO.File.Exists(from)) continue;
+                        if (System.IO.File.Exists(to)) System.IO.File.Delete(to);
+                        System.IO.File.Copy(from, to);
+                        if (System.IO.File.Exists(from + ".jpg")) { if (System.IO.File.Exists(to + ".jpg")) System.IO.File.Delete(to + ".jpg"); System.IO.File.Copy(from + ".jpg", to + ".jpg"); }
+                    }
+                }
                 string tmp = path + ".tmp";
                 using (var fs = System.IO.File.Create(tmp)) SaveGame.Save(Sim, fs, name);
                 if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
                 System.IO.File.Move(tmp, path);
+                SaveThumbnail(path + ".jpg");
                 LastSaveMessage = $"Saved \"{name}\" (Year {Sim.world.Year}).";
                 return true;
             }
             catch (Exception e) { LastSaveMessage = "Could not save: " + e.Message; UnityEngine.Debug.LogException(e); return false; }
+        }
+
+        /// <summary>How many autosaves to keep (1 = only the newest), from the settings.</summary>
+        public int AutosaveKeep { get => PlayerPrefs.GetInt("evo_autosave_keep", 3); set => PlayerPrefs.SetInt("evo_autosave_keep", Mathf.Clamp(value, 1, 5)); }
+
+        /// <summary>A small picture of what the camera sees, next to the save, for the save window.</summary>
+        void SaveThumbnail(string file)
+        {
+            var cam = Camera.main; if (cam == null) return;
+            RenderTexture rt = null; Texture2D tex = null; var keep = cam.targetTexture; var active = RenderTexture.active;
+            try
+            {
+                rt = RenderTexture.GetTemporary(320, 180, 24);
+                cam.targetTexture = rt; cam.Render();
+                RenderTexture.active = rt;
+                tex = new Texture2D(320, 180, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, 320, 180), 0, 0); tex.Apply();
+                System.IO.File.WriteAllBytes(file, tex.EncodeToJPG(80));
+            }
+            catch (Exception e) { UnityEngine.Debug.LogWarning("thumbnail: " + e.Message); }
+            finally { cam.targetTexture = keep; RenderTexture.active = active; if (rt != null) RenderTexture.ReleaseTemporary(rt); if (tex != null) Destroy(tex); }
         }
 
         // ------------------------------------------------------------ going back in time

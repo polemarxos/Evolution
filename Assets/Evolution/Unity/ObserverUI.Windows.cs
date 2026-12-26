@@ -256,6 +256,13 @@ namespace Evolution.Game
             if (Mathf.Abs(ui - DisplaySettings.UiSize) > 0.001f) DisplaySettings.UiSize = ui;
             GUILayout.Space(8);
             GUILayout.Label(Loc.T("Graphics"), header);
+            // one click for everything below: for a slower PC, a normal one, a fast one, the fastest
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(Loc.T("Graphics preset"), small, GUILayout.Width(150));
+            string[] presets = { "Low", "Medium", "High", "Ultra" };
+            int pick = GUILayout.SelectionGrid(-1, Loc.T(presets), 4, button, GUILayout.Width(360));
+            GUILayout.EndHorizontal();
+            if (pick >= 0) ApplyPreset(pick);
             GUILayout.BeginHorizontal();
             wv.shadowsOn = GUILayout.Toggle(wv.shadowsOn, Loc.T(" Shadows"), GUILayout.Width(110));
             if (fx != null) fx.on = GUILayout.Toggle(fx.on, Loc.T(" Film look (fog, light shafts, bloom, colour)"), GUILayout.Width(330));
@@ -289,6 +296,9 @@ namespace Evolution.Game
             GUILayout.Space(8);
             GUILayout.Label(Loc.T("Game"), header);
             Slider("Autosave every", ref Game.AutosaveMinutes, 0, 60, Game.AutosaveMinutes < 0.5f ? "off" : $"{Game.AutosaveMinutes:0} min");
+            float keepF = Game.AutosaveKeep;
+            Slider("Autosaves kept", ref keepF, 1, 5, $"{Mathf.RoundToInt(keepF)}");
+            if (Mathf.RoundToInt(keepF) != Game.AutosaveKeep) Game.AutosaveKeep = Mathf.RoundToInt(keepF);
             GUILayout.Label(Loc.T($"Saves also when you exit, when you switch away from the game, and with F5 (quick save)."), small);
             GUILayout.Label(Loc.T($"Simulation cost: {Game.LastStepCost:0.000} ms per game minute · {Sim.Population} people · {Sim.world.animals.Count} animals"), small);
             GUILayout.Space(8);
@@ -309,6 +319,25 @@ namespace Evolution.Game
         }
 
         Vector2 settingsScroll;
+
+        /// <summary>A graphics preset: shadows, view distance, plants, the film look and Unity's own quality level.</summary>
+        void ApplyPreset(int k)
+        {
+            var wv = Game.WorldView; var fx = PostEffects.Instance;
+            wv.shadowsOn = k >= 1;
+            wv.viewDistance = new[] { 700f, 1400f, 2200f, 3200f }[k];
+            wv.grassDensity = new[] { 0.25f, 0.55f, 0.8f, 1f }[k];
+            if (fx != null)
+            {
+                fx.on = k >= 1;
+                fx.bloom = new[] { 0.3f, 0.6f, 0.8f, 0.9f }[k];
+                fx.shafts = new[] { 0f, 0.6f, 1f, 1.2f }[k];
+            }
+            int levels = QualitySettings.names.Length;
+            if (levels > 0) QualitySettings.SetQualityLevel(Mathf.Clamp(Mathf.RoundToInt(k / 3f * (levels - 1)), 0, levels - 1), true);
+            PresetsApplied++;
+        }
+        public static int PresetsApplied;
 
         void ExitWindow(float W, float H)
         {

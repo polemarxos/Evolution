@@ -13,6 +13,17 @@ namespace Evolution.Game
 
         public static Material RiverMaterial, FloodMaterial, CaveRockMat;
         readonly List<GameObject> floodSheets = new List<GameObject>();
+        /// <summary>The running rivers' water (they sink between their banks in a long drought).</summary>
+        readonly List<GameObject> riverSheets = new List<GameObject>();
+        float shownLow; public static float RiverLow; public static int TestDroughtDays = -1;
+        void UpdateRiverLow()
+        {
+            int dd = TestDroughtDays >= 0 ? TestDroughtDays : world.droughtDays;
+            float want = Mathf.Clamp01((dd - 20) / 30f) * 0.6f;
+            shownLow = TestDroughtDays >= 0 ? want : Mathf.MoveTowards(shownLow, want, Time.deltaTime * 0.01f);
+            RiverLow = shownLow;
+            foreach (var r in riverSheets) if (r != null && Mathf.Abs(r.transform.localPosition.y + shownLow) > 0.001f) r.transform.localPosition = new Vector3(0f, -shownLow, 0f);
+        }
         float sFlood;
         public static bool TestLilies;     // for the visual test: lilies whatever the season
         public static Material LitMaterial, LitVertexMaterial, WaterMaterial, PondMaterial, SkyMaterial, FireParticleMaterial, SmokeParticleMaterial, SnowParticleMaterial, TerrainMaterial;
@@ -309,7 +320,7 @@ namespace Evolution.Game
         {
             if (riverHolder != null) Destroy(riverHolder);
             riverHolder = new GameObject("Rivers"); riverHolder.transform.SetParent(transform, false);
-            floodSheets.Clear();
+            floodSheets.Clear(); riverSheets.Clear();
             riverMouths.RemoveAll(m => m == null);
             foreach (var rv in world.rivers) BuildRiver(rv);
         }
@@ -376,6 +387,7 @@ namespace Evolution.Game
             if (mesh.normals.Length > 0 && mesh.normals[0].y < 0) { tris.Reverse(); mesh.SetTriangles(tris, 0); mesh.RecalculateNormals(); }
             var go = new GameObject(rv.still ? "Oxbow lake" : "River");
             go.transform.SetParent(riverHolder.transform);
+            if (!rv.still) riverSheets.Add(go);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = rv.still ? PondMaterial : RiverMaterial; mr.shadowCastingMode = ShadowCastingMode.Off;
             if (mouth > 0) RiverMouthFoam(rv, mouth);
@@ -2214,7 +2226,7 @@ namespace Evolution.Game
         {
             if (seaPlane == null) seaPlane = GameObject.Find("Sea");
             UpdateWrack();
-            UpdateRiverLand();
+            UpdateRiverLand(); UpdateRiverLow();
             UpdateLand();
             UpdateSplashes();
             // a tsunami: the sea draws back off the shore, then the wave runs in over the low ground and drains away

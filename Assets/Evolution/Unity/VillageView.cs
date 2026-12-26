@@ -195,7 +195,7 @@ namespace Evolution.Game
             {
                 var hen = new GameObject("Hen"); hen.transform.SetParent(parent, false);
                 var q = yard + new Vec2(Random.Range(-3f, 3f), Random.Range(-3f, 3f));
-                hen.transform.position = Ground(q, 0.02f); hen.transform.localScale = Vector3.one * 1.3f;
+                hen.transform.position = Ground(q, 0.02f); hen.transform.localScale = Vector3.one * 1.5f;
                 if (i == 0) HenAt = hen.transform.position;
                 // a head (child 0) that dips to peck, a round body, a tail
                 var head = new GameObject("Head"); head.transform.SetParent(hen.transform, false); head.transform.localPosition = new Vector3(0, 0.3f, 0.12f);

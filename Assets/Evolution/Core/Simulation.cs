@@ -34,6 +34,9 @@ namespace Evolution.Core
         /// fell and the tribute owed since, the peoples met.</summary>
         public bool coins, library; public float price = 1f; public int books, plays, fallenDay = -99999, tributeTo = -1, tributeUntil;
         public HashSet<int> met = new HashSet<int>();
+        /// <summary>Round seven (saved, v16): a hospital, the vaccine brought round, ships held in quarantine since.</summary>
+        public bool hospital, vaccinated, quarantined;
+        [NonSerialized] public long plagueUntil, quarantineUntil;
         [NonSerialized] public long expeditionUntil; [NonSerialized] public Vec2 expeditionTo; [NonSerialized] public bool expeditionReached;
         [NonSerialized] public long pilgrimUntil; [NonSerialized] public Vec2 pilgrimTo; [NonSerialized] public int pilgrimFrom = -1;
         public readonly List<Myth> myths = new List<Myth>();
@@ -293,6 +296,8 @@ namespace Evolution.Core
             if (world.minute % 60 == 30) { WeatherDamage(); if (Profiling) { long n0 = T0; Prof[5] += n0 - t; t = n0; } }
             TickFires();
             TickSeen();
+            TickExtremes();
+            if (world.minute % 60 == 7) DailyExtremes();
             if (Profiling) { long n0 = T0; Prof[0] += n0 - t; t = n0; }
             TickAnimals();
             if (Profiling) { long n0 = T0; Prof[1] += n0 - t; t = n0; }
@@ -903,6 +908,7 @@ namespace Evolution.Core
             string age = p.AgeYears < 1 ? $"{(int)(p.ageDays)} days old" : $"aged {(int)p.AgeYears}";
             chronicle.Add(world, EventKind.Death, $"{p.name} died of {cause}, {age}.", p);
             MaybeStatue(p);
+            GreatDied(p);
             if (epidemic && (cause.Contains("fever") || cause.Contains("sick") || cause.Contains("plague"))) epidemicDead++;
             Remember(p);
             if (p.partnerId >= 0) { var partner = Get(p.partnerId); if (partner != null && partner.partnerId == p.id) partner.partnerId = -1; }
@@ -1008,6 +1014,7 @@ namespace Evolution.Core
                 YearlySea();
                 YearlyBreeding();
                 YearlyRound6();
+                YearlyRound7();
                 foreach (var t in tribes) if (!t.extinct) ChooseLeader(t);
             }
             membersMinute = -1;

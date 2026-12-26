@@ -12,7 +12,7 @@ namespace Evolution.Core
     public static class SaveGame
     {
         const int Magic = 0x45564F31;   // "EVO1"
-        const int Version = 15;
+        const int Version = 16;
 
         public class Info
         {
@@ -117,6 +117,14 @@ namespace Evolution.Core
                     var bits = new byte[Simulation.SeenN * Simulation.SeenN / 8];
                     for (int y = 0; y < Simulation.SeenN; y++) for (int x = 0; x < Simulation.SeenN; x++) if (world.seen[x, y]) { int i = y * Simulation.SeenN + x; bits[i >> 3] |= (byte)(1 << (i & 7)); }
                     w.Write(bits);
+                }
+                // v16: hospitals, vaccines, quarantine; the great minds
+                foreach (var t in sim.tribes) { w.Write(t.hospital); w.Write(t.vaccinated); w.Write(t.quarantined); }
+                w.Write(sim.greats.Count);
+                foreach (var g in sim.greats)
+                {
+                    w.Write(g.personId); w.Write(g.name ?? ""); w.Write(g.female); w.Write(g.tribe); w.Write(g.year); w.Write(g.born); w.Write(g.died); w.Write(g.skin); w.Write(g.hair);
+                    w.Write(g.ideas.Count); foreach (var i in g.ideas) w.Write((int)i);
                 }
                 // v13: faith, statues and monuments, the sea wall; floods so far
                 w.Write(world.floodCount);
@@ -336,6 +344,18 @@ namespace Evolution.Core
                     world.seenVersion++;
                 }
                 else foreach (var t in sim.tribes) if (!t.extinct) sim.Reveal(t.home, 1500f);      // an old save: what the peoples know around their homes
+                sim.greats.Clear();
+                if (version >= 16)
+                {
+                    foreach (var t in sim.tribes) { t.hospital = r.ReadBoolean(); t.vaccinated = r.ReadBoolean(); t.quarantined = r.ReadBoolean(); }
+                    int ng = r.ReadInt32();
+                    for (int i = 0; i < ng; i++)
+                    {
+                        var g = new Great { personId = r.ReadInt32(), name = r.ReadString(), female = r.ReadBoolean(), tribe = r.ReadInt32(), year = r.ReadInt32(), born = r.ReadInt32(), died = r.ReadInt32(), skin = r.ReadSingle(), hair = r.ReadSingle() };
+                        int ni = r.ReadInt32(); for (int k = 0; k < ni; k++) g.ideas.Add((Idea)r.ReadInt32());
+                        sim.greats.Add(g);
+                    }
+                }
                 if (version >= 13) world.floodCount = r.ReadInt32();
                 if (version >= 13)
                     foreach (var t in sim.tribes)

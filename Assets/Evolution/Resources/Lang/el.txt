@@ -2106,3 +2106,50 @@ in the wet clay	στον υγρό πηλό
 Mother sent me for water. The jar is heavy, but I don't spill any.	Η μαμά με έστειλε για νερό. Η στάμνα είναι βαριά, αλλά δεν χύνω ούτε σταγόνα.
 I carry sticks for the fire. Bigger ones than last year!	Κουβαλάω ξύλα για τη φωτιά. Πιο μεγάλα από πέρσι!
 Map (X) · {0}% known	Χάρτης (X) · {0}% γνωστό
+{0} of {1} will be remembered among the great minds of the age: the first anywhere to master {2}.	Ο/Η {0} της φυλής {1} θα μείνει στη μνήμη ανάμεσα στα μεγάλα μυαλά της εποχής: ο πρώτος άνθρωπος πουθενά που κατέκτησε: {2}.
+the island	το νησί
+{0} raised a statue of {1}, the inventress, who first mastered {2}.	Η φυλή {0} έστησε άγαλμα της {1}, της εφευρέτριας που πρώτη κατέκτησε: {2}.
+{0} raised a statue of {1}, the inventor, who first mastered {2}.	Η φυλή {0} έστησε άγαλμα του {1}, του εφευρέτη που πρώτος κατέκτησε: {2}.
+the Inventor	ο Εφευρέτης
+the Inventress	η Εφευρέτρια
+Ships coming to {0} must now lie at anchor for forty days before anyone may land. The plague came by sea once; it will not again.	Τα καράβια που φτάνουν στη φυλή {0} πρέπει τώρα να μένουν αγκυροβολημένα σαράντα μέρες πριν βγει κανείς στη στεριά. Η πανούκλα ήρθε μια φορά από τη θάλασσα· δεν θα ξαναέρθει.
+{0} built its first hospital: a long hall of beds, where healers look after the sick of the whole town.	Η φυλή {0} έχτισε το πρώτο της νοσοκομείο: μια μακριά αίθουσα με κρεβάτια, όπου οι θεραπευτές φροντίζουν τους αρρώστους όλης της πόλης.
+Doctors of {0} went from house to house with the new vaccine. The pox that used to take one child in ten takes almost none now.	Οι γιατροί της φυλής {0} πήγαν από σπίτι σε σπίτι με το νέο εμβόλιο. Η ευλογιά που έπαιρνε ένα παιδί στα δέκα δεν παίρνει σχεδόν κανένα πια.
+The heat has broken at last. A cool wind came in from the sea in the night.	Ο καύσωνας έσπασε επιτέλους. Ένας δροσερός αέρας ήρθε από τη θάλασσα μέσα στη νύχτα.
+The river by {0} has shrunk to a trickle between cracked mud banks. The fish die in the last pools.	Το ποτάμι κοντά στη φυλή {0} έγινε ένα ρυάκι ανάμεσα σε σκασμένες λασπωμένες όχθες. Τα ψάρια πεθαίνουν στις τελευταίες λακκούβες.
+The rivers have shrunk to a trickle between cracked mud banks.	Τα ποτάμια έγιναν ρυάκια ανάμεσα σε σκασμένες λασπωμένες όχθες.
+A hurricane is coming in from the sea. They have named it {0}, and the radio tells everyone to stay indoors.	Ένας τυφώνας έρχεται από τη θάλασσα. Τον ονόμασαν {0}, και το ραδιόφωνο λέει σε όλους να μείνουν μέσα.
+A great storm is coming in from the sea. The sky has gone green-black and the trees are bending to the ground.	Μια μεγάλη καταιγίδα έρχεται από τη θάλασσα. Ο ουρανός έγινε πρασινόμαυρος και τα δέντρα λυγίζουν ως το χώμα.
+The wind! Hold on to something, get inside!	Ο αέρας! Κρατηθείτε από κάπου, μπείτε μέσα!
+{0} has passed. Roofs are gone, {1} trees lie across the land, and about {2} people died.	Ο τυφώνας {0} πέρασε. Οι στέγες χάθηκαν, {1} δέντρα κείτονται στη γη, και περίπου {2} άνθρωποι πέθαναν.
+{0} has passed. Roofs are gone, {1} trees lie across the land.	Ο τυφώνας {0} πέρασε. Οι στέγες χάθηκαν και {1} δέντρα κείτονται στη γη.
+The great storm has passed. Roofs are gone and {0} trees lie across the land; about {1} people died.	Η μεγάλη καταιγίδα πέρασε. Οι στέγες χάθηκαν και {0} δέντρα κείτονται στη γη· περίπου {1} άνθρωποι πέθαναν.
+The great storm has passed. Roofs are gone and {0} trees lie across the land.	Η μεγάλη καταιγίδα πέρασε. Οι στέγες χάθηκαν και {0} δέντρα κείτονται στη γη.
+the great storm	τη μεγάλη καταιγίδα
+A heatwave: day after day the sun beats down and the nights bring no cool. The old and the little ones suffer most.	Καύσωνας: μέρα με τη μέρα ο ήλιος καίει και οι νύχτες δεν φέρνουν δροσιά. Οι γέροι και τα μικρά παιδιά υποφέρουν πιο πολύ.
+So hot. Even the shade is hot. Water, more water.	Τόση ζέστη. Ακόμα και η σκιά καίει. Νερό, κι άλλο νερό.
+A blizzard closed every road to {0}. The trains stopped in the drifts and the town was cut off for days.	Μια χιονοθύελλα έκλεισε κάθε δρόμο προς τη φυλή {0}. Τα τρένα σταμάτησαν στα χιόνια και η πόλη έμεινε αποκομμένη για μέρες.
+A blizzard: the snow came sideways for two days and nights, and drifts rose to the roofs.	Χιονοθύελλα: το χιόνι έπεφτε πλάγια δύο μέρες και νύχτες, και οι στοίβες ανέβηκαν ως τις στέγες.
+Snow everywhere, I can't see my hand. Stay by the fire.	Χιόνι παντού, δεν βλέπω το χέρι μου. Μένουμε δίπλα στη φωτιά.
+Great minds	Μεγάλα μυαλά
+No one has yet been the first anywhere to master something new. The first great minds appear once the people leave the old stone age behind.	Κανείς δεν έχει γίνει ακόμα ο πρώτος πουθενά που κατέκτησε κάτι καινούργιο. Τα πρώτα μεγάλα μυαλά εμφανίζονται όταν οι άνθρωποι αφήσουν πίσω την παλαιολιθική εποχή.
+{0} great minds so far, newest first. Click a portrait to go to them.	{0} μεγάλα μυαλά ως τώρα, τα νεότερα πρώτα. Κάνε κλικ σε ένα πορτρέτο για να πας σε αυτούς.
+Born about year {0}, died in year {1}.	Γεννήθηκε γύρω στο έτος {0}, πέθανε το έτος {1}.
+Born about year {0}. Still alive.	Γεννήθηκε γύρω στο έτος {0}. Ζει ακόμα.
+The first anywhere to master:	Ο πρώτος πουθενά που κατέκτησε:
+The first anywhere to master these:	Ο πρώτος πουθενά που κατέκτησε αυτά:
+Graphics preset	Προεπιλογή γραφικών
+Low	Χαμηλή
+Medium	Μεσαία
+High	Υψηλή
+Ultra	Μέγιστη
+Autosaves kept	Αυτόματες αποθηκεύσεις που κρατιούνται
+The soldiers of {0} are on the march to {1}.	Οι στρατιώτες της φυλής {0} βαδίζουν προς τη φυλή {1}.
+{0} have camped before the walls of {1}.	Η φυλή {0} έστησε στρατόπεδο μπροστά στα τείχη της φυλής {1}.
+{0} and {1} meet in battle.	Η φυλή {0} και η φυλή {1} συγκρούονται στη μάχη.
+The soldiers of {0} walk home.	Οι στρατιώτες της φυλής {0} γυρίζουν σπίτι.
+{0} of {1}, far from home: "{2}"	Ο/Η {0} της φυλής {1}, μακριά από το σπίτι: «{2}»
+{0} burns. Its walls did not hold.	Η φυλή {0} καίγεται. Τα τείχη της δεν άντεξαν.
+A play tonight: masked actors tell the old story, and the whole town has come to watch.	Παράσταση απόψε: ηθοποιοί με μάσκες λένε την παλιά ιστορία, και όλη η πόλη ήρθε να δει.
+{0} tears across the island.	Ο τυφώνας {0} σαρώνει το νησί.
+The great storm tears across the island.	Η μεγάλη καταιγίδα σαρώνει το νησί.

@@ -199,7 +199,7 @@ namespace Evolution.Core
                 bool vacc = TribeHas(t.id, Idea.Vaccines), anti = TribeHas(t.id, Idea.Antibiotics);
                 if (t.era >= Era.BronzeAge && t.era <= Era.Industry && !vacc && rng.Chance(0.015f))
                 {
-                    float lost = t.townsfolk * rng.Range(0.12f, 0.3f); t.townsfolk -= lost;
+                    float lost = PlagueStruck(t, t.townsfolk * rng.Range(0.12f, 0.3f)); t.townsfolk -= lost;
                     chronicle.Add(world, EventKind.Danger, $"The plague came to {t.name}. Carts went through the streets for the dead; about {(int)lost:N0} people died.", null, t.home);
                     if (!epidemic) { epidemic = true; epidemicUntil = world.Day + rng.Range(30, 80); var first = Members(t.id).FirstOrDefault(); if (first != null) { first.sickness = 0.6f; first.contagious = true; } }
                     OnDisaster?.Invoke("plague", t); MarkLoss(t, "plague", (int)lost);

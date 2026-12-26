@@ -2370,11 +2370,11 @@ namespace Evolution.Game
                     Place(cam, world, tA.home + new Vec2(-20f, -20f), 12f, tA.home, 0f);
                     for (int i = 0; i < 3; i++) yield return null;
                     yield return AgeGrid(g, cam, tag0, era0 == Era.BronzeAge ? 2 : 3, era0 == Era.BronzeAge ? 2 : 4);
-                    if (era0 == Era.MillsAndPrint) { tA.coins = true; tA.library = true; tA.plays = 3; Place(cam, world, tA.home + new Vec2(-20f, -20f), 12f, tA.home, 0f); yield return new WaitForSecondsRealtime(3f); yield return AgeGrid(g, cam, "mills_round6", 2, 5, 12, "R"); }
+                    if (era0 == Era.MillsAndPrint) { tA.coins = true; tA.library = true; tA.plays = 3; Place(cam, world, tA.home + new Vec2(-20f, -20f), 12f, tA.home, 0f); yield return new WaitForSecondsRealtime(3f); yield return AgeGrid(g, cam, "mills_round6", 2, 5, 12, "R"); Place(cam, world, tA.home + new Vec2(-20f, -20f), 12f, tA.home, 0f); yield return new WaitForSecondsRealtime(2f); Simulation.TestPlague = true; tA.hospital = true; yield return AgeGrid(g, cam, "mills_round7", 2, 6, 12, "S"); Simulation.TestPlague = false; }
                 }
                 yield return CityShot("21b_steam_town", Era.Industry, 20000f, 0.9f, 11f, 70f, 170f);
                 { var keepI = (cam.transform.position, cam.transform.rotation); yield return AgeGrid(g, cam, "industry", 5, 5); cam.transform.SetPositionAndRotation(keepI.Item1, keepI.Item2); yield return new WaitForSecondsRealtime(3f);
-                  yield return AgeGrid(g, cam, "industry_round6", 4, 6, 12, "R"); cam.transform.SetPositionAndRotation(keepI.Item1, keepI.Item2); }
+                  yield return AgeGrid(g, cam, "industry_round6", 4, 6, 12, "R"); cam.transform.SetPositionAndRotation(keepI.Item1, keepI.Item2); yield return new WaitForSecondsRealtime(2f); world.heatUntil = world.minute + 600; yield return AgeGrid(g, cam, "industry_round7", 4, 6, 12, "S"); world.heatUntil = 0; cam.transform.SetPositionAndRotation(keepI.Item1, keepI.Item2); }
                 yield return CityShot("21_industrial_town", Era.EnginesAndWires, 20000f, 0.8f, 11f, 70f, 170f);
                 { var keepC = (cam.transform.position, cam.transform.rotation); yield return AgeGrid(g, cam, "engines", 6, 6); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); }
                 yield return StreetExtras("66");
@@ -2446,7 +2446,7 @@ namespace Evolution.Game
                     else log.AppendLine("no steamer on the trade road");
                 }
                 yield return CityShot("22_modern_city", Era.Modern, 150000f, 0.5f, 15f, 110f, 260f);
-                { var keepC = (cam.transform.position, cam.transform.rotation); yield return AgeGrid(g, cam, "modern", 7, 7); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); yield return new WaitForSecondsRealtime(3f); yield return AgeGrid(g, cam, "modern_round6", 4, 9, 12, "R"); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); }
+                { var keepC = (cam.transform.position, cam.transform.rotation); yield return AgeGrid(g, cam, "modern", 7, 7); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); yield return new WaitForSecondsRealtime(3f); yield return AgeGrid(g, cam, "modern_round6", 4, 9, 12, "R"); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); yield return new WaitForSecondsRealtime(2f); yield return AgeGrid(g, cam, "modern_round7", 7, 10, 12, "S"); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); }
                 yield return StreetExtras("67");
                 yield return TransportShots("65");
                 yield return StreetShot("62a_street_modern");
@@ -2672,6 +2672,30 @@ namespace Evolution.Game
                 g.UI.ShowWorld();
                 for (int i = 0; i < 2; i++) yield return null;
                 yield return Shot("31_world_window");
+                // 31b: the gallery of great minds (a few made up if the test world has none yet)
+                if (sim.greats.Count == 0)
+                {
+                    int gi = 0;
+                    foreach (var gp in sim.people.Where(p => p.alive && p.IsAdult).Take(4))
+                    {
+                        var gr = new Great { personId = gp.id, name = gp.name, female = gp.sex == Sex.Female, tribe = gp.tribe, year = world.Year - 10 * gi, born = world.Year - (int)gp.AgeYears, skin = gp.genes.skinTone, hair = gp.genes.hairColor, died = gi == 3 ? world.Year - 2 : -1 };
+                        gr.ideas.Add(new[] { Idea.Wheel, Idea.Printing, Idea.SteamPower, Idea.Vaccines }[gi]); if (gi == 1) gr.ideas.Add(Idea.Paper);
+                        sim.greats.Add(gr); gi++;
+                    }
+                }
+                g.UI.ShowGreats();
+                for (int i = 0; i < 2; i++) yield return null;
+                log.AppendLine($"31b: greats {sim.greats.Count}");
+                yield return Shot("31b_great_minds");
+                // 31c: settings with the graphics presets, 31d: saves with their pictures
+                g.UI.ShowSettings();
+                for (int i = 0; i < 2; i++) yield return null;
+                yield return Shot("31c_settings");
+                g.SaveTo("Test save");
+                g.UI.ShowSaves();
+                for (int i = 0; i < 3; i++) yield return null;
+                log.AppendLine($"31d: thumbnail {System.IO.File.Exists(System.IO.Path.Combine(g.SaveDir, "Test save.evo.jpg"))}");
+                yield return Shot("31d_saves");
                 g.UI.SetHidden(true); g.Selected = null;
             }
 

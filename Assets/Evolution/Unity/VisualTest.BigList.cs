@@ -269,6 +269,7 @@ namespace Evolution.Game
                 yield return Round4Shots(g, cam, anchor);
                 yield return Round5Shots(g, cam, anchor);
                 yield return Round6Shots(g, cam, anchor);
+                yield return Round7Shots(g, cam, anchor);
             }
 
             world.minute = keepMin; world.raining = keepRain; world.wet = keepWet; world.fog = keepFog;
@@ -697,7 +698,8 @@ namespace Evolution.Game
             village?.ForceUpdate();
             for (int i = 0; i < 30; i++) yield return null;
             {
-                var yw = VillageView.HenAt;
+                var hen0 = Object.FindFirstObjectByType<Pecker>();
+                var yw = hen0 != null ? hen0.transform.position : VillageView.HenAt;      // where a hen is now (they wander)
                 LookAt(cam, world, yw + Vector3.up * 0.25f, yw + new Vector3(0.9f, 1.4f, -1.1f));
                 for (int i = 0; i < 4; i++) yield return null;
                 log.AppendLine($"71g: hens {VillageView.Hens}, stables {VillageView.Stables}");
@@ -787,6 +789,43 @@ namespace Evolution.Game
             for (int i = 0; i < 2; i++) yield return null;
         }
 
+        IEnumerator Round7Shots(EvolutionGame g, Camera cam, Person anchor)
+        {
+            var sim = g.Sim; var world = sim.world;
+            var t0 = sim.tribes[anchor.tribe];
+            // a river shrunk by a long drought
+            if (world.rivers.Count > 0)
+            {
+                SetHour(world, 13f);
+                WorldView.TestDroughtDays = 60; world.raining = false; world.wet = 0f;
+                for (int i = 0; i < 4; i++) yield return null;
+                var rv = world.rivers[0]; var m = rv.path[rv.path.Count / 2];
+                var mw = new Vector3(m.x, world.HeightAt(m), m.y);
+                var dir = rv.path[rv.path.Count / 2 + 1] - rv.path[rv.path.Count / 2 - 1]; var side = new Vec2(-dir.y, dir.x).Normalized;
+                var eye = m + side * 14f;
+                LookAt(cam, world, mw, new Vector3(eye.x, Mathf.Max(world.HeightAt(eye), mw.y) + 6f, eye.y));
+                for (int i = 0; i < 2; i++) yield return null;
+                log.AppendLine($"73a: river low {WorldView.RiverLow:0.00}");
+                yield return Shot("73a_drought_river");
+                WorldView.TestDroughtDays = -1;
+            }
+            // a hurricane over the camp
+            SetHour(world, 15f);
+            sim.HurricaneBegins();
+            world.storm = true; world.raining = true; world.wind = 1f; world.wet = 1f; world.rainHours = 5f;
+            for (int i = 0; i < 12; i++) yield return null;
+            {
+                var hw = new Vector3(t0.home.x, world.HeightAt(t0.home), t0.home.y);
+                var ce = t0.home + new Vec2(40f, -30f);
+                LookAt(cam, world, hw + Vector3.up * 4f, new Vector3(ce.x, Mathf.Max(world.HeightAt(ce), hw.y) + 14f, ce.y));
+                for (int i = 0; i < 4; i++) yield return null;
+                log.AppendLine($"73b: storm {world.storm}, wind {world.wind:0.00}, rain {world.raining}");
+                yield return Shot("73b_hurricane");
+            }
+            world.hurricaneUntil = 0; world.storm = false; world.raining = false; world.wind = 0.2f;
+            for (int i = 0; i < 4; i++) yield return null;
+        }
+
         /// <summary>Every everyday scene AgeLife built for the town of this age, each from close by, in one grid image.</summary>
         IEnumerator AgeGrid(EvolutionGame g, Camera cam, string tag, int lo, int hi, int maxTiles = 12, string only = null)
         {
@@ -804,7 +843,7 @@ namespace Evolution.Game
             var al = AgeLife.Instance;
             if (al == null || al.Scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes (built {AgeLife.Built})"); AgeLife.TestAll = false; yield break; }
             // only the scenes new in this age (the older ones were seen in the grids before)
-            var scenes = al.Scenes.Where(v => v.lo >= lo && v.lo <= hi && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") : v.name.StartsWith(only))).ToList();
+            var scenes = al.Scenes.Where(v => v.lo >= lo && v.lo <= hi && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") && !v.name.StartsWith("S") : v.name.StartsWith(only))).ToList();
             if (scenes.Count > maxTiles) scenes = scenes.GetRange(0, maxTiles);
             if (scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes of ages {lo}-{hi} (built {AgeLife.Built})"); AgeLife.TestAll = false; cam.fieldOfView = fov0; yield break; }
             const int tw = 480, th = 270, cols = 5;

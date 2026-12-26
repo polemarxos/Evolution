@@ -35,7 +35,7 @@ namespace Evolution.Core
                     var q = t.home + new Vec2((float)Math.Cos(a), (float)Math.Sin(a)) * d;
                     if (world.IsWalkable(q)) { at = q; break; }
                 }
-                string what = t.lossKind == "plague" ? "the plague" : t.lossKind == "fire" ? "the fire" : t.lossKind == "sickness" ? "the sickness" : t.lossKind == "war" ? "the war" : "the hard years";
+                string what = t.lossKind == "plague" ? "the plague" : t.lossKind == "fire" ? "the fire" : t.lossKind == "sickness" ? "the sickness" : t.lossKind == "war" ? "the war" : t.lossKind == "storm" ? "the great storm" : "the hard years";
                 t.memorials.Add(new Memorial { pos = at, year = world.Year, what = what });
                 if (t.memorials.Count > 6) t.memorials.RemoveAt(0);
                 chronicle.Add(world, EventKind.Tribe, t.townsfolk > 50f
