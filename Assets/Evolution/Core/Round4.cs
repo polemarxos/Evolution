@@ -126,7 +126,7 @@ namespace Evolution.Core
             return q;
         }
         public static bool TestFever;
-        public bool FeverShelter(Tribe t) => (epidemic || TestFever) && t != null && world.TemperatureAt(t.home) > 8f && t.townsfolk < 50f && TribeHas(t.id, Idea.Medicine) && (TestFever || Members(t.id).Any(p => p.contagious && p.AgeYears >= 8f));
+        public bool FeverShelter(Tribe t) => t != null && (TestFever || (epidemic && world.TemperatureAt(t.home) > 8f && t.townsfolk < 50f && TribeHas(t.id, Idea.Medicine))) && (TestFever || Members(t.id).Any(p => p.contagious && p.AgeYears >= 8f));
 
         void AfterFever()
         {

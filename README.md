@@ -123,6 +123,18 @@ live with the neighbours, and towns clear a ring of woods for timber and fields 
 again. You hear birdsong by season and hour (a dawn chorus in spring, a lone robin in winter), clapping at
 the dances, cheering at a coronation and hooves on the road.
 
+Faith gets its own places: the ring of stones becomes a little roofed shrine in the bronze age and a temple of
+pale columns in the iron age, and once a week the band walks up there to sing to its spirit. Pilgrims walk to a
+bigger shrine of the same faith, and two peoples who pray to the same spirit but can't stand each other end up
+saying the other does it wrong. When someone the people gave a great name to dies (the Healer, the Wise, the
+Teacher) or a king or queen, and they know how to work stone, a statue goes up; big firsts like the first steam
+engine or the first flight get a monument. In a fever, a band that knows medicine puts the sick in a shelter
+away from the children, and afterwards the healers know a bit more. Rivers leave mud and fallen trees along
+their banks after a flood and slowly build new land of sandbanks and reeds at their mouths; when the sea rises,
+low towns either move up the hill or, in the concrete age, build a sea wall. Up close every head is a little
+its own shape, people go thin after a hungry season, and early peoples wear shell and bead necklaces, later
+bronze torcs. Stone and wood go dark and shiny in the rain, and drops splash on the ground around you.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.

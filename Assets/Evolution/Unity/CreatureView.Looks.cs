@@ -51,7 +51,7 @@ namespace Evolution.Game
             if (p.tribe >= 0 && p.tribe < sim.tribes.Count && p.AgeYears >= 12f && d2 < 30f * 30f && Hash(p.id, 7) < 0.55f)
             {
                 var era = sim.tribes[p.tribe].era;
-                kind = era <= Era.NewStoneAge ? (sim.TribeHas(p.tribe, Idea.Painting) || sim.TribeHas(p.tribe, Idea.BoneNeedles) ? 1 : 0) : era <= Era.IronAge ? 2 : 0;
+                kind = era <= Era.NewStoneAge ? 1 : era <= Era.IronAge ? 2 : 0;      // shell and bead necklaces are older than any other ornament
             }
             necklaces.TryGetValue(p.id, out var nk);
             if (kind == 0) { if (nk.go != null && nk.go.activeSelf) nk.go.SetActive(false); return; }

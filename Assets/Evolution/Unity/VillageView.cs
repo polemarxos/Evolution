@@ -68,7 +68,7 @@ namespace Evolution.Game
                 var camp = BuildCamp(t, n, herd && tame > 0, dry, fish, hide, pots, boats && !sail);
                 LaterAges(camp.transform, t, n, wheel, sail, mill, well, plough, iron);
                 if (steam) SteamAge(camp.transform, t, n, electric);
-                if (holy.HasValue) { HolyStones(camp.transform, holy.Value, t); if (shrine >= 1) Shrine(camp.transform, holy.Value, t, shrine); }
+                if (holy.HasValue) { if (shrine < 2) HolyStones(camp.transform, holy.Value, t); else HolyAt[t.id] = Ground(holy.Value); if (shrine >= 1) Shrine(camp.transform, holy.Value, t, shrine); }
                 if (t.statues != null) foreach (var st in t.statues) StatueOrMonument(camp.transform, st, t);
                 if (t.seawall) SeaWall(camp.transform, t);
                 if (fever) FeverShelter(camp.transform, t);
@@ -124,7 +124,14 @@ namespace Evolution.Game
             var wood = StructureVisuals.Mat("rough_wood", 0.6f, new Color(0.55f, 0.38f, 0.24f), 0.1f);
             var tile = StructureVisuals.Mat("clay_plaster", 1.4f, new Color(0.62f, 0.3f, 0.2f), 0.1f);
             var rot = Quaternion.Euler(0, t.id * 37f, 0);
-            Vector3 L(float x, float y, float z) { var w = rot * new Vector3(x, 0, z); var q = c + new Vec2(w.x, w.z); return Ground(q, y); }
+            // one level for the whole building (on a hillside every part on its own ground broke it apart): the
+            // lowest ground under it, and the footing reaches down to the highest
+            float lo = float.MaxValue, hi = float.MinValue;
+            foreach (var o in new[] { new Vec2(-4.5f, -3f), new Vec2(4.5f, -3f), new Vec2(-4.5f, 3f), new Vec2(4.5f, 3f), new Vec2(0, 0) }) { var w0 = rot * new Vector3(o.x, 0, o.y); float h = world.HeightAt(c + new Vec2(w0.x, w0.z)); lo = Mathf.Min(lo, h); hi = Mathf.Max(hi, h); }
+            float baseY = hi;
+            Vector3 L(float x, float y, float z) { var w = rot * new Vector3(x, 0, z); return new Vector3(c.x + w.x, baseY + y, c.y + w.z); }
+            float drop = hi - lo + 0.5f;
+            Part(parent, PrimitiveType.Cube, pale, L(0, -drop * 0.5f, 0), new Vector3(stage == 1 ? 3.6f : 9.4f, drop, stage == 1 ? 2.8f : 6.4f), rot);      // the footing
             if (stage == 1)
             {
                 for (int i = 0; i < 4; i++) Part(parent, PrimitiveType.Cylinder, wood, L(i % 2 == 0 ? -1.3f : 1.3f, 1.1f, i < 2 ? -0.9f : 0.9f), new Vector3(0.18f, 1.1f, 0.18f), rot);
@@ -189,7 +196,7 @@ namespace Evolution.Game
         public static int SeaWallPieces;
         void SeaWall(Transform parent, Tribe t)
         {
-            var concrete = StructureVisuals.Mat("clay_plaster", 2.5f, new Color(0.78f, 0.77f, 0.74f), 0.08f);
+            var concrete = StructureVisuals.Mat("clay_plaster", 2.5f, new Color(1.05f, 1.03f, 1.0f), 0.08f, "Building", 0.8f);
             Vec2? prev = null;
             for (int i = 0; i < 180; i++)
             {

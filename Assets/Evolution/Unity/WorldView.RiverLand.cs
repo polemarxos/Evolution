@@ -9,7 +9,7 @@ namespace Evolution.Game
     public partial class WorldView
     {
         GameObject deltas, silt; int deltaKey = -1, siltDay = -1;
-        public static int DeltaBanks, SiltPieces;
+        public static int DeltaBanks, SiltPieces; public static Vector3 FirstSilt;
         public static int TestFloods = -1;
 
         void UpdateRiverLand()
@@ -27,7 +27,7 @@ namespace Evolution.Game
             DeltaBanks = 0;
             if (floods <= 0 || world.rivers.Count == 0) return;
             deltas = new GameObject("River deltas");
-            var sand = ArtLibrary.ColorMat(new Color(0.72f, 0.64f, 0.48f), 0.05f);
+            var sand = ArtLibrary.ColorMat(new Color(0.58f, 0.52f, 0.4f), 0.25f);
             var mud = ArtLibrary.ColorMat(new Color(0.42f, 0.36f, 0.27f), 0.2f);
             var reed = ArtLibrary.ColorMat(new Color(0.45f, 0.5f, 0.25f), 0.05f);
             float sea = World.SeaLevel + world.seaRise;
@@ -47,8 +47,8 @@ namespace Evolution.Game
                     float sz = 5f + (float)rnd.NextDouble() * 7f;
                     var bank = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(bank.GetComponent<Collider>());
                     bank.transform.SetParent(deltas.transform, false);
-                    bank.transform.SetPositionAndRotation(new Vector3(q.x, sea - 0.25f, q.y), Quaternion.Euler(0, Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg, 0));
-                    bank.transform.localScale = new Vector3(sz * 0.8f, 0.9f, sz * 1.5f);
+                    bank.transform.SetPositionAndRotation(new Vector3(q.x, sea - 0.26f, q.y), Quaternion.Euler(0, Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg, 0));
+                    bank.transform.localScale = new Vector3(sz * 0.8f, 0.6f, sz * 1.5f);      // just breaking the surface
                     bank.GetComponent<MeshRenderer>().sharedMaterial = i % 3 == 0 ? mud : sand;
                     // reeds on the older banks
                     if (i < banks)
@@ -104,6 +104,7 @@ namespace Evolution.Game
                             go.transform.localScale = new Vector3(sz * 0.6f, 0.18f, sz * 1.4f);
                             go.GetComponent<MeshRenderer>().sharedMaterial = mud;
                         }
+                        if (SiltPieces == 0) FirstSilt = go.transform.position;
                         SiltPieces++;
                     }
                 }

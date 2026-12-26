@@ -578,12 +578,13 @@ namespace Evolution.Game
                 var rv = world.rivers[0]; var m = rv.path[rv.path.Count - 1];
                 var mw = new Vector3(m.x, World.SeaLevel, m.y);
                 var dir3 = new Vector3(m.x - rv.path[rv.path.Count - 4].x, 0, m.y - rv.path[rv.path.Count - 4].y).normalized;
-                LookAt(cam, world, mw + dir3 * 30f, mw - dir3 * 25f + Vector3.up * 28f);
+                LookAt(cam, world, mw + dir3 * 30f, mw - dir3 * 10f + Vector3.up * 14f + Vector3.Cross(Vector3.up, dir3) * 20f);
                 for (int i = 0; i < 2; i++) yield return null;
                 log.AppendLine($"70g: delta banks {WorldView.DeltaBanks}, silt {WorldView.SiltPieces}");
                 yield return Shot("70g_river_delta");
-                var mid = rv.path[rv.path.Count / 2]; var mm = new Vector3(mid.x, world.HeightAt(mid), mid.y);
-                LookAt(cam, world, mm, mm + new Vector3(18f, 9f, 14f));
+                var mm = WorldView.SiltPieces > 0 ? WorldView.FirstSilt : new Vector3(rv.path[rv.path.Count / 2].x, 0f, rv.path[rv.path.Count / 2].y);
+                if (WorldView.SiltPieces == 0) mm.y = world.HeightAt(new Vec2(mm.x, mm.z));
+                LookAt(cam, world, mm, mm + new Vector3(9f, 4.5f, 7f));
                 for (int i = 0; i < 2; i++) yield return null;
                 yield return Shot("70h_after_the_flood");
                 WorldView.TestFloods = -1; world.lastFloodDay = keepFloodDay;
