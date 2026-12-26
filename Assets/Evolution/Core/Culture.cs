@@ -38,6 +38,10 @@ namespace Evolution.Core
                 var q = t.home + new Vec2((float)Math.Cos(a) * d, (float)Math.Sin(a) * d);
                 if (!world.IsWalkable(q) || world.InCave(q)) continue;
                 float h = world.HeightAt(q);
+                // high, but level enough to stand a ring of stones or a temple on (not a sharp peak)
+                float slope = 0f;
+                for (int k = 0; k < 4; k++) slope = Math.Max(slope, Math.Abs(world.HeightAt(q + new Vec2((float)Math.Cos(k * 1.571f), (float)Math.Sin(k * 1.571f)) * 6f) - h));
+                h -= slope * 6f;
                 if (h > bh) { bh = h; best = q; }
             }
             t.holy = best; t.holyFor = t.home; t.holySet = true;

@@ -128,9 +128,9 @@ namespace Evolution.Game
             // lowest ground under it, and the footing reaches down to the highest
             float lo = float.MaxValue, hi = float.MinValue;
             foreach (var o in new[] { new Vec2(-4.5f, -3f), new Vec2(4.5f, -3f), new Vec2(-4.5f, 3f), new Vec2(4.5f, 3f), new Vec2(0, 0) }) { var w0 = rot * new Vector3(o.x, 0, o.y); float h = world.HeightAt(c + new Vec2(w0.x, w0.z)); lo = Mathf.Min(lo, h); hi = Mathf.Max(hi, h); }
-            float baseY = hi;
+            float baseY = Mathf.Min(hi, lo + 2.5f);      // on rough ground the hill may come up through the far end of the floor
             Vector3 L(float x, float y, float z) { var w = rot * new Vector3(x, 0, z); return new Vector3(c.x + w.x, baseY + y, c.y + w.z); }
-            float drop = hi - lo + 0.5f;
+            float drop = baseY - lo + 0.5f;
             Part(parent, PrimitiveType.Cube, pale, L(0, -drop * 0.5f, 0), new Vector3(stage == 1 ? 3.6f : 9.4f, drop, stage == 1 ? 2.8f : 6.4f), rot);      // the footing
             if (stage == 1)
             {
