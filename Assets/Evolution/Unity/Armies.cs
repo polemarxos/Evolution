@@ -142,7 +142,7 @@ namespace Evolution.Game
         {
             var root = new GameObject("Siege"); root.transform.SetParent(army.transform, false);
             var dir = (c.to - c.from).Normalized; var side = new Vec2(-dir.y, dir.x);
-            var canvas = StructureVisuals.Mat("clay_plaster", 1.5f, new Color(0.86f, 0.8f, 0.66f), 0.05f);
+            var canvas = StructureVisuals.Mat("clay_plaster", 1.5f, new Color(1.25f, 1.2f, 1.08f), 0.05f, "Building", 0.92f);
             var timber = StructureVisuals.Mat("rough_wood", 0.8f, new Color(0.72f, 0.6f, 0.47f));
             GameObject Prim(PrimitiveType t, Transform parent, Material m, Vector3 pos, Vector3 sc, Quaternion rot)
             {

@@ -2370,11 +2370,11 @@ namespace Evolution.Game
                     Place(cam, world, tA.home + new Vec2(-20f, -20f), 12f, tA.home, 0f);
                     for (int i = 0; i < 3; i++) yield return null;
                     yield return AgeGrid(g, cam, tag0, era0 == Era.BronzeAge ? 2 : 3, era0 == Era.BronzeAge ? 2 : 4);
-                    if (era0 == Era.IronAge) { tA.coins = true; tA.library = true; tA.plays = 3; yield return AgeGrid(g, cam, "iron_round6", 2, 5, 12, "R"); }
+                    if (era0 == Era.MillsAndPrint) { tA.coins = true; tA.library = true; tA.plays = 3; Place(cam, world, tA.home + new Vec2(-20f, -20f), 12f, tA.home, 0f); yield return new WaitForSecondsRealtime(3f); yield return AgeGrid(g, cam, "mills_round6", 2, 5, 12, "R"); }
                 }
                 yield return CityShot("21b_steam_town", Era.Industry, 20000f, 0.9f, 11f, 70f, 170f);
-                yield return AgeGrid(g, cam, "industry", 5, 5);
-                yield return AgeGrid(g, cam, "industry_round6", 4, 6, 12, "R");
+                { var keepI = (cam.transform.position, cam.transform.rotation); yield return AgeGrid(g, cam, "industry", 5, 5); cam.transform.SetPositionAndRotation(keepI.Item1, keepI.Item2); yield return new WaitForSecondsRealtime(3f);
+                  yield return AgeGrid(g, cam, "industry_round6", 4, 6, 12, "R"); cam.transform.SetPositionAndRotation(keepI.Item1, keepI.Item2); }
                 yield return CityShot("21_industrial_town", Era.EnginesAndWires, 20000f, 0.8f, 11f, 70f, 170f);
                 { var keepC = (cam.transform.position, cam.transform.rotation); yield return AgeGrid(g, cam, "engines", 6, 6); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); }
                 yield return StreetExtras("66");
@@ -2446,7 +2446,7 @@ namespace Evolution.Game
                     else log.AppendLine("no steamer on the trade road");
                 }
                 yield return CityShot("22_modern_city", Era.Modern, 150000f, 0.5f, 15f, 110f, 260f);
-                { var keepC = (cam.transform.position, cam.transform.rotation); yield return AgeGrid(g, cam, "modern", 7, 7); yield return AgeGrid(g, cam, "modern_round6", 4, 9, 12, "R"); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); }
+                { var keepC = (cam.transform.position, cam.transform.rotation); yield return AgeGrid(g, cam, "modern", 7, 7); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); yield return new WaitForSecondsRealtime(3f); yield return AgeGrid(g, cam, "modern_round6", 4, 9, 12, "R"); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); }
                 yield return StreetExtras("67");
                 yield return TransportShots("65");
                 yield return StreetShot("62a_street_modern");
@@ -2459,7 +2459,7 @@ namespace Evolution.Game
                     TrafficNet.TestHold = true;
                     if (CityView.FirstMasked != null)
                     {
-                        var who = CityView.FirstMasked.parent; var root = who.position; var fw = who.forward; fw.y = 0f; fw.Normalize();
+                        var who = CityView.FirstMasked.GetComponentInParent<MaskHolder>() != null ? CityView.FirstMasked.GetComponentInParent<MaskHolder>().transform : CityView.FirstMasked.parent; var root = who.position; var fw = who.forward; fw.y = 0f; fw.Normalize();
                         log.AppendLine($"62m: mask at {CityView.FirstMasked.position - root} from the walker");
                         var from = root + fw * 9f + Vector3.Cross(Vector3.up, fw) * 3f + Vector3.up * 4f;
                         cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(root + Vector3.up * 1.2f - from));

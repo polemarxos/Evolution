@@ -410,6 +410,41 @@ namespace Evolution.Game
             }
         }
 
+        /// <summary>A face mask on a passer-by, over the nose and mouth wherever the face really is (the build and the
+        /// height differ from one passer-by to the next, so a fixed height put it on some chests).</summary>
+        public GameObject MaskOn(GameObject root, Material mat)
+        {
+            Rig rig = null; foreach (var r in extras) if (r.root == root) { rig = r; break; }
+            if (rig == null || rig.model == null) return null;
+            var head = FindDeep(rig.model, "Head"); if (head == null) return null;
+            if (rig.anim != null) rig.anim.Sample();
+            float k = rig.scale * humanBaseHeight / 1.7f;
+            Vector3 up = Vector3.up, fwd = rig.root.transform.forward;
+            Vector3 eye = head.position + up * 0.088f * k + fwd * 0.16f * k;
+            foreach (var es in rig.model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (!es.name.StartsWith("Eyes")) continue;
+                var baked = new Mesh(); es.BakeMesh(baked, false); var bakedS = new Mesh(); es.BakeMesh(bakedS, true);
+                if (baked.vertexCount == 0) continue;
+                var et = es.transform; Vector3 want = head.position + up * 0.07f * k; float bestD = float.MaxValue; int pick = -1;
+                var cands = new[] { et.position + et.rotation * bakedS.bounds.center, et.position + et.rotation * baked.bounds.center,
+                                    et.localToWorldMatrix.MultiplyPoint3x4(baked.bounds.center), et.localToWorldMatrix.MultiplyPoint3x4(bakedS.bounds.center) };
+                for (int ci = 0; ci < cands.Length; ci++) { float d = Vector3.Distance(cands[ci], want); if (d < bestD) { bestD = d; pick = ci; } }
+                if (bestD < 0.25f * k) eye = cands[pick];
+                var look = eye - head.position; look.y = 0f;
+                if (look.magnitude > 0.02f * k) fwd = look.normalized;
+                Destroy(baked); Destroy(bakedS);
+                break;
+            }
+            var g = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(g.GetComponent<Collider>());
+            g.name = "Mask";
+            g.transform.SetPositionAndRotation(eye - up * 0.075f * k + fwd * 0.035f * k, Quaternion.LookRotation(fwd));
+            g.transform.localScale = new Vector3(0.13f, 0.08f, 0.035f) * k;
+            g.transform.SetParent(head, true);
+            g.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            return g;
+        }
+
         /// <summary>Sets what a passer-by made by <see cref="MakeExtra"/> is doing (sitting, talking, working...).</summary>
         public void PlayExtra(GameObject root, string clip, float phase, float speed = 1f)
         {

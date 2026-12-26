@@ -275,7 +275,7 @@ namespace Evolution.Game
                 for (int i = 0; i < n; i++)
                 {
                     var ch = c.transform.GetChild(i).gameObject; bool on = i < want; if (ch.activeSelf != on) ch.SetActive(on);
-                    if (on) { var mk = ch.transform.Find("Mask"); if (mk != null && mk.gameObject.activeSelf != quiet) mk.gameObject.SetActive(quiet); if (mk != null && quiet) FirstMasked = mk; }
+                    if (on) { var mh = ch.GetComponent<MaskHolder>(); var mk = mh != null && mh.mask != null ? mh.mask.transform : null; if (mk != null && mk.gameObject.activeSelf != quiet) mk.gameObject.SetActive(quiet); if (mk != null && quiet) FirstMasked = mk; }
                 }
                 Masked = quiet ? want : 0;
             }
@@ -1471,11 +1471,15 @@ namespace Evolution.Game
         public static int Masked; public static Transform FirstMasked;
         public static GameObject AddMask(GameObject go, bool child, int i)
         {
+            var cv = EvolutionGame.Instance != null ? EvolutionGame.Instance.Creatures : null;
+            var onFace = cv != null ? cv.MaskOn(go, MaskMaterial(i)) : null;
+            if (onFace != null) { go.AddComponent<MaskHolder>().mask = onFace; return onFace; }
             var mask = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(mask.GetComponent<Collider>());
             mask.name = "Mask"; mask.transform.SetParent(go.transform, false);
             mask.transform.localPosition = new Vector3(0f, child ? 1.08f : 1.55f, child ? 0.075f : 0.1f);
             mask.transform.localScale = child ? new Vector3(0.1f, 0.06f, 0.03f) : new Vector3(0.13f, 0.08f, 0.035f);
             mask.GetComponent<Renderer>().sharedMaterial = MaskMaterial(i);
+            go.AddComponent<MaskHolder>().mask = mask;
             return mask;
         }
         static Material[] maskMats;
@@ -1888,6 +1892,9 @@ namespace Evolution.Game
             }
         }
     }
+
+    /// <summary>Where a passer-by's face mask is (it sits on the head bone, deep in the body).</summary>
+    public class MaskHolder : MonoBehaviour { public GameObject mask; }
 
     /// <summary>The big screens on the towers: their colour drifts slowly through the hues, like changing adverts.</summary>
     public class ScreenCycler : MonoBehaviour

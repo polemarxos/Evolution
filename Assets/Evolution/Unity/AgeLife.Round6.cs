@@ -194,7 +194,7 @@ namespace Evolution.Game
 
         void Bookseller()
         {
-            var v = Place("R7 bookseller's stall", 4, 6, () => Day && Has(Idea.Printing), 6f, 24f); if (v == null) return;
+            var v = Place("R7 bookseller's stall", 4, 6, () => Day && Has(Idea.Printing), 6f, 30f, 5f); if (v == null) return;
             var tr = v.go.transform;
             P(tr, PrimitiveType.Cube, Planks, new Vector3(0, 0.8f, 0), new Vector3(2.4f, 0.06f, 0.9f));
             for (int i = 0; i < 4; i++) P(tr, PrimitiveType.Cube, Wood, new Vector3(i % 2 == 0 ? -1.1f : 1.1f, 0.4f, i < 2 ? -0.4f : 0.4f), new Vector3(0.07f, 0.8f, 0.07f));
@@ -217,14 +217,14 @@ namespace Evolution.Game
             var tr = v.go.transform;
             P(tr, PrimitiveType.Cube, Paint(new Color(0.55f, 0.18f, 0.16f), 0.2f), new Vector3(0, 4f, -3f), new Vector3(12f, 8f, 6f));
             P(tr, PrimitiveType.Cube, Paint(new Color(0.9f, 0.85f, 0.72f), 0.3f), new Vector3(0, 8.4f, -0.2f), new Vector3(12.4f, 0.8f, 0.6f));      // the cornice
-            P(tr, PrimitiveType.Cube, Glow(new Color(1f, 0.85f, 0.55f) * 1.6f), new Vector3(0, 1.4f, 0.02f), new Vector3(3f, 2.6f, 0.05f), default, false);      // the open doors, lit
-            P(tr, PrimitiveType.Cube, Glow(new Color(1f, 0.9f, 0.7f) * 2.2f), new Vector3(0, 5.2f, 0.05f), new Vector3(7f, 1.1f, 0.06f), default, false);      // the name in lights
+            P(tr, PrimitiveType.Cube, Glow(new Color(1f, 0.85f, 0.55f) * 0.8f), new Vector3(0, 1.4f, 0.02f), new Vector3(3f, 2.6f, 0.05f), default, false);      // the open doors, lit
+            P(tr, PrimitiveType.Cube, Glow(new Color(1f, 0.9f, 0.7f) * 1.0f), new Vector3(0, 5.2f, 0.05f), new Vector3(7f, 1.1f, 0.06f), default, false);      // the name in lights
             for (int i = 0; i < 3; i++) P(tr, PrimitiveType.Cube, Cloth(new Color(0.95f, 0.88f, 0.6f)), new Vector3(-4.2f + i * 0.9f + (i > 1 ? 6.6f : 0f), 1.8f, 0.03f), new Vector3(0.7f, 1f, 0.02f), default, false);      // playbills
             for (int s = -1; s <= 1; s += 2)
             {
                 P(tr, PrimitiveType.Cylinder, Metal(new Color(0.2f, 0.22f, 0.2f)), new Vector3(s * 3.2f, 1.6f, 1.2f), new Vector3(0.07f, 1.6f, 0.07f));
-                P(tr, PrimitiveType.Sphere, Glow(new Color(1f, 0.85f, 0.55f) * 2.5f), new Vector3(s * 3.2f, 3.3f, 1.2f), Vector3.one * 0.35f, default, false);      // gas lamps
-                Lamp(tr, new Vector3(s * 3.2f, 3.3f, 1.4f), new Color(1f, 0.82f, 0.55f), 10f, 1.6f);
+                P(tr, PrimitiveType.Sphere, Glow(new Color(1f, 0.85f, 0.55f) * 1.1f), new Vector3(s * 3.2f, 3.3f, 1.2f), Vector3.one * 0.3f, default, false);      // gas lamps
+                Lamp(tr, new Vector3(s * 3.2f, 3.3f, 1.4f), new Color(1f, 0.82f, 0.55f), 8f, 0.9f);
             }
             for (int i = 0; i < 9; i++) Person(tr, i % 3 == 0 ? "Idle_Talking_Loop" : "Idle_Loop", new Vector3(-3f + (i % 5) * 1.4f, 0, 1.6f + (i / 5) * 1.1f), 180f + (i - 4) * 12f);
             v.look = v.at + Vector3.up * 3f; v.view = 14f;

@@ -190,7 +190,7 @@ namespace Evolution.Game
             var red = ArtLibrary.ColorMat(new Color(0.8f, 0.12f, 0.1f), 0.2f);
             var beak = ArtLibrary.ColorMat(new Color(0.85f, 0.65f, 0.2f), 0.2f);
             var yard = t.home + new Vec2(-10f, 12f);
-            GetComponent<WorldView>()?.ClearDecor(yard, 6f);      // the hens scratch on bare ground, not lost in the ferns
+            GetComponent<WorldView>()?.ClearDecor(yard, 6f); GetComponent<WorldView>()?.ClearGroundCover(yard, 6f);      // the hens scratch on bare ground, not lost in the ferns
             for (int i = 0; i < 6; i++)
             {
                 var hen = new GameObject("Hen"); hen.transform.SetParent(parent, false);

@@ -240,17 +240,18 @@ namespace Evolution.Core
 
         [NonSerialized] public int HideAndSeek, Quarrels, Lessons;
         /// <summary>More of a child's day: hide-and-seek among the trees, a tower of stones, a quarrel with a brother or
-        /// sister and making it up again, lessons in the morning once the people write, and small jobs for the older ones.</summary>
+        /// sister and making it up again, and lessons in the morning once the people write.</summary>
         public delegate void Adder(float s, ActionKind k, Vec2 target, string reason, float work = 0, ResourceNode node = null, Fire fire = null, Item item = Item.None, Idea idea = default, Animal animal = null, Structure st = null, Person other = null);
         void KidsGames(Person p, Tribe tribe, Person mate, float idle, float distHome, Adder Add)
         {
             float age = p.AgeYears, hr = world.HourOfDay;
-            if (p.hunger > 0.55f || p.thirst > 0.55f) return;
+            if (p.hunger > 0.55f || p.thirst > 0.55f || p.cold > 0.25f || p.sickness > 0.1f || p.fatigue > 0.6f) return;
+            bool fair = !world.raining && world.Season != Season.Winter && world.snow < 0.3f;
             // the little ones build towers of pebbles by the fire and knock them down again
             if (age >= 2f && age < 5f && distHome < 30f)
-                Add(idle * 0.45f, ActionKind.Idle, tribe.home + new Vec2(2.5f, 1.5f) + rng.InCircle(2f), rng.Chance(0.5f) ? "A tower of stones! Higher, higher... it falls! Again!" : "One stone, two stones, three stones.", 10);
+                Add(idle * 0.3f, ActionKind.Idle, tribe.home + new Vec2(2.5f, 1.5f) + rng.InCircle(2f), rng.Chance(0.5f) ? "A tower of stones! Higher, higher... it falls! Again!" : "One stone, two stones, three stones.", 10);
             // hide-and-seek: the one who counts stands at a tree with eyes shut, the others hide behind trees and rocks
-            if (age >= 5f && age < 12f && mate != null && !world.IsDark && world.snow < 0.3f && distHome < 120f)
+            if (age >= 5f && age < 12f && mate != null && !world.IsDark && fair && distHome < 120f)
             {
                 bool counter = (world.minute / 20 + mate.id) % 2 == 0 && p.id < mate.id;
                 ResourceNode cover = null; float cd = 30f * 30f;
@@ -258,11 +259,11 @@ namespace Evolution.Core
                     if (n.alive && (n.kind == NodeKind.Tree || n.kind == NodeKind.GraniteRocks || n.kind == NodeKind.LimestoneRocks)) { float d = Vec2.SqrDist(n.pos, p.pos); if (d > 64f && d < cd) { cd = d; cover = n; } }
                 if (cover != null)
                 {
-                    if (counter) Add(idle * 0.55f, ActionKind.Idle, p.pos, rng.Chance(0.5f) ? "...eight, nine, ten! Ready or not, here I come!" : "Eyes shut. One, two, three, four...", 6);
+                    if (counter) Add(idle * 0.35f, ActionKind.Idle, p.pos, rng.Chance(0.5f) ? "...eight, nine, ten! Ready or not, here I come!" : "Eyes shut. One, two, three, four...", 6);
                     else
                     {
                         var behind = cover.pos + (cover.pos - mate.pos).Normalized * 1.1f;
-                        Add(idle * 0.55f, ActionKind.Wander, behind, $"Shh! Behind the {(cover.kind == NodeKind.Tree ? "big tree" : "rocks")}. {mate.name} won't find me here.", 6);
+                        Add(idle * 0.35f, ActionKind.Wander, behind, $"Shh! Behind the {(cover.kind == NodeKind.Tree ? "big tree" : "rocks")}. {mate.name} won't find me here.", 6);
                     }
                     HideAndSeek++;
                 }
@@ -272,7 +273,7 @@ namespace Evolution.Core
             {
                 Person sib = null;
                 foreach (var o in alivePeople) if (o != p && o.motherId == p.motherId && o.AgeYears >= 3f && o.AgeYears < 14f && Vec2.SqrDist(o.pos, p.pos) < 10f * 10f) { sib = o; break; }
-                if (sib != null && rng.Chance(0.02f))
+                if (sib != null && rng.Chance(0.003f))
                 {
                     float aff = p.Affinity(sib.id);
                     if (aff > -0.2f && p.anger < 0.3f && rng.Chance(0.5f))
@@ -304,9 +305,6 @@ namespace Evolution.Core
                     Lessons++;
                 }
             }
-            // the older ones start to help: water from the river, sticks for the fire
-            if (age >= 10f && age < 14f && !world.IsDark && rng.Chance(0.3f))
-                Add(idle * 0.5f, ActionKind.Wander, tribe.home + rng.InCircle(12f), rng.Chance(0.5f) ? "Mother sent me for water. The jar is heavy, but I don't spill any." : "I carry sticks for the fire. Bigger ones than last year!", 15);
         }
 
         // ------------------------------------------------------------ the yearly round

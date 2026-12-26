@@ -146,6 +146,21 @@ the old loop stays behind as a curved, still lake. Herds kept for years get tame
 sorts of colours, hens peck about between the huts and riders get a stable. When a sickness goes round the
 towns, the streets empty out, the few people still out wear masks and ambulances keep coming and going.
 
+A raid on a walled camp turns into a siege now: the attackers pitch their tents in front of the walls and sit
+there for a day while the defenders watch from the top, then they come with ladders (and a ram, from the iron
+age). Sometimes the walls don't hold, and the camp burns through the night, its ruler gets thrown out and it
+pays a share of every harvest to the winners for ten years. Peoples strike their first coins, and the price of
+bread goes up in a drought and down again after good harvests, with a queue outside the bank in the bad years.
+Once they write there are lessons in the mornings, then libraries, a theatre of stone steps where masked actors
+play the old stories, sculptors and painters, booksellers, music halls, rich villas with gardens and shacks at
+the edge of town. Every so often a few of them go out to explore the land nobody has seen, and the map only
+fills in where someone has actually been; sometimes they run into a people they never knew existed. Children
+play hide-and-seek among the trees, build towers of pebbles, fight with their brothers and sisters and make up.
+The music is new too: every piece is made on the spot for the age you're watching (a bone flute and a drum
+at the start, a lyre, lutes, a piano waltz, electric piano, synths at the end), darker in war and quieter at
+night. Towns at night have pools of light under the lamps, red blinking lights on the tall towers, and over a
+big city you only see the brightest stars.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.

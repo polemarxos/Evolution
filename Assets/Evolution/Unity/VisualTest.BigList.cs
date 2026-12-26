@@ -761,21 +761,22 @@ namespace Evolution.Game
                 var wall = t0.home - dir * sim.WallRadius(t0);
                 var look = assault ? wall - dir * 2f : c.to - dir * 6f;
                 var lw = new Vector3(look.x, world.HeightAt(look) + 1.5f, look.y);
-                var eye = look - dir * 22f + side * 14f;
-                LookAt(cam, world, lw, new Vector3(eye.x, world.HeightAt(eye) + 10f, eye.y));
+                var eye = assault ? look - dir * 12f + side * 8f : look - dir * 22f + side * 14f;
+                LookAt(cam, world, lw, new Vector3(eye.x, Mathf.Max(world.HeightAt(eye), lw.y) + (assault ? 6f : 10f), eye.y));
                 for (int i = 0; i < 4; i++) yield return null;
                 log.AppendLine($"{tag}: besieging {Armies.Besieging}, fighting {Armies.Fighting}, tents {Armies.Tents}, ladders {Armies.Ladders}, rams {Armies.Rams}");
                 yield return Shot(tag);
             }
             sim.campaigns.Clear();
             // the town that fell: burning at dusk
-            SetHour(world, 20.3f);
+            SetHour(world, 19.3f);
             VillageView.TestFallen = true;
             village?.ForceUpdate();
             for (int i = 0; i < 6; i++) yield return null;
             {
                 var hw = new Vector3(t0.home.x, world.HeightAt(t0.home), t0.home.y);
-                LookAt(cam, world, hw + Vector3.up * 3f, hw + new Vector3(32f, 18f, -30f));
+                var ce = t0.home + new Vec2(30f, -28f);
+                LookAt(cam, world, hw + Vector3.up * 3f, new Vector3(ce.x, Mathf.Max(world.HeightAt(ce), hw.y) + 20f, ce.y));
                 for (int i = 0; i < 4; i++) yield return null;
                 log.AppendLine($"72c: burning {VillageView.Burning}");
                 yield return Shot("72c_town_burning");
@@ -814,7 +815,13 @@ namespace Evolution.Game
             for (int i = 0; i < scenes.Count; i++)
             {
                 var v = scenes[i];
-                if (v == null || v.go == null) { names.AppendLine($"  [{i / cols},{i % cols}] (rebuilt away)"); continue; }
+                if (v == null || v.go == null)
+                {
+                    // the town's scenes were rebuilt while we went round: take the same scene from the new set
+                    var fresh = AgeLife.Instance != null ? AgeLife.Instance.Scenes.FirstOrDefault(x => x != null && x.go != null && v != null && x.name == v.name) : null;
+                    if (fresh == null) { names.AppendLine($"  [{i / cols},{i % cols}] (rebuilt away)"); continue; }
+                    v = fresh;
+                }
                 // from the south-east, at the scene's own viewing distance
                 Vector3 look = v.look, dir = new Vector3(-0.62f, 0f, -0.78f);
                 // things that move along a street: look at where they are now
