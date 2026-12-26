@@ -2448,6 +2448,15 @@ namespace Evolution.Game
                 yield return StreetExtras("67");
                 yield return TransportShots("65");
                 yield return StreetShot("62a_street_modern");
+                // a sickness going round: the streets nearly empty, the few out wear masks
+                {
+                    long keepQ = tA.quietUntil; tA.quietUntil = world.minute + 2L * World.MinutesPerDay;
+                    for (int i = 0; i < 4; i++) yield return null;
+                    yield return StreetShot("62c_masked_street");
+                    log.AppendLine($"62c: masked {CityView.Masked}");
+                    tA.quietUntil = keepQ;
+                    for (int i = 0; i < 2; i++) yield return null;
+                }
                 // a townsperson at the wheel of their own car
                 {
                     Person drv = null;

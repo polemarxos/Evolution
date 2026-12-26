@@ -62,7 +62,10 @@ namespace Evolution.Game
                 bool burnt = sim.Raided(t, 8);
                 int shrine = sim.ShrineStage(t);
                 bool fever = sim.FeverShelter(t);
-                string key = $"{(fever ? 1 : 0)}|{(t.seawall ? 1 : 0)}|{shrine}|{t.statues?.Count ?? 0}|{(holy.HasValue ? 1 : 0)}|{t.memorials?.Count ?? 0}|{(burnt ? 1 : 0)}|{(int)t.home.x},{(int)t.home.y}|{n / 6}|{(herd && tame > 0 ? 1 : 0)}{(dry ? 1 : 0)}{(fish ? 1 : 0)}{(hide ? 1 : 0)}{(pots ? 1 : 0)}{(boats ? 1 : 0)}{(wheel ? 1 : 0)}{(sail ? 1 : 0)}{(mill ? 1 : 0)}{(well ? 1 : 0)}{(plough ? 1 : 0)}{(iron ? 1 : 0)}{(steam ? 1 : 0)}{(electric ? 1 : 0)}";
+                int walls = t.townsfolk < 300f ? sim.Walls(t) : 0; bool castle = sim.Castle(t);
+                bool yardHens = TestYard || t.townsfolk < 300f && TribeKnows(t.id, Idea.Herding) && TribeKnows(t.id, Idea.Granary);
+                bool horses = TestYard || yardHens && TribeKnows(t.id, Idea.Riding) && sim.world.animals.Exists(a => a.alive && a.ownerTribe == t.id && a.species == Species.Horse);
+                string key = $"{(yardHens ? 1 : 0)}{(horses ? 1 : 0)}{walls}{(castle ? 1 : 0)}|{(fever ? 1 : 0)}|{(t.seawall ? 1 : 0)}|{shrine}|{t.statues?.Count ?? 0}|{(holy.HasValue ? 1 : 0)}|{t.memorials?.Count ?? 0}|{(burnt ? 1 : 0)}|{(int)t.home.x},{(int)t.home.y}|{n / 6}|{(herd && tame > 0 ? 1 : 0)}{(dry ? 1 : 0)}{(fish ? 1 : 0)}{(hide ? 1 : 0)}{(pots ? 1 : 0)}{(boats ? 1 : 0)}{(wheel ? 1 : 0)}{(sail ? 1 : 0)}{(mill ? 1 : 0)}{(well ? 1 : 0)}{(plough ? 1 : 0)}{(iron ? 1 : 0)}{(steam ? 1 : 0)}{(electric ? 1 : 0)}";
                 if (camps.TryGetValue(t.id, out var c) && c.key == key) continue;
                 if (c.go != null) Destroy(c.go);
                 var camp = BuildCamp(t, n, herd && tame > 0, dry, fish, hide, pots, boats && !sail);
@@ -72,6 +75,9 @@ namespace Evolution.Game
                 if (t.statues != null) foreach (var st in t.statues) StatueOrMonument(camp.transform, st, t);
                 if (t.seawall) SeaWall(camp.transform, t);
                 if (fever) FeverShelter(camp.transform, t);
+                if (walls > 0) Walls(camp.transform, t, n, walls);
+                if (yardHens) Farmyard(camp.transform, t, horses);
+                if (castle) Castle(camp.transform, t);
                 if (t.memorials != null) foreach (var mm in t.memorials) MemorialStone(camp.transform, mm, t);
                 if (burnt) RaidSmoke(camp.transform, t);
                 Batch(camp);
@@ -172,6 +178,117 @@ namespace Evolution.Game
                 if (fig != null) { fig.transform.position = Ground(st.pos, 1.2f); fig.transform.rotation = Quaternion.LookRotation(new Vector3(t.home.x - st.pos.x, 0, t.home.y - st.pos.y).normalized + Vector3.forward * 0.001f); }
             }
             StatuesShown++;
+        }
+
+        /// <summary>The farmyard of a herding people: a few hens scratching between the huts, and once they ride, an
+        /// open-fronted stable of planks by the pen with hay inside.</summary>
+        public static int Hens, Stables; public static bool TestYard;
+        void Farmyard(Transform parent, Tribe t, bool stable)
+        {
+            var feathers = new[] { ArtLibrary.ColorMat(new Color(0.55f, 0.32f, 0.16f), 0.1f), ArtLibrary.ColorMat(new Color(0.9f, 0.88f, 0.82f), 0.1f), ArtLibrary.ColorMat(new Color(0.2f, 0.17f, 0.15f), 0.15f) };
+            var red = ArtLibrary.ColorMat(new Color(0.8f, 0.12f, 0.1f), 0.2f);
+            var beak = ArtLibrary.ColorMat(new Color(0.85f, 0.65f, 0.2f), 0.2f);
+            var yard = t.home + new Vec2(-10f, 12f);
+            for (int i = 0; i < 6; i++)
+            {
+                var hen = new GameObject("Hen"); hen.transform.SetParent(parent, false);
+                var q = yard + new Vec2(Random.Range(-3f, 3f), Random.Range(-3f, 3f));
+                hen.transform.position = Ground(q, 0.02f);
+                // a head (child 0) that dips to peck, a round body, a tail
+                var head = new GameObject("Head"); head.transform.SetParent(hen.transform, false); head.transform.localPosition = new Vector3(0, 0.3f, 0.12f);
+                var hb = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(hb.GetComponent<Collider>()); hb.transform.SetParent(head.transform, false); hb.transform.localPosition = new Vector3(0, 0, 0.05f); hb.transform.localScale = Vector3.one * 0.1f; hb.GetComponent<Renderer>().sharedMaterial = feathers[i % 3];
+                var cm = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(cm.GetComponent<Collider>()); cm.transform.SetParent(head.transform, false); cm.transform.localPosition = new Vector3(0, 0.06f, 0.05f); cm.transform.localScale = new Vector3(0.015f, 0.04f, 0.05f); cm.GetComponent<Renderer>().sharedMaterial = red;
+                var bk = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(bk.GetComponent<Collider>()); bk.transform.SetParent(head.transform, false); bk.transform.localPosition = new Vector3(0, 0, 0.11f); bk.transform.localScale = new Vector3(0.025f, 0.02f, 0.04f); bk.GetComponent<Renderer>().sharedMaterial = beak;
+                var body = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(body.GetComponent<Collider>()); body.transform.SetParent(hen.transform, false); body.transform.localPosition = new Vector3(0, 0.18f, 0); body.transform.localScale = new Vector3(0.2f, 0.2f, 0.28f); body.GetComponent<Renderer>().sharedMaterial = feathers[i % 3];
+                var tail = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(tail.GetComponent<Collider>()); tail.transform.SetParent(hen.transform, false); tail.transform.localPosition = new Vector3(0, 0.27f, -0.14f); tail.transform.localScale = new Vector3(0.04f, 0.14f, 0.1f); tail.transform.localRotation = Quaternion.Euler(-25f, 0, 0); tail.GetComponent<Renderer>().sharedMaterial = feathers[(i + 2) % 3];
+                var pk = hen.AddComponent<Pecker>(); pk.home = Ground(yard, 0.02f); pk.range = 4f; pk.world = world;
+                Hens++;
+            }
+            if (stable)
+            {
+                var plank = StructureVisuals.Mat("rough_wood", 0.6f, new Color(0.52f, 0.38f, 0.24f), 0.1f);
+                var hay = ArtLibrary.ColorMat(new Color(0.78f, 0.68f, 0.38f), 0.05f);
+                var c = t.home + new Vec2(30f, 30f);
+                float y = world.HeightAt(c);
+                Vector3 S(float x, float yy, float z) => new Vector3(c.x + x, y + yy, c.y + z);
+                Part(parent, PrimitiveType.Cube, plank, S(0, 1.4f, 2.2f), new Vector3(8f, 2.8f, 0.2f), Quaternion.identity);      // the back
+                Part(parent, PrimitiveType.Cube, plank, S(-4f, 1.4f, 0.5f), new Vector3(0.2f, 2.8f, 3.6f), Quaternion.identity);
+                Part(parent, PrimitiveType.Cube, plank, S(4f, 1.4f, 0.5f), new Vector3(0.2f, 2.8f, 3.6f), Quaternion.identity);
+                for (int i = 1; i < 4; i++) Part(parent, PrimitiveType.Cube, plank, S(-4f + i * 2f, 1.2f, 0.5f), new Vector3(0.12f, 2.4f, 3.2f), Quaternion.identity);      // the stalls
+                Part(parent, PrimitiveType.Cube, plank, S(0, 3.0f, 0.4f), new Vector3(8.6f, 0.15f, 4.4f), Quaternion.Euler(-10f, 0, 0));      // the roof
+                for (int i = 0; i < 4; i++) Part(parent, PrimitiveType.Sphere, hay, S(-3f + i * 2f, 0.3f, 1.3f), new Vector3(1.1f, 0.6f, 0.9f), Quaternion.identity);
+                Stables++;
+            }
+        }
+
+        /// <summary>Walls round a people that has known war: a palisade of sharpened stakes, or a stone wall with round
+        /// towers and a gate facing the way to the nearest neighbour.</summary>
+        public static int WallPieces, Castles; public static Vector3 CastleAt;
+        void Walls(Transform parent, Tribe t, int n, int kind)
+        {
+            float r = Mathf.Clamp(26f + n * 0.6f, 26f, 48f);
+            var wood = StructureVisuals.Mat("rough_wood", 0.6f, new Color(0.5f, 0.36f, 0.22f), 0.1f);
+            var stone = StructureVisuals.Mat("stacked_stone_wall", 1.2f, new Color(1.1f, 1.06f, 1.0f), 0.08f, "Building", 0.7f);
+            float gate = (t.id * 73) % 360 * Mathf.Deg2Rad;
+            if (kind == 1)
+            {
+                int stakes = (int)(2f * Mathf.PI * r / 0.9f);
+                for (int i = 0; i < stakes; i++)
+                {
+                    float a = i / (float)stakes * Mathf.PI * 2f;
+                    if (Mathf.Abs(Mathf.DeltaAngle(a * Mathf.Rad2Deg, gate * Mathf.Rad2Deg)) < 6f) continue;      // the gate
+                    var q = t.home + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * r;
+                    if (!world.IsWalkable(q)) continue;
+                    float h = 2.2f + Mathf.Sin(i * 7.3f) * 0.25f;
+                    Part(parent, PrimitiveType.Cylinder, wood, Ground(q, h * 0.5f - 0.2f), new Vector3(0.24f, h * 0.5f, 0.24f), Quaternion.Euler(Mathf.Sin(i) * 3f, 0, Mathf.Cos(i) * 3f));
+                    WallPieces++;
+                }
+            }
+            else
+            {
+                int segs = (int)(2f * Mathf.PI * r / 5f);
+                for (int i = 0; i < segs; i++)
+                {
+                    float a0 = i / (float)segs * Mathf.PI * 2f, a1 = (i + 1) / (float)segs * Mathf.PI * 2f, am = (a0 + a1) * 0.5f;
+                    if (Mathf.Abs(Mathf.DeltaAngle(am * Mathf.Rad2Deg, gate * Mathf.Rad2Deg)) < 7f) continue;
+                    var p0 = t.home + new Vec2(Mathf.Cos(a0), Mathf.Sin(a0)) * r; var p1 = t.home + new Vec2(Mathf.Cos(a1), Mathf.Sin(a1)) * r;
+                    var m = (p0 + p1) * 0.5f; if (!world.IsWalkable(m)) continue;
+                    float yaw = Mathf.Atan2(p1.x - p0.x, p1.y - p0.y) * Mathf.Rad2Deg;
+                    Part(parent, PrimitiveType.Cube, stone, Ground(m, 1.4f), new Vector3(1.1f, 3.6f, Vec2.Dist(p0, p1) + 0.3f), Quaternion.Euler(0, yaw, 0));
+                    if (i % 6 == 0) Part(parent, PrimitiveType.Cylinder, stone, Ground(p0, 2.4f), new Vector3(3f, 2.8f, 3f), Quaternion.identity);      // a round tower
+                    WallPieces++;
+                }
+            }
+        }
+
+        /// <summary>A kingdom's castle on the high ground near home: a square keep, a curtain wall, four corner towers.</summary>
+        void Castle(Transform parent, Tribe t)
+        {
+            var stone = StructureVisuals.Mat("stacked_stone_wall", 1.3f, new Color(1.05f, 1.02f, 0.96f), 0.08f, "Building", 0.6f);
+            var r = new System.Random(t.id * 911 + 7);
+            Vec2 best = t.home; float bh = float.MinValue;
+            for (int k = 0; k < 80; k++)
+            {
+                float a = (float)r.NextDouble() * Mathf.PI * 2f, d = 150f + (float)r.NextDouble() * 250f;
+                var q = t.home + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * d;
+                if (!world.IsWalkable(q) || world.InCave(q)) continue;
+                float h = world.HeightAt(q), slope = 0f;
+                for (int j = 0; j < 4; j++) slope = Mathf.Max(slope, Mathf.Abs(world.HeightAt(q + new Vec2(Mathf.Cos(j * 1.571f), Mathf.Sin(j * 1.571f)) * 12f) - h));
+                h -= slope * 5f;
+                if (h > bh) { bh = h; best = q; }
+            }
+            float lo = float.MaxValue; for (int j = 0; j < 4; j++) lo = Mathf.Min(lo, world.HeightAt(best + new Vec2(Mathf.Cos(j * 1.571f + 0.785f), Mathf.Sin(j * 1.571f + 0.785f)) * 14f));
+            float y0 = world.HeightAt(best);
+            Vector3 C(float x, float y, float z) => new Vector3(best.x + x, y0 + y, best.y + z);
+            Part(parent, PrimitiveType.Cube, stone, C(0, (lo - y0) * 0.5f, 0), new Vector3(22f, Mathf.Abs(lo - y0) + 1f, 22f), Quaternion.identity);      // the rock it stands on
+            Part(parent, PrimitiveType.Cube, stone, C(0, 7f, 0), new Vector3(8f, 14f, 8f), Quaternion.identity);      // the keep
+            for (int i = 0; i < 4; i++)
+            {
+                float sx = i % 2 == 0 ? -10f : 10f, sz = i < 2 ? -10f : 10f;
+                Part(parent, PrimitiveType.Cylinder, stone, C(sx, 5f, sz), new Vector3(3.6f, 5f, 3.6f), Quaternion.identity);
+                Part(parent, PrimitiveType.Cube, stone, i < 2 ? C(0, 3f, sz) : C(sx, 3f, 0), i < 2 ? new Vector3(20f, 6f, 1.4f) : new Vector3(1.4f, 6f, 20f), Quaternion.identity);
+            }
+            Castles++; CastleAt = C(0, 0, 0);
         }
 
         /// <summary>The fever shelter: a lean-to of poles and hides away from the camp, sleeping skins under it, a pot of
@@ -298,7 +415,7 @@ namespace Evolution.Game
             var list = new List<GameObject>();
             foreach (var r in root.GetComponentsInChildren<MeshRenderer>())
             {
-                if (r.GetComponentInParent<Spinner>() != null || r.GetComponentInParent<Bob>() != null || r.GetComponentInParent<Shuttle>() != null || r.GetComponentInParent<Circler>() != null || r.GetComponentInParent<FishingBoat>() != null) continue;
+                if (r.GetComponentInParent<Spinner>() != null || r.GetComponentInParent<Bob>() != null || r.GetComponentInParent<Shuttle>() != null || r.GetComponentInParent<Circler>() != null || r.GetComponentInParent<FishingBoat>() != null || r.GetComponentInParent<Pecker>() != null) continue;
                 list.Add(r.gameObject);
             }
             if (list.Count > 1) StaticBatchingUtility.Combine(list.ToArray(), root);
@@ -867,6 +984,33 @@ namespace Evolution.Game
     }
 
     /// <summary>A boat riding the swell.</summary>
+    /// <summary>A hen scratching about: short runs to a new spot near where it lives, then pecking at the ground.</summary>
+    public class Pecker : MonoBehaviour
+    {
+        public Vector3 home; public float range = 4f; public World world;
+        Vector3 to; float next, peck; Transform head;
+        void Start() { to = transform.position; head = transform.childCount > 0 ? transform.GetChild(0) : null; next = Time.time + Random.Range(0f, 3f); }
+        void Update()
+        {
+            if (Time.time > next)
+            {
+                next = Time.time + Random.Range(1.5f, 4.5f);
+                var d = Random.insideUnitCircle * range; to = home + new Vector3(d.x, 0, d.y);
+                if (world != null) to.y = world.HeightAt(new Vec2(to.x, to.z)) + 0.02f;
+            }
+            var v = to - transform.position; v.y = 0;
+            if (v.sqrMagnitude > 0.01f)
+            {
+                transform.position += v.normalized * Mathf.Min(v.magnitude, Time.deltaTime * 0.9f);
+                if (world != null) { var p = transform.position; p.y = world.HeightAt(new Vec2(p.x, p.z)) + 0.02f; transform.position = p; }
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(v), Time.deltaTime * 6f);
+                peck = 0f;
+            }
+            else peck += Time.deltaTime;
+            if (head != null) head.localRotation = Quaternion.Euler(v.sqrMagnitude > 0.01f ? 0f : Mathf.Max(0f, Mathf.Sin(peck * 9f)) * 55f, 0, 0);
+        }
+    }
+
     public class Bob : MonoBehaviour
     {
         Vector3 basePos; Quaternion baseRot; float seed;

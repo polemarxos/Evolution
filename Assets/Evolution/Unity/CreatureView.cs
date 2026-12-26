@@ -504,6 +504,7 @@ namespace Evolution.Game
 
         class Body
         {
+            public float lag;      // time not yet stepped (far bodies are stepped every third frame)
             public Rig rig;
             public Outfit.Pieces outfit;      // clothes of the age cut from the body (Bronze Age on, woven cloth)
             public GameObject wrap; public int wrapMode;
@@ -2362,6 +2363,7 @@ namespace Evolution.Game
 
         class Beast
         {
+            public float lag;
             public Rig rig; public Species species; public bool owned; public float idleSeed; public GameObject prefab; public float diedAt = -1f; public float baseScale;
             public List<SkinnedMeshRenderer> furShells; public bool furOn; public Color? furTint; public bool furTintAll;
             public Transform head, neck, tail; public bool bonesFound; public Vector3 watch; public bool watching; public float watchLevel;
@@ -2647,6 +2649,8 @@ namespace Evolution.Game
                         Color? tint = null;
                         if (a.species == Species.Aurochs && a.ownerTribe < 0) tint = new Color(0.16f, 0.11f, 0.08f);
                         else if (a.species == Species.Horse && a.ownerTribe < 0) tint = new Color(0.62f, 0.5f, 0.34f);
+                        else if (a.species == Species.Horse && sim.Bred(a) > 0.3f) tint = new[] { new Color(0.42f, 0.24f, 0.13f), new Color(0.6f, 0.34f, 0.16f), new Color(0.66f, 0.64f, 0.6f), new Color(0.13f, 0.11f, 0.1f) }[a.id % 4];      // bred horses: bay, chestnut, grey, black
+                        else if (a.species == Species.Goat && sim.Bred(a) > 0.3f) tint = a.id % 2 == 0 ? new Color(0.92f, 0.9f, 0.86f) : new Color(0.35f, 0.27f, 0.2f);
                         else if (a.species == Species.Bear) tint = new Color(0.3f, 0.2f, 0.12f);
                         else if (a.species == Species.Boar) tint = new Color(0.18f, 0.14f, 0.11f);
                         else if (a.species == Species.Deer) tint = a.id % 4 == 0 ? new Color(0.5f, 0.36f, 0.24f) : new Color(0.6f, 0.4f, 0.24f);
@@ -2725,6 +2729,7 @@ namespace Evolution.Game
             // the young are small and grow into their size over their first two years
             float grown = Mathf.Clamp01(a.ageDays / GrowDays(a.species));
             float young = 0.45f + 0.55f * Mathf.Sqrt(grown);
+            if (a.ownerTribe >= 0) young *= 1f - sim.Bred(a) * (a.species == Species.Aurochs ? 0.18f : 0.07f);      // generations of breeding: smaller, gentler stock
             if (rig.model != null && Mathf.Abs(rig.scale - bst.baseScale * young) > 0.001f) { rig.scale = bst.baseScale * young; rig.model.localScale = Vector3.one * rig.scale; }
             // Follow the slope a little.
             Vector3 fwd = rig.facing * Vector3.forward;
@@ -2826,6 +2831,7 @@ namespace Evolution.Game
 
         static readonly int DirtId = Shader.PropertyToID("_EvoDirt");
 
+        public static long FarSkips;
         void Update()
         {
             if (sim == null) return;
@@ -2874,7 +2880,14 @@ namespace Evolution.Game
                 if (b.rig.root.activeSelf != near) b.rig.root.SetActive(near);
                 if (!near && b.steed != null && b.steed.Root.activeSelf) b.steed.Root.SetActive(false);
                 if (!near && b.sled != null && b.sled.activeSelf) b.sled.SetActive(false);
-                if (near) UpdateBody(p, b, dt);
+                if (near)
+                {
+                    // far off (over 300 m) a body is stepped every third frame only: nobody sees the difference there,
+                    // and in the big ages there are thousands of them
+                    float d2 = (b.rig.root.transform.position - camPos).sqrMagnitude;
+                    if (d2 > 300f * 300f && ((Time.frameCount + p.id) % 3) != 0 && b.lag < 0.25f) { b.lag += dt; FarSkips++; }
+                    else { UpdateBody(p, b, dt + b.lag); b.lag = 0f; }
+                }
             }
             SeparateBodies(dt);
             remove.Clear();
@@ -2904,7 +2917,12 @@ namespace Evolution.Game
                 if (bst == null) { bst = MakeBeast(a); bst.animalId = a.id; beasts[a.id] = bst; bst.rig.lastPos = WorldView.ToWorld(world, a.pos); }
                 bool near = (WorldView.ToWorld(world, a.pos) - camPos).sqrMagnitude < far2;
                 if (bst.rig.root.activeSelf != near) bst.rig.root.SetActive(near);
-                if (near) UpdateBeast(a, bst, dt);
+                if (near)
+                {
+                    float d2 = (bst.rig.root.transform.position - camPos).sqrMagnitude;
+                    if (d2 > 300f * 300f && ((Time.frameCount + a.id) % 3) != 0 && bst.lag < 0.25f) { bst.lag += dt; FarSkips++; }
+                    else { UpdateBeast(a, bst, dt + bst.lag); bst.lag = 0f; }
+                }
             }
             SeparateBeasts(dt, camPos);
             remove.Clear();

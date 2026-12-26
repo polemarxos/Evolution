@@ -34,7 +34,7 @@ namespace Evolution.Game
             int banks = Mathf.Min(floods, 9);
             foreach (var rv in world.rivers)
             {
-                int n = rv.path.Count; if (n < 4) continue;
+                int n = rv.path.Count; if (n < 4 || rv.still) continue;
                 var mouth = rv.path[n - 1]; var dir = (rv.path[n - 1] - rv.path[n - 4]).Normalized;
                 var side = new Vec2(-dir.y, dir.x);
                 var rnd = new System.Random(n * 17 + (int)mouth.x);
@@ -77,7 +77,7 @@ namespace Evolution.Game
             var wood = ArtLibrary.ColorMat(new Color(0.38f, 0.3f, 0.22f), 0.08f);
             var rnd = new System.Random(siltDay * 13 + 5);
             foreach (var rv in world.rivers)
-                for (int i = 2; i < rv.path.Count - 2; i += 3)
+                for (int i = 2; i < (rv.still ? 0 : rv.path.Count - 2); i += 3)
                 {
                     var a = rv.path[i]; var d = (rv.path[i + 1] - rv.path[i - 1]).Normalized; var side = new Vec2(-d.y, d.x);
                     for (int s = -1; s <= 1; s += 2)

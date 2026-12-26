@@ -271,6 +271,7 @@ namespace Evolution.Game
 
         // ------------------------------------------------------------ top bar
 
+        GUIStyle barBold, barLabel, menuBtn, menuBtnOn, chronHeader; bool menuTight;
         void TopBar(float W)
         {
             var w = Sim.world;
@@ -280,18 +281,31 @@ namespace Evolution.Game
             string hh = ((int)w.HourOfDay).ToString("00") + ":" + ((int)(w.minute % 60)).ToString("00");
             bool snow = w.raining && w.TemperatureAt(w.caveEntrance) < 1f;
             string weather = w.ash > 0.1f ? "ash in the sky" : w.storm ? (snow ? "blizzard" : "storm") : w.raining ? (snow ? "snow" : "rain") : w.IsNight ? "night" : "clear";
-            GUILayout.Label(Loc.T($"Year {w.Year} · {w.Season} · Day {w.DayOfYear % 90 + 1} · {hh} · {weather} · {w.TemperatureAt(w.caveEntrance):0}°C"), bold, GUILayout.Width(400));
+            // the speed buttons go on the right; the lines on the left get their natural width (they used to wrap in
+            // Greek and spill onto the menu row), and the last of them is dropped when the screen is too narrow
+            float speedsW = 0f;
+            for (int i = 0; i < EvolutionGame.SpeedNames.Length; i++) { string sn0 = Loc.T(EvolutionGame.SpeedNames[i]); speedsW += Mathf.Max(i == 0 ? 52 : 72, button.CalcSize(new GUIContent(sn0)).x + 10) + 4f; }
+            float room = W - 16f - speedsW - 10f;
+            barBold ??= new GUIStyle(bold) { wordWrap = false, clipping = TextClipping.Clip };
+            barLabel ??= new GUIStyle(label) { wordWrap = false, clipping = TextClipping.Clip, richText = true };
+            string status = Loc.T($"Year {w.Year} · {w.Season} · Day {w.DayOfYear % 90 + 1} · {hh} · {weather} · {w.TemperatureAt(w.caveEntrance):0}°C");
+            float stW = Mathf.Min(room, barBold.CalcSize(new GUIContent(status)).x + 6f);
+            GUILayout.Label(status, barBold, GUILayout.Width(stW)); room -= stW + 4f;
             var t0 = Sim.tribes.FirstOrDefault(t => !t.extinct) ?? Sim.tribes[0];
             var lex = t0.lexicon;
             float iq = 0; int n = 0; foreach (var p in Sim.people) if (p.alive && p.AgeYears >= 6) { iq += p.IQ; n++; }
             int tribes = Sim.tribes.Count(t => !t.extinct);
-            GUILayout.Label(Loc.T($"<color=#ffd27a>{Ideas.EraNames[(int)Sim.tribes.Max(t => t.era)]}</color> · People {Sim.Population}{(tribes > 1 ? $" in {tribes} tribes" : "")} · Ideas {Sim.everDiscovered.Count}/{(int)Idea.Count} · Words {lex.words.Count} · IQ {(n > 0 ? iq / n : 0):0}"), new GUIStyle(label) { richText = true }, GUILayout.Width(520));
+            string eraLine = Loc.T($"<color=#ffd27a>{Ideas.EraNames[(int)Sim.tribes.Max(t => t.era)]}</color> · People {Sim.Population}{(tribes > 1 ? $" in {tribes} tribes" : "")} · Ideas {Sim.everDiscovered.Count}/{(int)Idea.Count} · Words {lex.words.Count} · IQ {(n > 0 ? iq / n : 0):0}");
+            float erW = Mathf.Min(Mathf.Max(0f, room), barLabel.CalcSize(new GUIContent(eraLine)).x + 6f);
+            if (erW > 60f) { GUILayout.Label(eraLine, barLabel, GUILayout.Width(erW)); room -= erW + 4f; }
             // the wider world, once there are towns: how many live in them, how warm it has got, how far the sea has risen
             float townAll = 0f; foreach (var tt in Sim.tribes) if (!tt.extinct) townAll += tt.townsfolk;
             if (townAll >= 1f)
             {
                 string worldLine = Loc.T($"Towns {FormatBig(townAll)}") + (w.carbon > 2f ? Loc.T($" · warming +{w.Warming:0.0}°C") : "") + (w.seaRise > 0.02f ? Loc.T($" · sea +{w.seaRise * 100f:0} cm") : "");
-                if (GUILayout.Button(worldLine, new GUIStyle(label) { normal = { textColor = w.Warming > 1.5f ? new Color(1f, 0.6f, 0.4f) : new Color(0.75f, 0.85f, 1f) } }, GUILayout.Width(300))) Toggle(Window.World);
+                var wst = new GUIStyle(barLabel) { normal = { textColor = w.Warming > 1.5f ? new Color(1f, 0.6f, 0.4f) : new Color(0.75f, 0.85f, 1f) } };
+                float wlW = wst.CalcSize(new GUIContent(worldLine)).x + 6f;
+                if (wlW <= room && GUILayout.Button(worldLine, wst, GUILayout.Width(wlW))) Toggle(Window.World);
             }
             GUILayout.FlexibleSpace();
             for (int i = 0; i < EvolutionGame.SpeedNames.Length; i++)
@@ -301,13 +315,26 @@ namespace Evolution.Game
 
             GUILayout.BeginArea(new Rect(8, 36, W - 16, 26));
             GUILayout.BeginHorizontal();
-            void B(string text, Window win, float width) { string tt = Loc.T(text); if (GUILayout.Button(tt, window == win ? buttonOn : button, GUILayout.Width(Mathf.Max(width, button.CalcSize(new GUIContent(tt)).x + 10)))) Toggle(win); }
+            // the menu row: if all the buttons do not fit (Greek words are long, at 1280 wide "Exit" was cut off),
+            // they get a smaller font and are squeezed to fit
+            string[] menuNames = { "Now", "People", "Family", "Graph", "Knowledge", "Minds", "Tools", "Words", "Tribes", "Beliefs", "History", "Real history", "World", "Big moments (,)", "Documentary (N)", "Photo", "Save", "Settings", "AI", "?", "Exit" };
+            float[] menuMin = { 50, 62, 62, 56, 80, 56, 52, 56, 58, 62, 62, 92, 56, 116, 120, 56, 50, 70, 36, 26, 44 };
+            float want = 0f; for (int i = 0; i < menuNames.Length; i++) want += Mathf.Max(menuMin[i], button.CalcSize(new GUIContent(Loc.T(menuNames[i]))).x + 10) + 4f;
+            float squeeze = Mathf.Min(1f, (W - 16f) / Mathf.Max(1f, want));
+            bool tight = squeeze < 0.97f;
+            if (menuBtn == null || tight != menuTight)
+            {
+                menuTight = tight; menuBtn = new GUIStyle(button); menuBtnOn = new GUIStyle(buttonOn);
+                if (tight) { int mfs = Mathf.Max(9, (button.fontSize > 0 ? button.fontSize : 12) - 2); menuBtn.fontSize = menuBtnOn.fontSize = mfs; menuBtn.padding = new RectOffset(2, 2, button.padding.top, button.padding.bottom); menuBtnOn.padding = new RectOffset(2, 2, buttonOn.padding.top, buttonOn.padding.bottom); }
+            }
+            float Wd(string tt, float width) => squeeze >= 0.97f ? Mathf.Max(width, button.CalcSize(new GUIContent(tt)).x + 10) : Mathf.Max(width, button.CalcSize(new GUIContent(tt)).x + 10) * squeeze - 4f * (1f - squeeze);
+            void B(string text, Window win, float width) { string tt = Loc.T(text); if (GUILayout.Button(tt, window == win ? menuBtnOn : menuBtn, GUILayout.Width(Wd(tt, width)))) Toggle(win); }
             B("Now", Window.Now, 50); B("People", Window.People, 62); B("Family", Window.FamilyTree, 62); B("Graph", Window.Population, 56); B("Knowledge", Window.Knowledge, 80);
             B("Minds", Window.Mind, 56); B("Tools", Window.Tools, 52); B("Words", Window.Words, 56); B("Tribes", Window.Tribes, 58);
             B("Beliefs", Window.Beliefs, 62); B("History", Window.History, 62); B("Real history", Window.Timeline, 92); B("World", Window.World, 56);
             GUILayout.FlexibleSpace();
-            if (GUILayout.Button(Loc.T("Big moments (,)"), button, GUILayout.Width(Loc.W(Loc.T("Big moments (,)"), button, 116)))) NextMoment();
-            if (GUILayout.Button(Loc.T("Documentary (N)"), Game.Cam.Director ? buttonOn : button, GUILayout.Width(Loc.W(Loc.T("Documentary (N)"), Game.Cam.Director ? buttonOn : button, 120)))) Game.Cam.SetDirector(!Game.Cam.Director);
+            if (GUILayout.Button(Loc.T("Big moments (,)"), menuBtn, GUILayout.Width(Wd(Loc.T("Big moments (,)"), 116)))) NextMoment();
+            if (GUILayout.Button(Loc.T("Documentary (N)"), Game.Cam.Director ? menuBtnOn : menuBtn, GUILayout.Width(Wd(Loc.T("Documentary (N)"), 120)))) Game.Cam.SetDirector(!Game.Cam.Director);
             B("Photo", Window.Photo, 56); B("Save", Window.Saves, 50); B("Settings", Window.Settings, 70); B("AI", Window.AI, 36); B("?", Window.Help, 26); B("Exit", Window.Exit, 44);
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
@@ -361,7 +388,8 @@ namespace Evolution.Game
             var r = Panel(new Rect(8, Top, 380, H - Top - 8));
             GUILayout.BeginArea(new Rect(r.x + 8, r.y + 6, r.width - 16, r.height - 12));
             GUILayout.BeginHorizontal();
-            GUILayout.Label(Loc.T("Chronicle"), header);
+            chronHeader ??= new GUIStyle(header) { wordWrap = false };
+            GUILayout.Label(Loc.T("Chronicle"), chronHeader, GUILayout.Width(chronHeader.CalcSize(new GUIContent(Loc.T("Chronicle"))).x + 4f));
             GUILayout.FlexibleSpace();
             if (GUILayout.Button(Loc.T("All"), chronicleFilter == null ? buttonOn : button, GUILayout.Width(Loc.W(Loc.T("All"), chronicleFilter == null ? buttonOn : button, 36)))) chronicleFilter = null;
             if (GUILayout.Button(Loc.T("Ideas"), chronicleFilter == EventKind.Discovery ? buttonOn : button, GUILayout.Width(Loc.W(Loc.T("Ideas"), chronicleFilter == EventKind.Discovery ? buttonOn : button, 48)))) chronicleFilter = EventKind.Discovery;

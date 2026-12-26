@@ -214,7 +214,85 @@ namespace Evolution.Core
             float surface = lvl + flood * 3.2f;
             return Math.Max(0f, surface - HeightAt(p));
         }
-        public class River { public readonly List<Vec2> path = new List<Vec2>(); public readonly List<float> width = new List<float>(), level = new List<float>(); }
+        public class River { public readonly List<Vec2> path = new List<Vec2>(); public readonly List<float> width = new List<float>(), level = new List<float>(); public bool still; }
+
+        /// <summary>Bends cut through by great floods (saved, v14: replayed on the land made from the seed): river, from, to.</summary>
+        public readonly List<(int river, int from, int to)> riverCuts = new List<(int, int, int)>();
+        /// <summary>Where the land last changed (for the view to rebuild it) and how many times.</summary>
+        [NonSerialized] public int landVersion; [NonSerialized] public Vec2 landChangeMin, landChangeMax, lastCut;
+
+        /// <summary>A great flood cuts through the neck of a loop of the river: a straight new channel, and the old loop
+        /// left behind as a still, curved lake. Returns false if the river has no loop tight enough.</summary>
+        public bool CutMeander(int r, Rng rng, float maxRatio = 0.72f)
+        {
+            if (r < 0 || r >= rivers.Count || rivers[r].still) return false;
+            var rv = rivers[r]; int n = rv.path.Count;
+            int bi = -1, bj = -1; float bestRatio = maxRatio;
+            for (int i = n / 6; i < n * 5 / 6; i += 1)
+                for (int j = i + 8; j < Math.Min(n - 5, i + 70); j += 2)
+                {
+                    float chord = Vec2.Dist(rv.path[i], rv.path[j]);
+                    if (chord > 180f || chord < 20f) continue;
+                    float arc = 0f; for (int k = i; k < j; k++) arc += Vec2.Dist(rv.path[k], rv.path[k + 1]);
+                    float ratio = chord / arc;
+                    if (ratio < bestRatio) { bestRatio = ratio; bi = i; bj = j; }
+                }
+            if (bi < 0) return false;
+            ApplyCut(r, bi, bj);
+            riverCuts.Add((r, bi, bj));
+            return true;
+        }
+
+        void ApplyCut(int r, int i, int j)
+        {
+            var rv = rivers[r];
+            Vec2 a = rv.path[i], b = rv.path[j];
+            // the old loop becomes still water at the level of its lowest point
+            var loop = new River { still = true };
+            float still = float.MaxValue; for (int k = i; k <= j; k++) still = Math.Min(still, rv.level[k]);
+            for (int k = i; k <= j; k++) { loop.path.Add(rv.path[k]); loop.width.Add(rv.width[k] * 0.85f); loop.level.Add(still); }
+            // the new straight channel
+            var np = new List<Vec2>(); var nw = new List<float>(); var nl = new List<float>();
+            for (int k = 0; k <= i; k++) { np.Add(rv.path[k]); nw.Add(rv.width[k]); nl.Add(rv.level[k]); }
+            float len = Vec2.Dist(a, b); int steps = Math.Max(2, (int)(len / 8f));
+            for (int s = 1; s < steps; s++)
+            {
+                float t = s / (float)steps;
+                np.Add(a + (b - a) * t); nw.Add(MathUtil.Lerp(rv.width[i], rv.width[j], t)); nl.Add(MathUtil.Lerp(rv.level[i], rv.level[j], t));
+            }
+            for (int k = j; k < rv.path.Count; k++) { np.Add(rv.path[k]); nw.Add(rv.width[k]); nl.Add(rv.level[k]); }
+            rv.path.Clear(); rv.path.AddRange(np); rv.width.Clear(); rv.width.AddRange(nw); rv.level.Clear(); rv.level.AddRange(nl);
+            rivers.Add(loop);
+            // carve the new channel into the land
+            Vec2 lo = new Vec2(Math.Min(a.x, b.x), Math.Min(a.y, b.y)), hi = new Vec2(Math.Max(a.x, b.x), Math.Max(a.y, b.y));
+            for (int s = i; s <= i + steps; s++)
+            {
+                var p = rv.path[s]; float w = rv.width[s], bedH = rv.level[s] - 1.4f;
+                int cx = (int)(p.x / Cell), cy = (int)(p.y / Cell), rad = (int)((w * 0.5f + 24f) / Cell) + 1;
+                for (int x = cx - rad; x <= cx + rad; x++)
+                    for (int y = cy - rad; y <= cy + rad; y++)
+                    {
+                        if (x < 0 || y < 0 || x > Grid || y > Grid) continue;
+                        float d = Vec2.Dist(new Vec2(x * Cell, y * Cell), p);
+                        float edge = d - w * 0.5f;
+                        float target = edge <= 0 ? bedH : bedH + 1.4f + edge * 0.35f + edge * edge * 0.012f;
+                        if (target < height[x, y]) height[x, y] = target;
+                        if (edge < -1f && x < Grid && y < Grid) riverMask[x, y] = true;
+                    }
+                foreach (var nd in nodes) if (nd.alive && nd.kind != NodeKind.Field && Vec2.SqrDist(nd.pos, p) < (w * 0.5f + 3f) * (w * 0.5f + 3f)) nd.alive = false;
+            }
+            floodCell = null;
+            landChangeMin = lo - new Vec2(60f, 60f); landChangeMax = hi + new Vec2(60f, 60f);
+            lastCut = (a + b) * 0.5f;
+            landVersion++;
+        }
+
+        /// <summary>After a load: cut again the bends that were cut in this history.</summary>
+        public void ReplayCuts(List<(int river, int from, int to)> cuts)
+        {
+            riverCuts.Clear();
+            foreach (var c in cuts) { if (c.river < rivers.Count && c.to < rivers[c.river].path.Count) { ApplyCut(c.river, c.from, c.to); riverCuts.Add(c); } }
+        }
         readonly bool[,] riverMask = new bool[Grid, Grid];
 
         // Spatial hash for nodes (128 m buckets)

@@ -154,6 +154,7 @@ namespace Evolution.Core
                 {
                     var q = new Vec2(rng.Range(200f, World.Size - 200f), rng.Range(200f, World.Size - 200f));
                     if (!world.IsWalkable(q) || world.HeightAt(q) > 140f || world.HeightAt(q) < World.SeaLevel + 4f) continue;
+                    if (!TribeHas(t.id, Idea.Sail) && !OnSameLand(t.home, q)) continue;      // across the sea only with ships
                     float near = float.MaxValue;
                     foreach (var o in tribes) if (!o.extinct) near = Math.Min(near, Vec2.Dist(o.home, q));
                     if (near > bestScore && near > 900f) { bestScore = near; best = q; }
@@ -177,7 +178,13 @@ namespace Evolution.Core
                 foreach (var k in t.written) c.written.Add(k);
                 c.dirtyPower = t.dirtyPower;
                 SetAttitude(t.id, c.id, 0.55f);
-                chronicle.Add(world, EventKind.Tribe, $"About {(int)settlers:N0} people left {t.name} to found a new town: {name}.", null, best);
+                if (!OnSameLand(t.home, best))
+                {
+                    // across the sea: they sail, and ships keep going between the old town and the new
+                    chronicle.Add(world, EventKind.Tribe, $"A fleet sailed from {t.name} with about {(int)settlers:N0} settlers aboard, across the sea to found {name} on another shore.", null, best);
+                    AddTradeRoute(t.id, c.id);
+                }
+                else chronicle.Add(world, EventKind.Tribe, $"About {(int)settlers:N0} people left {t.name} to found a new town: {name}.", null, best);
                 return;      // one a year at most
             }
         }

@@ -2041,3 +2041,8 @@ Flood after flood, the river has carried mud down to the sea: there is new land 
 I lie down in the fever shelter, away from the little ones, so they don't catch it.	Ξαπλώνω στο καταφύγιο του πυρετού, μακριά από τα μικρά, για να μην κολλήσουν.
 Hear us, {0}. We have kept the fire, and we thank you.	Άκουσέ μας, {0}. Κρατήσαμε τη φωτιά, και σε ευχαριστούμε.
 We sing to {0} at the holy stones.	Τραγουδάμε στον/στη {0} στις ιερές πέτρες.
+The flood cut straight through the great bend of the river near {0}. The river runs the short way now; the old loop is a still, curved lake.	Η πλημμύρα έκοψε ίσια μέσα από τη μεγάλη στροφή του ποταμού κοντά στη φυλή {0}. Το ποτάμι τρέχει τώρα από τον σύντομο δρόμο· η παλιά καμπύλη έμεινε μια ήσυχη, κυρτή λίμνη.
+The flood cut straight through a great bend of the river. The old loop is a still, curved lake now.	Η πλημμύρα έκοψε ίσια μέσα από μια μεγάλη στροφή του ποταμού. Η παλιά καμπύλη είναι τώρα μια ήσυχη, κυρτή λίμνη.
+A fleet sailed from {0} with about {1} settlers aboard, across the sea to found {2} on another shore.	Ένας στόλος έφυγε από τη φυλή {0} με περίπου {1} αποίκους, πέρα από τη θάλασσα, για να ιδρύσει την πόλη {2} σε μια άλλη ακτή.
+The herds of {0} have been bred for many generations now: tamer and calmer than their wild kin, and no two coats alike.	Τα κοπάδια της φυλής {0} εκτρέφονται πια για πολλές γενιές: πιο ήμερα και πιο ήρεμα από τα άγρια ξαδέρφια τους, και δεν υπάρχουν δύο ίδια τριχώματα.
+The cattle of {0} are smaller than the wild aurochs now, patched black and white and brown, and give milk all year.	Τα βόδια της φυλής {0} είναι πια μικρότερα από τα άγρια ούρους, με μαύρα, άσπρα και καφέ μπαλώματα, και δίνουν γάλα όλο τον χρόνο.

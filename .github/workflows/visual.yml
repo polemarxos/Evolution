@@ -3,7 +3,7 @@ name: Visual test
 # Builds a Linux copy of the game once, then runs it on three virtual screens at the same time:
 # "early-a" takes the cave, people, nature and crafts, "early-b" the children, ponds and animals (the newest
 # shots), "late" the later ages (floods, towns, cities, space, interiors, winter). Each part takes about an
-# hour on a normal runner. Six machines: big (the newest shots), early-a, early-b, early-c, late-1, late-2. A commit message with [focus] leaves out the late parts, [late] runs only those, [quick] only the newest shots.
+# hour on a normal runner. Seven machines: big-1 and big-2 (the newest shots), early-a, early-b, early-c, late-1, late-2. A commit message with [focus] leaves out the late parts, [late] runs only those, [quick] only the newest shots.
 on:
   push:
     branches: [visual]
@@ -49,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        half: [big, early-a, early-b, early-c, late-1, late-2]
+        half: [big-1, big-2, early-a, early-b, early-c, late-1, late-2]
     steps:
       - name: Skip the late half on a focus run
         id: gate
@@ -57,7 +57,7 @@ jobs:
           H="${{ matrix.half }}"; MSG="${{ contains(github.event.head_commit.message, '[focus]') }}|${{ contains(github.event.head_commit.message, '[late]') }}|${{ contains(github.event.head_commit.message, '[quick]') }}"
           if [ "${MSG%%|*}" = "true" ] && [ "${H#late}" != "$H" ]; then echo "run=false" >> "$GITHUB_OUTPUT";
           elif [ "$(echo $MSG | cut -d'|' -f2)" = "true" ] && [ "${H#late}" = "$H" ]; then echo "run=false" >> "$GITHUB_OUTPUT";
-          elif [ "${MSG##*|}" = "true" ] && [ "$H" != "big" ]; then echo "run=false" >> "$GITHUB_OUTPUT";
+          elif [ "${MSG##*|}" = "true" ] && [ "${H#big}" = "$H" ]; then echo "run=false" >> "$GITHUB_OUTPUT";
           else echo "run=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/download-artifact@v4
         if: steps.gate.outputs.run == 'true'
@@ -75,7 +75,8 @@ jobs:
           chmod +x Evolution.x86_64 || true
           mkdir -p "$GITHUB_WORKSPACE/shots"
           case "${{ matrix.half }}" in
-            big) HALF="-evofocus -evopart a -evoquick" ;;
+            big-1) HALF="-evofocus -evopart a -evoquick -evobigpart 1" ;;
+            big-2) HALF="-evofocus -evopart a -evoquick -evobigpart 2" ;;
             early-a) HALF="-evofocus -evopart a -evonobig" ;;
             early-b) HALF="-evofocus -evopart b" ;;
             early-c) HALF="-evofocus -evopart c" ;;

@@ -27,6 +27,7 @@ namespace Evolution.Game
         float SafeLevel(Vec2 q) { float l = EvolutionGame.Instance.WorldView.WaterLevelAt(q); return float.IsNaN(l) || float.IsInfinity(l) ? world.HeightAt(q) : l; }
         bool Weekend => Wd >= 5;
         bool Rush => H > 7.3f && H < 9.3f || H > 16.8f && H < 18.8f;
+        bool Pandemic { get { foreach (var t in sim.tribes) if (world.minute < t.quietUntil) return true; return false; } }
 
         // ============================================================ industry and steam (31-50)
 
@@ -392,7 +393,7 @@ namespace Evolution.Game
 
         void Sirens()
         {
-            var v = V("55 ambulance and police lights", 7, 10, () => world.Day % 3 == 0 && (H > 13f && H < 14f || H > 21f && H < 22f), G(centre), 500f); if (v == null) return;
+            var v = V("55 ambulance and police lights", 7, 10, () => Pandemic || world.Day % 3 == 0 && (H > 13f && H < 14f || H > 21f && H < 22f), G(centre), 500f); if (v == null) return;
             for (int i = 0; i < 2; i++)
             {
                 var car = new GameObject(i == 0 ? "Ambulance" : "Police"); car.transform.SetParent(v.go.transform, false);

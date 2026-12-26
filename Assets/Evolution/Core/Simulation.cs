@@ -28,6 +28,8 @@ namespace Evolution.Core
         [NonSerialized] public long ceremonyUntil; [NonSerialized] public string ceremony;
         /// <summary>Round four (saved, v13): the way of their faith, statues and monuments raised, a sea wall, the camp moved up from the sea.</summary>
         public int faithWay; public List<Statue> statues = new List<Statue>(); public bool seawall;
+        /// <summary>Round five (saved, v14): has known war (and builds walls), how many generations its herds have been bred.</summary>
+        public bool everAtWar; public int breedYears;
         [NonSerialized] public long pilgrimUntil; [NonSerialized] public Vec2 pilgrimTo; [NonSerialized] public int pilgrimFrom = -1;
         public readonly List<Myth> myths = new List<Myth>();
         public readonly HashSet<int> visitedIslets = new HashSet<int>();
@@ -269,6 +271,8 @@ namespace Evolution.Core
 
         /// <summary>Time spent per part of the step (ticks), when profiling is on (Tools/CoreTest "prof").</summary>
         public static bool Profiling;
+        /// <summary>For tests: the next flood that goes down cuts a bend.</summary>
+        public static bool TestCut;
         public static readonly long[] Prof = new long[6];
         public static readonly string[] ProfNames = { "weather+fires", "animals", "people", "evening", "daily", "damage" };
         static long T0 => System.Diagnostics.Stopwatch.GetTimestamp();
@@ -505,6 +509,22 @@ namespace Evolution.Core
                 floodTold = false;
                 chronicle.Add(world, EventKind.Nature, "The water goes down. The river is back in its bed.", null, world.rivers[0].path[world.rivers[0].path.Count / 2]);
                 world.floodCount++; world.lastFloodDay = world.Day;
+                // a great flood can cut through the neck of a bend: the river runs straight, the old loop is a still lake
+                if ((rng.Chance(0.3f) || TestCut) && world.riverCuts.Count < 6)
+                {
+                    int r0 = rng.Range(0, world.rivers.Count);
+                    for (int k = 0; k < world.rivers.Count; k++)
+                    {
+                        int rr = (r0 + k) % world.rivers.Count;
+                        if (world.rivers[rr].still || !world.CutMeander(rr, rng)) continue;
+                        var near = tribes.Where(t => !t.extinct).OrderBy(t => Vec2.Dist(t.home, world.lastCut)).FirstOrDefault();
+                        chronicle.Add(world, EventKind.Nature, near != null && Vec2.Dist(near.home, world.lastCut) < 3000f
+                            ? $"The flood cut straight through the great bend of the river near {near.name}. The river runs the short way now; the old loop is a still, curved lake."
+                            : "The flood cut straight through a great bend of the river. The old loop is a still, curved lake now.", null, world.lastCut);
+                        break;
+                    }
+                    TestCut = false;
+                }
                 if (world.floodCount % 3 == 0) chronicle.Add(world, EventKind.Nature, "Flood after flood, the river has carried mud down to the sea: there is new land at its mouth now, sandbanks and reeds.", null, world.rivers[0].path[world.rivers[0].path.Count - 1]);
             }
             foreach (var s in world.structures)
@@ -980,6 +1000,7 @@ namespace Evolution.Core
                 YearlyForestry();
                 YearlyFaith();
                 YearlySea();
+                YearlyBreeding();
                 foreach (var t in tribes) if (!t.extinct) ChooseLeader(t);
             }
             membersMinute = -1;

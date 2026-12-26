@@ -266,13 +266,18 @@ namespace Evolution.Game
             bool quiet = false, dark = false;
             foreach (var t in sim.tribes) { if (world.minute < t.quietUntil) quiet = true; if (world.minute < t.blackoutUntil) dark = true; }
             // people out on foot by the hour: few in the small hours, the most at midday, a pandemic empties the streets
-            float onFoot = quiet ? 0f : h < 5f ? 0.06f : h < 7f ? Mathf.Lerp(0.06f, 0.6f, (h - 5f) / 2f) : h < 18f ? (h > 11f && h < 15f ? 1f : 0.8f) : h < 23f ? Mathf.Lerp(0.8f, 0.2f, (h - 18f) / 5f) : 0.1f;
+            float onFoot = quiet ? (h > 8f && h < 19f ? 0.14f : 0.02f) : h < 5f ? 0.06f : h < 7f ? Mathf.Lerp(0.06f, 0.6f, (h - 5f) / 2f) : h < 18f ? (h > 11f && h < 15f ? 1f : 0.8f) : h < 23f ? Mathf.Lerp(0.8f, 0.2f, (h - 18f) / 5f) : 0.1f;
             crowds.RemoveAll(c => c == null);
             foreach (var c in crowds)
             {
                 if (!c.activeSelf) c.SetActive(true);
                 int n = c.transform.childCount, want = Mathf.RoundToInt(n * onFoot);
-                for (int i = 0; i < n; i++) { var ch = c.transform.GetChild(i).gameObject; bool on = i < want; if (ch.activeSelf != on) ch.SetActive(on); }
+                for (int i = 0; i < n; i++)
+                {
+                    var ch = c.transform.GetChild(i).gameObject; bool on = i < want; if (ch.activeSelf != on) ch.SetActive(on);
+                    if (on) { var mk = ch.transform.Find("Mask"); if (mk != null && mk.gameObject.activeSelf != quiet) mk.gameObject.SetActive(quiet); }
+                }
+                Masked = quiet ? want : 0;
             }
             float night = Mathf.Clamp01(Mathf.Max(Mathf.InverseLerp(18.3f, 20f, h), Mathf.InverseLerp(6.5f, 5f, h)));
             if (dark) night *= 0.03f;
@@ -1399,6 +1404,13 @@ namespace Evolution.Game
         }
 
         readonly List<GameObject> crowds = new List<GameObject>();
+        public static int Masked;
+        static Material[] maskMats;
+        static Material MaskMaterial(int i)
+        {
+            if (maskMats == null) maskMats = new[] { ArtLibrary.ColorMat(new Color(0.92f, 0.94f, 0.95f), 0.05f), ArtLibrary.ColorMat(new Color(0.55f, 0.75f, 0.9f), 0.05f), ArtLibrary.ColorMat(new Color(0.15f, 0.15f, 0.17f), 0.05f) };
+            return maskMats[i % 3];
+        }
         /// <summary>Townspeople on the pavements: real bodies in the clothes of the age, walking at 1.35 m/s.</summary>
         void BuildCrowd(Transform root, Tribe t, Era era, List<List<Vector3>> lines, System.Random rnd)
         {
@@ -1414,6 +1426,17 @@ namespace Evolution.Game
                 var dr = go.AddComponent<Driver>(); dr.walker = true;
                 dr.points = lines[rnd.Next(lines.Count)]; dr.lane = (era >= Era.Modern ? 5.4f : 4.2f) * (rnd.Next(2) == 0 ? 1f : -1f);
                 dr.speed = 1.2f + (float)rnd.NextDouble() * 0.3f; dr.offset = (float)rnd.NextDouble();
+                // a face mask, worn only while a sickness goes round the towns
+                if (era >= Era.Industry)
+                {
+                    bool child = era >= Era.Industry && i % 5 == 2;
+                    var mask = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(mask.GetComponent<Collider>());
+                    mask.name = "Mask"; mask.transform.SetParent(go.transform, false);
+                    mask.transform.localPosition = new Vector3(0f, child ? 1.08f : 1.55f, child ? 0.075f : 0.1f);
+                    mask.transform.localScale = child ? new Vector3(0.1f, 0.06f, 0.03f) : new Vector3(0.13f, 0.08f, 0.035f);
+                    mask.GetComponent<Renderer>().sharedMaterial = MaskMaterial(i);
+                    mask.SetActive(false);
+                }
             }
             crowds.Add(crowd);
         }
@@ -1530,10 +1553,19 @@ namespace Evolution.Game
         /// slower instead of walking through them.</summary>
         public bool walker;
         float dist, total; int dirSign = 1;
-        static readonly List<Driver> walkers = new List<Driver>();
+        // walkers grouped by the street they walk (each only looks at the others on its own street: in a big city
+        // every walker used to check every other walker every frame)
+        static readonly Dictionary<List<Vector3>, List<Driver>> walkersOn = new Dictionary<List<Vector3>, List<Driver>>();
+        List<Driver> walkers => walkersOn.TryGetValue(points, out var l) ? l : emptyWalkers;
+        static readonly List<Driver> emptyWalkers = new List<Driver>();
         public static int Passing;      // for the visual test: walkers held up behind someone
-        void Start() { for (int i = 1; i < points.Count; i++) total += Vector3.Distance(points[i - 1], points[i]); dist = offset * total; if (walker) walkers.Add(this); }
-        void OnDestroy() { walkers.Remove(this); }
+        void Start()
+        {
+            for (int i = 1; i < points.Count; i++) total += Vector3.Distance(points[i - 1], points[i]);
+            dist = offset * total;
+            if (walker && points != null) { if (!walkersOn.TryGetValue(points, out var l)) walkersOn[points] = l = new List<Driver>(); l.Add(this); }
+        }
+        void OnDestroy() { if (points != null && walkersOn.TryGetValue(points, out var l)) { l.Remove(this); if (l.Count == 0) walkersOn.Remove(points); } }
         void Update()
         {
             if (points == null || points.Count < 2 || total <= 0f) return;

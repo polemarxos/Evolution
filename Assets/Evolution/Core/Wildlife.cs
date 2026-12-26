@@ -44,7 +44,7 @@ namespace Evolution.Core
                 if (a.far && (world.minute + a.id) % FarStep != 0) continue;
                 stepMul = a.far ? FarStep : 1f;
                 long pt = Profiling ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
-                if ((world.minute + a.id) % (a.far ? 30 : 10) == 0) AnimalFeelings(a);
+                if ((world.minute + a.id) % (a.far ? 60 : 10) == 0) AnimalFeelings(a);      // far off and unseen: once an hour
                 if (Profiling) { long n1 = System.Diagnostics.Stopwatch.GetTimestamp(); ProfA[10] += n1 - pt; pt = n1; }
                 switch (a.species)
                 {
@@ -80,7 +80,7 @@ namespace Evolution.Core
             bool wasSheltering = a.mood == "huddled";
             a.mood = a.fear > 0.5f ? "afraid" : a.cold > 0.5f ? "cold" : a.heat > 0.5f ? "hot" : a.hunger > 0.6f ? "hungry" : a.calm > 0.6f ? "content" : "restless";
             if (wasSheltering && world.storm && a.fear < 0.5f) a.mood = "huddled";
-            if (world.minute < a.fleeUntil || a.species == Species.Dog) return;
+            if (world.minute < a.fleeUntil || a.species == Species.Dog || a.far) return;      // (far off nobody sees where it shelters)
             if (world.storm && a.ownerTribe < 0 && a.species != Species.Wolf && a.species != Species.Bear && a.species != Species.Fox && (world.minute + a.id) % 30 == 0)
             {
                 // a storm: the herd goes in under the nearest trees and stands it out there

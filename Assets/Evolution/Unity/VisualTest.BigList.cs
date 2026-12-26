@@ -21,6 +21,9 @@ namespace Evolution.Game
         }
         void SetHour(World world, float hour) { world.minute += (long)(((hour - world.HourOfDay) + 24f) % 24f * 60f); }
 
+        /// <summary>"-evobigpart 1|2": which half of the big list this machine takes (0: all).</summary>
+        static int BigPart => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-evobigpart") is int i && i >= 0 && i + 1 < System.Environment.GetCommandLineArgs().Length ? int.Parse(System.Environment.GetCommandLineArgs()[i + 1]) : 0;
+
         IEnumerator BigListShots(EvolutionGame g, Camera cam, Person anchor)
         {
             var sim = g.Sim; var world = sim.world;
@@ -30,6 +33,7 @@ namespace Evolution.Game
             Vec2 home = anchor.pos;
             Vector3 eye = new Vector3(home.x, world.HeightAt(home) + 30f, home.y);      // above the trees for the sky
 
+            if (BigPart != 2) {      // (the big list is split over two machines: 1 = the sky to the faces, 2 = the later rounds)
             // ---- 64: sky wonders
             SetHour(world, 23f);
             world.cometAz = 120f; world.cometEl = 28f; WorldView.TestComet = true;
@@ -256,10 +260,15 @@ namespace Evolution.Game
                 p.action = keep;
             }
             CreatureView.TestFaceA = CreatureView.TestFaceB = CreatureView.TestFaceC = -Vector4.one;
+            }
 
-            yield return Round2Shots(g, cam, anchor);
-            yield return Round3Shots(g, cam, anchor);
-            yield return Round4Shots(g, cam, anchor);
+            if (BigPart != 1)
+            {
+                yield return Round2Shots(g, cam, anchor);
+                yield return Round3Shots(g, cam, anchor);
+                yield return Round4Shots(g, cam, anchor);
+                yield return Round5Shots(g, cam, anchor);
+            }
 
             world.minute = keepMin; world.raining = keepRain; world.wet = keepWet; world.fog = keepFog;
             for (int i = 0; i < 2; i++) yield return null;
@@ -609,6 +618,112 @@ namespace Evolution.Game
             log.AppendLine($"70i: heads shaped {CreatureView.HeadsShaped}, necklaces {CreatureView.Necklaces}");
             yield return Shot("70i_faces_and_necklaces");
             foreach (var q in folk) if (keep.TryGetValue(q.id, out var k)) { q.action = k.action; q.pos = k.pos; }
+        }
+
+        IEnumerator Round5Shots(EvolutionGame g, Camera cam, Person anchor)
+        {
+            var sim = g.Sim; var world = sim.world;
+            var t0 = sim.tribes[anchor.tribe];
+            var village = g.WorldView.GetComponent<VillageView>();
+            SetHour(world, 10f);
+            // a river that cut through its bend in a flood: the old loop is a still lake now
+            {
+                bool cut = false; var rng = new Rng(77);
+                foreach (float lim in new[] { 0.72f, 0.85f, 0.93f }) for (int r = 0; r < world.rivers.Count && !cut; r++) if (!world.rivers[r].still) cut = world.CutMeander(r, rng, lim);
+                log.AppendLine($"71a: river cut {cut}, cuts {world.riverCuts.Count}");
+                if (cut)
+                {
+                    for (int i = 0; i < 6; i++) yield return null;
+                    var lc = world.lastCut; var lw = new Vector3(lc.x, world.HeightAt(lc), lc.y);
+                    LookAt(cam, world, lw, lw + new Vector3(60f, 75f, -70f));
+                    for (int i = 0; i < 3; i++) yield return null;
+                    log.AppendLine($"71a: land rebuilds {WorldView.LandRebuilds}");
+                    yield return Shot("71a_river_cut_oxbow");
+                }
+            }
+            // an army on the march, then the battle
+            {
+                Vec2 from = t0.home + new Vec2(-40f, 0f), to = t0.home + new Vec2(120f, 0f);
+                for (int k = 0; k < 16; k++)
+                {
+                    var d = new Vec2(Mathf.Cos(k * 0.3927f), Mathf.Sin(k * 0.3927f));
+                    bool dry = true; for (float r = 0f; r <= 200f && dry; r += 10f) dry = world.IsWalkable(t0.home + d * (r - 40f));
+                    if (dry) { from = t0.home - d * 40f; to = t0.home + d * 160f; break; }
+                }
+                foreach (var (phase, tag, era) in new[] { (0, "71b_army_marching", Era.BronzeAge), (1, "71c_battle", Era.IronAge) })
+                {
+                    var c = sim.TestCampaign(from, to, era, phase);
+                    for (int i = 0; i < 6; i++) yield return null;
+                    var p = sim.CampaignPos(c); var pw = new Vector3(p.x, world.HeightAt(p), p.y);
+                    var dir = new Vector3(to.x - from.x, 0, to.y - from.y).normalized;
+                    var side = Vector3.Cross(Vector3.up, dir);
+                    LookAt(cam, world, pw + Vector3.up * 1.2f, pw + side * 14f + dir * 6f + Vector3.up * 5f);
+                    for (int i = 0; i < 6; i++) yield return null;
+                    log.AppendLine($"{tag}: marching {Armies.Marching}, fighting {Armies.Fighting}");
+                    yield return Shot(tag);
+                }
+                sim.campaigns.Clear();
+                for (int i = 0; i < 3; i++) yield return null;
+            }
+            // walls: first a palisade, then stone walls and towers
+            foreach (var (w, tag) in new[] { (1, "71d_palisade"), (2, "71e_stone_walls") })
+            {
+                Simulation.TestWalls = w;
+                village?.ForceUpdate();
+                for (int i = 0; i < 4; i++) yield return null;
+                var hw = new Vector3(t0.home.x, world.HeightAt(t0.home), t0.home.y);
+                LookAt(cam, world, hw + Vector3.up * 2f, hw + new Vector3(38f, 22f, -34f));
+                for (int i = 0; i < 2; i++) yield return null;
+                log.AppendLine($"{tag}: wall pieces {VillageView.WallPieces}");
+                yield return Shot(tag);
+            }
+            Simulation.TestWalls = -1;
+            // a castle on the high ground
+            Simulation.TestCastle = true;
+            village?.ForceUpdate();
+            for (int i = 0; i < 4; i++) yield return null;
+            log.AppendLine($"71f: castles {VillageView.Castles}");
+            if (VillageView.Castles > 0)
+            {
+                var ca = VillageView.CastleAt;
+                LookAt(cam, world, ca + Vector3.up * 6f, ca + new Vector3(45f, 20f, -40f));
+                for (int i = 0; i < 2; i++) yield return null;
+                yield return Shot("71f_castle");
+            }
+            Simulation.TestCastle = false;
+            // the farmyard: hens about the huts, a stable by the pen
+            VillageView.TestYard = true;
+            village?.ForceUpdate();
+            for (int i = 0; i < 30; i++) yield return null;
+            {
+                var y = t0.home + new Vec2(-10f, 12f); var yw = new Vector3(y.x, world.HeightAt(y), y.y);
+                LookAt(cam, world, yw + Vector3.up * 0.3f, yw + new Vector3(3.5f, 1.6f, -3.5f));
+                for (int i = 0; i < 4; i++) yield return null;
+                log.AppendLine($"71g: hens {VillageView.Hens}, stables {VillageView.Stables}");
+                yield return Shot("71g_hens");
+                var st = t0.home + new Vec2(30f, 30f); var stw = new Vector3(st.x, world.HeightAt(st), st.y);
+                LookAt(cam, world, stw + Vector3.up * 1.5f, stw + new Vector3(4f, 3.5f, -11f));
+                for (int i = 0; i < 2; i++) yield return null;
+                yield return Shot("71h_stable");
+            }
+            VillageView.TestYard = false;
+            village?.ForceUpdate();
+            // long-bred herds: smaller, many-coloured
+            {
+                int keepBreed = t0.breedYears; t0.breedYears = 40;
+                var herd = world.animals.FirstOrDefault(a => a.alive && a.ownerTribe == t0.id && a.species != Species.Dog);
+                log.AppendLine($"71i: bred herd {(herd != null ? herd.species.ToString() : "none")}");
+                if (herd != null)
+                {
+                    for (int i = 0; i < 6; i++) yield return null;
+                    var aw = new Vector3(herd.pos.x, world.HeightAt(herd.pos), herd.pos.y);
+                    LookAt(cam, world, aw + Vector3.up * 0.8f, aw + new Vector3(8f, 4f, -8f));
+                    for (int i = 0; i < 2; i++) yield return null;
+                    yield return Shot("71i_bred_herd");
+                }
+                t0.breedYears = keepBreed;
+            }
+            for (int i = 0; i < 2; i++) yield return null;
         }
 
         /// <summary>Every everyday scene AgeLife built for the town of this age, each from close by, in one grid image.</summary>

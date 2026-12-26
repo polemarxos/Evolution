@@ -12,7 +12,7 @@ namespace Evolution.Core
     public static class SaveGame
     {
         const int Magic = 0x45564F31;   // "EVO1"
-        const int Version = 13;
+        const int Version = 14;
 
         public class Info
         {
@@ -105,6 +105,9 @@ namespace Evolution.Core
                     w.Write(t.raidedDay); w.Write(t.lossKind ?? ""); w.Write(t.lossDay); w.Write(t.lossDead);
                     w.Write(t.memorials?.Count ?? 0); if (t.memorials != null) foreach (var m in t.memorials) { WriteVec(w, m.pos); w.Write(m.year); w.Write(m.what ?? ""); }
                 }
+                // v14: bends of the rivers cut through by floods
+                w.Write(world.riverCuts.Count); foreach (var c in world.riverCuts) { w.Write(c.river); w.Write(c.from); w.Write(c.to); }
+                foreach (var t in sim.tribes) { w.Write(t.everAtWar); w.Write(t.breedYears); }
                 // v13: faith, statues and monuments, the sea wall; floods so far
                 w.Write(world.floodCount);
                 foreach (var t in sim.tribes)
@@ -309,6 +312,8 @@ namespace Evolution.Core
                         t.raidedDay = r.ReadInt32(); string lk = r.ReadString(); t.lossKind = lk.Length > 0 ? lk : null; t.lossDay = r.ReadInt32(); t.lossDead = r.ReadInt32();
                         int nm = r.ReadInt32(); t.memorials = new List<Memorial>(); for (int i = 0; i < nm; i++) t.memorials.Add(new Memorial { pos = ReadVec(r), year = r.ReadInt32(), what = r.ReadString() });
                     }
+                if (version >= 14) { int ncut = r.ReadInt32(); var cuts = new List<(int, int, int)>(); for (int i = 0; i < ncut; i++) cuts.Add((r.ReadInt32(), r.ReadInt32(), r.ReadInt32())); world.ReplayCuts(cuts); }
+                if (version >= 14) foreach (var t in sim.tribes) { t.everAtWar = r.ReadBoolean(); t.breedYears = r.ReadInt32(); }
                 if (version >= 13) world.floodCount = r.ReadInt32();
                 if (version >= 13)
                     foreach (var t in sim.tribes)

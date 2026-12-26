@@ -117,6 +117,7 @@ namespace Evolution.Game
             gameObject.AddComponent<AgeLife>().Init(sim);
             gameObject.AddComponent<SeaTrade>().Init(sim);
             gameObject.AddComponent<Caravans>().Init(sim);
+            gameObject.AddComponent<Armies>().Init(sim);
             gameObject.AddComponent<SkyExtras>().Init(world);
             if (GetComponent<SpaceView>() == null) gameObject.AddComponent<SpaceView>();
         }
@@ -155,35 +156,12 @@ namespace Evolution.Game
                     weights[x, y] = w / c;
                 }
 
+            terrainWeights = weights;
+            landSeen = world.landVersion;      // a loaded history's cuts are already in the land
             for (int cx = 0; cx < chunks; cx++)
                 for (int cy = 0; cy < chunks; cy++)
                 {
-                    var verts = new List<Vector3>();
-                    var cols = new List<Color>();
-                    var uvs = new List<Vector2>();
-                    var tris = new List<int>();
-                    int n = per + 1;
-                    for (int y = 0; y < n; y++)
-                        for (int x = 0; x < n; x++)
-                        {
-                            int gx = cx * per + x, gy = cy * per + y;
-                            float h = world.height[gx, gy];
-                            verts.Add(new Vector3(gx * World.Cell, h, gy * World.Cell));
-                            var w = weights[gx, gy];
-                            cols.Add(new Color(w.x, w.y, w.z, w.w));
-                            uvs.Add(new Vector2(gx * World.Cell / 5f, gy * World.Cell / 5f));
-                        }
-                    for (int y = 0; y < per; y++)
-                        for (int x = 0; x < per; x++)
-                        {
-                            int i = y * n + x;
-                            tris.Add(i); tris.Add(i + n); tris.Add(i + 1);
-                            tris.Add(i + 1); tris.Add(i + n); tris.Add(i + n + 1);
-                        }
-                    var mesh = new Mesh { name = $"Terrain{cx}_{cy}", indexFormat = IndexFormat.UInt32 };
-                    mesh.SetVertices(verts); mesh.SetColors(cols); mesh.SetUVs(0, uvs); mesh.SetTriangles(tris, 0);
-                    mesh.RecalculateNormals(); FixSeamNormals(mesh, cx * per, cy * per, n);
-                    mesh.RecalculateTangents(); mesh.RecalculateBounds();
+                    var mesh = ChunkMesh(cx, cy);
                     var go = new GameObject(mesh.name);
                     go.transform.SetParent(transform);
                     go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -191,7 +169,70 @@ namespace Evolution.Game
                     mr.sharedMaterial = TerrainMaterial;
                     mr.shadowCastingMode = ShadowCastingMode.On;
                     go.AddComponent<MeshCollider>().sharedMesh = mesh;
+                    terrainChunks[(cx, cy)] = go;
                 }
+        }
+
+        const int ChunkPer = 32;
+        Vector4[,] terrainWeights;
+        readonly Dictionary<(int, int), GameObject> terrainChunks = new Dictionary<(int, int), GameObject>();
+        Mesh ChunkMesh(int cx, int cy)
+        {
+            const int per = ChunkPer;
+            var verts = new List<Vector3>();
+            var cols = new List<Color>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            int n = per + 1;
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    int gx = cx * per + x, gy = cy * per + y;
+                    float h = world.height[gx, gy];
+                    verts.Add(new Vector3(gx * World.Cell, h, gy * World.Cell));
+                    var w = terrainWeights[gx, gy];
+                    cols.Add(new Color(w.x, w.y, w.z, w.w));
+                    uvs.Add(new Vector2(gx * World.Cell / 5f, gy * World.Cell / 5f));
+                }
+            for (int y = 0; y < per; y++)
+                for (int x = 0; x < per; x++)
+                {
+                    int i = y * n + x;
+                    tris.Add(i); tris.Add(i + n); tris.Add(i + 1);
+                    tris.Add(i + 1); tris.Add(i + n); tris.Add(i + n + 1);
+                }
+            var mesh = new Mesh { name = $"Terrain{cx}_{cy}", indexFormat = IndexFormat.UInt32 };
+            mesh.SetVertices(verts); mesh.SetColors(cols); mesh.SetUVs(0, uvs); mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals(); FixSeamNormals(mesh, cx * per, cy * per, n);
+            mesh.RecalculateTangents(); mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>The land changed (a river cut through a bend): the terrain pieces there and every river are made again.</summary>
+        int landSeen;
+        public static int LandRebuilds;
+        void UpdateLand()
+        {
+            if (world.landVersion == landSeen) return;
+            landSeen = world.landVersion;
+            float span = ChunkPer * World.Cell;
+            int x0 = Mathf.Max(0, (int)(world.landChangeMin.x / span)), x1 = (int)(world.landChangeMax.x / span);
+            int y0 = Mathf.Max(0, (int)(world.landChangeMin.y / span)), y1 = (int)(world.landChangeMax.y / span);
+            for (int cx = x0; cx <= x1; cx++)
+                for (int cy = y0; cy <= y1; cy++)
+                {
+                    if (!terrainChunks.TryGetValue((cx, cy), out var go) || go == null) continue;
+                    var mesh = ChunkMesh(cx, cy);
+                    var old = go.GetComponent<MeshFilter>().sharedMesh;
+                    go.GetComponent<MeshFilter>().sharedMesh = mesh;
+                    go.GetComponent<MeshCollider>().sharedMesh = mesh;
+                    if (old != null) Destroy(old);
+                }
+            BuildRivers();
+            // trees and plants that stood in the new channel
+            ClearArea(world.lastCut, 4f);
+            RebuildSimNodes();
+            LandRebuilds++;
         }
 
         /// <summary>Normals from the whole height field, so chunk edges do not show seams.</summary>
@@ -232,74 +273,7 @@ namespace Evolution.Game
             FloodMaterial.SetColor("_Color", new Color(0.42f, 0.33f, 0.2f, 1f));      // brown with mud
             FloodMaterial.SetVector("_Absorb", new Vector4(0.9f, 1.0f, 1.2f, 0f));
             FloodMaterial.SetColor("_Deep", new Color(0.3f, 0.23f, 0.14f, 1f));
-            foreach (var rv in world.rivers)
-            {
-                // A wide sheet that rises with the flood: under the land when the river is low, over the banks when it floods.
-                {
-                    var fv = new List<Vector3>(); var fc = new List<Color>(); var ft = new List<int>();
-                    for (int i = 0; i < rv.path.Count; i++)
-                    {
-                        Vec2 p = rv.path[i], a = rv.path[Mathf.Max(0, i - 1)], b = rv.path[Mathf.Min(rv.path.Count - 1, i + 1)];
-                        Vec2 dir = (b - a).Normalized;
-                        Vec2 side = new Vec2(dir.y, -dir.x) * (rv.width[i] * 0.5f + 34f);
-                        Color c = new Color(dir.x * 0.5f + 0.5f, dir.y * 0.5f + 0.5f, 0.6f, 1f);
-                        fv.Add(new Vector3(p.x - side.x, rv.level[i], p.y - side.y)); fc.Add(c);
-                        fv.Add(new Vector3(p.x + side.x, rv.level[i], p.y + side.y)); fc.Add(c);
-                        if (i > 0) { int k = fv.Count - 4; ft.AddRange(new[] { k, k + 2, k + 1, k + 1, k + 2, k + 3 }); }
-                    }
-                    var fm = new Mesh { name = "Flood", indexFormat = IndexFormat.UInt32 };
-                    fm.SetVertices(fv); fm.SetColors(fc); fm.SetTriangles(ft, 0);
-                    fm.RecalculateNormals(); fm.RecalculateBounds();
-                    if (fm.normals.Length > 0 && fm.normals[0].y < 0) { ft.Reverse(); fm.SetTriangles(ft, 0); fm.RecalculateNormals(); }
-                    var fgo = new GameObject("Flood");
-                    fgo.transform.SetParent(transform);
-                    fgo.AddComponent<MeshFilter>().sharedMesh = fm;
-                    var fr = fgo.AddComponent<MeshRenderer>(); fr.sharedMaterial = FloodMaterial; fr.shadowCastingMode = ShadowCastingMode.Off;
-                    fgo.SetActive(false);
-                    floodSheets.Add(fgo);
-                }
-                var verts = new List<Vector3>(); var cols = new List<Color>(); var tris = new List<int>();
-                // the mouth: where the path first reaches the sea. The river's surface eases down to the sea's over the
-                // last 45 m and fans out under it, so the two waters meet at the sea's own edge instead of a raised
-                // river slab ending in a straight line out over the waves.
-                int mouth = -1;
-                for (int i = 0; i < rv.path.Count; i++) { var bi = world.BiomeAt(rv.path[i]); if (bi == Biome.Sea || bi == Biome.DeepSea) { mouth = i; break; } }
-                float[] toMouth = new float[rv.path.Count];
-                if (mouth >= 0) for (int i = mouth - 1; i >= 0; i--) toMouth[i] = toMouth[i + 1] + Vec2.Dist(rv.path[i], rv.path[i + 1]);
-                int last = mouth >= 0 ? Mathf.Max(1, mouth) : rv.path.Count - 1;      // ends at the shore: the sea is see-through, and a river sheet under it showed as a dark slab
-                for (int i = 0; i <= last; i++)
-                {
-                    Vec2 p = rv.path[i], a = rv.path[Mathf.Max(0, i - 1)], b = rv.path[Mathf.Min(rv.path.Count - 1, i + 1)];
-                    Vec2 dir = (b - a).Normalized;
-                    float fan = mouth >= 0 && i >= mouth ? 1.6f : 1f;
-                    Vec2 side = new Vec2(dir.y, -dir.x) * (rv.width[i] * 0.5f + 2.5f) * fan;
-                    float lvl = rv.level[i];
-                    if (mouth >= 0)
-                    {
-                        float under = World.SeaLevel - 0.33f;      // just under the sea's surface (drawn at SeaLevel - 0.3)
-                        if (i >= mouth) lvl = under;
-                        else if (toMouth[i] < 45f) lvl = Mathf.Lerp(under, lvl, Mathf.SmoothStep(0f, 1f, toMouth[i] / 45f));
-                    }
-                    float slope = i > 0 ? Mathf.Clamp01((rv.level[i - 1] - lvl) * 0.8f + 0.25f) : 0.3f;
-                    Color c = new Color(dir.x * 0.5f + 0.5f, dir.y * 0.5f + 0.5f, slope, 1f);
-                    verts.Add(new Vector3(p.x - side.x, lvl, p.y - side.y)); cols.Add(c);
-                    verts.Add(new Vector3(p.x + side.x, lvl, p.y + side.y)); cols.Add(c);
-                    if (i > 0) { int k = verts.Count - 4; tris.AddRange(new[] { k, k + 2, k + 1, k + 1, k + 2, k + 3 }); }
-                }
-                var mesh = new Mesh { name = "River", indexFormat = IndexFormat.UInt32 };
-                mesh.SetVertices(verts); mesh.SetColors(cols); mesh.SetTriangles(tris, 0);
-                mesh.RecalculateNormals(); mesh.RecalculateBounds();
-                if (mesh.normals.Length > 0 && mesh.normals[0].y < 0) { tris.Reverse(); mesh.SetTriangles(tris, 0); mesh.RecalculateNormals(); }
-                var go = new GameObject("River");
-                go.transform.SetParent(transform);
-                go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = RiverMaterial; mr.shadowCastingMode = ShadowCastingMode.Off;
-                if (mouth > 0) RiverMouthFoam(rv, mouth);
-                var bed = RiverStones(rv);
-                if (bed != null) bed.transform.SetParent(transform, true);
-                var rreeds = RiverReeds(rv);
-                if (rreeds != null) { rreeds.transform.SetParent(transform, true); reedBeds.Add(rreeds.GetComponent<MeshRenderer>()); }
-            }
+            BuildRivers();
 
             foreach (var pd in world.ponds)
             {
@@ -325,6 +299,92 @@ namespace Evolution.Game
                 var reeds = Reeds(pd.center, pd.radius, level);
                 if (reeds != null) { reeds.transform.SetParent(transform, true); reedBeds.Add(reeds.GetComponent<MeshRenderer>()); }
             }
+        }
+
+
+        GameObject riverHolder;
+        /// <summary>Every river's water: the flood sheet, the ribbon, the foam at its mouth, stones and reeds. A loop left
+        /// behind by a cut is still water: pond water, no flood sheet, no mouth.</summary>
+        void BuildRivers()
+        {
+            if (riverHolder != null) Destroy(riverHolder);
+            riverHolder = new GameObject("Rivers"); riverHolder.transform.SetParent(transform, false);
+            floodSheets.Clear();
+            riverMouths.RemoveAll(m => m == null);
+            foreach (var rv in world.rivers) BuildRiver(rv);
+        }
+
+        void BuildRiver(World.River rv)
+        {
+            int mouths0 = riverMouths.Count;
+            // A wide sheet that rises with the flood: under the land when the river is low, over the banks when it floods.
+            if (!rv.still)
+            {
+                var fv = new List<Vector3>(); var fc = new List<Color>(); var ft = new List<int>();
+                for (int i = 0; i < rv.path.Count; i++)
+                {
+                    Vec2 p = rv.path[i], a = rv.path[Mathf.Max(0, i - 1)], b = rv.path[Mathf.Min(rv.path.Count - 1, i + 1)];
+                    Vec2 dir = (b - a).Normalized;
+                    Vec2 side = new Vec2(dir.y, -dir.x) * (rv.width[i] * 0.5f + 34f);
+                    Color c = new Color(dir.x * 0.5f + 0.5f, dir.y * 0.5f + 0.5f, 0.6f, 1f);
+                    fv.Add(new Vector3(p.x - side.x, rv.level[i], p.y - side.y)); fc.Add(c);
+                    fv.Add(new Vector3(p.x + side.x, rv.level[i], p.y + side.y)); fc.Add(c);
+                    if (i > 0) { int k = fv.Count - 4; ft.AddRange(new[] { k, k + 2, k + 1, k + 1, k + 2, k + 3 }); }
+                }
+                var fm = new Mesh { name = "Flood", indexFormat = IndexFormat.UInt32 };
+                fm.SetVertices(fv); fm.SetColors(fc); fm.SetTriangles(ft, 0);
+                fm.RecalculateNormals(); fm.RecalculateBounds();
+                if (fm.normals.Length > 0 && fm.normals[0].y < 0) { ft.Reverse(); fm.SetTriangles(ft, 0); fm.RecalculateNormals(); }
+                var fgo = new GameObject("Flood");
+                fgo.transform.SetParent(riverHolder.transform);
+                fgo.AddComponent<MeshFilter>().sharedMesh = fm;
+                var fr = fgo.AddComponent<MeshRenderer>(); fr.sharedMaterial = FloodMaterial; fr.shadowCastingMode = ShadowCastingMode.Off;
+                fgo.SetActive(false);
+                floodSheets.Add(fgo);
+            }
+            var verts = new List<Vector3>(); var cols = new List<Color>(); var tris = new List<int>();
+            // the mouth: where the path first reaches the sea. The river's surface eases down to the sea's over the
+            // last 45 m and fans out under it, so the two waters meet at the sea's own edge instead of a raised
+            // river slab ending in a straight line out over the waves.
+            int mouth = -1;
+            if (!rv.still) for (int i = 0; i < rv.path.Count; i++) { var bi = world.BiomeAt(rv.path[i]); if (bi == Biome.Sea || bi == Biome.DeepSea) { mouth = i; break; } }
+            float[] toMouth = new float[rv.path.Count];
+            if (mouth >= 0) for (int i = mouth - 1; i >= 0; i--) toMouth[i] = toMouth[i + 1] + Vec2.Dist(rv.path[i], rv.path[i + 1]);
+            int last = mouth >= 0 ? Mathf.Max(1, mouth) : rv.path.Count - 1;      // ends at the shore: the sea is see-through, and a river sheet under it showed as a dark slab
+            for (int i = 0; i <= last; i++)
+            {
+                Vec2 p = rv.path[i], a = rv.path[Mathf.Max(0, i - 1)], b = rv.path[Mathf.Min(rv.path.Count - 1, i + 1)];
+                Vec2 dir = (b - a).Normalized;
+                float fan = mouth >= 0 && i >= mouth ? 1.6f : 1f;
+                Vec2 side = new Vec2(dir.y, -dir.x) * (rv.width[i] * 0.5f + 2.5f) * fan;
+                float lvl = rv.level[i];
+                if (mouth >= 0)
+                {
+                    float under = World.SeaLevel - 0.33f;      // just under the sea's surface (drawn at SeaLevel - 0.3)
+                    if (i >= mouth) lvl = under;
+                    else if (toMouth[i] < 45f) lvl = Mathf.Lerp(under, lvl, Mathf.SmoothStep(0f, 1f, toMouth[i] / 45f));
+                }
+                float slope = i > 0 ? Mathf.Clamp01((rv.level[i - 1] - lvl) * 0.8f + 0.25f) : 0.3f;
+                Color c = new Color(dir.x * 0.5f + 0.5f, dir.y * 0.5f + 0.5f, slope, 1f);
+                verts.Add(new Vector3(p.x - side.x, lvl, p.y - side.y)); cols.Add(c);
+                verts.Add(new Vector3(p.x + side.x, lvl, p.y + side.y)); cols.Add(c);
+                if (i > 0) { int k = verts.Count - 4; tris.AddRange(new[] { k, k + 2, k + 1, k + 1, k + 2, k + 3 }); }
+            }
+            var mesh = new Mesh { name = "River", indexFormat = IndexFormat.UInt32 };
+            mesh.SetVertices(verts); mesh.SetColors(cols); mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            if (mesh.normals.Length > 0 && mesh.normals[0].y < 0) { tris.Reverse(); mesh.SetTriangles(tris, 0); mesh.RecalculateNormals(); }
+            var go = new GameObject(rv.still ? "Oxbow lake" : "River");
+            go.transform.SetParent(riverHolder.transform);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = rv.still ? PondMaterial : RiverMaterial; mr.shadowCastingMode = ShadowCastingMode.Off;
+            if (mouth > 0) RiverMouthFoam(rv, mouth);
+            var bed = RiverStones(rv);
+            if (bed != null) bed.transform.SetParent(riverHolder.transform, true);
+            var rreeds = RiverReeds(rv);
+            if (rreeds != null) { rreeds.transform.SetParent(riverHolder.transform, true); reedBeds.Add(rreeds.GetComponent<MeshRenderer>()); }
+        
+            for (int k = mouths0; k < riverMouths.Count; k++) if (riverMouths[k] != null) riverMouths[k].transform.SetParent(riverHolder.transform, true);
         }
 
         readonly List<GameObject> lilyPads = new List<GameObject>();
@@ -2155,6 +2215,7 @@ namespace Evolution.Game
             if (seaPlane == null) seaPlane = GameObject.Find("Sea");
             UpdateWrack();
             UpdateRiverLand();
+            UpdateLand();
             UpdateSplashes();
             // a tsunami: the sea draws back off the shore, then the wave runs in over the low ground and drains away
             float surgeWant = world.SurgeAt(world.minute);
