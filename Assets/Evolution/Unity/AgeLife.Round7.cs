@@ -107,11 +107,11 @@ namespace Evolution.Game
             {
                 // a modern hospital: white blocks of windows, the blue sign with the H, an ambulance at the door
                 P(tr, PrimitiveType.Cube, Paint(new Color(0.92f, 0.93f, 0.95f), 0.4f), new Vector3(0, 9f, -6f), new Vector3(22f, 18f, 12f));
-                for (int f = 0; f < 5; f++) P(tr, PrimitiveType.Cube, Paint(new Color(0.2f, 0.32f, 0.45f), 0.85f), new Vector3(0, 2.5f + f * 3.4f, 0.02f), new Vector3(20f, 1.4f, 0.05f), default, false);
-                P(tr, PrimitiveType.Cube, Glow(new Color(0.15f, 0.4f, 1f) * 1.6f), new Vector3(0, 17f, 0.1f), new Vector3(3f, 3f, 0.1f), default, false);
-                P(tr, PrimitiveType.Cube, Paint(Color.white, 0.2f), new Vector3(-0.8f, 17f, 0.18f), new Vector3(0.35f, 2.2f, 0.05f), default, false);
-                P(tr, PrimitiveType.Cube, Paint(Color.white, 0.2f), new Vector3(0.8f, 17f, 0.18f), new Vector3(0.35f, 2.2f, 0.05f), default, false);
-                P(tr, PrimitiveType.Cube, Paint(Color.white, 0.2f), new Vector3(0, 17f, 0.18f), new Vector3(1.6f, 0.35f, 0.05f), default, false);
+                for (int f = 0; f < 5; f++) P(tr, PrimitiveType.Cube, Paint(new Color(0.45f, 0.6f, 0.75f), 0.85f), new Vector3(0, 2.5f + f * 3.0f, 0.02f), new Vector3(20f, 1.4f, 0.05f), default, false);
+                P(tr, PrimitiveType.Cube, Glow(new Color(0.15f, 0.4f, 1f) * 1.6f), new Vector3(0, 16.2f, 0.1f), new Vector3(3f, 3f, 0.1f), default, false);
+                P(tr, PrimitiveType.Cube, Paint(Color.white, 0.2f), new Vector3(-0.8f, 16.2f, 0.18f), new Vector3(0.35f, 2.2f, 0.05f), default, false);
+                P(tr, PrimitiveType.Cube, Paint(Color.white, 0.2f), new Vector3(0.8f, 16.2f, 0.18f), new Vector3(0.35f, 2.2f, 0.05f), default, false);
+                P(tr, PrimitiveType.Cube, Paint(Color.white, 0.2f), new Vector3(0, 16.2f, 0.18f), new Vector3(1.6f, 0.35f, 0.05f), default, false);
                 var amb = new GameObject("Ambulance"); amb.transform.SetParent(tr, false); amb.transform.localPosition = new Vector3(4f, 0, 4f);
                 P(amb.transform, PrimitiveType.Cube, Paint(new Color(0.95f, 0.95f, 0.92f), 0.7f), new Vector3(0, 1.3f, 0), new Vector3(2.1f, 2.1f, 5.2f));
                 P(amb.transform, PrimitiveType.Cube, Paint(new Color(0.95f, 0.75f, 0.1f), 0.5f), new Vector3(0, 1.1f, 0), new Vector3(2.12f, 0.3f, 5.22f), default, false);
@@ -119,7 +119,7 @@ namespace Evolution.Game
                 Person(tr, "Walk_Loop", new Vector3(-2f, 0, 3f), 0f);
                 Person(tr, "Idle_Talking_Loop", new Vector3(1.5f, 0, 2.2f), 200f);
             }
-            v.look = v.at + Vector3.up * (era <= 6 ? 2f : 6f); v.view = era <= 6 ? 16f : 30f;
+            v.look = v.at + Vector3.up * (era <= 6 ? 2f : 9f); v.view = era <= 6 ? 16f : 44f;
         }
 
         void VaccineQueue()
@@ -283,7 +283,7 @@ namespace Evolution.Game
             var v = Place("S28 tractor ploughing", 7, 9, () => Day && (Spring || Autumn || TestAll), 40f, 160f, 14f); if (v == null) return;
             var tr = v.go.transform;
             // the field: brown furrows behind, stubble ahead
-            P(tr, PrimitiveType.Cube, StructureVisuals.Mat("dirt", 2f, new Color(0.7f, 0.55f, 0.4f), 0.05f, "Ground"), new Vector3(0, 0.03f, 0), new Vector3(30f, 0.06f, 24f), default, false);
+            P(tr, PrimitiveType.Cube, StructureVisuals.Mat("dirt", 2f, new Color(0.72f, 0.78f, 0.66f), 0.05f, "Ground", 0.45f), new Vector3(0, 0.03f, 0), new Vector3(30f, 0.06f, 24f), default, false);
             var tractor = new GameObject("Tractor"); tractor.transform.SetParent(tr, false);
             var red = Paint(new Color(0.75f, 0.12f, 0.08f), 0.6f); var tyre = Paint(new Color(0.08f, 0.08f, 0.08f), 0.2f);
             P(tractor.transform, PrimitiveType.Cube, red, new Vector3(0, 1.1f, 0.6f), new Vector3(1.1f, 0.9f, 2.2f));
@@ -301,6 +301,7 @@ namespace Evolution.Game
                 float x = -10f + ((int)((t * 2.2f) / 52f) % 8) * 2.6f;
                 tractor.transform.localPosition = new Vector3(x, 0, dirn == 0 ? z : -z);
                 tractor.transform.localRotation = Quaternion.Euler(0, dirn == 0 ? 0f : 180f, 0);
+                v.look = tractor.transform.position + Vector3.up * 1.5f;
             };
             v.look = v.at + Vector3.up * 1.5f; v.view = 22f;
         }
@@ -311,7 +312,7 @@ namespace Evolution.Game
             var tr = v.go.transform;
             var wheat = StructureVisuals.Mat("rough_wood", 0.3f, new Color(1f, 0.85f, 0.45f));
             P(tr, PrimitiveType.Cube, wheat, new Vector3(0, 0.45f, 4f), new Vector3(30f, 0.9f, 16f));
-            P(tr, PrimitiveType.Cube, StructureVisuals.Mat("dirt", 2f, new Color(0.9f, 0.78f, 0.5f), 0.05f, "Ground"), new Vector3(0, 0.03f, -8f), new Vector3(30f, 0.06f, 8f), default, false);
+            P(tr, PrimitiveType.Cube, StructureVisuals.Mat("dirt", 2f, new Color(0.95f, 0.92f, 0.7f), 0.05f, "Ground", 0.5f), new Vector3(0, 0.03f, -8f), new Vector3(30f, 0.06f, 8f), default, false);
             var comb = new GameObject("Combine"); comb.transform.SetParent(tr, false);
             var green = Paint(new Color(0.15f, 0.45f, 0.18f), 0.6f);
             P(comb.transform, PrimitiveType.Cube, green, new Vector3(0, 2f, 0), new Vector3(3f, 2.6f, 6f));
@@ -321,7 +322,7 @@ namespace Evolution.Game
             P(comb.transform, PrimitiveType.Cylinder, green, new Vector3(1.8f, 3f, -1f), new Vector3(0.3f, 2f, 0.3f), new Vector3(0, 0, 70f));       // the unloading arm
             float t = 0f;
             var dust = Smoke(comb.transform, new Vector3(0, 1f, -3f), 6f, 1.4f, new Color(0.85f, 0.75f, 0.55f, 0.4f), 4f, 0.5f);
-            v.tick = dt => { t += dt; comb.transform.localPosition = new Vector3(-12f + (t * 1.6f) % 24f, 0, -2f); comb.transform.localRotation = Quaternion.Euler(0, 90f, 0); reel.Rotate(0, 200f * dt, 0, Space.Self); };
+            v.tick = dt => { t += dt; comb.transform.localPosition = new Vector3(-12f + (t * 1.6f) % 24f, 0, -2f); comb.transform.localRotation = Quaternion.Euler(0, 90f, 0); v.look = comb.transform.position + Vector3.up * 2f; reel.Rotate(0, 200f * dt, 0, Space.Self); };
             v.look = v.at + Vector3.up * 2f; v.view = 26f;
         }
 
@@ -338,7 +339,7 @@ namespace Evolution.Game
                 P(tr, PrimitiveType.Cube, glass, new Vector3(x, 1.4f, 0), new Vector3(5f, 2.8f, 18f));
                 P(tr, PrimitiveType.Cube, glass, new Vector3(x - 1.25f, 3.2f, 0), new Vector3(2.9f, 0.05f, 18f), new Vector3(0, 0, 30f));
                 P(tr, PrimitiveType.Cube, glass, new Vector3(x + 1.25f, 3.2f, 0), new Vector3(2.9f, 0.05f, 18f), new Vector3(0, 0, -30f));
-                for (int k = 0; k < 7; k++) P(tr, PrimitiveType.Cube, frame, new Vector3(x, 1.6f, -9f + k * 3f), new Vector3(5.05f, 3.2f, 0.08f), default, false);
+                for (int k = 0; k < 7; k++) P(tr, PrimitiveType.Cube, frame, new Vector3(x, 1.42f, -9f + k * 3f), new Vector3(5.05f, 2.84f, 0.08f), default, false);
                 for (int r = 0; r < 3; r++) P(tr, PrimitiveType.Cube, crop, new Vector3(x - 1.5f + r * 1.5f, 0.5f, 0), new Vector3(0.6f, 0.9f, 16f), default, false);
             }
             Person(tr, "Walk_Carry_Loop", new Vector3(-6f, 0, 10f), 90f);
