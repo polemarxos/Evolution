@@ -24,9 +24,24 @@ namespace Evolution.Game
         bool Crowded(Vig v, float r)
         {
             if (v == null) return true;
-            foreach (var o in vigs) if (o != v && (new Vector2(o.at.x - v.at.x, o.at.z - v.at.z)).sqrMagnitude < r * r) { vigs.Remove(v); Destroy(v.go); return true; }
-            foreach (var st in world.structures) if (Vec2.SqrDist(st.pos, new Vec2(v.at.x, v.at.z)) < (r * 0.7f) * (r * 0.7f)) { vigs.Remove(v); Destroy(v.go); return true; }
+            float rr = r * 0.6f;
+            foreach (var o in vigs) if (o != v && (new Vector2(o.at.x - v.at.x, o.at.z - v.at.z)).sqrMagnitude < rr * rr) { vigs.Remove(v); Destroy(v.go); return true; }
             return false;
+        }
+
+        /// <summary>Clears the wild trees and bushes off the whole ground a big scene stands on (a track, a pitch), and
+        /// says whether all of it is dry land.</summary>
+        bool Footprint(Vig v, float hx, float hz, bool needLand = true)
+        {
+            var wv = GetComponent<WorldView>();
+            for (float x = -hx; x <= hx + 0.1f; x += 8f)
+                for (float z = -hz; z <= hz + 0.1f; z += 8f)
+                {
+                    var q = new Vec2(v.at.x + x, v.at.z + z);
+                    if (needLand && (!world.IsWalkable(q) || world.HeightAt(q) < Sea + 0.3f)) { vigs.Remove(v); Destroy(v.go); return false; }
+                    wv?.ClearDecor(q, 6f);
+                }
+            return true;
         }
         static readonly Color[] dress = { new Color(0.85f, 0.25f, 0.2f), new Color(0.2f, 0.4f, 0.75f), new Color(0.95f, 0.8f, 0.3f), new Color(0.3f, 0.6f, 0.35f), new Color(0.92f, 0.92f, 0.9f) };
 
@@ -61,6 +76,7 @@ namespace Evolution.Game
         void Taverna()
         {
             var v = Place("T2 taverna under the vine", 3, 7, () => H > 17f && H < 23.8f && (tribe.tavern || era >= 4), 6f, 50f, 6f); if (v == null || Crowded(v, 9f)) return;
+            if (!Footprint(v, 6f, 4f)) return;
             var tr = v.go.transform;
             var post = Wood; var leaf = StructureVisuals.Mat("clay_plaster", 1.6f, new Color(0.5f, 0.78f, 0.35f), 0.1f, "Building", 0.5f);
             for (int i = 0; i < 6; i++) P(tr, PrimitiveType.Cylinder, post, new Vector3(-4f + (i % 3) * 4f, 1.25f, i < 3 ? -2.5f : 2.5f), new Vector3(0.14f, 1.25f, 0.14f));
@@ -128,6 +144,7 @@ namespace Evolution.Game
         void FoodTrucks()
         {
             var v = Place("T5 food trucks", 7, 10, () => Day || Dusk, 10f, 60f, 7f); if (v == null || Crowded(v, 10f)) return;
+            if (!Footprint(v, 7f, 7f)) return;
             var tr = v.go.transform;
             Color[] body = { new Color(0.95f, 0.75f, 0.2f), new Color(0.3f, 0.6f, 0.85f) };
             for (int k = 0; k < 2; k++)
@@ -153,6 +170,7 @@ namespace Evolution.Game
             if (!In(2, 7) || !Waterside(out var bank, out var water)) return;
             var land = bank + (bank - water).Normalized * 6f;
             var v = V("T6 fish market by the water", 2, 7, () => H > 5f && H < 12f, G(land)); if (v == null) return;
+            Footprint(v, 7f, 5f, false);
             var tr = v.go.transform; tr.rotation = Quaternion.Euler(0, Yaw(v.at, G(water)), 0);
             var fish = Paint(new Color(0.72f, 0.75f, 0.78f), 0.85f); var red = Paint(new Color(0.8f, 0.35f, 0.25f), 0.7f);
             for (int t = 0; t < 3; t++)
@@ -187,6 +205,7 @@ namespace Evolution.Game
         void FootRace()
         {
             var v = Place("T11 foot race on the track", 2, 4, () => Day && Dry && (GamesNow || Wd == 6 || TestAll), 30f, 120f, 10f); if (v == null || Crowded(v, 12f)) return;
+            if (!Footprint(v, 6f, 32f)) return;
             var tr = v.go.transform;
             var track = StructureVisuals.Mat("dirt", 2f, new Color(1f, 0.9f, 0.72f), 0.05f, "Ground", 0.5f);
             P(tr, PrimitiveType.Cube, track, new Vector3(0, 0.03f, 0), new Vector3(4f, 0.05f, 60f), default, false);
@@ -208,6 +227,7 @@ namespace Evolution.Game
         void Hippodrome()
         {
             var v = Place("T12 races at the hippodrome", 3, 5, () => Day && Dry && (GamesNow || Wd == 0 || TestAll), 40f, 160f, 16f); if (v == null || cv == null || Crowded(v, 24f)) return;
+            if (!Footprint(v, 22f, 15f)) return;
             var tr = v.go.transform;
             var track = StructureVisuals.Mat("dirt", 2f, new Color(0.95f, 0.85f, 0.65f), 0.05f, "Ground", 0.5f);
             for (int k = 0; k < 24; k++) { float a = k / 24f * Mathf.PI * 2f; P(tr, PrimitiveType.Cube, track, new Vector3(Mathf.Cos(a) * 18f, 0.03f, Mathf.Sin(a) * 11f), new Vector3(5.5f, 0.05f, 5.5f), new Vector3(0, -a * Mathf.Rad2Deg, 0), false); }
@@ -236,6 +256,7 @@ namespace Evolution.Game
         void KidsFootball()
         {
             var v = Place("T13 children's football", 4, 10, () => Day && Dry && !Winter, 10f, 70f, 9f); if (v == null || Crowded(v, 12f)) return;
+            if (!Footprint(v, 6f, 12f)) return;
             var tr = v.go.transform;
             var white = Paint(new Color(0.95f, 0.95f, 0.95f), 0.3f);
             for (int s = -1; s <= 1; s += 2)
@@ -270,6 +291,7 @@ namespace Evolution.Game
         void Courts()
         {
             var v = Place("T14 basketball and tennis courts", 7, 10, () => Day || (Dusk && era >= 8), 10f, 70f, 10f); if (v == null || Crowded(v, 14f)) return;
+            if (!Footprint(v, 11f, 9f)) return;
             var tr = v.go.transform;
             var court = Paint(new Color(0.75f, 0.35f, 0.25f), 0.2f); var green = Paint(new Color(0.25f, 0.5f, 0.35f), 0.2f); var white = Paint(Color.white, 0.2f);
             P(tr, PrimitiveType.Cube, court, new Vector3(-6f, 0.03f, 0), new Vector3(9f, 0.05f, 15f), default, false);
@@ -302,6 +324,7 @@ namespace Evolution.Game
         void GamesPodium()
         {
             var v = Place("T15 the games: the podium", 2, 10, () => GamesNow && Day, 10f, 80f, 7f); if (v == null || Crowded(v, 9f)) return;
+            if (!Footprint(v, 7f, 6f)) return;
             var tr = v.go.transform;
             float[] hgt = { 0.9f, 0.6f, 0.4f }; float[] xs = { 0f, -1.2f, 1.2f };
             for (int i = 0; i < 3; i++)
@@ -345,6 +368,7 @@ namespace Evolution.Game
         void SundayTable()
         {
             var v = Place("T21 the family at the long table", 4, 10, () => Wd == 6 && H > 12.5f && H < 16.5f && Dry || TestAll, 6f, 50f, 6f); if (v == null || Crowded(v, 7f)) return;
+            if (!Footprint(v, 5f, 4f)) return;
             var tr = v.go.transform;
             var cloth = Cloth(new Color(0.95f, 0.93f, 0.88f));
             Table(tr, Vector3.zero, 5f, 1f, Planks, Wood, cloth);
