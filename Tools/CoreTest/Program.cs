@@ -12,6 +12,7 @@ bool verbose = args.Length > 2 && args[2] == "v";
 int first = args.Length > 3 ? int.Parse(args[3]) : 1;
 var sw = System.Diagnostics.Stopwatch.StartNew();
 Simulation.Profiling = Environment.GetEnvironmentVariable("EVO_PROF") == "1";
+Simulation.NoRound8Life = Environment.GetEnvironmentVariable("EVO_NO8") == "1";
 Simulation.AnimalLod = Environment.GetEnvironmentVariable("EVO_NOLOD") != "1";
 for (int s = first; s < first + seeds; s++)
 {

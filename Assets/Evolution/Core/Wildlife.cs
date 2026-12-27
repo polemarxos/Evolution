@@ -21,13 +21,15 @@ namespace Evolution.Core
         }
 
         public static readonly long[] ProfA = new long[11]; public static readonly long[] CountA = new long[11];
-        const int FarStep = 5;
+        const int FarStep = 5, FarStep2 = 10; public static long FarTicks, NearTicks, Lod2Minutes;
         void TickAnimals()
         {
             // only once a band has grown past the iron age: the small early bands live off the wild herds and are
             // touchy about how they move (in tests the coarse steps cost the first bands a person or two)
             bool lod = false;
-            if (AnimalLod) foreach (var t in tribes) if (!t.extinct && t.era >= Era.IronAge) { lod = true; break; }
+            bool lod2 = false;      // round eight: once a people works with engines, the unseen wild herds take ten-minute steps
+            if (AnimalLod) foreach (var t in tribes) if (!t.extinct && t.era >= Era.IronAge) { lod = true; if (t.era >= Era.Industry) lod2 = true; }
+            if (lod2) Lod2Minutes++; int farStep = lod2 ? FarStep2 : FarStep; float nearR = lod2 ? 550f : 700f;
             bool night = world.IsNight;
             wolvesNow.Clear(); foreach (var w0 in world.animals) if (w0.alive && w0.species == Species.Wolf) wolvesNow.Add(w0);
             int count = world.animals.Count;     // animals born during this tick start moving next tick
@@ -40,11 +42,11 @@ namespace Evolution.Core
                 // game has hundreds of animals and ticking each every minute was over half of the simulation's time.
                 // (checked on every step it takes, so someone walking up finds it back at full pace within three minutes)
                 // (five-minute steps far away since round three: big late worlds spent most of their time on unseen herds)
-                if ((a.far && (world.minute + a.id) % FarStep == 0) || (world.minute + a.id) % 10 == 0) a.far = lod && a.ownerTribe < 0 && world.minute >= a.fleeUntil && NobodyNear(a.pos, 700f);
-                if (a.far && (world.minute + a.id) % FarStep != 0) continue;
-                stepMul = a.far ? FarStep : 1f;
+                if ((a.far && (world.minute + a.id) % farStep == 0) || (world.minute + a.id) % 10 == 0) a.far = lod && a.ownerTribe < 0 && world.minute >= a.fleeUntil && NobodyNear(a.pos, nearR);
+                if (a.far && (world.minute + a.id) % farStep != 0) continue;
+                stepMul = a.far ? farStep : 1f; if (a.far) FarTicks++; else NearTicks++;
                 long pt = Profiling ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
-                if ((world.minute + a.id) % (a.far ? 60 : 10) == 0) AnimalFeelings(a);      // far off and unseen: once an hour
+                if ((world.minute + a.id) % (a.far ? (lod2 ? 120 : 60) : 10) == 0) AnimalFeelings(a);      // far off and unseen: once an hour (two in late worlds)
                 if (Profiling) { long n1 = System.Diagnostics.Stopwatch.GetTimestamp(); ProfA[10] += n1 - pt; pt = n1; }
                 switch (a.species)
                 {

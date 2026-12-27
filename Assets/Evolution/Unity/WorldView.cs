@@ -1050,7 +1050,7 @@ namespace Evolution.Game
             float dusk = Mathf.Clamp01(1f - Mathf.Abs(elevation - 4f) / 14f);
             float cloud = world.raining ? (world.storm ? 0.75f : 0.5f) : 0f;
             bool hurricane = world.minute < world.hurricaneUntil && world.raining;
-            if (hurricane) cloud = 0.92f;
+            if (hurricane) cloud = 0.85f;
 
             Color sunCol = Color.Lerp(new Color(1f, 0.55f, 0.3f), new Color(1f, 0.96f, 0.88f), Mathf.InverseLerp(0, 30, elevation));
             sun.color = sunCol;
@@ -1062,7 +1062,7 @@ namespace Evolution.Game
             Color horizon = Color.Lerp(new Color(0.03f, 0.04f, 0.08f), new Color(0.72f, 0.82f, 0.93f), day);
             horizon = Color.Lerp(horizon, new Color(0.95f, 0.5f, 0.3f), dusk * 0.7f);
             Color grey = Color.Lerp(new Color(0.05f, 0.05f, 0.06f), new Color(0.55f, 0.57f, 0.6f), day);
-            if (hurricane) grey = new Color(grey.r * 0.42f, grey.g * 0.5f, grey.b * 0.47f);      // the green-black sky of a hurricane
+            if (hurricane) grey = new Color(grey.r * 0.68f, grey.g * 0.78f, grey.b * 0.74f);      // the green-black sky of a hurricane
             zenith = Color.Lerp(zenith, grey, cloud); horizon = Color.Lerp(horizon, grey * 1.1f, cloud);
             if (flash > 0) { zenith += Color.white * flash * 0.6f; horizon += Color.white * flash * 0.6f; }
             SkyMaterial.SetColor("_Zenith", zenith);

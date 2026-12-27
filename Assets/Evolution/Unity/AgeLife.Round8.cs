@@ -18,6 +18,16 @@ namespace Evolution.Game
         }
 
         bool GamesNow => sim.Games(tribe);
+
+        /// <summary>The spot search gives up in a crowded town and hands back a spot anyway: a new scene that lands on top
+        /// of another is dropped instead.</summary>
+        bool Crowded(Vig v, float r)
+        {
+            if (v == null) return true;
+            foreach (var o in vigs) if (o != v && (new Vector2(o.at.x - v.at.x, o.at.z - v.at.z)).sqrMagnitude < r * r) { vigs.Remove(v); Destroy(v.go); return true; }
+            foreach (var st in world.structures) if (Vec2.SqrDist(st.pos, new Vec2(v.at.x, v.at.z)) < (r * 0.7f) * (r * 0.7f)) { vigs.Remove(v); Destroy(v.go); return true; }
+            return false;
+        }
         static readonly Color[] dress = { new Color(0.85f, 0.25f, 0.2f), new Color(0.2f, 0.4f, 0.75f), new Color(0.95f, 0.8f, 0.3f), new Color(0.3f, 0.6f, 0.35f), new Color(0.92f, 0.92f, 0.9f) };
 
         void Table(Transform tr, Vector3 at, float w, float d, Material top, Material legs, Material cloth = null)
@@ -31,7 +41,7 @@ namespace Evolution.Game
 
         void Bakery()
         {
-            var v = Place("T1 bakery at dawn", 3, 6, () => H > 5.5f && H < 11f && (tribe.bakery || era >= 4), 8f, 60f, 5f); if (v == null) return;
+            var v = Place("T1 bakery at dawn", 3, 6, () => H > 5.5f && H < 11f && (tribe.bakery || era >= 4), 8f, 60f, 5f); if (v == null || Crowded(v, 8f)) return;
             var tr = v.go.transform;
             P(tr, PrimitiveType.Cube, Pale, new Vector3(0, 1.8f, -1.6f), new Vector3(5f, 3.6f, 3.2f));
             P(tr, PrimitiveType.Cube, StructureVisuals.Mat("clay_plaster", 1.4f, new Color(0.7f, 0.35f, 0.22f), 0.1f), new Vector3(0, 3.75f, -1.6f), new Vector3(5.4f, 0.3f, 3.6f));
@@ -50,11 +60,12 @@ namespace Evolution.Game
 
         void Taverna()
         {
-            var v = Place("T2 taverna under the vine", 3, 7, () => H > 17f && H < 23.8f && (tribe.tavern || era >= 4), 6f, 50f, 6f); if (v == null) return;
+            var v = Place("T2 taverna under the vine", 3, 7, () => H > 17f && H < 23.8f && (tribe.tavern || era >= 4), 6f, 50f, 6f); if (v == null || Crowded(v, 9f)) return;
             var tr = v.go.transform;
             var post = Wood; var leaf = StructureVisuals.Mat("clay_plaster", 1.6f, new Color(0.5f, 0.78f, 0.35f), 0.1f, "Building", 0.5f);
             for (int i = 0; i < 6; i++) P(tr, PrimitiveType.Cylinder, post, new Vector3(-4f + (i % 3) * 4f, 1.25f, i < 3 ? -2.5f : 2.5f), new Vector3(0.14f, 1.25f, 0.14f));
-            P(tr, PrimitiveType.Cube, leaf, new Vector3(0, 2.6f, 0), new Vector3(9f, 0.25f, 5.6f));      // the vine over the trellis
+            for (int k = 0; k < 7; k++) P(tr, PrimitiveType.Cube, post, new Vector3(-4.2f + k * 1.4f, 2.55f, 0), new Vector3(0.08f, 0.08f, 5.6f));      // the trellis slats
+            for (int k = 0; k < 22; k++) P(tr, PrimitiveType.Sphere, leaf, new Vector3(-4f + (k % 11) * 0.8f, 2.68f, k < 11 ? -1.6f + (k % 3) * 0.4f : 1.2f - (k % 3) * 0.4f), new Vector3(1.1f, 0.35f, 0.9f), new Vector3(0, k * 37f, 0), false);      // the vine leaves in clumps
             for (int i = 0; i < 9; i++) P(tr, PrimitiveType.Sphere, Paint(new Color(0.35f, 0.15f, 0.35f), 0.6f), new Vector3(-3.6f + i * 0.9f, 2.32f, (i % 2 == 0 ? -1f : 1.2f)), new Vector3(0.18f, 0.3f, 0.18f), default, false);      // grapes hanging
             var top = Paint(new Color(0.92f, 0.92f, 0.9f), 0.2f); var chk = Cloth(new Color(0.3f, 0.45f, 0.75f));
             int seat = 0;
@@ -78,7 +89,7 @@ namespace Evolution.Game
 
         void StreetGrill()
         {
-            var v = Place("T3 grill on the corner", 4, 9, () => H > 11f && H < 23f && (tribe.streetFood || era >= 5), 4f, 40f, 4f); if (v == null) return;
+            var v = Place("T3 grill on the corner", 4, 9, () => H > 11f && H < 23f && (tribe.streetFood || era >= 5), 4f, 40f, 4f); if (v == null || Crowded(v, 5f)) return;
             var tr = v.go.transform;
             P(tr, PrimitiveType.Cube, Metal(new Color(0.55f, 0.55f, 0.58f)), new Vector3(0, 0.5f, 0), new Vector3(1.8f, 1f, 0.8f));
             P(tr, PrimitiveType.Cube, Glow(new Color(1f, 0.35f, 0.08f) * 1.8f), new Vector3(0, 1.02f, 0), new Vector3(1.6f, 0.03f, 0.6f), default, false);      // the coals
@@ -95,7 +106,7 @@ namespace Evolution.Game
 
         void Restaurant()
         {
-            var v = Place("T4 restaurant terrace", 5, 10, () => ((H > 12f && H < 15f) || (H > 19f && H < 23.5f)) && (tribe.restaurant || era >= 6), 6f, 50f, 6f); if (v == null) return;
+            var v = Place("T4 restaurant terrace", 5, 10, () => ((H > 12f && H < 15f) || (H > 19f && H < 23.5f)) && (tribe.restaurant || era >= 6), 6f, 50f, 6f); if (v == null || Crowded(v, 8f)) return;
             var tr = v.go.transform;
             var top = Paint(new Color(0.95f, 0.95f, 0.93f), 0.2f); var cloth = Cloth(new Color(0.97f, 0.97f, 0.95f));
             P(tr, PrimitiveType.Cube, StructureVisuals.Mat("stacked_stone_wall", 1.2f, new Color(1.2f, 1.15f, 1.1f), 0.1f, "Building", 0.9f), new Vector3(0, 0.03f, 0), new Vector3(9f, 0.06f, 6f), default, false);
@@ -116,7 +127,7 @@ namespace Evolution.Game
 
         void FoodTrucks()
         {
-            var v = Place("T5 food trucks", 7, 10, () => Day || Dusk, 10f, 60f, 7f); if (v == null) return;
+            var v = Place("T5 food trucks", 7, 10, () => Day || Dusk, 10f, 60f, 7f); if (v == null || Crowded(v, 10f)) return;
             var tr = v.go.transform;
             Color[] body = { new Color(0.95f, 0.75f, 0.2f), new Color(0.3f, 0.6f, 0.85f) };
             for (int k = 0; k < 2; k++)
@@ -160,7 +171,7 @@ namespace Evolution.Game
 
         void Wrestling()
         {
-            var v = Place("T10 wrestling in the sand", 1, 4, () => (Day || Dusk) && Dry, 6f, 40f, 5f); if (v == null) return;
+            var v = Place("T10 wrestling in the sand", 1, 4, () => (Day || Dusk) && Dry, 6f, 40f, 5f); if (v == null || Crowded(v, 5f)) return;
             var tr = v.go.transform;
             P(tr, PrimitiveType.Cylinder, StructureVisuals.Mat("dirt", 2f, new Color(1f, 0.95f, 0.8f), 0.05f, "Ground", 0.6f), new Vector3(0, 0.02f, 0), new Vector3(5f, 0.02f, 5f), default, false);
             Person(tr, "Push_Loop", new Vector3(0, 0, -0.42f), 0f);
@@ -175,7 +186,7 @@ namespace Evolution.Game
 
         void FootRace()
         {
-            var v = Place("T11 foot race on the track", 2, 4, () => Day && Dry && (GamesNow || Wd == 6 || TestAll), 30f, 120f, 10f); if (v == null) return;
+            var v = Place("T11 foot race on the track", 2, 4, () => Day && Dry && (GamesNow || Wd == 6 || TestAll), 30f, 120f, 10f); if (v == null || Crowded(v, 12f)) return;
             var tr = v.go.transform;
             var track = StructureVisuals.Mat("dirt", 2f, new Color(1f, 0.9f, 0.72f), 0.05f, "Ground", 0.5f);
             P(tr, PrimitiveType.Cube, track, new Vector3(0, 0.03f, 0), new Vector3(4f, 0.05f, 60f), default, false);
@@ -196,7 +207,7 @@ namespace Evolution.Game
 
         void Hippodrome()
         {
-            var v = Place("T12 races at the hippodrome", 3, 5, () => Day && Dry && (GamesNow || Wd == 0 || TestAll), 40f, 160f, 16f); if (v == null || cv == null) return;
+            var v = Place("T12 races at the hippodrome", 3, 5, () => Day && Dry && (GamesNow || Wd == 0 || TestAll), 40f, 160f, 16f); if (v == null || cv == null || Crowded(v, 24f)) return;
             var tr = v.go.transform;
             var track = StructureVisuals.Mat("dirt", 2f, new Color(0.95f, 0.85f, 0.65f), 0.05f, "Ground", 0.5f);
             for (int k = 0; k < 24; k++) { float a = k / 24f * Mathf.PI * 2f; P(tr, PrimitiveType.Cube, track, new Vector3(Mathf.Cos(a) * 18f, 0.03f, Mathf.Sin(a) * 11f), new Vector3(5.5f, 0.05f, 5.5f), new Vector3(0, -a * Mathf.Rad2Deg, 0), false); }
@@ -224,7 +235,7 @@ namespace Evolution.Game
 
         void KidsFootball()
         {
-            var v = Place("T13 children's football", 4, 10, () => Day && Dry && !Winter, 10f, 70f, 9f); if (v == null) return;
+            var v = Place("T13 children's football", 4, 10, () => Day && Dry && !Winter, 10f, 70f, 9f); if (v == null || Crowded(v, 12f)) return;
             var tr = v.go.transform;
             var white = Paint(new Color(0.95f, 0.95f, 0.95f), 0.3f);
             for (int s = -1; s <= 1; s += 2)
@@ -258,7 +269,7 @@ namespace Evolution.Game
 
         void Courts()
         {
-            var v = Place("T14 basketball and tennis courts", 7, 10, () => Day || (Dusk && era >= 8), 10f, 70f, 10f); if (v == null) return;
+            var v = Place("T14 basketball and tennis courts", 7, 10, () => Day || (Dusk && era >= 8), 10f, 70f, 10f); if (v == null || Crowded(v, 14f)) return;
             var tr = v.go.transform;
             var court = Paint(new Color(0.75f, 0.35f, 0.25f), 0.2f); var green = Paint(new Color(0.25f, 0.5f, 0.35f), 0.2f); var white = Paint(Color.white, 0.2f);
             P(tr, PrimitiveType.Cube, court, new Vector3(-6f, 0.03f, 0), new Vector3(9f, 0.05f, 15f), default, false);
@@ -290,7 +301,7 @@ namespace Evolution.Game
 
         void GamesPodium()
         {
-            var v = Place("T15 the games: the podium", 2, 10, () => GamesNow && Day, 10f, 80f, 7f); if (v == null) return;
+            var v = Place("T15 the games: the podium", 2, 10, () => GamesNow && Day, 10f, 80f, 7f); if (v == null || Crowded(v, 9f)) return;
             var tr = v.go.transform;
             float[] hgt = { 0.9f, 0.6f, 0.4f }; float[] xs = { 0f, -1.2f, 1.2f };
             for (int i = 0; i < 3; i++)
@@ -320,7 +331,7 @@ namespace Evolution.Game
 
         void GrandBench()
         {
-            var v = Place("T20 grandparents on the bench", 2, 10, () => Day && Dry && !Winter, 4f, 40f, 3f); if (v == null) return;
+            var v = Place("T20 grandparents on the bench", 2, 10, () => Day && Dry && !Winter, 4f, 40f, 3f); if (v == null || Crowded(v, 4f)) return;
             var tr = v.go.transform;
             P(tr, PrimitiveType.Cube, era <= 4 ? Pale : Planks, new Vector3(0, 0.42f, 0), new Vector3(1.8f, 0.08f, 0.45f));
             for (int s = -1; s <= 1; s += 2) P(tr, PrimitiveType.Cube, era <= 4 ? Pale : Metal(new Color(0.2f, 0.25f, 0.22f)), new Vector3(s * 0.75f, 0.2f, 0), new Vector3(0.12f, 0.4f, 0.4f));
@@ -328,12 +339,12 @@ namespace Evolution.Game
             Person(tr, "Sitting_Idle_Loop", new Vector3(0.4f, 0, 0.05f), 180f);
             Person(tr, "Sitting_Idle_Loop", new Vector3(-0.3f, -0.42f, -0.6f), 0f, true);       // a little one at their feet
             Person(tr, "Idle_Loop", new Vector3(0.6f, 0, -0.7f), 200f, true);
-            v.look = v.at + Vector3.up * 0.8f; v.view = 6f;
+            v.look = v.at + Vector3.up * 0.8f; v.view = 8f;
         }
 
         void SundayTable()
         {
-            var v = Place("T21 the family at the long table", 4, 10, () => Wd == 6 && H > 12.5f && H < 16.5f && Dry || TestAll, 6f, 50f, 6f); if (v == null) return;
+            var v = Place("T21 the family at the long table", 4, 10, () => Wd == 6 && H > 12.5f && H < 16.5f && Dry || TestAll, 6f, 50f, 6f); if (v == null || Crowded(v, 7f)) return;
             var tr = v.go.transform;
             var cloth = Cloth(new Color(0.95f, 0.93f, 0.88f));
             Table(tr, Vector3.zero, 5f, 1f, Planks, Wood, cloth);

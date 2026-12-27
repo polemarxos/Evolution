@@ -15,7 +15,7 @@ namespace Evolution.Core
         [NonSerialized] public int GrandMinding, Inherited, Reunions, Wrestles, Races, GamesHeld, FoodFirsts;
         /// <summary>Champions of the games, oldest first (saved, v17).</summary>
         public readonly List<Champion> champions = new List<Champion>();
-        public static bool TestGames;
+        public static bool TestGames, NoRound8Life;
 
         // ------------------------------------------------------------ families
 
@@ -170,8 +170,11 @@ namespace Evolution.Core
         /// <summary>The young ones' sport (called from the Brain): wrestling in the evenings, races to the big tree.</summary>
         void SportLife(Person p, Tribe tribe, float distHome, Adder Add)
         {
+            if (NoRound8Life) return;
             float age = p.AgeYears, hr = world.HourOfDay;
-            if (age < 8f || age > 30f || IsAsleep(p) || p.hunger > 0.5f || p.thirst > 0.5f || p.fatigue > 0.5f || p.sickness > 0.1f || world.raining || world.IsDark || distHome > 150f) return;
+            if (age < 8f || age > 24f || IsAsleep(p) || p.hunger > 0.35f || p.thirst > 0.4f || p.fatigue > 0.4f || p.sickness > 0.1f || world.raining || world.IsDark || distHome > 150f) return;
+            if (tribe.era <= Era.NewStoneAge && age >= 14f) return;      // the early bands need every grown pair of hands: only the children play
+            if ((uint)(p.id * 2654435761u + (uint)(world.minute / 30) * 40503u) % 100u >= (tribe.era <= Era.NewStoneAge ? 25u : 45u)) return;      // only now and then (a hash, so the dice of the world stay as they were)
             if (hr < 16.5f || hr > 19.5f) return;
             Person rival = null; float rd = 40f * 40f;
             foreach (var o in alivePeople)

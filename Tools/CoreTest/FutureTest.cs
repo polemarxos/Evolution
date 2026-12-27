@@ -48,6 +48,8 @@ static class FutureTest
         if (Simulation.Profiling) for (int i = 0; i < Simulation.Prof.Length; i++) Console.WriteLine($"  {Simulation.ProfNames[i]}: {Simulation.Prof[i] / (double)System.Diagnostics.Stopwatch.Frequency:0.0}s");
         if (Simulation.Profiling) for (int i = 0; i < 11; i++) Console.WriteLine($"  animal {(i < 10 ? ((Species)i).ToString() : "feelings")}: {Simulation.ProfA[i] / (double)System.Diagnostics.Stopwatch.Frequency:0.0}s over {Simulation.CountA[i]} ticks");
         Console.WriteLine($"end Y{sim.world.Year}: transcended {sim.transcended} ({sim.transcendedYear}), ideas {sim.everDiscovered.Count}");
+        Console.WriteLine($"animals {sim.world.animals.Count(a => a.alive)}, far {sim.world.animals.Count(a => a.alive && a.far)}, wild {sim.world.animals.Count(a => a.alive && a.ownerTribe < 0)}, people {sim.people.Count(p => p.alive)}");
+        Console.WriteLine($"far ticks {Simulation.FarTicks}, near ticks {Simulation.NearTicks}, lod2 minutes {Simulation.Lod2Minutes}, minutes {sim.world.minute}");
         {
             // a long game must save and load whole
             var sw2 = System.Diagnostics.Stopwatch.StartNew();

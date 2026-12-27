@@ -176,6 +176,20 @@ right now (an army at the walls, explorers far from home, a play, a town burning
 black between shots. Saves come with a little picture, you can keep the last few autosaves, and the settings
 have one-click graphics presets.
 
+Families feel more like families now. Grandparents keep an eye on the little ones while the parents are out
+working, the eldest child inherits the house and tools when a parent dies (and often picks up what they were best
+at), and once someone has a big enough family they call everyone home for a summer feast at one long table. The
+family tree shows how many descendants someone has, and marks the great minds and the champions. Food changes
+with the ages: the baker's oven before dawn, a taverna under the vine with wine and a musician, the grill on the
+corner, restaurant terraces with white tablecloths, food trucks, the fish market by the water, and people's
+thoughts at the table change too, from marrow bones to takeaway. And there's sport: boys wrestling in the evenings,
+children racing to the big tree, then every fourth summer the games, with foot races, chariot races, the
+hippodrome, later the hundred metres and the marathon, a podium and an olive crown or a gold medal, and the
+champions are remembered. The History window now opens on a timeline of the whole world: the ages as coloured
+bands and a mark for every first, war, disaster, great mind and champion. Hurricanes look like hurricanes now
+(a green-black sky, rain in sheets, the trees bent over, big seas) and you hear them, along with the plague bell,
+coughing in a sick town, tractors in the fields and music at the taverna. Late worlds run a bit faster too.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.
