@@ -19,7 +19,7 @@ namespace Evolution.Game
 
         static Material Slate => StructureVisuals.Mat("rusty_metal_02", 2f, new Color(0.16f, 0.18f, 0.17f), 0.1f);
         static Material Whitewash => StructureVisuals.Mat("clay_plaster", 1.4f, new Color(1.25f, 1.22f, 1.15f), 0.1f, "Building", 0.8f);
-        static Material Brick => StructureVisuals.Mat("clay_plaster", 1.6f, new Color(0.78f, 0.42f, 0.3f), 0.08f, "Building", 0.6f);
+        static Material Brick => StructureVisuals.Mat("clay_plaster", 1.6f, new Color(0.88f, 0.62f, 0.52f), 0.08f, "Building", 0.7f);
         static Material Roof => StructureVisuals.Mat("clay_plaster", 1.4f, new Color(0.62f, 0.3f, 0.2f), 0.1f);
 
         static Material PaleStone => StructureVisuals.Mat("stacked_stone_wall", 1.4f, new Color(1.3f, 1.28f, 1.22f), 0.08f, "Building", 0.9f);
@@ -51,7 +51,7 @@ namespace Evolution.Game
             FaceFront(v); var tr = v.go.transform;
             var bark = StructureVisuals.Mat("rough_wood", 0.6f, new Color(0.5f, 0.4f, 0.32f));
             P(tr, PrimitiveType.Cylinder, bark, new Vector3(0, 2.2f, 2f), new Vector3(0.9f, 2.2f, 0.9f));
-            var leaf = StructureVisuals.Mat("clay_plaster", 2f, new Color(0.32f, 0.5f, 0.24f), 0.05f, "Building", 0.5f);
+            var leaf = StructureVisuals.Mat("clay_plaster", 2f, new Color(0.62f, 0.95f, 0.48f), 0.05f, "Building", 0.3f);
             for (int k = 0; k < 6; k++) P(tr, PrimitiveType.Sphere, leaf, new Vector3(Mathf.Cos(k) * 2.2f, 5.2f + (k % 2) * 0.8f, 2f + Mathf.Sin(k) * 2.2f), new Vector3(4.2f, 3f, 4.2f), default, false);
             P(tr, PrimitiveType.Cube, Slate, new Vector3(0.9f, 1.3f, 1.4f), new Vector3(1.2f, 0.8f, 0.05f), new Vector3(0, 0, 0));      // the slate on the trunk
             Person(tr, "Idle_Talking_Loop", new Vector3(0, 0, 1.0f), 180f);
@@ -159,8 +159,8 @@ namespace Evolution.Game
 
         void FishingFleet()
         {
-            if (!In(3, 10) || !SeaSpot(30f, out var sea, out var dir)) return;
-            var v = V("V5 the fishing fleet at the quay", 3, 10, () => tribe.ships > 0 || TestAll, new Vector3(sea.x, Sea, sea.y), 600f); if (v == null) return;
+            if (!In(3, 6) || !SeaSpot(30f, out var sea, out var dir)) return;
+            var v = V("V5 the fishing fleet at the quay", 3, 6, () => tribe.ships > 0 || TestAll, new Vector3(sea.x, Sea, sea.y), 600f); if (v == null) return;
             var tr = v.go.transform; tr.rotation = Quaternion.LookRotation(new Vector3(dir.y, 0, -dir.x));
             var hull = StructureVisuals.Mat("rough_wood", 1f, new Color(0.9f, 0.75f, 0.58f));
             Color[] paints = { new Color(0.15f, 0.35f, 0.6f), new Color(0.75f, 0.2f, 0.15f), new Color(0.9f, 0.85f, 0.75f), new Color(0.2f, 0.5f, 0.35f) };
@@ -222,9 +222,9 @@ namespace Evolution.Game
             var v = Place("V7 the observatory on the hill", 4, 10, () => tribe.observatory || TestAll, 60f, 260f, 10f); if (v == null) return;
             if (!Footprint(v, 8f, 8f)) return;
             FaceFront(v); var tr = v.go.transform;
-            P(tr, PrimitiveType.Cylinder, Whitewash, new Vector3(0, 3f, 0), new Vector3(9f, 3f, 9f));
+            P(tr, PrimitiveType.Cylinder, Whitewash, new Vector3(0, 2.2f, 0), new Vector3(9f, 2.2f, 9f));
             var dome = new GameObject("Dome").transform; dome.SetParent(tr, false); dome.localPosition = new Vector3(0, 6f, 0);
-            P(dome, PrimitiveType.Sphere, Metal(new Color(0.85f, 0.86f, 0.88f)), Vector3.zero, new Vector3(9f, 9f, 9f));
+            P(dome, PrimitiveType.Sphere, Paint(new Color(0.82f, 0.85f, 0.9f), 0.65f), Vector3.zero, new Vector3(9.2f, 9.2f, 9.2f));
             P(dome, PrimitiveType.Cube, Paint(new Color(0.22f, 0.24f, 0.28f), 0.3f), new Vector3(0, 2.2f, -3.3f), new Vector3(1.4f, 3.6f, 0.4f), new Vector3(38f, 0, 0), false);      // the open slit
             P(dome, PrimitiveType.Cylinder, Metal(new Color(0.2f, 0.22f, 0.25f)), new Vector3(0, 2.6f, -3.1f), new Vector3(0.5f, 1.6f, 0.5f), new Vector3(50f, 0, 0), false);      // the telescope
             P(tr, PrimitiveType.Cube, Planks, new Vector3(0, 1.1f, -4.52f), new Vector3(1.2f, 2.2f, 0.06f));
@@ -284,11 +284,11 @@ namespace Evolution.Game
         {
             var v = V("V10 the whole town watching the rocket", 5, 10, () => sim.InSkyWatch(tribe) || TestAll, G(tribe.home + new Vec2(-8f, 6f)), 400f); if (v == null) return;
             if (!Footprint(v, 8f, 8f)) return;
-            var tr = v.go.transform;
+            FaceFront(v); var tr = v.go.transform;
             for (int i = 0; i < 22; i++)
             {
                 float a = i * 2.399f, r = 2f + (i % 6) * 1.1f;
-                Person(tr, i % 5 == 0 ? "Idle_Talking_Loop" : "Idle_Loop", new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r), 20f + (i % 4) * 8f, i % 3 == 0);
+                Person(tr, i % 5 == 0 ? "Idle_Talking_Loop" : "Idle_Loop", new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r), (i % 4) * 8f - 12f, i % 3 == 0);
             }
             // the rocket climbing on its trail of smoke, far off over the sea
             var rocket = new GameObject("Rocket").transform; rocket.SetParent(tr, false);
@@ -299,17 +299,17 @@ namespace Evolution.Game
             var puffs = new List<Transform>();
             for (int s = 0; s < 14; s++) puffs.Add(P(tr, PrimitiveType.Sphere, smoke, Vector3.zero, Vector3.one * (2f + s * 0.4f), default, false).transform);
             // a screen for the moon walk, in the square
-            if (era >= 7) P(tr, PrimitiveType.Cube, Paint(new Color(0.25f, 0.3f, 0.35f), 0.8f), new Vector3(0, 3.5f, 12f), new Vector3(7f, 4f, 0.2f));
+            if (era >= 7) P(tr, PrimitiveType.Cube, Paint(new Color(0.25f, 0.3f, 0.35f), 0.8f), new Vector3(-9f, 3.5f, 10f), new Vector3(7f, 4f, 0.2f));
             float t = 0f;
             v.tick = dt =>
             {
                 t = Mathf.Repeat(t + dt * 0.08f, 1f);
-                var basePos = new Vector3(40f, 0, 160f);
-                var pos = basePos + new Vector3(t * 30f, t * t * 400f + 10f, t * 40f);
+                var basePos = new Vector3(12f, 0, 70f);
+                var pos = basePos + new Vector3(t * 10f, t * t * 120f + 6f, t * 12f);
                 rocket.localPosition = pos; rocket.localRotation = Quaternion.Euler(t * 25f, 0, -t * 15f);
-                for (int s = 0; s < puffs.Count; s++) { float u = Mathf.Max(0f, t - s * 0.02f); puffs[s].localPosition = basePos + new Vector3(u * 30f, u * u * 400f + 4f, u * 40f); }
+                for (int s = 0; s < puffs.Count; s++) { float u = Mathf.Max(0f, t - s * 0.02f); puffs[s].localPosition = basePos + new Vector3(u * 10f, u * u * 120f + 2f, u * 12f); }
             };
-            v.look = v.at + new Vector3(0, 30f, 60f); v.view = 70f;
+            v.look = L(v, new Vector3(0, 8f, 20f)); v.view = 40f;
         }
     }
 }

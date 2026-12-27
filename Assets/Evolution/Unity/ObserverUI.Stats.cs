@@ -18,7 +18,7 @@ namespace Evolution.Game
             float x = area.x;
             for (int i = 0; i < StatTabs.Length; i++)
             {
-                var lab = Loc.T(StatTabs[i]); float w = Mathf.Max(90, small.CalcSize(new GUIContent(lab)).x + 24);
+                var lab = Loc.T(StatTabs[i]); float w = Mathf.Max(90, GUI.skin.button.CalcSize(new GUIContent(lab)).x + 28);
                 if (GUI.Toggle(new Rect(x, area.y, w, 24), statTab == i, lab, "Button")) statTab = i;
                 x += w + 4;
             }

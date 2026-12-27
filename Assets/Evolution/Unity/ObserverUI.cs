@@ -1064,7 +1064,9 @@ namespace Evolution.Game
             var m = GUI.matrix;
             float angle = Mathf.Atan2(b.y - a.y, b.x - a.x) * Mathf.Rad2Deg;
             float len = (b - a).magnitude;
-            GUIUtility.RotateAroundPivot(angle, a);
+            // rotate about a in GUI space (RotateAroundPivot puts the pivot in the wrong place when the UI is scaled)
+            Vector3 p = m.inverse.MultiplyPoint(GUIUtility.GUIToScreenPoint(a));      // the pivot without clipping offsets, before the UI scale
+            GUI.matrix = m * Matrix4x4.Translate(p) * Matrix4x4.Rotate(Quaternion.Euler(0, 0, angle)) * Matrix4x4.Translate(-p);
             var old = GUI.color; GUI.color = c;
             GUI.DrawTexture(new Rect(a.x, a.y - width / 2, len, width), white);
             GUI.color = old;
