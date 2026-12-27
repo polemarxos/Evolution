@@ -37,6 +37,9 @@ namespace Evolution.Core
         /// <summary>Round seven (saved, v16): a hospital, the vaccine brought round, ships held in quarantine since.</summary>
         public bool hospital, vaccinated, quarantined;
         [NonSerialized] public long plagueUntil, quarantineUntil;
+        /// <summary>Round eight (saved, v17): the first bakery, tavern, street food and restaurant; the games and the family reunion.</summary>
+        public bool bakery, tavern, streetFood, restaurant;
+        [NonSerialized] public long gamesUntil, reunionUntil; [NonSerialized] public int reunionOf = -1; [NonSerialized] public bool reunionTold;
         [NonSerialized] public long expeditionUntil; [NonSerialized] public Vec2 expeditionTo; [NonSerialized] public bool expeditionReached;
         [NonSerialized] public long pilgrimUntil; [NonSerialized] public Vec2 pilgrimTo; [NonSerialized] public int pilgrimFrom = -1;
         public readonly List<Myth> myths = new List<Myth>();
@@ -909,6 +912,7 @@ namespace Evolution.Core
             chronicle.Add(world, EventKind.Death, $"{p.name} died of {cause}, {age}.", p);
             MaybeStatue(p);
             GreatDied(p);
+            PassOn(p);
             if (epidemic && (cause.Contains("fever") || cause.Contains("sick") || cause.Contains("plague"))) epidemicDead++;
             Remember(p);
             if (p.partnerId >= 0) { var partner = Get(p.partnerId); if (partner != null && partner.partnerId == p.id) partner.partnerId = -1; }
@@ -1015,6 +1019,7 @@ namespace Evolution.Core
                 YearlyBreeding();
                 YearlyRound6();
                 YearlyRound7();
+                YearlyRound8();
                 foreach (var t in tribes) if (!t.extinct) ChooseLeader(t);
             }
             membersMinute = -1;

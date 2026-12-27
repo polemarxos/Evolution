@@ -671,6 +671,51 @@ namespace Evolution.Game
             }, 900);
         }
 
+        /// <summary>A hurricane gust: a deep roar of wind that swells and howls through the trees and wires, then falls back.</summary>
+        public static AudioClip StormGust(int variant)
+        {
+            const float len = 5f;
+            var low = new Filter(140f, 160f); var mid = new Filter(420f, 260f); var howl = new Filter(780f + variant * 90f, 60f);
+            return Make("gust" + variant, len, (i, r) =>
+            {
+                float t = i / (float)Rate;
+                float env = Mathf.Sin(Mathf.Clamp01(t / len) * Mathf.PI); env *= env;
+                float wob = 1f + 0.35f * Mathf.Sin(t * (2.3f + variant)) + 0.2f * Mathf.Sin(t * 7.1f);
+                if (i % 512 == 0) howl.Set(700f + variant * 90f + 260f * Mathf.Sin(t * 0.9f + variant), 50f);
+                float n = Noise(r);
+                return (low.Run(n) * 3.2f + mid.Run(n) * 1.8f + howl.Run(n) * 4f * env) * env * wob;
+            }, 9100 + variant);
+        }
+
+        /// <summary>A cough: two or three dry barks with a rasp.</summary>
+        public static AudioClip Cough(int variant)
+        {
+            float len = 0.9f + variant * 0.25f; int barks = 2 + variant % 2;
+            var bp = new Filter(380f + variant * 70f, 420f); var hi = new Filter(1600f, 900f);
+            return Make("cough" + variant, len, (i, r) =>
+            {
+                float t = i / (float)Rate, gap = len / (barks + 0.6f), u = t % gap;
+                if (t > gap * barks) return 0f;
+                float env = u < 0.012f ? u / 0.012f : Mathf.Exp(-(u - 0.012f) * 18f);
+                float n = Noise(r);
+                return (bp.Run(n) * 2.6f + hi.Run(n) * 0.8f) * env;
+            }, 9200 + variant);
+        }
+
+        /// <summary>A farm tractor's diesel: a low knock that repeats, with a rattle on top (loops well at two seconds).</summary>
+        public static AudioClip Engine(bool big)
+        {
+            const float len = 2f; float rpm = big ? 17f : 24f;
+            var body = new Filter(big ? 70f : 95f, 60f); var rattle = new Filter(1100f, 700f);
+            return Make("engine" + big, len, (i, r) =>
+            {
+                float t = i / (float)Rate, u = (t * rpm) % 1f;
+                float knock = Mathf.Exp(-u * 9f);
+                float n = Noise(r);
+                return body.Run(n * knock) * 9f + rattle.Run(n) * 0.25f * (0.6f + knock) + Mathf.Sin(2f * Mathf.PI * rpm * 2f * t) * 0.15f;
+            }, 9300 + (big ? 1 : 0));
+        }
+
         /// <summary>A ship's horn: two low notes together, a deep steady blast of four seconds.</summary>
         public static AudioClip ShipHorn()
         {

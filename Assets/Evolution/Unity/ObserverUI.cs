@@ -162,6 +162,8 @@ namespace Evolution.Game
         public void ShowNow() { window = Window.Now; windowScroll = Vector2.zero; nowRefresh = 0f; }
         public void CloseWindow() { window = Window.None; }
         public void ShowGreats() { window = Window.Greats; }
+        public void ShowTimeline() { window = Window.History; historyAsLine = true; }
+        public void ShowFamily() { window = Window.FamilyTree; }
         public void ShowSettings() { window = Window.Settings; }
         public void ShowSaves() { window = Window.Saves; savesCache = null; }
 
@@ -746,6 +748,7 @@ namespace Evolution.Game
             var sel = Game.Selected;
             if (GUI.Button(new Rect(area.x, area.y, 260, 24), Loc.T(familyAround && sel != null ? "Showing: the selected person's family" : "Showing: everyone"), button)) familyAround = !familyAround;
             if (sel != null && GUI.Button(new Rect(area.x + 270, area.y, 150, 24), Loc.T("Watch them"), button)) { Game.Cam.Follow(true); window = Window.None; }
+            if (sel != null) GUI.Label(new Rect(area.x + 430, area.y + 3, area.width - 430, 22), FamilyHeader(sel), small);
             area = new Rect(area.x, area.y + 30, area.width, area.height - 30);
             IEnumerable<Person> pool = Sim.people;
             if (familyAround && sel != null) pool = FamilyAround(sel);
@@ -780,6 +783,8 @@ namespace Evolution.Game
                 if (p == Game.Selected) bg = new Color(0.75f, 0.6f, 0.2f);
                 GUI.DrawTexture(r, Tex2(bg));
                 string life = p.alive ? $"{(int)p.AgeYears}y" : $"† {(int)p.AgeYears}y";
+                if (Sim.greats.Any(g => g.personId == p.id)) life = "* " + life;
+                if (Sim.champions.Any(cc => cc.personId == p.id)) life = "° " + life;
                 if (GUI.Button(r, Loc.T($"{p.name}\n<size=9>{life}</size>"), new GUIStyle(small) { alignment = TextAnchor.MiddleCenter, richText = true, normal = { textColor = Color.white } }))
                     Game.Selected = p;
                 var partner = Sim.Get(p.partnerId);

@@ -631,6 +631,7 @@ namespace Evolution.Game
             var sh = sim.ShowingOf(near.id);
             int shk = sh != null ? sh.who * 100 + (int)sh.idea : -1;
             if (sh != null && shk != lastShowing && sim.world.minute > sh.until - 70) { lastShowing = shk; PlaySynth(SfxSynth.Cheer(2), WorldView.ToWorld(world, sh.at, 1.5f), 0.35f, 1.15f, 90f); Cheers++; }
+            RoundEightSounds(cp, near, home, dt, hour);
             // hooves on the road
             hoofTimer -= dt;
             if (hoofTimer <= 0f)
@@ -638,6 +639,58 @@ namespace Evolution.Game
                 hoofTimer = 2.4f;
                 if (Caravans.Shown > 0 && Caravans.FirstHooves && Caravans.FirstCaravan != Vector3.zero && (Caravans.FirstCaravan - cp).sqrMagnitude < 60f * 60f)
                     PlaySynth(SfxSynth.Hooves(near.era >= Era.MillsAndPrint), Caravans.FirstCaravan, 0.45f, Random.Range(0.95f, 1.05f), 60f);
+            }
+        }
+
+        float gustTimer, tollTimer, coughTimer, engineTimer, festTimer;
+        public static int Gusts, Tolls, Coughs, Engines, FestSounds;
+        /// <summary>Round seven and eight: hurricane gusts, the plague bell and coughing, tractor and combine engines, music
+        /// and cheers at the taverna, the harvest festival and the games.</summary>
+        void RoundEightSounds(Vector3 cp, Tribe near, Vector3 home, float dt, float hour)
+        {
+            if (world.minute < world.hurricaneUntil)
+            {
+                gustTimer -= dt;
+                if (gustTimer <= 0f) { gustTimer = Random.Range(2.5f, 4.5f); var a = Random.Range(0f, 6.283f); PlaySynth(SfxSynth.StormGust(Random.Range(0, 3)), cp + new Vector3(Mathf.Cos(a) * 15f, 4f, Mathf.Sin(a) * 15f), 0.75f, Random.Range(0.9f, 1.1f), 200f); Gusts++; }
+            }
+            bool plague = sim.Plague(near);
+            tollTimer -= dt;
+            if (plague && tollTimer <= 0f && hour > 7f && hour < 20f) { tollTimer = 9f; PlaySynth(SfxSynth.Bell(), home + Vector3.up * 8f, 0.3f, 0.62f, 220f); Tolls++; }
+            coughTimer -= dt;
+            if (coughTimer <= 0f)
+            {
+                coughTimer = Random.Range(4f, 9f);
+                Person sick = null; float sd = 40f * 40f;
+                foreach (var p in sim.Members(near.id))
+                {
+                    if (p.sickness < 0.25f && !plague) continue;
+                    var pw = WorldView.ToWorld(world, p.pos, 1.5f); float d = (pw - cp).sqrMagnitude;
+                    if (d < sd) { sd = d; sick = p; }
+                }
+                if (sick != null) { PlaySynth(SfxSynth.Cough(Random.Range(0, 3)), WorldView.ToWorld(world, sick.pos, 1.5f), 0.3f, sick.AgeYears < 12 ? 1.35f : sick.sex == Sex.Female ? 1.15f : 0.95f, 35f); Coughs++; }
+            }
+            // the town's scenes near the camera: engines in the fields, music at the taverna, cheers at the festival and the games
+            var al = AgeLife.Instance; if (al == null) return;
+            engineTimer -= dt; festTimer -= dt;
+            foreach (var v in al.Scenes)
+            {
+                if (v == null || v.go == null || !v.go.activeInHierarchy) continue;
+                float d2 = (v.look - cp).sqrMagnitude;
+                if (d2 > 90f * 90f) continue;
+                bool tractor = v.name.StartsWith("S28"), combine = v.name.StartsWith("S29");
+                if ((tractor || combine) && engineTimer <= 0f)
+                {
+                    var mover = v.go.transform.Find(tractor ? "Tractor" : "Combine");
+                    PlaySynth(SfxSynth.Engine(combine), mover != null ? mover.position : v.look, 0.55f, Random.Range(0.97f, 1.03f), 80f); engineTimer = 1.95f; Engines++;
+                }
+                if (festTimer <= 0f && (v.name.StartsWith("T2 ") || v.name.StartsWith("S27") || v.name.StartsWith("T15") || v.name.StartsWith("T11") || v.name.StartsWith("T12")))
+                {
+                    festTimer = Random.Range(3.5f, 6f);
+                    int inst = near.era <= Era.NewStoneAge ? 0 : near.era <= Era.IronAge ? 1 : near.era <= Era.MillsAndPrint ? 2 : near.era <= Era.EnginesAndWires ? 3 : near.era <= Era.Information ? 4 : 5;
+                    if (v.name.StartsWith("T2 ") || v.name.StartsWith("S27")) PlaySynth(SfxSynth.Tune(inst, Random.Range(0, 3)), v.look, 0.35f, 1f, 60f);
+                    else PlaySynth(SfxSynth.Cheer(Random.Range(0, 3)), v.look, 0.5f, Random.Range(0.95f, 1.05f), 120f);
+                    FestSounds++;
+                }
             }
         }
 

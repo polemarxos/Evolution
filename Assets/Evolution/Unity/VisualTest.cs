@@ -2370,7 +2370,7 @@ namespace Evolution.Game
                     Place(cam, world, tA.home + new Vec2(-20f, -20f), 12f, tA.home, 0f);
                     for (int i = 0; i < 3; i++) yield return null;
                     yield return AgeGrid(g, cam, tag0, era0 == Era.BronzeAge ? 2 : 3, era0 == Era.BronzeAge ? 2 : 4);
-                    if (era0 == Era.MillsAndPrint) { tA.coins = true; tA.library = true; tA.plays = 3; Place(cam, world, tA.home + new Vec2(-20f, -20f), 12f, tA.home, 0f); yield return new WaitForSecondsRealtime(3f); yield return AgeGrid(g, cam, "mills_round6", 2, 5, 12, "R"); Place(cam, world, tA.home + new Vec2(-20f, -20f), 12f, tA.home, 0f); yield return new WaitForSecondsRealtime(2f); Simulation.TestPlague = true; tA.hospital = true; yield return AgeGrid(g, cam, "mills_round7", 2, 6, 12, "S"); Simulation.TestPlague = false; }
+                    if (era0 == Era.MillsAndPrint) { tA.coins = true; tA.library = true; tA.plays = 3; Place(cam, world, tA.home + new Vec2(-20f, -20f), 12f, tA.home, 0f); yield return new WaitForSecondsRealtime(3f); yield return AgeGrid(g, cam, "mills_round6", 2, 5, 12, "R"); Place(cam, world, tA.home + new Vec2(-20f, -20f), 12f, tA.home, 0f); yield return new WaitForSecondsRealtime(2f); Simulation.TestPlague = true; tA.hospital = true; yield return AgeGrid(g, cam, "mills_round7", 2, 6, 12, "S"); Simulation.TestPlague = false; Place(cam, world, tA.home + new Vec2(-20f, -20f), 12f, tA.home, 0f); yield return new WaitForSecondsRealtime(2f); Simulation.TestGames = true; tA.bakery = tA.tavern = tA.streetFood = true; yield return AgeGrid(g, cam, "mills_round8", 1, 10, 15, "T"); Simulation.TestGames = false; }
                 }
                 yield return CityShot("21b_steam_town", Era.Industry, 20000f, 0.9f, 11f, 70f, 170f);
                 { var keepI = (cam.transform.position, cam.transform.rotation); yield return AgeGrid(g, cam, "industry", 5, 5); cam.transform.SetPositionAndRotation(keepI.Item1, keepI.Item2); yield return new WaitForSecondsRealtime(3f);
@@ -2446,7 +2446,7 @@ namespace Evolution.Game
                     else log.AppendLine("no steamer on the trade road");
                 }
                 yield return CityShot("22_modern_city", Era.Modern, 150000f, 0.5f, 15f, 110f, 260f);
-                { var keepC = (cam.transform.position, cam.transform.rotation); yield return AgeGrid(g, cam, "modern", 7, 7); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); yield return new WaitForSecondsRealtime(3f); yield return AgeGrid(g, cam, "modern_round6", 4, 9, 12, "R"); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); yield return new WaitForSecondsRealtime(2f); yield return AgeGrid(g, cam, "modern_round7", 7, 10, 12, "S"); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); }
+                { var keepC = (cam.transform.position, cam.transform.rotation); yield return AgeGrid(g, cam, "modern", 7, 7); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); yield return new WaitForSecondsRealtime(3f); yield return AgeGrid(g, cam, "modern_round6", 4, 9, 12, "R"); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); yield return new WaitForSecondsRealtime(2f); yield return AgeGrid(g, cam, "modern_round7", 7, 10, 12, "S"); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); yield return new WaitForSecondsRealtime(2f); Simulation.TestGames = true; yield return AgeGrid(g, cam, "modern_round8", 1, 10, 15, "T"); Simulation.TestGames = false; cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); }
                 yield return StreetExtras("67");
                 yield return TransportShots("65");
                 yield return StreetShot("62a_street_modern");
@@ -2696,6 +2696,16 @@ namespace Evolution.Game
                 for (int i = 0; i < 3; i++) yield return null;
                 log.AppendLine($"31d: thumbnail {System.IO.File.Exists(System.IO.Path.Combine(g.SaveDir, "Test save.evo.jpg"))}");
                 yield return Shot("31d_saves");
+                // 31e: the timeline (a champion made up if there are none), 31f: the family tree with its header
+                if (sim.champions.Count == 0) { var cp = sim.people.FirstOrDefault(p => p.alive && p.IsAdult); if (cp != null) sim.champions.Add(new Champion { personId = cp.id, name = cp.name, tribe = cp.tribe, year = Mathf.Max(1, world.Year - 3), sport = "foot race" }); }
+                g.UI.ShowTimeline();
+                for (int i = 0; i < 3; i++) yield return null;
+                log.AppendLine($"31e: timeline marks {sim.chronicle.keep.Count} kept, {sim.champions.Count} champions");
+                yield return Shot("31e_timeline");
+                g.Selected = sim.people.Where(p => p.alive && p.IsAdult).OrderByDescending(p => p.ageDays).FirstOrDefault();
+                g.UI.ShowFamily();
+                for (int i = 0; i < 3; i++) yield return null;
+                yield return Shot("31f_family");
                 g.UI.SetHidden(true); g.Selected = null;
             }
 

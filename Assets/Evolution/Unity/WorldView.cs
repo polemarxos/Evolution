@@ -792,7 +792,7 @@ namespace Evolution.Game
                 if (on) fs.transform.localPosition = new Vector3(0f, -0.6f + sFlood * 3.8f, 0f);
             }
             if (RiverMaterial != null) RiverMaterial.SetColor("_Color", Color.Lerp(new Color(0.07f, 0.22f, 0.18f, 1f), new Color(0.24f, 0.18f, 0.1f, 1f), Mathf.Clamp01(sFlood * 2f)));
-            WaterMaterial.SetFloat("_WaveScale", world.storm ? 2.2f : 1.6f);
+            WaterMaterial.SetFloat("_WaveScale", world.minute < world.hurricaneUntil ? 3f : world.storm ? 2.2f : 1.6f);
             UpdateWeatherGlobals(k);
         }
 
@@ -950,7 +950,7 @@ namespace Evolution.Game
         void UpdateWeatherGlobals(float k)
         {
             sWind = Mathf.Lerp(sWind, world.wind, k); sWet = Mathf.Lerp(sWet, world.wet, k);
-            Shader.SetGlobalFloat("_EvoWind", sWind);
+            Shader.SetGlobalFloat("_EvoWind", sWind * (world.minute < world.hurricaneUntil ? 1.35f : 1f));      // the trees bend low in a hurricane
             Shader.SetGlobalVector("_EvoWindDir", new Vector4(Mathf.Cos(world.windDir), 0, Mathf.Sin(world.windDir), 0));
             Shader.SetGlobalFloat("_EvoWet", sWet);
             Shader.SetGlobalFloat("_EvoRainNow", world.raining && !(world.TemperatureAt(world.caveEntrance) < 0.5f) || TestPuddleRain ? (world.storm ? 1f : 0.6f) : 0f);      // rain (not snow) falling now: rings in the puddles
@@ -1049,6 +1049,8 @@ namespace Evolution.Game
             float day = Mathf.Clamp01(Mathf.InverseLerp(-6f, 12f, elevation));
             float dusk = Mathf.Clamp01(1f - Mathf.Abs(elevation - 4f) / 14f);
             float cloud = world.raining ? (world.storm ? 0.75f : 0.5f) : 0f;
+            bool hurricane = world.minute < world.hurricaneUntil && world.raining;
+            if (hurricane) cloud = 0.92f;
 
             Color sunCol = Color.Lerp(new Color(1f, 0.55f, 0.3f), new Color(1f, 0.96f, 0.88f), Mathf.InverseLerp(0, 30, elevation));
             sun.color = sunCol;
@@ -1060,6 +1062,7 @@ namespace Evolution.Game
             Color horizon = Color.Lerp(new Color(0.03f, 0.04f, 0.08f), new Color(0.72f, 0.82f, 0.93f), day);
             horizon = Color.Lerp(horizon, new Color(0.95f, 0.5f, 0.3f), dusk * 0.7f);
             Color grey = Color.Lerp(new Color(0.05f, 0.05f, 0.06f), new Color(0.55f, 0.57f, 0.6f), day);
+            if (hurricane) grey = new Color(grey.r * 0.42f, grey.g * 0.5f, grey.b * 0.47f);      // the green-black sky of a hurricane
             zenith = Color.Lerp(zenith, grey, cloud); horizon = Color.Lerp(horizon, grey * 1.1f, cloud);
             if (flash > 0) { zenith += Color.white * flash * 0.6f; horizon += Color.white * flash * 0.6f; }
             SkyMaterial.SetColor("_Zenith", zenith);
@@ -1137,6 +1140,15 @@ namespace Evolution.Game
             {
                 var em = rain.emission;
                 if (rainIsSnow) em.rateOverTime = world.storm ? 3200f : 900f;
+                else
+                {
+                    // a storm drives the rain sideways; a hurricane in sheets
+                    em.rateOverTime = hurricane ? 9000f : world.storm ? 4500f : 3000f;
+                    var vel = rain.velocityOverLifetime;
+                    float gust = hurricane ? 16f : world.storm ? 7f : 2f;
+                    vel.x = new ParticleSystem.MinMaxCurve(Mathf.Cos(world.windDir) * gust); vel.z = new ParticleSystem.MinMaxCurve(Mathf.Sin(world.windDir) * gust);
+                    vel.y = new ParticleSystem.MinMaxCurve(hurricane ? -24f : -28f);
+                }
                 if (rainIsSnow)
                 {
                     var vel = rain.velocityOverLifetime;
@@ -1168,6 +1180,7 @@ namespace Evolution.Game
                 fx.fogFalloff = Mathf.Lerp(Mathf.Lerp(0.012f, 0.045f, mist), 0.02f, Mathf.Max(bank, blizzard ? 1f : 0f));
                 // sea fog and dawn mist come in banks that roll with the wind, not as an even grey
                 fx.fogBanks = Mathf.Clamp01(Mathf.Max(bank, mist * 0.8f)) * (blizzard ? 0f : 1f);
+                if (hurricane) { fx.fogBanks = 0f; fx.fogDensity = 0.0011f; fx.fogFalloff = 0.02f; }      // driving rain, not a fog bank
                 float drift = Time.unscaledDeltaTime * Mathf.Min(EvolutionGame.Instance != null ? EvolutionGame.Instance.CurrentSpeed() : 1f, 60f) * (1.2f + world.wind * 5f);
                 fx.fogDrift += new Vector2(-0.8f, -0.6f) * drift;
                 if (fx.fogDrift.sqrMagnitude > 1e8f) fx.fogDrift = Vector2.zero;

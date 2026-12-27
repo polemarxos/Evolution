@@ -12,7 +12,7 @@ namespace Evolution.Core
     public static class SaveGame
     {
         const int Magic = 0x45564F31;   // "EVO1"
-        const int Version = 16;
+        const int Version = 17;
 
         public class Info
         {
@@ -126,6 +126,12 @@ namespace Evolution.Core
                     w.Write(g.personId); w.Write(g.name ?? ""); w.Write(g.female); w.Write(g.tribe); w.Write(g.year); w.Write(g.born); w.Write(g.died); w.Write(g.skin); w.Write(g.hair);
                     w.Write(g.ideas.Count); foreach (var i in g.ideas) w.Write((int)i);
                 }
+                // v17: food firsts, the champions of the games, the timeline of big events
+                foreach (var t in sim.tribes) { w.Write(t.bakery); w.Write(t.tavern); w.Write(t.streetFood); w.Write(t.restaurant); }
+                w.Write(sim.champions.Count);
+                foreach (var c in sim.champions) { w.Write(c.personId); w.Write(c.tribe); w.Write(c.year); w.Write(c.name ?? ""); w.Write(c.sport ?? ""); w.Write(c.female); }
+                w.Write(sim.chronicle.keep.Count);
+                foreach (var e in sim.chronicle.keep) { w.Write(e.minute); w.Write(e.year); w.Write(e.day); w.Write((byte)e.kind); w.Write(e.text); w.Write(e.personId); WriteVec(w, e.where); }
                 // v13: faith, statues and monuments, the sea wall; floods so far
                 w.Write(world.floodCount);
                 foreach (var t in sim.tribes)
@@ -356,6 +362,16 @@ namespace Evolution.Core
                         sim.greats.Add(g);
                     }
                 }
+                sim.champions.Clear(); sim.chronicle.keep.Clear();
+                if (version >= 17)
+                {
+                    foreach (var t in sim.tribes) { t.bakery = r.ReadBoolean(); t.tavern = r.ReadBoolean(); t.streetFood = r.ReadBoolean(); t.restaurant = r.ReadBoolean(); }
+                    int nc2 = r.ReadInt32();
+                    for (int i = 0; i < nc2; i++) sim.champions.Add(new Champion { personId = r.ReadInt32(), tribe = r.ReadInt32(), year = r.ReadInt32(), name = r.ReadString(), sport = r.ReadString(), female = r.ReadBoolean() });
+                    int nk = r.ReadInt32();
+                    for (int i = 0; i < nk; i++) sim.chronicle.keep.Add(new ChronicleEntry { minute = r.ReadInt64(), year = r.ReadInt32(), day = r.ReadInt32(), kind = (EventKind)r.ReadByte(), text = r.ReadString(), personId = r.ReadInt32(), where = ReadVec(r) });
+                }
+                else foreach (var e in sim.chronicle.entries) if (Chronicle.Keeps(e.kind)) sim.chronicle.keep.Add(e);      // an old save: what is left of the chronicle
                 if (version >= 13) world.floodCount = r.ReadInt32();
                 if (version >= 13)
                     foreach (var t in sim.tribes)

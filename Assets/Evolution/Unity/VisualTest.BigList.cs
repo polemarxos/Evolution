@@ -822,6 +822,7 @@ namespace Evolution.Game
                 for (int i = 0; i < 4; i++) yield return null;
                 log.AppendLine($"73b: storm {world.storm}, wind {world.wind:0.00}, rain {world.raining}");
                 yield return Shot("73b_hurricane");
+                log.AppendLine($"73b sounds: gusts {AudioManager.Gusts}, coughs {AudioManager.Coughs}, tolls {AudioManager.Tolls}");
             }
             world.hurricaneUntil = 0; world.storm = false; world.raining = false; world.wind = 0.2f;
             for (int i = 0; i < 4; i++) yield return null;
@@ -840,11 +841,15 @@ namespace Evolution.Game
                 if (al0 != null && !AgeLife.Building && al0.Scenes.Any(v => v != null && v.go != null && v.lo >= lo && v.lo <= hi)) break;
             }
             var oc = cam.GetComponent<ObserverCamera>(); if (oc != null) { oc.Follow(false); oc.Director = false; oc.enabled = false; }
+            // late morning, dry and clear: the light the game is graded for (early or late light washed the grids out)
+            bool keepRain = world.raining; float keepFog = world.fog;
+            SetHour(world, 10.5f); world.raining = false; world.fog = 0f;
+            yield return null;
             float fov0 = cam.fieldOfView; cam.fieldOfView = 55f;
             var al = AgeLife.Instance;
             if (al == null || al.Scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes (built {AgeLife.Built})"); AgeLife.TestAll = false; yield break; }
             // only the scenes new in this age (the older ones were seen in the grids before)
-            var scenes = al.Scenes.Where(v => ((v.lo >= lo && v.lo <= hi) || (only == "S" && lo >= 7 && v.name.StartsWith("S22"))) && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") && !v.name.StartsWith("S") : v.name.StartsWith(only))).ToList();
+            var scenes = al.Scenes.Where(v => ((v.lo >= lo && v.lo <= hi) || (only == "S" && lo >= 7 && v.name.StartsWith("S22")) || (only == "T" && v.hi >= lo && v.lo <= hi)) && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") && !v.name.StartsWith("S") && !v.name.StartsWith("T") : v.name.StartsWith(only))).ToList();
             if (scenes.Count > maxTiles) scenes = scenes.GetRange(0, maxTiles);
             if (scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes of ages {lo}-{hi} (built {AgeLife.Built})"); AgeLife.TestAll = false; cam.fieldOfView = fov0; yield break; }
             const int tw = 480, th = 270, cols = 5;
@@ -870,6 +875,15 @@ namespace Evolution.Game
                 var dr = v.go.GetComponentInChildren<Driver>(); if (dr != null) look = dr.transform.position + Vector3.up * 1.2f;
                 if (float.IsNaN(look.x + look.y + look.z) || Mathf.Abs(look.x) > 1e5f || Mathf.Abs(look.z) > 1e5f) { names.AppendLine($"  {v.name}: bad position {look}"); continue; }
                 Vector3 from = look - dir * v.view * 0.6f + Vector3.up * v.view * 0.25f;
+                // up out of the grass, and over any rise of the ground between the camera and the scene
+                from.y = Mathf.Max(from.y, world.HeightAt(new Vec2(from.x, from.z)) + 1.8f);
+                for (int up = 0; up < 10; up++)
+                {
+                    bool hidden = false;
+                    for (int k = 1; k < 6 && !hidden; k++) { var q = Vector3.Lerp(from, look, k / 6f); hidden = world.HeightAt(new Vec2(q.x, q.z)) + 0.9f > q.y; }
+                    if (!hidden) break;
+                    from.y += 1.5f;
+                }
                 LookAt(cam, world, look, from);
                 Debug.Log($"[VT] tile {tag} {v.name} look {look} from {cam.transform.position}");
                 v.go.SetActive(true);
@@ -897,6 +911,7 @@ namespace Evolution.Game
             log.AppendLine($"agelife {tag}: {scenes.Count} scenes of {AgeLife.Built} built, shown {AgeLife.Shown}\n{names}");
             File.WriteAllText(Path.Combine(dir, "report.txt"), log.ToString());
             AgeLife.TestAll = false; cam.fieldOfView = fov0;
+            world.raining = keepRain; world.fog = keepFog;
         }
     }
 }

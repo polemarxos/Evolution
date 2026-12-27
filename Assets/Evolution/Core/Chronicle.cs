@@ -22,6 +22,9 @@ namespace Evolution.Core
         public readonly List<ChronicleEntry> entries = new List<ChronicleEntry>();
         public readonly List<(int year, int population, int ideas)> census = new List<(int, int, int)>();
         public event Action<ChronicleEntry> OnEntry;
+        /// <summary>The big events, kept for the whole game for the timeline (saved, v17; the chronicle itself drops its oldest).</summary>
+        public readonly List<ChronicleEntry> keep = new List<ChronicleEntry>();
+        public static bool Keeps(EventKind k) => k == EventKind.Milestone || k == EventKind.War || k == EventKind.Danger;
 
         public void Add(World w, EventKind kind, string text, Person p = null, Vec2? where = null)
         {
@@ -32,6 +35,7 @@ namespace Evolution.Core
             };
             entries.Add(e);
             if (entries.Count > 5000) entries.RemoveRange(0, 1000);
+            if (Keeps(kind)) { keep.Add(e); if (keep.Count > 1500) keep.RemoveRange(0, 300); }
             OnEntry?.Invoke(e);
         }
     }

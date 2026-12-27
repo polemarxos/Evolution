@@ -130,6 +130,7 @@ namespace Evolution.Game
             yield return WinterSmoke; yield return Caravan; yield return Juggler; yield return Maypole; yield return Shearing;
             foreach (var b in Round6Builders()) yield return b;
             foreach (var b in Round7Builders()) yield return b;
+            foreach (var b in Round8Builders()) yield return b;
             foreach (var b in ModernBuilders()) yield return b;
             foreach (var b in SkyBuilders()) yield return b;
         }

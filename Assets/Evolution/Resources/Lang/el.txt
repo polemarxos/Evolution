@@ -2153,3 +2153,78 @@ The soldiers of {0} walk home.	Οι στρατιώτες της φυλής {0} �
 A play tonight: masked actors tell the old story, and the whole town has come to watch.	Παράσταση απόψε: ηθοποιοί με μάσκες λένε την παλιά ιστορία, και όλη η πόλη ήρθε να δει.
 {0} tears across the island.	Ο τυφώνας {0} σαρώνει το νησί.
 The great storm tears across the island.	Η μεγάλη καταιγίδα σαρώνει το νησί.
+Come here, little {0}. Sit with grandma while your mother works.	Έλα εδώ, μικρή μου/μικρέ μου {0}. Κάτσε με τη γιαγιά όσο δουλεύει η μαμά σου.
+Come here, little {0}. Sit with grandpa while your mother works.	Έλα εδώ, μικρή μου/μικρέ μου {0}. Κάτσε με τον παππού όσο δουλεύει η μαμά σου.
+Careful, {0}! Stay where grandma can see you.	Πρόσεχε, {0}! Μείνε εκεί που σε βλέπει η γιαγιά.
+Careful, {0}! Stay where grandpa can see you.	Πρόσεχε, {0}! Μείνε εκεί που σε βλέπει ο παππούς.
+Mother's things are mine to keep now. Her house, her tools, her ways.	Τα πράγματα της μάνας είναι δικά μου τώρα. Το σπίτι της, τα εργαλεία της, ο τρόπος της.
+Father's things are mine to keep now. His house, his tools, his ways.	Τα πράγματα του πατέρα είναι δικά μου τώρα. Το σπίτι του, τα εργαλεία του, ο τρόπος του.
+Inherited the home and tools of {0}.	Κληρονόμησε το σπίτι και τα εργαλεία του/της {0}.
+from {0}, my mother	από τη μητέρα μου, {0}
+from {0}, my father	από τον πατέρα μου, {0}
+The house of {0} passed to {1}, her eldest, with her tools{2}.	Το σπίτι της {0} πέρασε στο μεγαλύτερο παιδί της, {1}, μαζί με τα εργαλεία της{2}.
+The house of {0} passed to {1}, his eldest, with his tools{2}.	Το σπίτι του {0} πέρασε στο μεγαλύτερο παιδί του, {1}, μαζί με τα εργαλεία του{2}.
+ and the secrets of {0}	 και τα μυστικά της τέχνης: {0}
+The whole family of {0} came together for a feast: {1} children, grandchildren and great-grandchildren round one table.	Όλη η οικογένεια του/της {0} μαζεύτηκε για γιορτή: {1} παιδιά, εγγόνια και δισέγγονα γύρω από ένα τραπέζι.
+The whole family came home for a feast: {0} of them.	Όλη η οικογένεια ήρθε στο σπίτι για γιορτή: {0} άτομα.
+Look at you all. All of you came from two people in a cave... well, from me, at least.	Κοιτάξτε σας όλους. Όλοι βγήκατε από δυο ανθρώπους σε μια σπηλιά... ή τουλάχιστον από μένα.
+The whole family is here! {0} is so happy.	Είναι όλη η οικογένεια εδώ! Ο/Η {0} είναι τόσο χαρούμενος/η.
+Pass the bread! And tell that story again, the one about the bear.	Δώσε μου το ψωμί! Και πες πάλι εκείνη την ιστορία, με την αρκούδα.
+The first bakery in {0}: before dawn the baker lights the big oven, and the whole street smells of bread.	Ο πρώτος φούρνος στη φυλή {0}: πριν ξημερώσει ο φούρναρης ανάβει τον μεγάλο φούρνο, και μυρίζει ψωμί όλος ο δρόμος.
+A tavern opened in {0}: wine from the barrel, olives and bread, and singing late into the night.	Άνοιξε ταβέρνα στη φυλή {0}: κρασί από το βαρέλι, ελιές και ψωμί, και τραγούδι ως αργά τη νύχτα.
+Food sellers fill the squares of {0}: grilled meat, roasted chestnuts and hot pies, eaten standing up.	Πωλητές φαγητού γεμίζουν τις πλατείες της φυλής {0}: ψητό κρέας, καψαλιστά κάστανα και ζεστές πίτες, που τρώγονται όρθιοι.
+The first restaurant in {0}: white tablecloths, a menu to choose from and waiters in black.	Το πρώτο εστιατόριο στη φυλή {0}: λευκά τραπεζομάντιλα, κατάλογος για να διαλέξεις και σερβιτόροι στα μαύρα.
+Meat from the fire, berries, and the marrow from the bones.	Κρέας από τη φωτιά, μούρα, και το μεδούλι από τα κόκαλα.
+Roasted roots in the ashes. Hot! Blow on them.	Ψητές ρίζες στη στάχτη. Καίνε! Φύσα τες.
+Porridge of grain and milk, and the cheese is good this year.	Χυλός από σιτάρι και γάλα, και το τυρί είναι καλό φέτος.
+Flat bread from the hot stones, and a stew in the clay pot.	Πλακωτό ψωμί από τις καυτές πέτρες, και φαγητό στο πήλινο τσουκάλι.
+Bread, olives, cheese and a little wine. A good table.	Ψωμί, ελιές, τυρί και λίγο κρασί. Καλό τραπέζι.
+Lentil soup and bread, figs after. Like every day, and good.	Φακές και ψωμί, σύκα μετά. Όπως κάθε μέρα, και καλά.
+A pie from the baker and a jug of ale.	Μια πίτα από τον φούρνο και μια κανάτα μπίρα.
+Pork and beans, and bread with butter.	Χοιρινό με φασόλια, και ψωμί με βούτυρο.
+Tinned peas and fried fish, and tea with sugar.	Αρακάς από κονσέρβα και τηγανητό ψάρι, και τσάι με ζάχαρη.
+Sunday roast with potatoes. The whole family at the table.	Κυριακάτικο ψητό με πατάτες. Όλη η οικογένεια στο τραπέζι.
+Pasta again? Fine, with plenty of cheese.	Πάλι μακαρόνια; Εντάξει, με πολύ τυρί.
+Takeaway tonight, nobody wants to cook.	Απόψε απ' έξω, κανείς δεν θέλει να μαγειρέψει.
+Fresh greens from the tower farm and bread from the printer.	Φρέσκα λαχανικά από τον πύργο-αγρόκτημα και ψωμί από τον εκτυπωτή.
+Grown meat, they say it tastes the same. It does.	Κρέας από εργαστήριο, λένε πως έχει την ίδια γεύση. Έχει.
+Come on, {0}, wrestle me! First one on his back loses.	Έλα, {0}, πάλεψε μαζί μου! Όποιος πέσει ανάσκελα χάνει.
+I'll throw you down this time, {0}!	Αυτή τη φορά θα σε ρίξω κάτω, {0}!
+Race you to the big tree, {0}! Go!	Τρέχουμε ως το μεγάλο δέντρο, {0}! Πάμε!
+Faster, faster! I'm winning!	Πιο γρήγορα, πιο γρήγορα! Κερδίζω!
+Won the {0} at the games of {1}.	Νίκησε στο αγώνισμα «{0}» στους αγώνες της φυλής {1}.
+The gold medal! My hands are shaking. Everyone is cheering for me!	Το χρυσό μετάλλιο! Τρέμουν τα χέρια μου. Όλοι με επευφημούν!
+The olive crown is mine! They will sing my name tonight.	Ο κότινος είναι δικός μου! Απόψε θα τραγουδούν το όνομά μου.
+The games of {0}, with athletes from {1} peoples: {2} won the {3} and {4}.	Οι αγώνες της φυλής {0}, με αθλητές από {1} λαούς: ο/η {2} νίκησε στο αγώνισμα «{3}» και πήρε {4}.
+At the games of {0}, {1} won the {2} and {3}.	Στους αγώνες της φυλής {0}, ο/η {1} νίκησε στο αγώνισμα «{2}» και πήρε {3}.
+the gold medal	το χρυσό μετάλλιο
+the crown of olive leaves	το στεφάνι από κλαδί ελιάς
+foot race	δρόμος
+wrestling	πάλη
+stone throw	ρίψη λίθου
+chariot race	αρματοδρομία
+javelin	ακόντιο
+long jump	άλμα εις μήκος
+horse race	ιπποδρομία
+archery	τοξοβολία
+hundred metres	100 μέτρα
+marathon	μαραθώνιος
+high jump	άλμα εις ύψος
+swimming	κολύμβηση
+football final	τελικός ποδοσφαίρου
+low-gravity high jump	άλμα εις ύψος σε χαμηλή βαρύτητα
+drone race	αγώνας drone
+Timeline	Χρονολόγιο
+Year by year	Χρονιά προς χρονιά
+The timeline of the world	Το χρονολόγιο του κόσμου
+Firsts	Πρωτιές
+Wars	Πόλεμοι
+Disasters	Καταστροφές
+The games	Οι αγώνες
+Nothing of this kind has happened yet.	Δεν έχει συμβεί ακόμα τίποτα τέτοιο.
+{0}: the first anywhere to master {1}.	{0}: ο πρώτος άνθρωπος πουθενά που κατέκτησε: {1}.
+{0} won the {1} at the games of {2}.	Ο/Η {0} νίκησε στο αγώνισμα «{1}» στους αγώνες της φυλής {2}.
+{0}: {1} children, {2} living descendants.	{0}: {1} παιδιά, {2} ζωντανοί απόγονοι.
+One of the great minds.	Ένα από τα μεγάλα μυαλά.
+Champion at the games {0} times.	Πρωταθλητής/τρια στους αγώνες {0} φορές.
+{0} grandparents known.	{0} γνωστοί παππούδες και γιαγιάδες.

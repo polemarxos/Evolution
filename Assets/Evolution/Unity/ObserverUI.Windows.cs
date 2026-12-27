@@ -26,7 +26,15 @@ namespace Evolution.Game
 
         void HistoryWindow(float W, float H)
         {
-            var area = CenterWindow(W, H, 760, H * 0.8f, "The story so far (newest year first)");
+            var area = CenterWindow(W, H, historyAsLine ? Mathf.Min(W - 40, 1100) : 760, H * 0.8f, historyAsLine ? "The timeline of the world" : "The story so far (newest year first)");
+            {
+                string a1 = Loc.T("Timeline"), a2 = Loc.T("Year by year");
+                float w1 = Mathf.Max(90, button.CalcSize(new GUIContent(a1)).x + 14), w2 = Mathf.Max(110, button.CalcSize(new GUIContent(a2)).x + 14);
+                if (GUI.Button(new Rect(area.x, area.y, w1, 24), a1, historyAsLine ? buttonOn : button)) historyAsLine = true;
+                if (GUI.Button(new Rect(area.x + w1 + 6, area.y, w2, 24), a2, historyAsLine ? button : buttonOn)) historyAsLine = false;
+                area = new Rect(area.x, area.y + 30, area.width, area.height - 30);
+            }
+            if (historyAsLine) { TimelineLine(area); return; }
             GUILayout.BeginArea(area);
             GUILayout.BeginHorizontal();
             if (GUILayout.Button(Loc.T("Write the history book"), button, GUILayout.Width(Loc.W(Loc.T("Write the history book"), button, 190))))

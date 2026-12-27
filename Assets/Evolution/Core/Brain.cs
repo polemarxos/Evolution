@@ -140,7 +140,7 @@ namespace Evolution.Core
                 Item carried = BestCarriedFood(p);
                 if (carried != Item.None) Add(p.hunger * 1.5f + starving, ActionKind.Eat, p.pos, "Hungry. I have food.", 5, item: carried);
                 else if (distHome < 400 && BestStoreFood(p, tribe) != Item.None && p.hunger > 0.45f)
-                    Add(p.hunger * 1.45f + starving, ActionKind.Eat, tribe.home, "Hungry. There is food at home.", 5);
+                    Add(p.hunger * 1.45f + starving, ActionKind.Eat, tribe.home, distHome < 60 && (world.HourOfDay is >= 7f and < 9f or >= 12f and < 14f or >= 18.5f and < 21f) ? MealOf(tribe.era, p.id + world.Day) : "Hungry. There is food at home.", 5);
                 else if (town)
                     Add(p.hunger * 1.4f, ActionKind.Eat, tribe.home, "Hungry. Home to eat.", 5);
                 else if (canWork && (!night || p.hunger > 0.85f))
@@ -423,6 +423,8 @@ namespace Evolution.Core
                     }
                 }
             }
+            // round eight: grandparents, the family reunion, the young at their sport
+            ElderLife(p, tribe, distHome, Add); ReunionLife(p, tribe, distHome, Add); SportLife(p, tribe, distHome, Add);
             // a ceremony at home: a chief named, a crown, an election
             if (InCeremony(tribe) && !IsAsleep(p) && distHome < 600 && p.AgeYears >= 4f && p.hunger < 0.85f)
             {
