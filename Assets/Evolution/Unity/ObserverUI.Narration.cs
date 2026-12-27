@@ -78,7 +78,7 @@ namespace Evolution.Game
         void Narration(float W, float H)
         {
             if (Event.current.type == EventType.Layout) NarrationFeed();
-            float dt = Event.current.type == EventType.Repaint ? Time.unscaledDeltaTime : 0f;
+            float dt = Event.current.type == EventType.Repaint ? Mathf.Min(Time.unscaledDeltaTime, 0.1f) : 0f;      // (a hitch, or a slow test machine, must not skip the line)
             if (narrNow == null)
             {
                 narrGap -= dt;
