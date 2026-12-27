@@ -170,7 +170,7 @@ namespace Evolution.Game
                             CreatureView.TestExpression = e + 1;
                             for (int i = 0; i < 6; i++) yield return null;
                             g.Creatures.FaceView(best, out bf, out bfw);
-                            cp = bf + bfw * 0.8f + Vector3.up * 0.03f;
+                            cp = bf + bfw * 0.5f + Vector3.up * 0.03f;
                             cam.transform.SetPositionAndRotation(cp, Quaternion.LookRotation(bf - cp));
                             yield return Shot(moods[e]);
                         }

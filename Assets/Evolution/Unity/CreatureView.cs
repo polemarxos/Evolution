@@ -1448,10 +1448,10 @@ namespace Evolution.Game
             if (b.browShapes && b.eyebrows is SkinnedMeshRenderer brows)
             {
                 Moment(p, out float mCheer, out float mMourn, out float mWonder);
-                float joy = Mathf.Clamp01(p.joy * 1.4f + (p.fear > 0.5f ? 0.6f : 0f) + mCheer * 0.4f + mWonder * 0.9f);
-                float sad = Mathf.Clamp01(p.grief * 1.3f + p.loneliness * 0.3f + mMourn * 0.9f);
+                float joy = TestExpression != 0 ? Mathf.Clamp01(mCheer * 0.7f + mWonder) : Mathf.Clamp01(p.joy * 1.4f + (p.fear > 0.5f ? 0.6f : 0f) + mCheer * 0.4f + mWonder * 0.9f);
+                float sad = TestExpression != 0 ? mMourn : Mathf.Clamp01(p.grief * 1.3f + p.loneliness * 0.3f + mMourn * 0.9f);
                 float ang = Mathf.Clamp01(p.anger * 1.3f + p.pain * 0.8f);
-                b.brow = Vector3.Lerp(b.brow, new Vector3(joy, sad, ang), Mathf.Clamp01(Time.deltaTime * 3f));
+                b.brow = Vector3.Lerp(b.brow, new Vector3(joy, sad, ang), TestExpression != 0 ? 1f : Mathf.Clamp01(Time.deltaTime * 3f));
                 brows.SetBlendShapeWeight(0, b.brow.x * 100f);
                 brows.SetBlendShapeWeight(1, b.brow.y * 100f);
                 brows.SetBlendShapeWeight(2, b.brow.z * 100f);
@@ -1477,8 +1477,10 @@ namespace Evolution.Game
                 float smile = Mathf.Clamp01(p.joy * 1.3f + Mathf.Max(0f, p.mood - 0.7f) * 1.2f + (giggling ? 0.8f : 0f) + (p.action.kind == ActionKind.Dance ? 0.6f : 0f) + (p.action.kind == ActionKind.Socialize ? 0.25f : 0f));
                 smile = Mathf.Clamp01(smile + mc * 0.8f);
                 float frown = Mathf.Clamp01(p.grief * 1.2f + p.pain * 0.8f + p.anger * 0.6f + (crying ? 1f : 0f) + Mathf.Max(0f, p.hunger - 0.75f) * 1.5f + mm * 0.7f);
-                b.smile = Mathf.Lerp(b.smile, smile * (1f - frown), Mathf.Clamp01(Time.deltaTime * 2f));
-                b.frown = Mathf.Lerp(b.frown, frown, Mathf.Clamp01(Time.deltaTime * 2f));
+                float ease = TestExpression != 0 ? 1f : Mathf.Clamp01(Time.deltaTime * 2f);
+                if (TestExpression != 0) { talk = mw * 0.45f; b.jaw = talk; frown = mm; smile = mc; }
+                b.smile = Mathf.Lerp(b.smile, smile * (1f - frown), ease);
+                b.frown = Mathf.Lerp(b.frown, frown, ease);
                 b.mouth.SetBlendShapeWeight(b.mouthShape, b.jaw * 100f);
                 b.mouth.SetBlendShapeWeight(b.mouthShape + 1, b.smile * 100f);
                 b.mouth.SetBlendShapeWeight(b.mouthShape + 2, b.frown * 100f);

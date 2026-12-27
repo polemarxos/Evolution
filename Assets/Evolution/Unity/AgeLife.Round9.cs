@@ -202,7 +202,7 @@ namespace Evolution.Game
             var at = holy.Value + new Vec2(-30f, 14f);
             var v = V("U10 the great temple", 4, 10, () => tribe.greatTemple || TestAll, G(at), 600f); if (v == null) return;
             if (!Footprint(v, 16f, 22f)) return;
-            var tr = v.go.transform;
+            FaceFront(v); var tr = v.go.transform;
             var stone = StructureVisuals.Mat("stacked_stone_wall", 1.4f, new Color(1.4f, 1.36f, 1.28f), 0.08f, "Building", 0.9f);
             P(tr, PrimitiveType.Cube, stone, new Vector3(0, -1f, 0), new Vector3(26f, 2.4f, 36f));      // the platform, down to the ground
             P(tr, PrimitiveType.Cube, stone, new Vector3(0, 6f, 0), new Vector3(18f, 12f, 30f));
@@ -224,7 +224,7 @@ namespace Evolution.Game
             P(tr, PrimitiveType.Cube, gold, new Vector3(11f, 27.6f, 12f), new Vector3(0.2f, 2.4f, 0.2f), default, false);
             for (int sv = 0; sv < 2; sv++) { P(tr, PrimitiveType.Cube, stone, new Vector3(sv == 0 ? -11f : 11f, 0.9f, -19f), new Vector3(1.6f, 1.8f, 1.6f)); P(tr, PrimitiveType.Capsule, stone, new Vector3(sv == 0 ? -11f : 11f, 3.2f, -19f), new Vector3(0.9f, 1.4f, 0.9f)); }      // statues by the steps
             for (int i = 0; i < 10; i++) Person(tr, i % 3 == 0 ? "Idle_Talking_Loop" : "Walk_Loop", new Vector3(-8f + i * 1.8f, 0.2f, -19f - (i % 3)), 0f, i % 4 == 0);
-            v.look = v.at + new Vector3(0, 9f, -6f); v.view = 52f;
+            v.look = L(v, new Vector3(0, 9f, -6f)); v.view = 52f;
         }
 
         // ------------------------------------------------------------ animals in town

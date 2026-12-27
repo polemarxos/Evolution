@@ -22,6 +22,12 @@ namespace Evolution.Game
         static Material Brick => StructureVisuals.Mat("clay_plaster", 1.6f, new Color(0.78f, 0.42f, 0.3f), 0.08f, "Building", 0.6f);
         static Material Roof => StructureVisuals.Mat("clay_plaster", 1.4f, new Color(0.62f, 0.3f, 0.2f), 0.1f);
 
+        static Material PaleStone => StructureVisuals.Mat("stacked_stone_wall", 1.4f, new Color(1.3f, 1.28f, 1.22f), 0.08f, "Building", 0.9f);
+
+        /// <summary>Turns a scene so its front (local -z) faces the way the camera usually comes from.</summary>
+        static void FaceFront(Vig v) { v.go.transform.rotation = Quaternion.Euler(0, 218.5f, 0); }
+        static Vector3 L(Vig v, Vector3 local) => v.go.transform.TransformPoint(local);
+
         /// <summary>The open sea nearest the town and the way out to it.</summary>
         bool SeaSpot(float from, out Vec2 at, out Vec2 dir)
         {
@@ -42,7 +48,7 @@ namespace Evolution.Game
         void TreeSchool()
         {
             var v = Place("V1 lessons under the big tree", 2, 4, () => Day && Dry && Wd != 6, 10f, 40f, 6f); if (v == null) return;
-            var tr = v.go.transform;
+            FaceFront(v); var tr = v.go.transform;
             var bark = StructureVisuals.Mat("rough_wood", 0.6f, new Color(0.5f, 0.4f, 0.32f));
             P(tr, PrimitiveType.Cylinder, bark, new Vector3(0, 2.2f, 2f), new Vector3(0.9f, 2.2f, 0.9f));
             var leaf = StructureVisuals.Mat("clay_plaster", 2f, new Color(0.32f, 0.5f, 0.24f), 0.05f, "Building", 0.5f);
@@ -51,14 +57,14 @@ namespace Evolution.Game
             Person(tr, "Idle_Talking_Loop", new Vector3(0, 0, 1.0f), 180f);
             for (int i = 0; i < 8; i++)
                 Person(tr, "Sitting_Idle_Loop", new Vector3(-2.1f + (i % 4) * 1.4f, 0, -1.2f - (i / 4) * 1.2f), 0f, true);
-            v.look = v.at + Vector3.up * 1.2f; v.view = 9f;
+            v.look = L(v, new Vector3(0, 1.2f, 0.5f)); v.view = 13f;
         }
 
         void Schoolhouse()
         {
             var v = Place("V2 the schoolhouse and its bell", 3, 6, () => true, 12f, 60f, 8f); if (v == null) return;
             if (!Footprint(v, 6f, 6f)) return;
-            var tr = v.go.transform;
+            FaceFront(v); var tr = v.go.transform;
             P(tr, PrimitiveType.Cube, Whitewash, new Vector3(0, 2f, 0), new Vector3(9f, 4f, 6f));
             P(tr, PrimitiveType.Cube, Roof, new Vector3(0, 4.6f, -1.55f), new Vector3(9.4f, 0.15f, 3.6f), new Vector3(-30f, 0, 0));
             P(tr, PrimitiveType.Cube, Roof, new Vector3(0, 4.6f, 1.55f), new Vector3(9.4f, 0.15f, 3.6f), new Vector3(30f, 0, 0));
@@ -81,7 +87,7 @@ namespace Evolution.Game
         {
             var v = Place("V3 the university and graduation day", 4, 10, () => tribe.school >= 4 || TestAll, 40f, 200f, 14f); if (v == null) return;
             if (!Footprint(v, 18f, 14f)) return;
-            var tr = v.go.transform;
+            FaceFront(v); var tr = v.go.transform;
             var stone = StructureVisuals.Mat("stacked_stone_wall", 1.4f, new Color(1.35f, 1.3f, 1.2f), 0.08f, "Building", 0.9f);
             P(tr, PrimitiveType.Cube, StructureVisuals.Mat("dirt", 3f, new Color(0.55f, 0.75f, 0.4f), 0.05f, "Ground", 0.6f), new Vector3(0, 0.03f, -2f), new Vector3(26f, 0.06f, 16f), default, false);      // the lawn of the quad
             P(tr, PrimitiveType.Cube, stone, new Vector3(0, 5f, 9f), new Vector3(30f, 10f, 6f));      // the main hall
@@ -116,7 +122,7 @@ namespace Evolution.Game
                     caps[i].localPosition = new Vector3(0, 1.86f + up, 0); caps[i].localRotation = Quaternion.Euler(grad ? ph * 400f : 0f, 45f + ph * 300f, 0);
                 }
             };
-            v.look = v.at + new Vector3(0, 4f, 2f); v.view = 34f;
+            v.look = L(v, new Vector3(0, 4f, 2f)); v.view = 34f;
         }
 
         // ------------------------------------------------------------ ships and harbours
@@ -129,7 +135,7 @@ namespace Evolution.Game
             if (world.IsWaterAt(land)) return;
             var v = V("V4 the lighthouse on the point", 3, 10, () => tribe.lighthouse || TestAll, G(land), 700f); if (v == null) return;
             var tr = v.go.transform; tr.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y));
-            P(tr, PrimitiveType.Cylinder, Stone, new Vector3(0, -1f, 0), new Vector3(8f, 2.4f, 8f));      // the rock it stands on
+            P(tr, PrimitiveType.Cylinder, PaleStone, new Vector3(0, -1f, 0), new Vector3(8f, 2.4f, 8f));      // the rock it stands on
             var white = Whitewash; var red = Paint(new Color(0.75f, 0.15f, 0.12f), 0.3f);
             for (int s = 0; s < 6; s++) P(tr, PrimitiveType.Cylinder, s % 2 == 0 ? white : red, new Vector3(0, 1.5f + s * 3f, 0), new Vector3(4.2f - s * 0.3f, 1.5f, 4.2f - s * 0.3f));
             P(tr, PrimitiveType.Cylinder, Metal(new Color(0.15f, 0.16f, 0.15f)), new Vector3(0, 18.2f, 0), new Vector3(3.6f, 0.2f, 3.6f));
@@ -156,9 +162,9 @@ namespace Evolution.Game
             if (!In(3, 10) || !SeaSpot(30f, out var sea, out var dir)) return;
             var v = V("V5 the fishing fleet at the quay", 3, 10, () => tribe.ships > 0 || TestAll, new Vector3(sea.x, Sea, sea.y), 600f); if (v == null) return;
             var tr = v.go.transform; tr.rotation = Quaternion.LookRotation(new Vector3(dir.y, 0, -dir.x));
-            var hull = StructureVisuals.Mat("rough_wood", 1f, new Color(0.5f, 0.36f, 0.24f));
+            var hull = StructureVisuals.Mat("rough_wood", 1f, new Color(0.9f, 0.75f, 0.58f));
             Color[] paints = { new Color(0.15f, 0.35f, 0.6f), new Color(0.75f, 0.2f, 0.15f), new Color(0.9f, 0.85f, 0.75f), new Color(0.2f, 0.5f, 0.35f) };
-            P(tr, PrimitiveType.Cube, Stone, new Vector3(0, -0.6f, -6f), new Vector3(30f, 3f, 4f));      // the quay
+            P(tr, PrimitiveType.Cube, PaleStone, new Vector3(0, -0.6f, -6f), new Vector3(30f, 3f, 4f));      // the quay
             int n = Mathf.Clamp(tribe.ships, 4, 7);
             var boats = new List<Transform>();
             for (int i = 0; i < n; i++)
@@ -180,11 +186,14 @@ namespace Evolution.Game
 
         void Shipwreck()
         {
-            if (!In(3, 10) || !SeaSpot(90f, out var sea, out var dir)) return;
+            if (!In(3, 10) || !SeaSpot(30f, out var sea, out var dir)) return;
+            for (int k = 0; k < 4 && world.IsWaterAt(sea + dir * 30f); k++) sea += dir * 30f;
+            sea += new Vec2(-dir.y, dir.x) * 60f;
+            if (!world.IsWaterAt(sea)) sea -= new Vec2(-dir.y, dir.x) * 120f;
             var v = V("V6 a wreck on the rocks and the lifeboat", 3, 10, () => (world.storm && tribe.wrecks > 0) || TestAll, new Vector3(sea.x, Sea, sea.y), 600f); if (v == null) return;
             var tr = v.go.transform; tr.rotation = Quaternion.LookRotation(new Vector3(dir.y, 0, -dir.x));
-            var hull = StructureVisuals.Mat("rough_wood", 1f, new Color(0.38f, 0.27f, 0.2f));
-            for (int r = 0; r < 5; r++) P(tr, PrimitiveType.Sphere, Stone, new Vector3(-4f + r * 2.4f, 0.2f, (r % 2) * 2f), new Vector3(3f, 2.2f + r % 3, 2.6f));      // the rocks
+            var hull = StructureVisuals.Mat("rough_wood", 1f, new Color(0.85f, 0.7f, 0.55f));
+            for (int r = 0; r < 5; r++) P(tr, PrimitiveType.Sphere, PaleStone, new Vector3(-4f + r * 2.4f, 0.2f, (r % 2) * 2f), new Vector3(3f, 2.2f + r % 3, 2.6f));      // the rocks
             var wreck = new GameObject("Wreck").transform; wreck.SetParent(tr, false); wreck.localPosition = new Vector3(0, 0.6f, 4f); wreck.localRotation = Quaternion.Euler(0, 25f, 22f);
             P(wreck, PrimitiveType.Cube, hull, Vector3.zero, new Vector3(4f, 1.8f, 13f));
             P(wreck, PrimitiveType.Cylinder, Wood, new Vector3(0, 4.5f, 1f), new Vector3(0.25f, 4.5f, 0.25f));
@@ -212,23 +221,23 @@ namespace Evolution.Game
         {
             var v = Place("V7 the observatory on the hill", 4, 10, () => tribe.observatory || TestAll, 60f, 260f, 10f); if (v == null) return;
             if (!Footprint(v, 8f, 8f)) return;
-            var tr = v.go.transform;
+            FaceFront(v); var tr = v.go.transform;
             P(tr, PrimitiveType.Cylinder, Whitewash, new Vector3(0, 3f, 0), new Vector3(9f, 3f, 9f));
             var dome = new GameObject("Dome").transform; dome.SetParent(tr, false); dome.localPosition = new Vector3(0, 6f, 0);
             P(dome, PrimitiveType.Sphere, Metal(new Color(0.85f, 0.86f, 0.88f)), Vector3.zero, new Vector3(9f, 9f, 9f));
-            P(dome, PrimitiveType.Cube, Metal(new Color(0.08f, 0.08f, 0.1f)), new Vector3(0, 2.6f, 2.4f), new Vector3(1.6f, 4.5f, 2.6f), new Vector3(-40f, 0, 0), false);      // the open slit
-            P(dome, PrimitiveType.Cylinder, Metal(new Color(0.2f, 0.22f, 0.25f)), new Vector3(0, 2.8f, 2.6f), new Vector3(0.6f, 2.2f, 0.6f), new Vector3(-50f, 0, 0), false);      // the telescope
+            P(dome, PrimitiveType.Cube, Paint(new Color(0.22f, 0.24f, 0.28f), 0.3f), new Vector3(0, 2.2f, -3.3f), new Vector3(1.4f, 3.6f, 0.4f), new Vector3(38f, 0, 0), false);      // the open slit
+            P(dome, PrimitiveType.Cylinder, Metal(new Color(0.2f, 0.22f, 0.25f)), new Vector3(0, 2.6f, -3.1f), new Vector3(0.5f, 1.6f, 0.5f), new Vector3(50f, 0, 0), false);      // the telescope
             P(tr, PrimitiveType.Cube, Planks, new Vector3(0, 1.1f, -4.52f), new Vector3(1.2f, 2.2f, 0.06f));
             Person(tr, "Idle_Talking_Loop", new Vector3(1.6f, 0, -6f), 180f);
             Person(tr, "Idle_Loop", new Vector3(-0.4f, 0, -6.3f), 160f, true);
-            v.tick = dt => dome.Rotate(0, dt * 3f, 0, Space.Self);
+            float dt0 = 0f; v.tick = dt => { dt0 += dt; dome.localRotation = Quaternion.Euler(0, Mathf.Sin(dt0 * 0.05f) * 25f, 0); };
             v.look = v.at + Vector3.up * 5f; v.view = 18f;
         }
 
         void Laboratory()
         {
             var v = Place("V8 the laboratory", 5, 10, () => tribe.laboratory || TestAll, 10f, 80f, 4f); if (v == null) return;
-            var tr = v.go.transform;
+            FaceFront(v); var tr = v.go.transform;
             var coat = Cloth(new Color(1.1f, 1.1f, 1.08f));
             var glass = new Material(Shader.Find("Sprites/Default")) { color = new Color(0.7f, 0.9f, 1f, 0.45f) };
             P(tr, PrimitiveType.Cube, Brick, new Vector3(0, 2.5f, 2.2f), new Vector3(8f, 5f, 0.3f));      // the back wall and the bench
@@ -249,14 +258,14 @@ namespace Evolution.Game
                 if (sci != null) P(sci.transform, PrimitiveType.Cylinder, coat, new Vector3(0, 0.95f, 0), new Vector3(0.5f, 0.6f, 0.5f), default, false);
             }
             var lamp = new GameObject("Lamp").AddComponent<Light>(); lamp.transform.SetParent(tr, false); lamp.transform.localPosition = new Vector3(0, 3.5f, -0.5f); lamp.type = LightType.Point; lamp.range = 8f; lamp.intensity = 1.2f; lamp.color = new Color(1f, 0.96f, 0.9f);
-            v.look = v.at + new Vector3(0, 1.4f, 0.6f); v.view = 6.5f;
+            v.look = L(v, new Vector3(0, 1.4f, 0.6f)); v.view = 6.5f;
         }
 
         void RadioTelescope()
         {
             var v = Place("V9 the radio telescope", 7, 10, () => true, 120f, 400f, 14f); if (v == null) return;
             if (!Footprint(v, 10f, 10f)) return;
-            var tr = v.go.transform;
+            FaceFront(v); var tr = v.go.transform;
             var white = Paint(new Color(0.95f, 0.95f, 0.93f), 0.35f);
             P(tr, PrimitiveType.Cube, Stone, new Vector3(0, 0.5f, 0), new Vector3(8f, 1f, 8f));
             P(tr, PrimitiveType.Cylinder, white, new Vector3(0, 5f, 0), new Vector3(1.6f, 4.5f, 1.6f));
