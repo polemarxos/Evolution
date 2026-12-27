@@ -300,7 +300,7 @@ namespace Evolution.Game
         {
             var v = Place("46 horse-drawn fire engine", 5, 6, () => world.Day % 11 == 4 && Day, 2f, 12f); if (v == null || cv == null) return;
             var team = new GameObject("FireEngine"); team.transform.SetParent(v.go.transform, false);
-            for (int s = -1; s <= 1; s += 2) { var h = new GameObject("H").transform; h.SetParent(team.transform, false); h.localPosition = new Vector3(s * 0.7f, 0, 0); var st = cv.MakeSteed(h, 30 + s); if (st != null) st.Play("Gallop", 0.8f); }
+            for (int s = -1; s <= 1; s += 2) { var h = new GameObject("H").transform; h.SetParent(team.transform, false); h.localPosition = new Vector3(s * 0.7f, 0, 0); var st = cv.MakeSteed(h, 30 + s); if (st != null) st.Keep("Gallop", 0.8f); }
             var cart = new GameObject("Engine").transform; cart.SetParent(team.transform, false); cart.localPosition = new Vector3(0, 0, -3.6f);
             var red = Paint(new Color(0.75f, 0.1f, 0.08f), 0.6f); var brass = Metal(new Color(0.9f, 0.7f, 0.3f));
             P(cart, PrimitiveType.Cube, red, new Vector3(0, 1.1f, 0), new Vector3(1.6f, 0.5f, 3.2f));
@@ -360,7 +360,7 @@ namespace Evolution.Game
         {
             var v = Place("50 coal cart", 5, 6, () => Day, 2f, 12f); if (v == null || cv == null) return;
             var team = new GameObject("Coal"); team.transform.SetParent(v.go.transform, false);
-            var hs = cv.MakeSteed(team.transform, 18); if (hs != null) hs.Play("Walk", 0.6f);
+            var hs = cv.MakeSteed(team.transform, 18); if (hs != null) hs.Keep("Walk", 0.6f);
             var cart = new GameObject("Cart").transform; cart.SetParent(team.transform, false); cart.localPosition = new Vector3(0, 0, -2.8f);
             P(cart, PrimitiveType.Cube, Planks, new Vector3(0, 1.0f, 0), new Vector3(1.6f, 0.6f, 2.4f));
             for (int i = 0; i < 6; i++) P(cart, PrimitiveType.Sphere, M("clay_plaster", new Color(0.1f, 0.1f, 0.1f), 0.35f), new Vector3(-0.4f + (i % 2) * 0.8f, 1.45f, -0.8f + (i / 2) * 0.8f), new Vector3(0.6f, 0.4f, 0.6f));

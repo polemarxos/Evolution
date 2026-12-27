@@ -12,7 +12,7 @@ namespace Evolution.Core
     public static class SaveGame
     {
         const int Magic = 0x45564F31;   // "EVO1"
-        const int Version = 17;
+        const int Version = 18;
 
         public class Info
         {
@@ -132,6 +132,10 @@ namespace Evolution.Core
                 foreach (var c in sim.champions) { w.Write(c.personId); w.Write(c.tribe); w.Write(c.year); w.Write(c.name ?? ""); w.Write(c.sport ?? ""); w.Write(c.female); }
                 w.Write(sim.chronicle.keep.Count);
                 foreach (var e in sim.chronicle.keep) { w.Write(e.minute); w.Write(e.year); w.Write(e.day); w.Write((byte)e.kind); w.Write(e.text); w.Write(e.personId); WriteVec(w, e.where); }
+                // v18: the watch, processions, the great temple, the zoo; the outlaws
+                foreach (var t in sim.tribes) { w.Write(t.watch); w.Write(t.processions); w.Write(t.greatTemple); w.Write(t.zoo); }
+                w.Write(sim.outlaws.Count);
+                foreach (var o in sim.outlaws) { w.Write(o.name ?? ""); w.Write(o.tribe); w.Write(o.from); w.Write(o.until); w.Write(o.female); w.Write(o.end ?? ""); }
                 // v13: faith, statues and monuments, the sea wall; floods so far
                 w.Write(world.floodCount);
                 foreach (var t in sim.tribes)
@@ -372,6 +376,14 @@ namespace Evolution.Core
                     for (int i = 0; i < nk; i++) sim.chronicle.keep.Add(new ChronicleEntry { minute = r.ReadInt64(), year = r.ReadInt32(), day = r.ReadInt32(), kind = (EventKind)r.ReadByte(), text = r.ReadString(), personId = r.ReadInt32(), where = ReadVec(r) });
                 }
                 else foreach (var e in sim.chronicle.entries) if (Chronicle.Keeps(e.kind)) sim.chronicle.keep.Add(e);      // an old save: what is left of the chronicle
+                sim.outlaws.Clear();
+                if (version >= 18)
+                {
+                    foreach (var t in sim.tribes) { t.watch = r.ReadInt32(); t.processions = r.ReadInt32(); t.greatTemple = r.ReadBoolean(); t.zoo = r.ReadBoolean(); }
+                    int no = r.ReadInt32();
+                    for (int i = 0; i < no; i++) sim.outlaws.Add(new Outlaw { name = r.ReadString(), tribe = r.ReadInt32(), from = r.ReadInt32(), until = r.ReadInt32(), female = r.ReadBoolean(), end = r.ReadString() });
+                }
+                else foreach (var t in sim.tribes) t.watch = Simulation.WatchFor(t);      // an old save: the watch they would have by now, without the news of it
                 if (version >= 13) world.floodCount = r.ReadInt32();
                 if (version >= 13)
                     foreach (var t in sim.tribes)

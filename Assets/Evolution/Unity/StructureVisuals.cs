@@ -466,6 +466,7 @@ namespace Evolution.Game
                 Part(f, PrimitiveType.Cylinder, ArtLibrary.ColorMat(new Color(0.5f, 0.38f, 0.25f), 0f), tab + new Vector3(0, 0.01f, 0), new Vector3(1.6f, 0.01f, 1.1f));
                 for (int k = 0; k < 3; k++) Part(f, PrimitiveType.Sphere, ArtLibrary.ColorMat(new Color(0.6f, 0.4f, 0.28f), 0.1f), new Vector3(-W / 2 + 0.6f, y + 0.2f, L / 2 - 1.5f - k * 0.55f), new Vector3(0.4f, 0.45f, 0.4f));
             }
+            AgeDetails(f, era, W, L, y, fire, tab, wood);
             // modern age: a sofa facing a television on a low cabinet
             if (era >= 7)
             {
@@ -492,6 +493,84 @@ namespace Evolution.Game
                 // the evening on the sofa in front of it
                 occ.Add(so + new Vector3(0.05f, 0f, -0.5f), 90f, "Sitting_Idle_Loop", false, Occupants.When.Evening);
                 occ.Add(so + new Vector3(0.05f, 0f, 0.5f), 90f, "Sitting_Talking_Loop", false, Occupants.When.Evening);
+            }
+        }
+
+        /// <summary>Round nine: the things of each age in a home (herbs and bone tools, a loom and jars, a shelf of books and a
+        /// clock, a dresser of plates and a gas lamp, a radio, a fridge and a computer, a glowing wall later) and, in about
+        /// half the homes, the family's cat by the fire or the dog by the door.</summary>
+        static void AgeDetails(Transform f, int era, float W, float L, float y, Vector3 fire, Vector3 tab, Material wood)
+        {
+            var side = new Vector3(-W / 2 + 0.35f, y, 0.4f);      // along the left wall
+            var front = new Vector3(W / 2 - 1.2f, y, L / 2 - 0.45f);      // by the door wall
+            int seed = Mathf.Abs((int)(f.position.x * 7.3f + f.position.z * 3.1f));
+            if (era <= 1)
+            {
+                for (int k = 0; k < 3; k++) Part(f, PrimitiveType.Cylinder, ArtLibrary.ColorMat(new Color(0.45f, 0.5f, 0.28f), 0f), side + new Vector3(0.1f, 1.6f, -0.5f + k * 0.5f), new Vector3(0.12f, 0.2f, 0.12f));      // herbs drying
+                Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.85f, 0.82f, 0.72f), 0.1f), side + new Vector3(0.25f, 0.05f, 1.2f), new Vector3(0.3f, 0.06f, 0.1f), new Vector3(0, 30f, 0));      // bone tools
+            }
+            else if (era <= 3)
+            {
+                // the loom against the wall with its threads, and a row of storage jars
+                Part(f, PrimitiveType.Cube, wood, side + new Vector3(0.1f, 0.9f, -0.6f), new Vector3(0.08f, 1.8f, 0.08f));
+                Part(f, PrimitiveType.Cube, wood, side + new Vector3(0.1f, 0.9f, 0.6f), new Vector3(0.08f, 1.8f, 0.08f));
+                Part(f, PrimitiveType.Cube, wood, side + new Vector3(0.1f, 1.75f, 0f), new Vector3(0.08f, 0.08f, 1.3f));
+                Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.75f, 0.35f, 0.25f), 0f), side + new Vector3(0.12f, 1.1f, 0f), new Vector3(0.02f, 1.2f, 1.1f));
+                for (int k = 0; k < 3; k++) Part(f, PrimitiveType.Sphere, ArtLibrary.ColorMat(new Color(0.72f, 0.45f, 0.3f), 0.15f), front + new Vector3(-k * 0.5f, 0.35f, 0f), new Vector3(0.38f, 0.7f, 0.38f));
+                Part(f, PrimitiveType.Sphere, ArtLibrary.ColorMat(new Color(0.7f, 0.5f, 0.3f), 0.2f), tab + new Vector3(0.55f, 0.81f, -0.2f), new Vector3(0.12f, 0.06f, 0.08f));      // the oil lamp
+                Glow(f, tab + new Vector3(0.55f, 1.0f, -0.2f), 3.5f, 0.35f);
+            }
+            else if (era == 4)
+            {
+                // a shelf of books, a clock on the wall, a chest
+                Part(f, PrimitiveType.Cube, wood, side + new Vector3(0.12f, 1.4f, 0f), new Vector3(0.25f, 0.04f, 1.2f));
+                for (int k = 0; k < 8; k++) Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.3f + (k % 3) * 0.2f, 0.2f + (k % 2) * 0.1f, 0.15f), 0.1f), side + new Vector3(0.12f, 1.55f, -0.5f + k * 0.14f), new Vector3(0.18f, 0.26f, 0.1f));
+                Part(f, PrimitiveType.Cylinder, ArtLibrary.ColorMat(new Color(0.92f, 0.9f, 0.82f), 0.3f), side + new Vector3(0.05f, 2.0f, 0.9f), new Vector3(0.3f, 0.02f, 0.3f), new Vector3(0, 0, 90f));
+                Part(f, PrimitiveType.Cube, wood, front + new Vector3(-0.4f, 0.3f, 0f), new Vector3(1f, 0.6f, 0.5f));
+            }
+            else if (era <= 6)
+            {
+                // a dresser of plates, a framed picture, the gas lamp; a radio once there is one
+                Part(f, PrimitiveType.Cube, wood, side + new Vector3(0.2f, 0.5f, 0f), new Vector3(0.45f, 1f, 1.3f));
+                Part(f, PrimitiveType.Cube, wood, side + new Vector3(0.05f, 1.45f, 0f), new Vector3(0.15f, 0.9f, 1.3f));
+                for (int k = 0; k < 4; k++) Part(f, PrimitiveType.Cylinder, ArtLibrary.ColorMat(new Color(0.92f, 0.92f, 0.95f), 0.5f), side + new Vector3(0.14f, 1.45f, -0.45f + k * 0.3f), new Vector3(0.24f, 0.01f, 0.24f), new Vector3(0, 0, 80f));
+                Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.6f, 0.45f, 0.25f), 0.3f), new Vector3(0f, y + 1.7f, L / 2 - 0.08f), new Vector3(0.6f, 0.45f, 0.03f));
+                Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.45f, 0.55f, 0.45f), 0.1f), new Vector3(0f, y + 1.7f, L / 2 - 0.1f), new Vector3(0.5f, 0.35f, 0.02f));
+                Part(f, PrimitiveType.Sphere, ArtLibrary.ColorMat(new Color(1f, 0.85f, 0.55f), 0.6f), side + new Vector3(0.1f, 2.1f, 0.9f), new Vector3(0.14f, 0.18f, 0.14f));
+                Glow(f, side + new Vector3(0.3f, 2.0f, 0.9f), 4.5f, 0.45f);
+                if (era == 6) Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.45f, 0.3f, 0.18f), 0.4f), side + new Vector3(0.2f, 1.12f, 0.4f), new Vector3(0.3f, 0.25f, 0.4f));      // the wireless
+            }
+            else if (era <= 8)
+            {
+                // the fridge by the kitchen, a bookcase, a lamp; a desk with a computer later
+                Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.93f, 0.93f, 0.92f), 0.6f), fire + new Vector3(0.2f, 0.9f, 1.9f), new Vector3(0.7f, 1.8f, 0.7f));
+                Part(f, PrimitiveType.Cube, wood, side + new Vector3(0.15f, 0.9f, -0.2f), new Vector3(0.3f, 1.8f, 0.9f));
+                for (int sh = 0; sh < 4; sh++) for (int k = 0; k < 5; k++) Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.2f + ((k + sh) % 4) * 0.18f, 0.25f + (k % 2) * 0.2f, 0.4f - (sh % 2) * 0.15f), 0.1f), side + new Vector3(0.15f, 0.35f + sh * 0.42f, -0.55f + k * 0.17f), new Vector3(0.22f, 0.3f, 0.12f));
+                if (era == 8)
+                {
+                    Part(f, PrimitiveType.Cube, wood, front + new Vector3(-0.3f, 0.72f, -0.2f), new Vector3(1.1f, 0.05f, 0.55f));
+                    Part(f, PrimitiveType.Cube, ArtLibrary.ColorMat(new Color(0.05f, 0.05f, 0.06f), 0.8f), front + new Vector3(-0.3f, 1.0f, 0f), new Vector3(0.55f, 0.35f, 0.03f));
+                    Part(f, PrimitiveType.Cube, CityView.Glow(new Color(0.45f, 0.65f, 0.9f) * 1.4f), front + new Vector3(-0.3f, 1.0f, -0.02f), new Vector3(0.5f, 0.3f, 0.01f));
+                }
+            }
+            else
+            {
+                // the far future: a glowing wall screen and indoor plants under a grow light
+                Part(f, PrimitiveType.Cube, CityView.Glow(new Color(0.4f, 0.8f, 1f) * 1.2f), side + new Vector3(0.02f, 1.4f, 0f), new Vector3(0.02f, 1.1f, 1.8f));
+                for (int k = 0; k < 3; k++) { Part(f, PrimitiveType.Cylinder, ArtLibrary.ColorMat(new Color(0.9f, 0.9f, 0.92f), 0.5f), front + new Vector3(-k * 0.55f, 0.2f, 0f), new Vector3(0.35f, 0.2f, 0.35f)); Part(f, PrimitiveType.Sphere, ArtLibrary.ColorMat(new Color(0.3f, 0.6f, 0.3f), 0.1f), front + new Vector3(-k * 0.55f, 0.6f, 0f), new Vector3(0.45f, 0.5f, 0.45f)); }
+            }
+            // the family's animal: a cat curled by the fire, or a dog lying by the door (about half the homes)
+            if (era >= 2 && seed % 2 == 0)
+            {
+                bool cat = seed % 4 == 0;
+                var coat = ArtLibrary.ColorMat(seed % 3 == 0 ? new Color(0.12f, 0.11f, 0.1f) : seed % 3 == 1 ? new Color(0.75f, 0.5f, 0.25f) : new Color(0.55f, 0.52f, 0.5f), 0f);
+                var at = cat ? fire + new Vector3(-0.8f, 0f, 0.7f) : front + new Vector3(-1.6f, 0f, -0.3f);
+                var pet = new GameObject(cat ? "Cat" : "Dog").transform; pet.SetParent(f, false); pet.localPosition = at;
+                float s = cat ? 1f : 1.7f;
+                Part(pet, PrimitiveType.Sphere, coat, new Vector3(0, 0.09f, 0) * s, new Vector3(0.3f, 0.16f, 0.42f) * s);
+                Part(pet, PrimitiveType.Sphere, coat, new Vector3(0.05f, 0.12f, 0.22f) * s, new Vector3(0.15f, 0.13f, 0.14f) * s);
+                if (cat) { Part(pet, PrimitiveType.Cube, coat, new Vector3(0.02f, 0.2f, 0.25f), new Vector3(0.03f, 0.05f, 0.02f), new Vector3(0, 0, 20f)); Part(pet, PrimitiveType.Cube, coat, new Vector3(0.09f, 0.2f, 0.25f), new Vector3(0.03f, 0.05f, 0.02f), new Vector3(0, 0, -20f)); }
+                Part(pet, PrimitiveType.Cylinder, coat, new Vector3(-0.12f, 0.06f, -0.18f) * s, new Vector3(0.05f, 0.16f, 0.05f) * s, new Vector3(90f, -40f, 0));      // the tail curled round
             }
         }
 

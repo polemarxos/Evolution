@@ -131,6 +131,7 @@ namespace Evolution.Game
             foreach (var b in Round6Builders()) yield return b;
             foreach (var b in Round7Builders()) yield return b;
             foreach (var b in Round8Builders()) yield return b;
+            foreach (var b in Round9Builders()) yield return b;
             foreach (var b in ModernBuilders()) yield return b;
             foreach (var b in SkyBuilders()) yield return b;
         }
@@ -296,7 +297,9 @@ namespace Evolution.Game
             var go = child ? cv.MakeChildExtra(s, era, parent) : cv.MakeExtra(s, era, parent);
             if (go == null) return null;
             go.transform.localPosition = local; go.transform.localRotation = Quaternion.Euler(0, yaw, 0);
-            cv.PlayExtra(go, clip, (float)rnd.NextDouble());
+            float ph = (float)rnd.NextDouble();
+            cv.PlayExtra(go, clip, ph);
+            var ec = go.AddComponent<ExtraClip>(); ec.clip = clip; ec.phase = ph;
             return go;
         }
 
@@ -428,7 +431,7 @@ namespace Evolution.Game
             var v = Place("03 ox cart", 2, 5, () => Day, 4f, 20f); if (v == null || cv == null) return;
             var team = new GameObject("Team"); team.transform.SetParent(v.go.transform, false);
             var ox = cv.MakeSteed(team.transform, 41, true); if (ox == null) return;
-            ox.Play("Walk", 0.6f);
+            ox.Keep("Walk", 0.6f);
             var cart = new GameObject("Cart").transform; cart.SetParent(team.transform, false); cart.localPosition = new Vector3(0, 0, -2.6f);
             P(cart, PrimitiveType.Cube, Planks, new Vector3(0, 0.75f, 0), new Vector3(1.3f, 0.08f, 2.0f));
             P(cart, PrimitiveType.Cube, Planks, new Vector3(0.62f, 0.95f, 0), new Vector3(0.05f, 0.4f, 2.0f)); P(cart, PrimitiveType.Cube, Planks, new Vector3(-0.62f, 0.95f, 0), new Vector3(0.05f, 0.4f, 2.0f));
@@ -486,7 +489,7 @@ namespace Evolution.Game
             P(tr, PrimitiveType.Cylinder, Stone, new Vector3(0, 0.05f, 0), new Vector3(9f, 0.06f, 9f));
             P(tr, PrimitiveType.Cylinder, M("clay_plaster", new Color(0.92f, 0.8f, 0.45f)), new Vector3(0, 0.12f, 0), new Vector3(8.2f, 0.04f, 8.2f));
             var rig = new GameObject("Ox").transform; rig.SetParent(tr, false);
-            var ox = cv.MakeSteed(rig, 42, true); if (ox != null) ox.Play("Walk", 0.5f);
+            var ox = cv.MakeSteed(rig, 42, true); if (ox != null) ox.Keep("Walk", 0.5f);
             P(rig, PrimitiveType.Cube, Planks, new Vector3(0, 0.15f, -1.8f), new Vector3(1.2f, 0.08f, 0.8f));      // the threshing sledge
             Person(rig, "Walk_Loop", new Vector3(0.1f, 0.2f, -1.8f), 0f);
             float a = 0f;
@@ -635,7 +638,7 @@ namespace Evolution.Game
             var team = new GameObject("Donkey"); team.transform.SetParent(v.go.transform, false);
             var d = new GameObject("Body").transform; d.SetParent(team.transform, false); d.localScale = Vector3.one * 0.72f;
             var s = cv.MakeSteed(d, 3); if (s == null) return;
-            s.Play("Walk", 0.7f);
+            s.Keep("Walk", 0.7f);
             for (int k = -1; k <= 1; k += 2)
             {
                 P(d, PrimitiveType.Cylinder, Withy, new Vector3(k * 0.42f, 1.15f, 0), new Vector3(0.45f, 0.3f, 0.45f));
@@ -715,7 +718,7 @@ namespace Evolution.Game
         {
             var v = Place("20 hay cart", 4, 6, () => D > 160 && D < 220 && Day && Dry, 10f, 40f, 4f); if (v == null || cv == null) return;
             var team = new GameObject("Team"); team.transform.SetParent(v.go.transform, false);
-            var horse = cv.MakeSteed(team.transform, 7); if (horse != null) horse.Play("Walk", 0.7f);
+            var horse = cv.MakeSteed(team.transform, 7); if (horse != null) horse.Keep("Walk", 0.7f);
             var cart = new GameObject("Cart").transform; cart.SetParent(team.transform, false); cart.localPosition = new Vector3(0, 0, -3f);
             P(cart, PrimitiveType.Cube, Planks, new Vector3(0, 0.9f, 0), new Vector3(1.8f, 0.1f, 3f));
             for (int s = -1; s <= 1; s += 2) for (int f = -1; f <= 1; f += 2) P(cart, PrimitiveType.Cylinder, Wood, new Vector3(s * 1.0f, 0.6f, f * 1.0f), new Vector3(1.1f, 0.05f, 1.1f), new Vector3(0, 0, 90));
@@ -836,7 +839,7 @@ namespace Evolution.Game
             {
                 var beast = new GameObject("Beast" + i); beast.transform.SetParent(v.go.transform, false);
                 var b = new GameObject("Body").transform; b.SetParent(beast.transform, false); b.localScale = Vector3.one * (i % 2 == 0 ? 1f : 0.75f);
-                var st = cv.MakeSteed(b, 20 + i); if (st != null) st.Play("Walk", 0.7f);
+                var st = cv.MakeSteed(b, 20 + i); if (st != null) st.Keep("Walk", 0.7f);
                 for (int k = -1; k <= 1; k += 2) P(b, PrimitiveType.Cube, Cloth(new[] { new Color(0.6f, 0.25f, 0.15f), new Color(0.75f, 0.6f, 0.35f) }[i % 2]), new Vector3(k * 0.45f, 1.3f, 0), new Vector3(0.35f, 0.5f, 0.7f));
                 if (i % 2 == 0) Person(beast.transform, "Walk_Loop", new Vector3(-0.9f, 0, 0.8f), 0f);
                 Walk(beast, path, 0.85f, 0f, 0.05f + i * 0.035f);

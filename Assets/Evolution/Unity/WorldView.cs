@@ -721,8 +721,8 @@ namespace Evolution.Game
             }
             else
             {
-                main.startLifetime = 1.2f; main.startSize = 0.06f;
-                main.startColor = new Color(0.75f, 0.8f, 0.9f, 0.45f);
+                main.startLifetime = 1.2f; main.startSize = 0.075f;
+                main.startColor = new Color(0.8f, 0.84f, 0.92f, 0.62f);      // (at 0.45 and 6 cm the drops vanished against a grey sky)
                 vel.y = new ParticleSystem.MinMaxCurve(-28f); vel.x = new ParticleSystem.MinMaxCurve(-2f);
                 r.renderMode = ParticleSystemRenderMode.Stretch;
                 r.sharedMaterial = SmokeParticleMaterial;

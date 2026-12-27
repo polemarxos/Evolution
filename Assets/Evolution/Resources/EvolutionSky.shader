@@ -85,7 +85,13 @@ Shader "Evolution/Sky"
                     float dimS = saturate(_EvoStarsDim);
                     float st = step(0.9978 + dimS * 0.0019, hash(cell));
                     float tw = 0.7 + 0.3 * sin(_Time.y * 3 + hash(cell + 7) * 40);
-                    sky += st * _Stars * (0.5 + 0.5 * hash(cell + 3)) * tw;
+                    // stars of different colours: blue-white, white, yellow, the odd orange giant
+                    float sc = hash(cell + 11);
+                    float3 starCol = sc < 0.2 ? float3(0.75, 0.85, 1.15) : sc < 0.75 ? float3(1, 1, 1) : sc < 0.93 ? float3(1.1, 1.0, 0.8) : float3(1.2, 0.8, 0.55);
+                    sky += st * _Stars * (0.5 + 0.5 * hash(cell + 3)) * tw * starCol;
+                    // the evening and morning star: Venus, bright and steady, low beside where the sun has gone
+                    float3 V = normalize(float3(-_SunDir.x * 0.2 + 0.35, 0.12, -_SunDir.z * 0.2) + normalize(float3(_SunDir.x, 0, _SunDir.z)) * 0.8);
+                    if (_SunDir.y < 0.02 && _SunDir.y > -0.35) sky += float3(1.1, 1.05, 0.95) * smoothstep(0.999985, 0.999998, dot(d, normalize(float3(V.x, 0.1 + saturate(-_SunDir.y) * 0.5, V.z)))) * _Stars * 3.5;
                     // Milky way band
                     float3 bandN = normalize(float3(0.3, 0.5, 0.8));
                     float bd = dot(d, bandN);
@@ -135,11 +141,12 @@ Shader "Evolution/Sky"
                 // The moon: a disc lit from the sun's side, so it waxes and wanes over a month.
                 float3 M = normalize(_MoonDir.xyz);
                 float mc = dot(d, M);
-                if (mc > 0.9985 && M.y > -0.05)
+                if (mc > 0.998 && M.y > -0.05)
                 {
                     float3 right = normalize(cross(M, float3(0, 1, 0)) + float3(0.0001, 0, 0));
                     float3 up = cross(right, M);
-                    float2 q = float2(dot(d, right), dot(d, up)) / 0.0548;         // -1..1 across the disc
+                    float lowM = saturate(1 - M.y / 0.22);      // near the horizon the moon looks bigger and turns gold to orange
+                float2 q = float2(dot(d, right), dot(d, up)) / (0.0548 * (1 + lowM * 0.18));         // -1..1 across the disc
                     float r2 = dot(q, q);
                     if (r2 < 1)
                     {
@@ -148,7 +155,7 @@ Shader "Evolution/Sky"
                         float3 lightDir = float3(sin(ph), 0, -cos(ph));         // where the sun lights the moon from
                         float lit = saturate(dot(float3(q, z), lightDir) * 4 + 0.05);
                         float maria = 0.75 + 0.25 * vnoise(q * 3.1 + 2.0) * vnoise(q * 7.3);
-                        float3 moon = float3(0.95, 0.93, 0.88) * lit * maria * 1.6 * smoothstep(1, 0.92, r2);
+                        float3 moon = lerp(float3(0.95, 0.93, 0.88), float3(1.05, 0.68, 0.36), lowM * 0.85) * lit * maria * 1.6 * smoothstep(1, 0.92, r2);
                         // a lunar eclipse: the earth's shadow turns the full moon a dim copper red
                         moon = lerp(moon, float3(0.42, 0.11, 0.05) * maria * smoothstep(1, 0.92, r2) * 1.2, _EvoBlood);
                         float disc = smoothstep(1, 0.95, r2) * (1 - _Ash);

@@ -40,6 +40,9 @@ namespace Evolution.Core
         /// <summary>Round eight (saved, v17): the first bakery, tavern, street food and restaurant; the games and the family reunion.</summary>
         public bool bakery, tavern, streetFood, restaurant;
         [NonSerialized] public long gamesUntil, reunionUntil; [NonSerialized] public int reunionOf = -1; [NonSerialized] public bool reunionTold;
+        /// <summary>Round nine (saved, v18): the watch of the age, the great temple, the zoo, processions walked.</summary>
+        public int watch, processions; public bool greatTemple, zoo;
+        [NonSerialized] public int weddingA = -1, weddingB = -1, processionYear; [NonSerialized] public long weddingUntil;
         [NonSerialized] public long expeditionUntil; [NonSerialized] public Vec2 expeditionTo; [NonSerialized] public bool expeditionReached;
         [NonSerialized] public long pilgrimUntil; [NonSerialized] public Vec2 pilgrimTo; [NonSerialized] public int pilgrimFrom = -1;
         public readonly List<Myth> myths = new List<Myth>();
@@ -301,6 +304,7 @@ namespace Evolution.Core
             TickSeen();
             TickExtremes();
             if (world.minute % 60 == 7) DailyExtremes();
+            if (world.minute % World.MinutesPerDay == 611) DailyCrime();
             if (Profiling) { long n0 = T0; Prof[0] += n0 - t; t = n0; }
             TickAnimals();
             if (Profiling) { long n0 = T0; Prof[1] += n0 - t; t = n0; }
@@ -965,9 +969,8 @@ namespace Evolution.Core
                 if (bt.era >= Era.NewStoneAge && TribeHas(bt.id, Idea.Myths))
                 {
                     // a wedding: the band gathers, eats and sings for the new couple
-                    chronicle.Add(world, EventKind.Bond, bt.era >= Era.Industry
-                        ? $"{a.name} and {b.name} were married. Family and friends filled the hall; there was dancing until late."
-                        : $"{a.name} and {b.name} were joined before the fire. The whole band feasted and sang for them.", a);
+                    chronicle.Add(world, EventKind.Bond, WeddingOf(bt.era, a.name, b.name), a);
+                    PlanWedding(bt, a, b);
                     foreach (var o in Members(bt.id)) if (o != a && o != b && Vec2.Dist(o.pos, a.pos) < 200f) Rejoice(o, 0.2f, $"{a.name} and {b.name} are together now. A good day.", "wedding" + a.id);
                 }
                 else chronicle.Add(world, EventKind.Bond, $"{a.name} and {b.name} became a couple.", a);
@@ -1020,6 +1023,7 @@ namespace Evolution.Core
                 YearlyRound6();
                 YearlyRound7();
                 YearlyRound8();
+                YearlyRound9();
                 foreach (var t in tribes) if (!t.extinct) ChooseLeader(t);
             }
             membersMinute = -1;

@@ -190,6 +190,21 @@ bands and a mark for every first, war, disaster, great mind and champion. Hurric
 (a green-black sky, rain in sheets, the trees bent over, big seas) and you hear them, along with the plague bell,
 coughing in a sick town, tractors in the fields and music at the taverna. Late worlds run a bit faster too.
 
+Towns have a law side now. Someone hungry might pinch a loaf from a neighbour, and with a watch about they may get
+caught: first they pay it back twice over, and if they keep doing it there's a trial, then exile in the early days or
+two months in prison later on (you can find them at the prison, counting days on the wall). The watch grows with the
+town, from men with torches to the town guard, constables with tall helmets and finally police cars with flashing
+lights. Now and then an outlaw starts robbing the roads (later it's banks and trains), with wanted posters up, until
+they're caught or vanish into legend. Weddings are an event: everyone comes and stands round the couple, and what a
+wedding looks like changes with the age. Once a year in spring the town walks in procession to the holy place with
+the image of its spirit carried in front, the bells ring on Sundays, and a big town eventually finishes a great domed
+temple. There are dogs on leads in the streets, cats sunning themselves on steps, stables full of horses and, in an
+industrial city, a zoo. Inside the houses the furniture follows the age too (a loom and storage jars, a shelf of books
+and a clock, a dresser of plates and a gas lamp, a radio, a fridge, a computer) and about half the families have a cat
+by the fire or a dog by the door. In documentary mode a narrator now says a line over the big moments. The night sky has
+coloured stars, the evening star after sunset, and a big orange moon when it's low; autumn woods turn every shade
+from yellow to wine red. Townsfolk sitting at tables actually sit now.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.

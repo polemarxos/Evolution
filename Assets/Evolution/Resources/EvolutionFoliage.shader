@@ -85,7 +85,10 @@ Shader "Evolution/Foliage"
             float lum = dot(c.rgb, float3(0.3, 0.59, 0.11));
             // Autumn: each tree turns its own shade of yellow, orange or red.
             float turn = saturate(_EvoAutumn * 1.4 - IN.misc.x * 0.4) * _Deciduous;
-            fixed3 fall = lerp(fixed3(0.95, 0.75, 0.15), fixed3(0.85, 0.22, 0.08), IN.misc.x) * lum * 2.2;
+            // each tree its own autumn: butter yellow, orange, scarlet, deep wine red or russet brown
+            float pick = frac(IN.misc.x * 7.31);
+            fixed3 fall = pick < 0.3 ? fixed3(0.95, 0.78, 0.18) : pick < 0.55 ? fixed3(0.95, 0.5, 0.1) : pick < 0.75 ? fixed3(0.88, 0.2, 0.07) : pick < 0.88 ? fixed3(0.6, 0.12, 0.14) : fixed3(0.62, 0.4, 0.18);
+            fall = lerp(fall, fall.gbr * 0.3 + fall * 0.8, 0.12) * lum * 2.2;
             c.rgb = lerp(c.rgb, fall, turn);
             // Spring: about one broadleaf tree in four flowers (blackthorn, wild cherry, hawthorn), white or pale pink,
             // in clusters over the crown before its leaves are full.

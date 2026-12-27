@@ -2228,3 +2228,70 @@ Nothing of this kind has happened yet.	Δεν έχει συμβεί ακόμα �
 One of the great minds.	Ένα από τα μεγάλα μυαλά.
 Champion at the games {0} times.	Πρωταθλητής/τρια στους αγώνες {0} φορές.
 {0} grandparents known.	{0} γνωστοί παππούδες και γιαγιάδες.
+{0} set up a night watch: men with torches walk the lanes until dawn.	Η φυλή {0} έστησε νυχτοφυλακή: άντρες με πυρσούς γυρίζουν τα σοκάκια ως το ξημέρωμα.
+{0} now keeps a town guard, with spears at the gates and in the market.	Η φυλή {0} έχει τώρα φρουρά της πόλης, με δόρατα στις πύλες και στην αγορά.
+The first constables walk the streets of {0}, with a whistle and a lamp.	Οι πρώτοι αστυφύλακες περπατούν στους δρόμους της φυλής {0}, με σφυρίχτρα και φανάρι.
+{0} has a police force now, with stations, uniforms and, before long, cars with sirens.	Η φυλή {0} έχει τώρα αστυνομία, με τμήματα, στολές και σύντομα περιπολικά με σειρήνες.
+My {0} is gone! Someone took it while I wasn't looking.	Χάθηκε το/η {0} μου! Κάποιος το πήρε όσο δεν κοίταζα.
+Nobody saw. I was so hungry... but it sits heavy in me.	Κανείς δεν είδε. Πεινούσα τόσο... αλλά με βαραίνει.
+It was {0} who took my {1}!	Ο/Η {0} πήρε το/η {1} μου!
+{0} was caught taking {1} from {2}.	Ο/Η {0} πιάστηκε να παίρνει {1} από τον/την {2}.
+{0} was caught taking {1} from {2}, and by the law of {3} had to pay it back twice over.	Ο/Η {0} πιάστηκε να παίρνει {1} από τον/την {2}, και κατά τον νόμο της φυλής {3} το ξεπλήρωσε διπλά.
+{0} stood trial before the judges of {1} for stealing again, and was sent to prison for two months.	Ο/Η {0} δικάστηκε από τους δικαστές της φυλής {1} επειδή έκλεψε ξανά, και μπήκε φυλακή για δύο μήνες.
+Four walls and a little window. Two months. I will not come back here.	Τέσσερις τοίχοι κι ένα παραθυράκι. Δύο μήνες. Δεν θα ξαναέρθω εδώ.
+Spent two months in prison for stealing.	Πέρασε δύο μήνες στη φυλακή για κλοπή.
+{0} was tried before the judges of {1} for stealing again, and sent away from the town for a season.	Ο/Η {0} δικάστηκε από τους δικαστές της φυλής {1} επειδή έκλεψε ξανά, και διώχτηκε από την πόλη για μια εποχή.
+The elders of {0} heard what {1} had done, again, and sent her away for a season.	Οι γέροντες της φυλής {0} άκουσαν τι έκανε πάλι η {1}, και την έδιωξαν για μια εποχή.
+The elders of {0} heard what {1} had done, again, and sent him away for a season.	Οι γέροντες της φυλής {0} άκουσαν τι έκανε πάλι ο {1}, και τον έδιωξαν για μια εποχή.
+Four walls and a little window.	Τέσσερις τοίχοι κι ένα παραθυράκι.
+Counting the days scratched on the wall.	Μετράω τις μέρες χαραγμένες στον τοίχο.
+Free. The sky is so wide.	Ελεύθερος. Ο ουρανός είναι τόσο πλατύς.
+The outlaw {0} was caught at last by a night watch of {1}, and spent the rest of her days in prison.	Η παράνομη {0} πιάστηκε επιτέλους από τη νυχτοφυλακή της φυλής {1}, και πέρασε την υπόλοιπη ζωή της στη φυλακή.
+The outlaw {0} was caught at last by a night watch of {1}, and spent the rest of his days in prison.	Ο παράνομος {0} πιάστηκε επιτέλους από τη νυχτοφυλακή της φυλής {1}, και πέρασε την υπόλοιπη ζωή του στη φυλακή.
+The outlaw {0} was caught at last by a town guard of {1}, and spent the rest of her days in prison.	Η παράνομη {0} πιάστηκε επιτέλους από τη φρουρά της φυλής {1}, και πέρασε την υπόλοιπη ζωή της στη φυλακή.
+The outlaw {0} was caught at last by a town guard of {1}, and spent the rest of his days in prison.	Ο παράνομος {0} πιάστηκε επιτέλους από τη φρουρά της φυλής {1}, και πέρασε την υπόλοιπη ζωή του στη φυλακή.
+The outlaw {0} was caught at last by constables of {1}, and spent the rest of her days in prison.	Η παράνομη {0} πιάστηκε επιτέλους από τους αστυφύλακες της φυλής {1}, και πέρασε την υπόλοιπη ζωή της στη φυλακή.
+The outlaw {0} was caught at last by constables of {1}, and spent the rest of his days in prison.	Ο παράνομος {0} πιάστηκε επιτέλους από τους αστυφύλακες της φυλής {1}, και πέρασε την υπόλοιπη ζωή του στη φυλακή.
+The outlaw {0} was caught at last by a police force of {1}, and spent the rest of her days in prison.	Η παράνομη {0} πιάστηκε επιτέλους από την αστυνομία της φυλής {1}, και πέρασε την υπόλοιπη ζωή της στη φυλακή.
+The outlaw {0} was caught at last by a police force of {1}, and spent the rest of his days in prison.	Ο παράνομος {0} πιάστηκε επιτέλους από την αστυνομία της φυλής {1}, και πέρασε την υπόλοιπη ζωή του στη φυλακή.
+The outlaw {0} has not been seen on the roads round {1} for a long time. Some say she sailed away; the songs say she is still out there.	Την παράνομη {0} έχουν καιρό να τη δουν στους δρόμους γύρω από τη φυλή {1}. Κάποιοι λένε πως έφυγε με καράβι· τα τραγούδια λένε πως είναι ακόμα εκεί έξω.
+The outlaw {0} has not been seen on the roads round {1} for a long time. Some say he sailed away; the songs say he is still out there.	Τον παράνομο {0} έχουν καιρό να τον δουν στους δρόμους γύρω από τη φυλή {1}. Κάποιοι λένε πως έφυγε με καράβι· τα τραγούδια λένε πως είναι ακόμα εκεί έξω.
+A gang led by {0} robs banks and trains round {1}. The newspapers can't get enough of her.	Μια συμμορία με αρχηγό την {0} ληστεύει τράπεζες και τρένα γύρω από τη φυλή {1}. Οι εφημερίδες δεν τη χορταίνουν.
+A gang led by {0} robs banks and trains round {1}. The newspapers can't get enough of him.	Μια συμμορία με αρχηγό τον {0} ληστεύει τράπεζες και τρένα γύρω από τη φυλή {1}. Οι εφημερίδες δεν τον χορταίνουν.
+An outlaw called {0} robs travellers on the roads round {1}, and the poor say she gives some of it back to them.	Μια παράνομη, η {0}, ληστεύει ταξιδιώτες στους δρόμους γύρω από τη φυλή {1}, και οι φτωχοί λένε πως τους δίνει πίσω ένα μέρος.
+An outlaw called {0} robs travellers on the roads round {1}, and the poor say he gives some of it back to them.	Ένας παράνομος, ο {0}, ληστεύει ταξιδιώτες στους δρόμους γύρω από τη φυλή {1}, και οι φτωχοί λένε πως τους δίνει πίσω ένα μέρος.
+{0} and {1} were married at the holy place, with garlands, an offering and a feast for everyone.	Ο/Η {0} και ο/η {1} παντρεύτηκαν στον ιερό τόπο, με στεφάνια, μια προσφορά και γλέντι για όλους.
+{0} and {1} were married in the temple; the bells rang and the whole street came out to throw grain.	Ο/Η {0} και ο/η {1} παντρεύτηκαν στον ναό· χτύπησαν οι καμπάνες και όλος ο δρόμος βγήκε να ρίξει ρύζι.
+{0} and {1} got married: a photographer, a band, a cake taller than the children.	Ο/Η {0} και ο/η {1} παντρεύτηκαν: φωτογράφος, ορχήστρα, μια τούρτα ψηλότερη από τα παιδιά.
+{0} and {1} were married under a sky full of drones drawing their names in light.	Ο/Η {0} και ο/η {1} παντρεύτηκαν κάτω από έναν ουρανό γεμάτο drones που έγραφαν τα ονόματά τους με φως.
+Today, before everyone.	Σήμερα, μπροστά σε όλους.
+My heart is beating so fast.	Η καρδιά μου χτυπάει τόσο δυνατά.
+A wedding! Everyone has come.	Γάμος! Ήρθαν όλοι.
+Look how happy they are.	Κοίτα πόσο χαρούμενοι είναι.
+For the first time the people of {0} walked in procession to the holy place, singing, with the image of {1} carried in front.	Για πρώτη φορά οι άνθρωποι της φυλής {0} πήγαν με λιτανεία στον ιερό τόπο, τραγουδώντας, με τη μορφή του/της {1} να προπορεύεται.
+We walk to {0}'s place, all of us together.	Πηγαίνουμε στον τόπο του/της {0}, όλοι μαζί.
+Sing louder! The whole hill can hear us.	Πιο δυνατά το τραγούδι! Μας ακούει όλος ο λόφος.
+After forty years of building, the great temple of {0} is finished: a dome over the town, a bell tower you can see from the sea, and room inside for thousands.	Μετά από σαράντα χρόνια χτισίματος, ο μεγάλος ναός της φυλής {0} τελείωσε: ένας τρούλος πάνω από την πόλη, ένα καμπαναριό που φαίνεται από τη θάλασσα, και χώρος μέσα για χιλιάδες.
+{0} opened a zoo: bears, wolves and wild horses from the far side of the island, and children pressing their faces to the bars.	Η φυλή {0} άνοιξε ζωολογικό κήπο: αρκούδες, λύκοι κι άγρια άλογα από την άλλη άκρη του νησιού, και παιδιά που κολλάνε το πρόσωπο στα κάγκελα.
+Generations after the first fire in the cave, {0} have stepped into a new age.	Γενιές μετά την πρώτη φωτιά στη σπηλιά, η φυλή {0} πέρασε σε μια νέα εποχή.
+Nobody alive remembers the old ways now. For {0}, a new age has begun.	Κανείς ζωντανός δεν θυμάται πια τους παλιούς τρόπους. Για τη φυλή {0} άρχισε μια νέα εποχή.
+It happens slowly, then all at once: {0} have entered a new age.	Γίνεται αργά, και ξαφνικά μονομιάς: η φυλή {0} μπήκε σε μια νέα εποχή.
+Somewhere on this island, for the first time anywhere, an idea has been born.	Κάπου σε αυτό το νησί, για πρώτη φορά πουθενά, γεννήθηκε μια ιδέα.
+One mind, one moment, and the world is a little different from now on.	Ένα μυαλό, μια στιγμή, και ο κόσμος είναι λίγο αλλιώτικος από εδώ και πέρα.
+No one on Earth had done this before. Here, today, someone has.	Κανείς στη Γη δεν το είχε κάνει ποτέ. Εδώ, σήμερα, κάποιος το έκανε.
+Not every meeting between peoples ends in trade. Today, it ends in war.	Δεν τελειώνει κάθε συνάντηση λαών με εμπόριο. Σήμερα τελειώνει με πόλεμο.
+The same hands that build can also destroy.	Τα ίδια χέρια που χτίζουν μπορούν και να γκρεμίσουν.
+Fear and pride are as old as fire. Today they win.	Ο φόβος και η περηφάνια είναι παλιά σαν τη φωτιά. Σήμερα νικούν.
+Nature has not finished testing them.	Η φύση δεν έχει τελειώσει με τις δοκιμασίες της.
+On an island, there is nowhere to hide from the sky and the sea.	Σε ένα νησί δεν υπάρχει πού να κρυφτείς από τον ουρανό και τη θάλασσα.
+Everything they have built is about to be tried.	Ό,τι έχτισαν πρόκειται να δοκιμαστεί.
+Disease has walked beside humankind from the very beginning.	Η αρρώστια περπατά δίπλα στον άνθρωπο από την αρχή.
+An enemy no one can see has come to town.	Ένας εχθρός που κανείς δεν βλέπει ήρθε στην πόλη.
+Life goes on, as it always has: two people choose each other.	Η ζωή συνεχίζεται, όπως πάντα: δύο άνθρωποι διαλέγουν ο ένας τον άλλον.
+Through every age, the same promise, made in new words.	Σε κάθε εποχή, η ίδια υπόσχεση, με καινούργια λόγια.
+Every four years, the strongest and the fastest are celebrated.	Κάθε τέσσερα χρόνια γιορτάζουν τους πιο δυνατούς και τους πιο γρήγορους.
+Play is older than writing. Now it has crowds, and champions.	Το παιχνίδι είναι παλαιότερο από τη γραφή. Τώρα έχει πλήθη και πρωταθλητές.
+A great mind has gone quiet. What they found will outlive them.	Ένα μεγάλο μυαλό σώπασε. Ό,τι βρήκε θα ζήσει περισσότερο από αυτό.
+People die. Ideas, if they are lucky, do not.	Οι άνθρωποι πεθαίνουν. Οι ιδέες, αν σταθούν τυχερές, όχι.
+Where there are roads and riches, there are those who take them.	Όπου υπάρχουν δρόμοι και πλούτη, υπάρχουν κι εκείνοι που τα παίρνουν.
+Every age has its outlaws, and its songs about them.	Κάθε εποχή έχει τους παράνομούς της, και τα τραγούδια της γι' αυτούς.

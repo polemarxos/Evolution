@@ -34,6 +34,12 @@ namespace Evolution.Game
         bool Footprint(Vig v, float hx, float hz, bool needLand = true)
         {
             var wv = GetComponent<WorldView>();
+            // never on any town's blocks (the town of the scene or a neighbour's)
+            foreach (var kv in CityView.Layout)
+            {
+                float rr = kv.Value.maxR + 6f + Mathf.Max(hx, hz);
+                if (Vec2.SqrDist(kv.Value.centre, new Vec2(v.at.x, v.at.z)) < rr * rr) { vigs.Remove(v); Destroy(v.go); return false; }
+            }
             for (float x = -hx; x <= hx + 0.1f; x += 8f)
                 for (float z = -hz; z <= hz + 0.1f; z += 8f)
                 {
@@ -238,7 +244,7 @@ namespace Evolution.Game
             for (int r = 0; r < 3; r++)
             {
                 var team = new GameObject("Racer"); team.transform.SetParent(v.go.transform, false);
-                var st = cv.MakeSteed(team.transform, 50 + r); if (st != null) st.Play("Gallop", 1f);
+                var st = cv.MakeSteed(team.transform, 50 + r); if (st != null) st.Keep("Gallop", 1f);
                 if (era <= 3)
                 {
                     var car = new GameObject("Chariot").transform; car.SetParent(team.transform, false); car.localPosition = new Vector3(0, 0, -2.2f);

@@ -17,6 +17,16 @@ namespace Evolution.Game
             public void Play(string clip, float speed) { if (rig.Has(clip)) rig.Play(clip, speed); else if (rig.Has("Idle")) rig.Play("Idle", 1f); }
             public bool Has(string clip) => rig.Has(clip);
             public float Scale => rig.scale;
+            /// <summary>Plays again from scratch, and keeps playing it each time the animal's scene is shown again.</summary>
+            public void Keep(string clip, float speed) { var k = Root.GetComponent<SteedClip>() ?? Root.AddComponent<SteedClip>(); k.steed = this; k.clip = clip; k.speed = speed; Play(clip, speed); }
+            internal void Replay(string clip, float speed) { rig.current = null; Play(clip, speed); }
+        }
+
+        public class SteedClip : MonoBehaviour
+        {
+            public Steed steed; public string clip; public float speed = 1f; bool pending;
+            void OnEnable() { pending = true; }
+            void LateUpdate() { if (!pending || steed == null) return; pending = false; steed.Replay(clip, speed); }
         }
 
         /// <summary>A horse (bay, chestnut or grey by seed) or, with ox = true, a dark draught ox.</summary>
@@ -43,6 +53,33 @@ namespace Evolution.Game
                     var pb = new MaterialPropertyBlock();
                     pb.SetColor(ColorId, tint * (mats[i].name == "Main_Light" ? 1.6f : 1f));
                     r.SetPropertyBlock(pb, i);
+                }
+            }
+            if (sr.anim != null) sr.anim.cullingType = AnimationCullingType.BasedOnRenderers;
+            s.Play("Idle", 1f);
+            return s;
+        }
+
+        /// <summary>Round nine: any of the island's animal models for a town scene (a dog on a lead, the zoo): "dog", "wolf",
+        /// "stag", "deer", "fox", "alpaca", "cow", "bull", at a height in metres, with the coat tint given (or its own).</summary>
+        public Steed MakeBeast(Transform parent, string kind, float h, Color? tint = null)
+        {
+            if (horsePrefab == null) LoadAnimalPrefabs();
+            var prefab = kind == "dog" ? dogPrefab : kind == "wolf" ? wolfPrefab : kind == "stag" ? stagPrefab : kind == "deer" ? deerPrefab : kind == "fox" ? foxPrefab : kind == "alpaca" ? alpacaPrefab : kind == "cow" ? cowPrefab : kind == "bull" ? bullPrefab : horsePrefab;
+            if (prefab == null) return null;
+            var s = new Steed(); var sr = MakeRig(prefab, parent, kind); s.SetRig(sr);
+            if (sr.model == null) return null;
+            sr.scale = ScaleFor(prefab, h);
+            sr.model.localScale = Vector3.one * sr.scale;
+            foreach (var r in sr.model.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.name.StartsWith("Icosphere")) { r.enabled = false; continue; }
+                if (tint == null) continue;
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (mats[i] == null || !mats[i].name.StartsWith("Main")) continue;
+                    var pb = new MaterialPropertyBlock(); pb.SetColor(ColorId, tint.Value * (mats[i].name == "Main_Light" ? 1.6f : 1f)); r.SetPropertyBlock(pb, i);
                 }
             }
             if (sr.anim != null) sr.anim.cullingType = AnimationCullingType.BasedOnRenderers;

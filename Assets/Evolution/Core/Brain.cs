@@ -425,6 +425,7 @@ namespace Evolution.Core
             }
             // round eight: grandparents, the family reunion, the young at their sport
             ElderLife(p, tribe, distHome, Add); ReunionLife(p, tribe, distHome, Add); SportLife(p, tribe, distHome, Add);
+            Round9Life(p, tribe, distHome, Add);
             // a ceremony at home: a chief named, a crown, an election
             if (InCeremony(tribe) && !IsAsleep(p) && distHome < 600 && p.AgeYears >= 4f && p.hunger < 0.85f)
             {
@@ -1116,6 +1117,7 @@ namespace Evolution.Core
         {
             var t = TribeOf(p);
             if (p.explorer || p.pilgrim) return p.pos;      // out on the long road: sleep wherever night finds them
+            if (p.jailed && p.exiledUntil > world.Day) return PrisonSpot(t);
             if (p.exiledUntil > world.Day)
             {
                 // sent away: a lonely spot a long walk from the camp

@@ -76,7 +76,7 @@ namespace Evolution.Game
 
             if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.F12 && !TypingText) { HideUI = !HideUI; Event.current.Use(); }
             if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.F11 && !TypingText) { TakePhoto(); Event.current.Use(); }
-            if (HideUI) { if (Game.Cam.Director) Subtitles(W, H); FinishFrame(); return; }
+            if (HideUI) { if (Game.Cam.Director) { Subtitles(W, H); Narration(W, H); } FinishFrame(); return; }
 
             if (showLabels && !Game.Cam.Director) DrawLabels();
 
@@ -84,7 +84,7 @@ namespace Evolution.Game
 
             TopBar(W);
             TownWatchOverlay(W, H);
-            if (Game.Cam.Director) { Subtitles(W, H); Hotkeys(); FinishFrame(); return; }
+            if (Game.Cam.Director) { Subtitles(W, H); Narration(W, H); Hotkeys(); FinishFrame(); return; }
             if (showChronicle) Chronicle(H);
             FutureOverlay(W, H);
             var sel = Game.Selected;

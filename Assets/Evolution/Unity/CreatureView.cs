@@ -450,6 +450,12 @@ namespace Evolution.Game
         {
             foreach (var r in extras) if (r.root == root) { r.Play(clip, speed, 0f, phase); return; }
         }
+        /// <summary>Plays the clip again from scratch: a legacy Animation that was switched off forgets what it played and
+        /// starts its default clip when switched on, so the people of a town scene stood up whenever the scene came back.</summary>
+        public void ReplayExtra(GameObject root, string clip, float phase)
+        {
+            foreach (var r in extras) if (r.root == root) { r.current = null; r.Play(clip, 1f, 0f, phase); return; }
+        }
 
         static Rig MakeRig(GameObject prefab, Transform parent, string name)
         {
@@ -3402,6 +3408,21 @@ namespace Evolution.Game
     }
 
     /// <summary>Re-applies a held pose each time the body is switched back on.</summary>
+    /// <summary>Keeps a town-scene person in their clip (sitting, kneeling, dancing) each time the scene is shown again.</summary>
+    public class ExtraClip : MonoBehaviour
+    {
+        public string clip; public float phase;
+        bool pending;
+        void OnEnable() { pending = true; }      // (the Animation below starts its default clip as it wakes: play ours after it)
+        void LateUpdate()
+        {
+            if (!pending) return;
+            pending = false;
+            var cv = EvolutionGame.Instance != null ? EvolutionGame.Instance.Creatures : null;
+            if (cv != null && !string.IsNullOrEmpty(clip)) cv.ReplayExtra(gameObject, clip, phase);
+        }
+    }
+
     public class HeldPose : MonoBehaviour
     {
         public string clip;

@@ -141,6 +141,7 @@ namespace Evolution.Core
         public float immunity;
         /// <summary>Fights started under the band's laws, and until when a repeat offender lives away from the camp.</summary>
         public int offences, exiledUntil;
+        [NonSerialized] public bool jailed;      // in prison (round nine; a save brings them back as exiled)
         [NonSerialized] public float lastInjury;
         public float bodyHeat = 0f;    // accumulated chill 0-1
 
