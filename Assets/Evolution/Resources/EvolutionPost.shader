@@ -5,7 +5,8 @@ Shader "Hidden/Evolution/Post"
     Properties { _MainTex ("", 2D) = "black" {} }
     CGINCLUDE
     #include "UnityCG.cginc"
-    sampler2D _MainTex, _Bloom, _Shafts, _AO;
+    sampler2D _MainTex, _Bloom, _Shafts, _AO, _DofTex;
+    float4 _DoF;
     float4 _MainTex_TexelSize;
     UNITY_DECLARE_DEPTH_TEXTURE(_CameraDepthTexture);
     float4 _Threshold;           // x threshold, y knee, z clamp
@@ -124,6 +125,13 @@ Shader "Hidden/Evolution/Post"
                 // Height fog: thicker in valleys and over water, glowing towards the sun.
                 float raw = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uvd);
                 float eye = LinearEyeDepth(raw);
+                // depth of field: what is nearer or farther than the focus goes soft, like a real lens
+                if (_DoF.w > 0.5)
+                {
+                    float coc = saturate(abs(eye - _DoF.y) / _DoF.z - 0.15) * _DoF.x;
+                    half3 soft = tex2D(_DofTex, suv).rgb;
+                    if (all(soft == soft)) c = lerp(c, soft, coc);
+                }
                 float far01 = Linear01Depth(raw);
                 float3 ray = lerp(lerp(_CornerBL.xyz, _CornerBR.xyz, i.uvd.x), lerp(_CornerTL.xyz, _CornerTR.xyz, i.uvd.x), i.uvd.y);
                 float3 dir = normalize(ray);

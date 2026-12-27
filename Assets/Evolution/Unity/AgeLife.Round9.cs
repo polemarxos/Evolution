@@ -212,8 +212,19 @@ namespace Evolution.Game
             P(tr, PrimitiveType.Cube, Metal(new Color(0.45f, 0.6f, 0.5f)), new Vector3(11f, 25f, 12f), new Vector3(4.4f, 2f, 4.4f));
             for (int c = 0; c < 6; c++) P(tr, PrimitiveType.Cylinder, stone, new Vector3(-7.5f + c * 3f, 4f, -15.8f), new Vector3(1.1f, 4f, 1.1f));      // the columns of the porch
             P(tr, PrimitiveType.Cube, stone, new Vector3(0, 8.4f, -15.8f), new Vector3(18f, 1.2f, 2.4f));
+            P(tr, PrimitiveType.Cube, stone, new Vector3(0, 10f, -15.8f), new Vector3(16f, 2.2f, 2.2f), new Vector3(0, 0, 0));      // the pediment over the porch
+            P(tr, PrimitiveType.Cube, stone, new Vector3(-4.2f, 10.8f, -15.8f), new Vector3(9f, 0.6f, 2.3f), new Vector3(0, 0, 14f));
+            P(tr, PrimitiveType.Cube, stone, new Vector3(4.2f, 10.8f, -15.8f), new Vector3(9f, 0.6f, 2.3f), new Vector3(0, 0, -14f));
+            for (int st = 0; st < 4; st++) P(tr, PrimitiveType.Cube, stone, new Vector3(0, 0.2f + st * 0.3f - 0.9f, -17.6f - st * 0.5f + 1.5f), new Vector3(20f - st, 0.3f, 1f));      // the steps
+            var dark = Paint(new Color(0.12f, 0.12f, 0.14f), 0.6f); var gold = Metal(new Color(1.1f, 0.85f, 0.35f));
+            for (int w = 0; w < 6; w++) { P(tr, PrimitiveType.Cube, dark, new Vector3(9.02f, 6f, -10f + w * 4f), new Vector3(0.05f, 3.4f, 1.4f), default, false); P(tr, PrimitiveType.Cube, dark, new Vector3(-9.02f, 6f, -10f + w * 4f), new Vector3(0.05f, 3.4f, 1.4f), default, false); }
+            P(tr, PrimitiveType.Cube, Planks, new Vector3(0, 2.6f, -15.02f), new Vector3(3f, 5f, 0.1f));      // the great door
+            P(tr, PrimitiveType.Cylinder, stone, new Vector3(0, 19.6f, 0), new Vector3(2.2f, 1.4f, 2.2f));      // the lantern on the dome
+            P(tr, PrimitiveType.Sphere, gold, new Vector3(0, 21.6f, 0), new Vector3(1.2f, 1.2f, 1.2f), default, false);
+            P(tr, PrimitiveType.Cube, gold, new Vector3(11f, 27.6f, 12f), new Vector3(0.2f, 2.4f, 0.2f), default, false);
+            for (int sv = 0; sv < 2; sv++) { P(tr, PrimitiveType.Cube, stone, new Vector3(sv == 0 ? -11f : 11f, 0.9f, -19f), new Vector3(1.6f, 1.8f, 1.6f)); P(tr, PrimitiveType.Capsule, stone, new Vector3(sv == 0 ? -11f : 11f, 3.2f, -19f), new Vector3(0.9f, 1.4f, 0.9f)); }      // statues by the steps
             for (int i = 0; i < 10; i++) Person(tr, i % 3 == 0 ? "Idle_Talking_Loop" : "Walk_Loop", new Vector3(-8f + i * 1.8f, 0.2f, -19f - (i % 3)), 0f, i % 4 == 0);
-            v.look = v.at + Vector3.up * 10f; v.view = 60f;
+            v.look = v.at + new Vector3(0, 9f, -6f); v.view = 52f;
         }
 
         // ------------------------------------------------------------ animals in town
@@ -240,9 +251,9 @@ namespace Evolution.Game
             var tr = v.go.transform;
             for (int s = 0; s < 3; s++) P(tr, PrimitiveType.Cube, Pale, new Vector3(0, 0.1f + s * 0.18f, -s * 0.35f), new Vector3(2.6f, 0.2f + s * 0.36f, 0.4f + 0.01f), default, true);
             Color[] cc = { new Color(0.12f, 0.11f, 0.1f), new Color(0.85f, 0.55f, 0.25f), new Color(0.6f, 0.58f, 0.55f), new Color(0.92f, 0.9f, 0.86f) };
-            for (int k = 0; k < 4; k++) Mesh(tr, Cat(cc[(k + tribe.id) % cc.Length]), VC, new Vector3(-0.9f + k * 0.6f, 0.2f + (k % 3) * 0.18f + 0.18f, -(k % 3) * 0.35f + 0.05f), k * 70f + 20f);
+            for (int k = 0; k < 4; k++) Mesh(tr, Cat(cc[(k + tribe.id) % cc.Length]), VC, new Vector3(-0.9f + k * 0.6f, 0.2f + (k % 3) * 0.18f + 0.18f, -(k % 3) * 0.35f + 0.05f), k * 70f + 20f, 1.5f);
             Person(tr, "Idle_Loop", new Vector3(0.9f, 0, 0.8f), 200f, true);
-            v.look = v.at + Vector3.up * 0.5f; v.view = 5f;
+            v.look = v.at + Vector3.up * 0.5f; v.view = 3.4f;
         }
 
         void Stables()
@@ -260,7 +271,16 @@ namespace Evolution.Game
             var groom = Person(tr, "Walk_Carry_Loop", Vector3.zero, 0f);
             if (groom != null) { groom.transform.SetParent(v.go.transform, true); Walk(groom, new List<Vector3> { v.at + new Vector3(-4f, 0, 2f), v.at + new Vector3(4f, 0, 2f), v.at + new Vector3(-4f, 0, 2f) }, 0.9f, 0f, 0f); }
             for (int b = 0; b < 3; b++) P(tr, PrimitiveType.Cylinder, M("clay_plaster", new Color(0.85f, 0.75f, 0.4f)), new Vector3(5.6f, 0.45f, -0.5f + b * 1f), new Vector3(0.8f, 0.45f, 0.8f), new Vector3(0, 0, 90f));      // bales
-            v.look = v.at + Vector3.up * 1.4f; v.view = 14f;
+            for (int s2 = 0; s2 < 5; s2++) P(tr, PrimitiveType.Cylinder, Wood, new Vector3(-5f + s2 * 2.5f, 1.6f, 0.9f), new Vector3(0.18f, 1.6f, 0.18f));      // the posts holding the roof
+            P(tr, PrimitiveType.Cube, Planks, new Vector3(0, 3.1f, -1.2f), new Vector3(10f, 0.1f, 1.4f));      // the hay loft
+            for (int h2 = 0; h2 < 6; h2++) P(tr, PrimitiveType.Cube, M("clay_plaster", new Color(0.9f, 0.78f, 0.42f)), new Vector3(-4f + h2 * 1.6f, 3.4f, -1.2f), new Vector3(1.2f, 0.5f, 0.9f), new Vector3(0, h2 * 13f, 0), false);
+            P(tr, PrimitiveType.Cube, Planks, new Vector3(0, 0.3f, 1.4f), new Vector3(6f, 0.5f, 0.6f));      // the water trough
+            P(tr, PrimitiveType.Cube, Paint(new Color(0.35f, 0.5f, 0.55f), 0.9f), new Vector3(0, 0.52f, 1.4f), new Vector3(5.8f, 0.04f, 0.5f), default, false);
+            P(tr, PrimitiveType.Cube, StructureVisuals.Mat("dirt", 2f, new Color(0.9f, 0.82f, 0.55f), 0.05f, "Ground", 0.5f), new Vector3(0, 0.02f, -0.5f), new Vector3(10f, 0.04f, 2.8f), default, false);      // straw on the floor
+            var led = new GameObject("Led").transform; led.SetParent(tr, false); led.localPosition = new Vector3(3.5f, 0, 3.2f); led.localRotation = Quaternion.Euler(0, 90f, 0);
+            var ls = cv.MakeSteed(led, 77); if (ls != null) ls.Keep("Idle", 1f);
+            Person(tr, "Idle_Talking_Loop", new Vector3(2.2f, 0, 3.4f), 90f);
+            v.look = v.at + new Vector3(0, 1.4f, 1f); v.view = 12f;
         }
 
         void Zoo()

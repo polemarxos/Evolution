@@ -403,7 +403,7 @@ namespace Evolution.Game
             bool was = HideUI;
             HideUI = true;
             yield return new WaitForEndOfFrame();
-            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            var tex = ScreenCapture.CaptureScreenshotAsTexture(announce ? Mathf.Clamp(photoScale, 1, 2) : 1);
             HideUI = was;
             try
             {
@@ -419,6 +419,7 @@ namespace Evolution.Game
         void Update()
         {
             TownWatchCamera();
+            PhotoFocus();
             if (!timelapse || Game == null || Sim == null) return;
             timelapseTimer += Time.unscaledDeltaTime;
             if (timelapseTimer < timelapseInterval) return;
@@ -429,7 +430,7 @@ namespace Evolution.Game
 
         void PhotoWindow(float W, float H)
         {
-            var area = CenterWindow(W, H, 640, 430, "Photo mode and time-lapse");
+            var area = CenterWindow(W, H, 760, 640, "Photo mode and time-lapse");
             GUILayout.BeginArea(area);
             GUILayout.Label(Loc.T("F12 hides everything on screen so you can frame a picture with the camera. F11 takes a photo at any time (the interface is left out)."), label);
             GUILayout.BeginHorizontal();
@@ -443,6 +444,7 @@ namespace Evolution.Game
             for (int i = 0; i < PostEffects.FilterNames.Length; i++)
                 if (GUILayout.Button(Loc.T(PostEffects.FilterNames[i]), PostEffects.Filter == i ? buttonOn : button, GUILayout.Width(Loc.W(Loc.T(PostEffects.FilterNames[i]), button, 90)))) PostEffects.Filter = i;
             GUILayout.EndHorizontal();
+            PhotoExtras();
             GUILayout.Space(10);
             GUILayout.Label(Loc.T("Time-lapse"), header);
             GUILayout.Label(Loc.T("Saves a picture every few real seconds. Leave the camera still (or use documentary mode) and pick a fast speed to watch seasons, villages and forests change."), small);
@@ -460,6 +462,7 @@ namespace Evolution.Game
             else if (GUILayout.Button(Loc.T($"Stop ({timelapseFrames} pictures)"), buttonOn, GUILayout.Width(Loc.W(Loc.T($"Stop ({timelapseFrames} pictures)"), buttonOn, 180)))) { timelapse = false; photoMessage = $"Time-lapse saved in {timelapseDir} ({timelapseFrames} pictures)."; }
             GUILayout.EndHorizontal();
             if (photoMessage != null) GUILayout.Label(Loc.T(photoMessage), small);
+            PhotoGallery();
             GUILayout.EndArea();
         }
     }

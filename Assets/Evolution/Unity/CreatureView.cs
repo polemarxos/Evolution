@@ -1428,12 +1428,28 @@ namespace Evolution.Game
             return p.joy > 0.3f || (p.mood > 0.7f && Mathf.Sin(t * 0.23f + p.id * 2.3f) > 0.85f);
         }
 
+        /// <summary>For the visual test: 1 joy (a wedding), 2 grief (a funeral), 3 awe (something new shown).</summary>
+        public static int TestExpression;
+        /// <summary>What the moment asks of the face: a wedding, a crowning, a feast, a family come home (cheer); standing at
+        /// a grave (mourning); watching something never seen before, the sky or a find (wonder).</summary>
+        static void Moment(Person p, out float cheer, out float mourn, out float wonder)
+        {
+            cheer = mourn = wonder = 0f;
+            if (TestExpression == 1) { cheer = 1f; return; } if (TestExpression == 2) { mourn = 1f; return; } if (TestExpression == 3) { wonder = 1f; return; }
+            var a = p.action; if (a == null) return;
+            string r = a.reason ?? "";
+            if (a.kind == ActionKind.Bury) mourn = 1f;
+            else if (r.Contains("wedding") || r.Contains("married") || r.StartsWith("Today, before everyone") || r.Contains("Long live") || r.Contains("whole family") || r.Contains("happy") || r.Contains("champion") || r.Contains("olive crown") || r.Contains("gold medal")) cheer = 1f;
+            else if (r.Contains("found something new") || r.StartsWith("Look, all of you") || r.Contains("star with") || r.Contains("Look up") || r.Contains("the sky")) wonder = 1f;
+        }
+
         void UpdateFace(Person p, Body b, float t)
         {
             if (b.browShapes && b.eyebrows is SkinnedMeshRenderer brows)
             {
-                float joy = Mathf.Clamp01(p.joy * 1.4f + (p.fear > 0.5f ? 0.6f : 0f));
-                float sad = Mathf.Clamp01(p.grief * 1.3f + p.loneliness * 0.3f);
+                Moment(p, out float mCheer, out float mMourn, out float mWonder);
+                float joy = Mathf.Clamp01(p.joy * 1.4f + (p.fear > 0.5f ? 0.6f : 0f) + mCheer * 0.4f + mWonder * 0.9f);
+                float sad = Mathf.Clamp01(p.grief * 1.3f + p.loneliness * 0.3f + mMourn * 0.9f);
                 float ang = Mathf.Clamp01(p.anger * 1.3f + p.pain * 0.8f);
                 b.brow = Vector3.Lerp(b.brow, new Vector3(joy, sad, ang), Mathf.Clamp01(Time.deltaTime * 3f));
                 brows.SetBlendShapeWeight(0, b.brow.x * 100f);
@@ -1453,10 +1469,14 @@ namespace Evolution.Game
                 if (awake && p.fatigue > 0.7f && !crying && t > b.nextYawn) { b.yawnAt = t; b.nextYawn = t + 14f + Mathf.Abs(Mathf.Sin(t * 1.3f + p.id)) * 25f; }
                 float ya = t - b.yawnAt;
                 if (b.yawnAt > 0f && ya < 2.6f) talk = Mathf.Max(talk, Mathf.Sin(Mathf.PI * ya / 2.6f) * 1.1f);
+                // round ten: the big moments show on the face. Awe (mouth a little open, brows up), a gasp of fear
+                Moment(p, out float mc, out float mm, out float mw);
+                talk = Mathf.Max(talk, mw * 0.32f + Mathf.Clamp01((p.fear - 0.55f) * 2f) * 0.35f);
                 b.jaw = Mathf.Lerp(b.jaw, talk, Mathf.Clamp01(Time.deltaTime * (crying || ya < 2.6f ? 6f : 18f)));
                 // contentment shows as a faint smile; a happy child beams
                 float smile = Mathf.Clamp01(p.joy * 1.3f + Mathf.Max(0f, p.mood - 0.7f) * 1.2f + (giggling ? 0.8f : 0f) + (p.action.kind == ActionKind.Dance ? 0.6f : 0f) + (p.action.kind == ActionKind.Socialize ? 0.25f : 0f));
-                float frown = Mathf.Clamp01(p.grief * 1.2f + p.pain * 0.8f + p.anger * 0.6f + (crying ? 1f : 0f) + Mathf.Max(0f, p.hunger - 0.75f) * 1.5f);
+                smile = Mathf.Clamp01(smile + mc * 0.8f);
+                float frown = Mathf.Clamp01(p.grief * 1.2f + p.pain * 0.8f + p.anger * 0.6f + (crying ? 1f : 0f) + Mathf.Max(0f, p.hunger - 0.75f) * 1.5f + mm * 0.7f);
                 b.smile = Mathf.Lerp(b.smile, smile * (1f - frown), Mathf.Clamp01(Time.deltaTime * 2f));
                 b.frown = Mathf.Lerp(b.frown, frown, Mathf.Clamp01(Time.deltaTime * 2f));
                 b.mouth.SetBlendShapeWeight(b.mouthShape, b.jaw * 100f);

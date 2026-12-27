@@ -15,7 +15,9 @@ namespace Evolution.Game
         public bool on = true;
         /// <summary>0 none, 1 black and white, 2 sepia, 3 faded film, 4 vivid.</summary>
         public static int Filter;
-        public static readonly string[] FilterNames = { "None", "Black and white", "Sepia", "Faded film", "Vivid" };
+        public static readonly string[] FilterNames = { "None", "Black and white", "Sepia", "Faded film", "Vivid", "Golden hour", "Blue night", "Polaroid" };
+        /// <summary>Photo mode depth of field (round ten): on, the distance in focus (m) and how soft the rest goes.</summary>
+        public static bool DepthOfField; public static float FocusDistance = 20f, DofStrength = 0.8f;
         public float bloom = 0.5f, exposure = 1.55f, contrast = 1.1f, saturation = 1.03f, warmth = 0f;
         public bool ambientOcclusion = true;
         public float aoRadius = 0.8f, aoStrength = 0.6f;
@@ -71,6 +73,9 @@ namespace Evolution.Game
                 case 2: tone = new Vector4(1.12f, 0.98f, 0.78f, 1f); vig = Mathf.Max(vig, 0.9f); grn = Mathf.Max(grn, 0.04f); break;   // sepia
                 case 3: sat *= 0.7f; con *= 0.86f; tone = new Vector4(1.08f, 1f, 0.86f, 0.25f); grn = Mathf.Max(grn, 0.06f); vig = Mathf.Max(vig, 0.8f); break;   // faded film
                 case 4: sat *= 1.3f; con *= 1.12f; break;                                                                             // vivid
+                case 5: tone = new Vector4(1.15f, 0.97f, 0.78f, 0.35f); sat *= 1.1f; vig = Mathf.Max(vig, 0.7f); break;               // golden hour
+                case 6: tone = new Vector4(0.78f, 0.9f, 1.18f, 0.4f); con *= 1.05f; break;                                           // blue night
+                case 7: tone = new Vector4(1.06f, 1.02f, 0.9f, 0.3f); sat *= 0.82f; con *= 0.9f; vig = Mathf.Max(vig, 1.1f); grn = Mathf.Max(grn, 0.035f); break;   // polaroid
             }
             mat.SetVector("_Tone", tone);
             mat.SetVector("_Grade", new Vector4(exposure, con, sat, warmth));
@@ -140,7 +145,21 @@ namespace Evolution.Game
                 mat.SetTexture("_AO", Texture2D.whiteTexture);
             }
 
+            // depth of field (photo mode): a soft copy of the frame, blended in by distance from the focus
+            RenderTexture dofA = null, dofB = null;
+            if (DepthOfField)
+            {
+                dofA = RenderTexture.GetTemporary(src.width / 2, src.height / 2, 0, fmt);
+                dofB = RenderTexture.GetTemporary(src.width / 4, src.height / 4, 0, fmt);
+                mat.SetFloat("_SampleScale", 1f);
+                Graphics.Blit(src, dofA, mat, 1); Graphics.Blit(dofA, dofB, mat, 1);
+                mat.SetTexture("_DofTex", dofB);
+                mat.SetVector("_DoF", new Vector4(DofStrength, Mathf.Max(0.5f, FocusDistance), Mathf.Max(2f, FocusDistance * 0.35f), 1));
+            }
+            else mat.SetVector("_DoF", Vector4.zero);
             Graphics.Blit(src, dst, mat, 3);
+            if (dofA != null) RenderTexture.ReleaseTemporary(dofA);
+            if (dofB != null) RenderTexture.ReleaseTemporary(dofB);
             if (aoA != null) RenderTexture.ReleaseTemporary(aoA);
             if (aoB != null) RenderTexture.ReleaseTemporary(aoB);
 

@@ -162,6 +162,7 @@ namespace Evolution.Game
         public void ShowNow() { window = Window.Now; windowScroll = Vector2.zero; nowRefresh = 0f; }
         public void CloseWindow() { window = Window.None; }
         public void ShowGreats() { window = Window.Greats; }
+        public void ShowStats(int tab) { window = Window.Population; statTab = tab; }
         public void ShowTimeline() { window = Window.History; historyAsLine = true; }
         public void ShowFamily() { window = Window.FamilyTree; }
         public void ShowSettings() { window = Window.Settings; }
@@ -822,9 +823,8 @@ namespace Evolution.Game
             return Sim.people.Where(p => set.Contains(p.id));
         }
 
-        void PopulationWindow(float W, float H)
+        void PopulationGraph(Rect area)
         {
-            var area = CenterWindow(W, H, 820, 460, "Population and ideas over time");
             var data = Sim.chronicle.census;
             var r = new Rect(area.x + 40, area.y + 10, area.width - 60, area.height - 60);
             GUI.DrawTexture(r, Tex2(new Color(0.1f, 0.1f, 0.1f, 0.8f)));

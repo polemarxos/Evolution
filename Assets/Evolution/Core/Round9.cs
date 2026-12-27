@@ -247,6 +247,7 @@ namespace Evolution.Core
             if (PrisonLife(p, tribe, Add)) return true;
             WeddingLife(p, tribe, distHome, Add);
             ProcessionLife(p, tribe, distHome, Add);
+            SkyWatchLife(p, tribe, distHome, Add);
             return false;
         }
     }

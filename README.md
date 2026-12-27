@@ -205,6 +205,17 @@ by the fire or a dog by the door. In documentary mode a narrator now says a line
 coloured stars, the evening star after sunset, and a big orange moon when it's low; autumn woods turn every shade
 from yellow to wine red. Townsfolk sitting at tables actually sit now.
 
+Kids go to school now. It starts with one of the old ones teaching letters under a big tree. Later comes a schoolhouse
+with a bell, then school for every child, and in a big printing town a university, with a graduation day every summer
+when the caps go up. Sea-going towns build up a fishing fleet and a lighthouse with a turning beam. Storms wreck ships
+on the rocks, and once there are engines the lifeboat usually gets the crew home. Science gets its own buildings: an
+observatory on the hill, a laboratory full of flasks, and later a radio telescope. The first rocket, the first satellite
+and people on the moon each get the whole town out in the square, looking up. When two peoples have rockets, they race.
+The Graph window (G) is now a proper statistics window. It has tabs for population and ideas, an age pyramid of the
+living, deaths by cause, crime and trials year by year, and wealth, ships and how many can read. Faces react to the big
+moments: people grin at weddings and wins, crumple at funerals and gape at the sky. Photo mode got depth of field (it
+can focus on the person you follow), three new filters, double-size shots and a gallery of your last photos.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.

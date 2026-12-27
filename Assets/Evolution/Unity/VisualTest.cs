@@ -163,6 +163,18 @@ namespace Evolution.Game
                         float fov2 = cam.fieldOfView; cam.fieldOfView = 38f;
                         log.AppendLine($"lit face: {best.name}, facing the sun {bestDot:0.00}");
                         yield return Shot("02c_face_lit");
+                        // 02d-f: the same face in joy, grief and awe
+                        string[] moods = { "02d_face_joy", "02e_face_grief", "02f_face_awe" };
+                        for (int e = 0; e < 3; e++)
+                        {
+                            CreatureView.TestExpression = e + 1;
+                            for (int i = 0; i < 6; i++) yield return null;
+                            g.Creatures.FaceView(best, out bf, out bfw);
+                            cp = bf + bfw * 0.8f + Vector3.up * 0.03f;
+                            cam.transform.SetPositionAndRotation(cp, Quaternion.LookRotation(bf - cp));
+                            yield return Shot(moods[e]);
+                        }
+                        CreatureView.TestExpression = 0;
                         cam.fieldOfView = fov2;
                     }
                 }
@@ -2370,7 +2382,7 @@ namespace Evolution.Game
                     Place(cam, world, tA.home + new Vec2(-20f, -20f), 12f, tA.home, 0f);
                     for (int i = 0; i < 3; i++) yield return null;
                     yield return AgeGrid(g, cam, tag0, era0 == Era.BronzeAge ? 2 : 3, era0 == Era.BronzeAge ? 2 : 4);
-                    if (era0 == Era.MillsAndPrint) { tA.coins = true; tA.library = true; tA.plays = 3; Place(cam, world, tA.home + new Vec2(-20f, -20f), 12f, tA.home, 0f); yield return new WaitForSecondsRealtime(3f); yield return AgeGrid(g, cam, "mills_round6", 2, 5, 12, "R"); Place(cam, world, tA.home + new Vec2(-20f, -20f), 12f, tA.home, 0f); yield return new WaitForSecondsRealtime(2f); Simulation.TestPlague = true; tA.hospital = true; yield return AgeGrid(g, cam, "mills_round7", 2, 6, 12, "S"); Simulation.TestPlague = false; Place(cam, world, tA.home + new Vec2(-20f, -20f), 12f, tA.home, 0f); yield return new WaitForSecondsRealtime(2f); Simulation.TestGames = true; tA.bakery = tA.tavern = tA.streetFood = true; yield return AgeGrid(g, cam, "mills_round8", 1, 10, 15, "T"); Simulation.TestGames = false; Place(cam, world, tA.home + new Vec2(-20f, -20f), 12f, tA.home, 0f); yield return new WaitForSecondsRealtime(2f); Simulation.TestProcession = true; tA.greatTemple = true; yield return AgeGrid(g, cam, "mills_round9", 1, 10, 15, "U"); Simulation.TestProcession = false; }
+                    if (era0 == Era.MillsAndPrint) { tA.coins = true; tA.library = true; tA.plays = 3; Place(cam, world, tA.home + new Vec2(-20f, -20f), 12f, tA.home, 0f); yield return new WaitForSecondsRealtime(3f); yield return AgeGrid(g, cam, "mills_round6", 2, 5, 12, "R"); Place(cam, world, tA.home + new Vec2(-20f, -20f), 12f, tA.home, 0f); yield return new WaitForSecondsRealtime(2f); Simulation.TestPlague = true; tA.hospital = true; yield return AgeGrid(g, cam, "mills_round7", 2, 6, 12, "S"); Simulation.TestPlague = false; Place(cam, world, tA.home + new Vec2(-20f, -20f), 12f, tA.home, 0f); yield return new WaitForSecondsRealtime(2f); Simulation.TestGames = true; tA.bakery = tA.tavern = tA.streetFood = true; yield return AgeGrid(g, cam, "mills_round8", 1, 10, 15, "T"); Simulation.TestGames = false; Place(cam, world, tA.home + new Vec2(-20f, -20f), 12f, tA.home, 0f); yield return new WaitForSecondsRealtime(2f); Simulation.TestProcession = true; tA.greatTemple = true; yield return AgeGrid(g, cam, "mills_round9", 1, 10, 15, "U"); Simulation.TestProcession = false; Place(cam, world, tA.home + new Vec2(-20f, -20f), 12f, tA.home, 0f); yield return new WaitForSecondsRealtime(2f); yield return AgeGrid(g, cam, "mills_round10", 1, 10, 15, "V"); }
                 }
                 yield return CityShot("21b_steam_town", Era.Industry, 20000f, 0.9f, 11f, 70f, 170f);
                 { var keepI = (cam.transform.position, cam.transform.rotation); yield return AgeGrid(g, cam, "industry", 5, 5); cam.transform.SetPositionAndRotation(keepI.Item1, keepI.Item2); yield return new WaitForSecondsRealtime(3f);
@@ -2446,7 +2458,7 @@ namespace Evolution.Game
                     else log.AppendLine("no steamer on the trade road");
                 }
                 yield return CityShot("22_modern_city", Era.Modern, 150000f, 0.5f, 15f, 110f, 260f);
-                { var keepC = (cam.transform.position, cam.transform.rotation); yield return AgeGrid(g, cam, "modern", 7, 7); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); yield return new WaitForSecondsRealtime(3f); yield return AgeGrid(g, cam, "modern_round6", 4, 9, 12, "R"); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); yield return new WaitForSecondsRealtime(2f); yield return AgeGrid(g, cam, "modern_round7", 7, 10, 12, "S"); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); yield return new WaitForSecondsRealtime(2f); Simulation.TestGames = true; yield return AgeGrid(g, cam, "modern_round8", 1, 10, 15, "T"); Simulation.TestGames = false; cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); yield return new WaitForSecondsRealtime(2f); yield return AgeGrid(g, cam, "modern_round9", 1, 10, 15, "U"); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); }
+                { var keepC = (cam.transform.position, cam.transform.rotation); yield return AgeGrid(g, cam, "modern", 7, 7); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); yield return new WaitForSecondsRealtime(3f); yield return AgeGrid(g, cam, "modern_round6", 4, 9, 12, "R"); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); yield return new WaitForSecondsRealtime(2f); yield return AgeGrid(g, cam, "modern_round7", 7, 10, 12, "S"); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); yield return new WaitForSecondsRealtime(2f); Simulation.TestGames = true; yield return AgeGrid(g, cam, "modern_round8", 1, 10, 15, "T"); Simulation.TestGames = false; cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); yield return new WaitForSecondsRealtime(2f); yield return AgeGrid(g, cam, "modern_round9", 1, 10, 15, "U"); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); yield return new WaitForSecondsRealtime(2f); yield return AgeGrid(g, cam, "modern_round10", 1, 10, 15, "V"); cam.transform.SetPositionAndRotation(keepC.Item1, keepC.Item2); }
                 yield return StreetExtras("67");
                 yield return TransportShots("65");
                 yield return StreetShot("62a_street_modern");
@@ -2712,6 +2724,15 @@ namespace Evolution.Game
                 for (int i = 0; i < 3; i++) yield return null;
                 yield return Shot("31g_narration");
                 g.Cam.SetDirector(false);
+                // 31h: the statistics window (figures for some years, then the ages and the deaths)
+                if (sim.yearStats.Count < 2)
+                    for (int y = 1; y <= 30; y++) sim.yearStats.Add(new YearStat { year = y, people = 10 + y, births = y % 4, deaths = y % 3, thefts = (y * 7) % 5, trials = (y * 3) % 3, townsfolk = 20f * y * y, price = 1f + y * 0.03f, literacy = Mathf.Clamp01(y / 30f), ships = y / 3, schools = 1 });
+                g.UI.SetHidden(false); g.UI.ShowStats(4);
+                for (int i = 0; i < 3; i++) yield return null;
+                yield return Shot("31h_stats_wealth");
+                g.UI.ShowStats(1);
+                for (int i = 0; i < 3; i++) yield return null;
+                yield return Shot("31i_stats_ages");
                 g.UI.SetHidden(true); g.Selected = null;
             }
 

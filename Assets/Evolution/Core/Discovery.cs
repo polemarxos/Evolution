@@ -670,7 +670,7 @@ namespace Evolution.Core
             Rejoice(p, 0.6f);
             string text = string.Format(story, p.name);
             if (firstEver) chronicle.Add(world, EventKind.Discovery, $"{text} ({Ideas.Name(idea)} discovered)", p);
-            if (firstEver) NoteGreat(p, idea);
+            if (firstEver) { NoteGreat(p, idea); SkyWatchFor(p, idea); }
             else if (!tribeKnew) chronicle.Add(world, EventKind.Discovery, $"{text} ({Ideas.Name(idea)} rediscovered)", p);
             if ((firstEver || !tribeKnew) && TribeOf(p) != null && TribeOf(p).townsfolk < 50f) StartShowing(p, idea, firstEver);
             ShowOthers(p, idea);

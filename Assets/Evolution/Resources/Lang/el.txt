@@ -2295,3 +2295,55 @@ A great mind has gone quiet. What they found will outlive them.	Ένα μεγά�
 People die. Ideas, if they are lucky, do not.	Οι άνθρωποι πεθαίνουν. Οι ιδέες, αν σταθούν τυχερές, όχι.
 Where there are roads and riches, there are those who take them.	Όπου υπάρχουν δρόμοι και πλούτη, υπάρχουν κι εκείνοι που τα παίρνουν.
 Every age has its outlaws, and its songs about them.	Κάθε εποχή έχει τους παράνομούς της, και τα τραγούδια της γι' αυτούς.
+In {0} the children now sit under the big tree in the mornings while one of the old ones teaches them their letters.	Στη φυλή {0} τα παιδιά κάθονται πια τα πρωινά κάτω από το μεγάλο δέντρο, κι ένας από τους γέρους τούς μαθαίνει τα γράμματα.
+{0} built a schoolhouse with a bell, benches and a slate on the wall.	Η φυλή {0} έχτισε σχολείο με καμπανάκι, θρανία και μαυροπίνακα στον τοίχο.
+Every child in {0} now goes to school, rich or poor, girl or boy.	Κάθε παιδί της φυλής {0} πηγαίνει πια σχολείο, πλούσιο ή φτωχό, κορίτσι ή αγόρι.
+The university of {0} opened its doors: lecture halls, a great library and students from every street.	Το πανεπιστήμιο της φυλής {0} άνοιξε τις πόρτες του: αμφιθέατρα, μια μεγάλη βιβλιοθήκη και φοιτητές από κάθε γειτονιά.
+The first students of the university of {0} graduated: caps in the air, proud families on the steps.	Οι πρώτοι φοιτητές του πανεπιστημίου της φυλής {0} πήραν το πτυχίο τους: καπέλα στον αέρα, περήφανες οικογένειες στα σκαλιά.
+{0} built a lighthouse on the point. At night its fire guides the ships home past the rocks.	Η φυλή {0} έχτισε φάρο στον κάβο. Τη νύχτα η φωτιά του οδηγεί τα καράβια στο σπίτι, μακριά από τα βράχια.
+A ship of {0} was driven onto the rocks in the storm. The lifeboat went out into the night and brought all {1} of her crew home.	Ένα καράβι της φυλής {0} έπεσε στα βράχια μέσα στην καταιγίδα. Η ναυαγοσωστική βάρκα βγήκε μέσα στη νύχτα και έφερε πίσω και τους {1} του πληρώματος.
+A ship of {0} broke up on the rocks in the storm. Fishermen rowed out through the waves and pulled the crew from the sea.	Ένα καράβι της φυλής {0} διαλύθηκε στα βράχια μέσα στην καταιγίδα. Ψαράδες έβγαλαν τις βάρκες στα κύματα και τράβηξαν το πλήρωμα από τη θάλασσα.
+A ship of {0} went down in the storm with all {1} of her crew. The bells rang for them for three days.	Ένα καράβι της φυλής {0} βούλιαξε στην καταιγίδα με όλους τους {1} του πληρώματος. Οι καμπάνες χτυπούσαν γι' αυτούς τρεις μέρες.
+{0} built an observatory on the hill: a dome that opens to the night and a great telescope inside. They have counted the moons of the next planet.	Η φυλή {0} έχτισε αστεροσκοπείο στον λόφο: έναν τρούλο που ανοίγει στη νύχτα κι ένα μεγάλο τηλεσκόπιο μέσα. Μέτρησαν τα φεγγάρια του διπλανού πλανήτη.
+The first laboratory in {0}: glass flasks, burners and people in white coats measuring everything twice.	Το πρώτο εργαστήριο της φυλής {0}: γυάλινες φιάλες, λύχνοι κι άνθρωποι με άσπρες μπλούζες που μετράνε τα πάντα δύο φορές.
+{0} and {1} are racing each other to space. Every launch is in every newspaper.	Η φυλή {0} και η φυλή {1} τρέχουν ποια θα φτάσει πρώτη στο διάστημα. Κάθε εκτόξευση είναι σε κάθε εφημερίδα.
+Tomorrow the first rocket goes up. Whole towns will stand in the squares to watch it climb.	Αύριο φεύγει ο πρώτος πύραυλος. Ολόκληρες πόλεις θα σταθούν στις πλατείες να τον δουν να ανεβαίνει.
+A new star crosses the sky tonight, faster than any star: the first satellite. Everyone will be outside, looking up.	Ένα καινούργιο αστέρι περνά απόψε τον ουρανό, πιο γρήγορα από κάθε αστέρι: ο πρώτος δορυφόρος. Όλοι θα είναι έξω, κοιτώντας ψηλά.
+People are living on the moon. Tomorrow evening the screens in every square will show them walking there.	Άνθρωποι ζουν στο φεγγάρι. Αύριο το βράδυ οι οθόνες σε κάθε πλατεία θα τους δείχνουν να περπατούν εκεί.
+People are going to live up there, circling the island. Everyone is gathering to watch the station go over.	Άνθρωποι θα ζήσουν εκεί πάνω, γυρίζοντας γύρω από το νησί. Όλοι μαζεύονται να δουν τον σταθμό να περνά.
+There it goes! Look at it climb!	Να τος, φεύγει! Κοίτα πώς ανεβαίνει!
+Look up, there, the moving star! It's ours!	Κοίτα ψηλά, εκεί, το αστέρι που κινείται! Είναι δικό μας!
+People walking on the moon. Look at the sky, and then the screen... the same moon!	Άνθρωποι περπατούν στο φεγγάρι. Κοίτα τον ουρανό, και μετά την οθόνη... το ίδιο φεγγάρι!
+Look up, the station is going over!	Κοίτα ψηλά, περνάει ο σταθμός!
+Statistics	Στατιστικά
+Population and ideas	Πληθυσμός και ιδέες
+Ages	Ηλικίες
+Deaths by cause	Θάνατοι ανά αιτία
+Crime	Εγκληματικότητα
+Wealth and learning	Πλούτος και μόρφωση
+Nobody is alive.	Δεν ζει κανείς.
+Nobody has died yet.	Δεν έχει πεθάνει κανείς ακόμα.
+Thefts	Κλοπές
+Trials	Δίκες
+Townsfolk	Κάτοικοι πόλεων
+Ships	Καράβια
+Price of bread	Τιμή του ψωμιού
+Can read	Ξέρουν ανάγνωση
+hunger	πείνα
+wild animals	άγρια ζώα
+drowning	πνιγμός
+war	πόλεμος
+accidents	ατυχήματα
+<color=#66a6f2>■ Men</color>    <color=#f28c99>■ Women</color>    {0} alive, average age {1}	<color=#66a6f2>■ Άντρες</color>    <color=#f28c99>■ Γυναίκες</color>    {0} ζωντανοί, μέση ηλικία {1}
+Depth of field	Βάθος πεδίου
+Focus on the person followed	Εστίαση στον άνθρωπο που ακολουθείς
+Focus distance	Απόσταση εστίασης
+Blur	Θόλωμα
+Photo size:	Μέγεθος φωτογραφίας:
+Screen size	Μέγεθος οθόνης
+Twice as big	Διπλάσιο
+Your photos	Οι φωτογραφίες σου
+No photos yet. Press F11 to take one.	Δεν υπάρχουν φωτογραφίες ακόμα. Πάτα F11 για να βγάλεις μία.
+Golden hour	Χρυσή ώρα
+Blue night	Μπλε νύχτα
+Polaroid	Polaroid

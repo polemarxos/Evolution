@@ -12,7 +12,7 @@ namespace Evolution.Core
     public static class SaveGame
     {
         const int Magic = 0x45564F31;   // "EVO1"
-        const int Version = 18;
+        const int Version = 19;
 
         public class Info
         {
@@ -136,6 +136,10 @@ namespace Evolution.Core
                 foreach (var t in sim.tribes) { w.Write(t.watch); w.Write(t.processions); w.Write(t.greatTemple); w.Write(t.zoo); }
                 w.Write(sim.outlaws.Count);
                 foreach (var o in sim.outlaws) { w.Write(o.name ?? ""); w.Write(o.tribe); w.Write(o.from); w.Write(o.until); w.Write(o.female); w.Write(o.end ?? ""); }
+                // v19: schools, ships, science per tribe; the figures of each year
+                foreach (var t in sim.tribes) { w.Write(t.school); w.Write(t.graduations); w.Write(t.ships); w.Write(t.wrecks); w.Write(t.literacy); w.Write(t.lighthouse); w.Write(t.observatory); w.Write(t.laboratory); }
+                w.Write(sim.yearStats.Count);
+                foreach (var y in sim.yearStats) { w.Write(y.year); w.Write(y.people); w.Write(y.births); w.Write(y.deaths); w.Write(y.thefts); w.Write(y.trials); w.Write(y.townsfolk); w.Write(y.price); w.Write(y.literacy); w.Write(y.ships); w.Write(y.schools); }
                 // v13: faith, statues and monuments, the sea wall; floods so far
                 w.Write(world.floodCount);
                 foreach (var t in sim.tribes)
@@ -384,6 +388,13 @@ namespace Evolution.Core
                     for (int i = 0; i < no; i++) sim.outlaws.Add(new Outlaw { name = r.ReadString(), tribe = r.ReadInt32(), from = r.ReadInt32(), until = r.ReadInt32(), female = r.ReadBoolean(), end = r.ReadString() });
                 }
                 else foreach (var t in sim.tribes) t.watch = Simulation.WatchFor(t);      // an old save: the watch they would have by now, without the news of it
+                sim.yearStats.Clear();
+                if (version >= 19)
+                {
+                    foreach (var t in sim.tribes) { t.school = r.ReadInt32(); t.graduations = r.ReadInt32(); t.ships = r.ReadInt32(); t.wrecks = r.ReadInt32(); t.literacy = r.ReadSingle(); t.lighthouse = r.ReadBoolean(); t.observatory = r.ReadBoolean(); t.laboratory = r.ReadBoolean(); }
+                    int ny = r.ReadInt32();
+                    for (int i = 0; i < ny; i++) sim.yearStats.Add(new YearStat { year = r.ReadInt32(), people = r.ReadInt32(), births = r.ReadInt32(), deaths = r.ReadInt32(), thefts = r.ReadInt32(), trials = r.ReadInt32(), townsfolk = r.ReadSingle(), price = r.ReadSingle(), literacy = r.ReadSingle(), ships = r.ReadInt32(), schools = r.ReadInt32() });
+                }
                 if (version >= 13) world.floodCount = r.ReadInt32();
                 if (version >= 13)
                     foreach (var t in sim.tribes)
@@ -398,6 +409,7 @@ namespace Evolution.Core
                         // older saves: a people already in its kingdom or republic years gets the rule that fits
                         t.rule = sim.RuleForAge(t);
                     }
+                sim.StatBaseline();
                 return sim;
             }
         }
