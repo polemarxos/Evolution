@@ -484,6 +484,7 @@ namespace Evolution.Game
             GUILayout.Label(Loc.T(p.name), title);
             GUILayout.FlexibleSpace();
             if (GUILayout.Button(Loc.T(Game.Cam.Following ? "Stop follow" : "Follow (F)"), button, GUILayout.Width(Loc.W(Loc.T(Game.Cam.Following ? "Stop follow" : "Follow (F)"), button, 96)))) Game.Cam.Follow(!Game.Cam.Following);
+            if (Game.Cam.Following) { string fv = Loc.T(ObserverCamera.FollowViews[Game.Cam.FollowView]) + " (V)"; if (GUILayout.Button(fv, button, GUILayout.Width(Loc.W(fv, button, 96)))) Game.Cam.FollowView = (Game.Cam.FollowView + 1) % 3; }
             { string bm = Loc.T(IsBookmarked(p) ? "★ Bookmarked" : "☆ Bookmark"); if (GUILayout.Button(bm, IsBookmarked(p) ? buttonOn : button, GUILayout.Width(Loc.W(bm, button, 96)))) ToggleBookmark(p); }
             if (GUILayout.Button(Loc.T("X"), button, GUILayout.Width(Loc.W(Loc.T("X"), button, 26)))) Game.Selected = null;
             GUILayout.EndHorizontal();
@@ -1039,7 +1040,7 @@ namespace Evolution.Game
             GUILayout.Label(
                 Loc.T("You are only an observer. Nothing you do changes their world.\n\n" +
                 "<b>Camera</b>: WASD or arrows to fly, Q/E down/up, hold right mouse to look, mouse wheel = fly speed, Shift = faster. C = fly home.\n" +
-                "<b>People</b>: left click a person to see their mind. F = follow them. Tab = next person. L = names on/off.\n" +
+                "<b>People</b>: left click a person to see their mind. F = follow them, V = change the follow view. Tab = next person. L = names on/off.\n" +
                 "<b>Time</b>: Space = pause, 1-8 = speed (real time up to max).\n" +
                 "<b>Windows</b>: P people, T family tree, G graph, K knowledge, M minds (all thoughts), O tools, V words, B tribes, U beliefs, Y history, R real history, J chronicle, F2 save/load, Esc close.\n" +
                 "<b>Documentary</b>: N lets the camera pick its own shots with narration. Move to take control again.\n" +

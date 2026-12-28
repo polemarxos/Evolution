@@ -20,6 +20,10 @@ namespace Evolution.Game
         Vector3 flyTarget;
         bool flying;
         float followDistance = 9f;
+        /// <summary>How the camera follows: 0 around the person (mouse turns), 1 over the shoulder, 2 looking at what they look at.</summary>
+        public int FollowView;
+        public static readonly string[] FollowViews = { "Around them", "Over the shoulder", "What they see" };
+        Vector3 smoothHead, headVel, lastHead; float heading; bool haveHead;
 
         void Awake()
         {
@@ -476,6 +480,7 @@ namespace Evolution.Game
                 if (Input.GetKey(KeyCode.E)) move += Vector3.up;
                 if (Input.GetKey(KeyCode.Q)) move += Vector3.down;
                 if (Input.GetKeyDown(KeyCode.F) && game.Selected != null) following = !following;
+                if (Input.GetKeyDown(KeyCode.V) && following) FollowView = (FollowView + 1) % 3;
                 if (Input.GetKeyDown(KeyCode.C)) FocusOn(game.Sim.TribeOf(game.Selected ?? FirstAlive(game.Sim) ?? game.Sim.people[0]).home, world, false);
             }
             if (move != Vector3.zero) { following = false; flying = false; Director = false; }
@@ -500,14 +505,40 @@ namespace Evolution.Game
             }
             if (canFollow)
             {
-                Vector3 want = head - rot * Vector3.forward * followDistance;
-                float g = world.HeightAt(new Vec2(want.x, want.z)) + 1.5f;
+                // a smoothed head: no jitter from the walk cycle, no jumps when the body is redrawn
+                if (!haveHead || (head - smoothHead).sqrMagnitude > 400f) { smoothHead = head; lastHead = head; headVel = Vector3.zero; haveHead = true; }
+                smoothHead = Vector3.SmoothDamp(smoothHead, head, ref headVel, 0.18f, Mathf.Infinity, Mathf.Max(dt, 1e-4f));
+                var step = head - lastHead; step.y = 0; lastHead = head;
+                if (step.sqrMagnitude > 1e-5f) heading = Mathf.LerpAngle(heading, Mathf.Atan2(step.x, step.z) * Mathf.Rad2Deg, Mathf.Clamp01(dt * 2.5f));
+                Vector3 want; Quaternion look;
+                if (FollowView == 1)
+                {
+                    // over the shoulder: behind and a little to the right, turning with them
+                    var hr = Quaternion.Euler(0, heading, 0);
+                    want = smoothHead + hr * new Vector3(0.55f, 0.25f, -2.4f);
+                    look = Quaternion.LookRotation(smoothHead + hr * new Vector3(0.2f, -0.1f, 6f) - want);
+                }
+                else if (FollowView == 2)
+                {
+                    // what they see: from behind their head towards what they are doing (or where they walk)
+                    var tg = sel.action != null ? WorldView.ToWorld(world, sel.action.target, 1.2f) : smoothHead + Quaternion.Euler(0, heading, 0) * Vector3.forward * 8f;
+                    var d = tg - smoothHead; d.y = 0;
+                    if (d.sqrMagnitude < 1f) d = Quaternion.Euler(0, heading, 0) * Vector3.forward;
+                    d.Normalize();
+                    want = smoothHead - d * 1.6f + Vector3.up * 0.35f;
+                    var aim = (tg - want); if ((tg - smoothHead).sqrMagnitude < 1f) aim = d * 8f - Vector3.up * 0.5f;
+                    look = Quaternion.LookRotation(aim);
+                }
+                else { want = smoothHead - rot * Vector3.forward * followDistance; look = rot; }
+                float g = world.HeightAt(new Vec2(want.x, want.z)) + (FollowView == 0 ? 1.5f : 0.6f);
                 if (want.y < g) want.y = g;
-                transform.position = Vector3.Lerp(transform.position, want, Mathf.Clamp01(dt * 6f));
-                transform.rotation = rot;
+                transform.position = Vector3.Lerp(transform.position, want, Mathf.Clamp01(dt * (FollowView == 0 ? 5f : 3.5f)));
+                transform.rotation = FollowView == 0 ? look : Quaternion.Slerp(transform.rotation, look, Mathf.Clamp01(dt * 3f));
+                if (FollowView != 0) { var e = transform.rotation.eulerAngles; yaw = e.y; pitch = e.x > 180f ? e.x - 360f : e.x; }
             }
             else
             {
+                haveHead = false;
                 if (following) { if (sel != null && !sel.alive) DiedWhileFollowed = sel; following = false; }
                 float speed = moveSpeed * (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ? 4f : 1f);
                 Vector3 pos = transform.position + rot * move * speed * dt;

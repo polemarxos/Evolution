@@ -248,6 +248,7 @@ namespace Evolution.Core
             WeddingLife(p, tribe, distHome, Add);
             ProcessionLife(p, tribe, distHome, Add);
             SkyWatchLife(p, tribe, distHome, Add);
+            Round11Life(p, tribe, distHome, Add);
             return false;
         }
     }

@@ -23,7 +23,7 @@ namespace Evolution.Core
                 if (b == null) continue;
                 float n = a.townsfolk * rng.Range(0.01f, 0.035f);
                 a.townsfolk -= n; b.townsfolk += n;
-                Movers += (int)n;
+                Movers += (int)n; Arrived(a, b, (int)n);
                 chronicle.Add(world, EventKind.Tribe, $"About {(int)n:N0} people left {a.name} for {b.name}, looking for work.", null, b.home);
                 break;      // one such move a year
             }

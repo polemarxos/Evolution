@@ -12,7 +12,7 @@ namespace Evolution.Core
     public static class SaveGame
     {
         const int Magic = 0x45564F31;   // "EVO1"
-        const int Version = 19;
+        const int Version = 20;
 
         public class Info
         {
@@ -136,6 +136,8 @@ namespace Evolution.Core
                 foreach (var t in sim.tribes) { w.Write(t.watch); w.Write(t.processions); w.Write(t.greatTemple); w.Write(t.zoo); }
                 w.Write(sim.outlaws.Count);
                 foreach (var o in sim.outlaws) { w.Write(o.name ?? ""); w.Write(o.tribe); w.Write(o.from); w.Write(o.until); w.Write(o.female); w.Write(o.end ?? ""); }
+                // v20: politics, the news, newcomers per tribe
+                foreach (var t in sim.tribes) { w.Write(t.council); w.Write(t.court); w.Write(t.parliament); w.Write(t.newQuarter); w.Write(t.campaigns); w.Write(t.protests); w.Write(t.media); w.Write(t.arrivals); w.Write(t.movedIn); }
                 // v19: schools, ships, science per tribe; the figures of each year
                 foreach (var t in sim.tribes) { w.Write(t.school); w.Write(t.graduations); w.Write(t.ships); w.Write(t.wrecks); w.Write(t.literacy); w.Write(t.lighthouse); w.Write(t.observatory); w.Write(t.laboratory); }
                 w.Write(sim.yearStats.Count);
@@ -388,6 +390,8 @@ namespace Evolution.Core
                     for (int i = 0; i < no; i++) sim.outlaws.Add(new Outlaw { name = r.ReadString(), tribe = r.ReadInt32(), from = r.ReadInt32(), until = r.ReadInt32(), female = r.ReadBoolean(), end = r.ReadString() });
                 }
                 else foreach (var t in sim.tribes) t.watch = Simulation.WatchFor(t);      // an old save: the watch they would have by now, without the news of it
+                if (version >= 20)
+                    foreach (var t in sim.tribes) { t.council = r.ReadBoolean(); t.court = r.ReadBoolean(); t.parliament = r.ReadBoolean(); t.newQuarter = r.ReadBoolean(); t.campaigns = r.ReadInt32(); t.protests = r.ReadInt32(); t.media = r.ReadInt32(); t.arrivals = r.ReadInt32(); t.movedIn = r.ReadInt32(); }
                 sim.yearStats.Clear();
                 if (version >= 19)
                 {

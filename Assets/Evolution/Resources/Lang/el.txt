@@ -1123,7 +1123,7 @@ Delete	Διαγραφή
 How to watch	Πώς να παρακολουθείς
 You are only an observer. Nothing you do changes their world.\n\n	Είσαι μόνο παρατηρητής. Τίποτα από όσα κάνεις δεν αλλάζει τον κόσμο τους.\n\n
 <b>Camera</b>: WASD or arrows to fly, Q/E down/up, hold right mouse to look, mouse wheel = fly speed, Shift = faster. C = fly home.\n	<b>Κάμερα</b>: WASD ή βελάκια για πτήση, Q/E κάτω/πάνω, κράτα το δεξί κλικ για να κοιτάς, ροδέλα = ταχύτητα πτήσης, Shift = πιο γρήγορα. C = πτήση στο σπίτι.\n
-<b>People</b>: left click a person to see their mind. F = follow them. Tab = next person. L = names on/off.\n	<b>Άνθρωποι</b>: αριστερό κλικ σε άνθρωπο για να δεις το μυαλό του. F = ακολούθηση. Tab = επόμενος. L = ονόματα ναι/όχι.\n
+<b>People</b>: left click a person to see their mind. F = follow them, V = change the follow view. Tab = next person. L = names on/off.\n	<b>Άνθρωποι</b>: αριστερό κλικ σε άνθρωπο για να δεις το μυαλό του. F = ακολούθηση, V = αλλαγή οπτικής. Tab = επόμενος. L = ονόματα ναι/όχι.\n
 <b>Time</b>: Space = pause, 1-8 = speed (real time up to max).\n	<b>Χρόνος</b>: Space = παύση, 1-8 = ταχύτητα (από πραγματικό χρόνο έως μέγιστο).\n
 <b>Windows</b>: P people, T family tree, G graph, K knowledge, M minds (all thoughts), O tools, V words, B tribes, U beliefs, Y history, R real history, J chronicle, F2 save/load, Esc close.\n	<b>Παράθυρα</b>: P άνθρωποι, T γενεαλογικό δέντρο, G γράφημα, K γνώση, M μυαλά (όλες οι σκέψεις), O εργαλεία, V λέξεις, B φυλές, U πίστεις, Y ιστορία, R πραγματική ιστορία, J χρονικό, F2 αποθήκευση/φόρτωση, Esc κλείσιμο.\n
 <b>Documentary</b>: N lets the camera pick its own shots with narration. Move to take control again.\n	<b>Ντοκιμαντέρ</b>: το N αφήνει την κάμερα να διαλέγει πλάνα με αφήγηση. Κινήσου για να πάρεις ξανά τον έλεγχο.\n
@@ -2347,3 +2347,29 @@ No photos yet. Press F11 to take one.	Δεν υπάρχουν φωτογραφί
 Golden hour	Χρυσή ώρα
 Blue night	Μπλε νύχτα
 Polaroid	Polaroid
+The old ones of {0} now sit together as a council by the fire, and the chief listens to them before deciding.	Οι γέροντες της φυλής {0} κάθονται πια μαζί σε συμβούλιο δίπλα στη φωτιά, κι ο αρχηγός τούς ακούει πριν αποφασίσει.
+The court of {0} opened its doors: once a week anyone may come before the throne and ask for justice.	Η αυλή της φυλής {0} άνοιξε τις πόρτες της: μια φορά τη βδομάδα ο καθένας μπορεί να σταθεί μπροστά στον θρόνο και να ζητήσει δικαιοσύνη.
+{0} built a parliament house with a great hall, where the people's representatives argue every law out loud.	Η φυλή {0} έχτισε βουλή με μια μεγάλη αίθουσα, όπου οι αντιπρόσωποι του λαού συζητούν φωναχτά κάθε νόμο.
+For the first time candidates in {0} stand on boxes in the square and ask for votes. Posters with their faces are on every wall.	Για πρώτη φορά στη φυλή {0} υποψήφιοι ανεβαίνουν σε κασόνια στην πλατεία και ζητούν ψήφους. Αφίσες με τα πρόσωπά τους σε κάθε τοίχο.
+Thousands marched in {0} against {1}. They filled the square, shouting and singing, until the {2} came out to speak.	Χιλιάδες διαδήλωσαν στη φυλή {0} ενάντια {1}. Γέμισαν την πλατεία φωνάζοντας και τραγουδώντας, ώσπου βγήκε να μιλήσει ο/η {2}.
+the price of bread	στην τιμή του ψωμιού
+how the sickness was handled	στον τρόπο που αντιμετωπίστηκε η αρρώστια
+the tribute paid to strangers	στον φόρο που πληρώνεται σε ξένους
+Bread for all! We can't feed our children!	Ψωμί για όλους! Δεν μπορούμε να ταΐσουμε τα παιδιά μας!
+Listen to us! We are the people!	Ακούστε μας! Εμείς είμαστε ο λαός!
+{0} has a town crier now: every morning he rings his bell in the square and shouts the news.	Η φυλή {0} έχει πια κήρυκα: κάθε πρωί χτυπά την καμπάνα του στην πλατεία και φωνάζει τα νέα.
+The first newspaper of {0} came off the press. By noon everyone was arguing about it.	Η πρώτη εφημερίδα της φυλής {0} βγήκε από το πιεστήριο. Ως το μεσημέρι όλοι μάλωναν γι' αυτήν.
+Radio came to {0}. In the evenings families gather round the set to hear the news and the music.	Το ραδιόφωνο ήρθε στη φυλή {0}. Τα βράδια οι οικογένειες μαζεύονται γύρω από τη συσκευή να ακούσουν ειδήσεις και μουσική.
+Television came to {0}. Whole streets watch the same pictures at the same moment every night.	Η τηλεόραση ήρθε στη φυλή {0}. Ολόκληροι δρόμοι βλέπουν τις ίδιες εικόνες την ίδια στιγμή κάθε βράδυ.
+The crier called out:	Ο κήρυκας φώναξε:
+In the paper today:	Στην εφημερίδα σήμερα:
+On the radio:	Στο ραδιόφωνο:
+On the news tonight:	Στις ειδήσεις απόψε:
+The first newcomers from {0} arrived in {1} with carts piled high, looking for work and cheaper bread.	Οι πρώτοι νεοφερμένοι από τη φυλή {0} έφτασαν στη φυλή {1} με κάρα φορτωμένα ως πάνω, ψάχνοντας δουλειά και φτηνότερο ψωμί.
+The newcomers in {0} have a whole quarter of their own now, with their own bakers, their own songs and their own way of talking.	Οι νεοφερμένοι στη φυλή {0} έχουν πια δική τους γειτονιά, με δικούς τους φούρνους, δικά τους τραγούδια και δικό τους τρόπο να μιλάνε.
+I still dream of the place I grew up, with {0}. The bread there tasted different.	Ακόμα ονειρεύομαι τον τόπο όπου μεγάλωσα, με τη φυλή {0}. Το ψωμί εκεί είχε άλλη γεύση.
+In my day this street was all mud.	Στον καιρό μου αυτός ο δρόμος ήταν όλο λάσπη.
+What a lovely evening. Let's walk to the end and back.	Τι ωραίο βράδυ. Πάμε ως την άκρη και πίσω.
+Around them	Γύρω τους
+Over the shoulder	Πάνω από τον ώμο
+What they see	Ό,τι βλέπουν

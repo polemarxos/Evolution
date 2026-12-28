@@ -46,6 +46,9 @@ namespace Evolution.Core
         /// <summary>Round ten (saved, v19): schools and how many read, graduations, ships, the lighthouse, wrecks, the observatory and the laboratory.</summary>
         public int school, graduations, ships, wrecks; public float literacy; public bool lighthouse, observatory, laboratory;
         [NonSerialized] public long graduationUntil, skyWatchUntil; [NonSerialized] public string skyWatch;
+        /// <summary>Round eleven (saved, v20): council, court, parliament, campaigns and protests so far, the news, people who moved in.</summary>
+        public bool council, court, parliament, newQuarter; public int campaigns, protests, media, arrivals, movedIn;
+        [NonSerialized] public long campaignFrom, campaignUntil, protestUntil, arrivalsUntil;
         [NonSerialized] public long expeditionUntil; [NonSerialized] public Vec2 expeditionTo; [NonSerialized] public bool expeditionReached;
         [NonSerialized] public long pilgrimUntil; [NonSerialized] public Vec2 pilgrimTo; [NonSerialized] public int pilgrimFrom = -1;
         public readonly List<Myth> myths = new List<Myth>();
@@ -309,6 +312,7 @@ namespace Evolution.Core
             if (world.minute % 60 == 7) DailyExtremes();
             if (world.minute % World.MinutesPerDay == 611) DailyCrime();
             if (world.minute % World.MinutesPerDay == 620) DailyShipwrecks();
+            if (world.minute % World.MinutesPerDay == 480) DailyNews();
             if (Profiling) { long n0 = T0; Prof[0] += n0 - t; t = n0; }
             TickAnimals();
             if (Profiling) { long n0 = T0; Prof[1] += n0 - t; t = n0; }
@@ -1029,6 +1033,7 @@ namespace Evolution.Core
                 YearlyRound8();
                 YearlyRound9();
                 YearlyRound10();
+                YearlyRound11();
                 foreach (var t in tribes) if (!t.extinct) ChooseLeader(t);
             }
             membersMinute = -1;

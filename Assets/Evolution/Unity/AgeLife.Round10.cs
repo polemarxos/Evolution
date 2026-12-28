@@ -22,6 +22,18 @@ namespace Evolution.Game
         static Material Brick => StructureVisuals.Mat("clay_plaster", 1.6f, new Color(0.88f, 0.62f, 0.52f), 0.08f, "Building", 0.7f);
         static Material Roof => StructureVisuals.Mat("clay_plaster", 1.4f, new Color(0.62f, 0.3f, 0.2f), 0.1f);
 
+        static Material LeafMat => StructureVisuals.Mat("clay_plaster", 1.6f, new Color(0.5f, 0.78f, 0.35f), 0.1f, "Building", 0.5f);
+        /// <summary>A tree's crown as many small clumps of leaves (one big sphere drew dark).</summary>
+        static void Canopy(Transform tr, Vector3 c, float r)
+        {
+            for (int k = 0; k < 26; k++)
+            {
+                float a = k * 2.399f, y = (k % 5) / 4f;
+                float rr = r * Mathf.Sqrt(1f - (y - 0.4f) * (y - 0.4f)) * (0.55f + (k % 3) * 0.2f);
+                P(tr, PrimitiveType.Sphere, LeafMat, c + new Vector3(Mathf.Cos(a) * rr, (y - 0.4f) * r * 1.1f, Mathf.Sin(a) * rr), new Vector3(1.6f, 1.1f, 1.5f) * (r / 3f), new Vector3(0, k * 37f, 0), false);
+            }
+        }
+
         static Material PaleStone => StructureVisuals.Mat("stacked_stone_wall", 1.4f, new Color(1.3f, 1.28f, 1.22f), 0.08f, "Building", 0.9f);
 
         /// <summary>Turns a scene so its front (local -z) faces the way the camera usually comes from.</summary>
@@ -51,8 +63,7 @@ namespace Evolution.Game
             FaceFront(v); var tr = v.go.transform;
             var bark = StructureVisuals.Mat("rough_wood", 0.6f, new Color(0.5f, 0.4f, 0.32f));
             P(tr, PrimitiveType.Cylinder, bark, new Vector3(0, 2.2f, 2f), new Vector3(0.9f, 2.2f, 0.9f));
-            var leaf = StructureVisuals.Mat("clay_plaster", 2f, new Color(0.62f, 0.95f, 0.48f), 0.05f, "Building", 0.3f);
-            for (int k = 0; k < 6; k++) P(tr, PrimitiveType.Sphere, leaf, new Vector3(Mathf.Cos(k) * 2.2f, 5.2f + (k % 2) * 0.8f, 2f + Mathf.Sin(k) * 2.2f), new Vector3(4.2f, 3f, 4.2f), default, false);
+                        Canopy(tr, new Vector3(0, 5.2f, 2f), 3.2f);
             P(tr, PrimitiveType.Cube, Slate, new Vector3(0.9f, 1.3f, 1.4f), new Vector3(1.2f, 0.8f, 0.05f), new Vector3(0, 0, 0));      // the slate on the trunk
             Person(tr, "Idle_Talking_Loop", new Vector3(0, 0, 1.0f), 180f);
             for (int i = 0; i < 8; i++)
@@ -240,7 +251,7 @@ namespace Evolution.Game
             FaceFront(v); var tr = v.go.transform;
             var coat = Cloth(new Color(1.1f, 1.1f, 1.08f));
             var glass = new Material(Shader.Find("Sprites/Default")) { color = new Color(0.7f, 0.9f, 1f, 0.45f) };
-            P(tr, PrimitiveType.Cube, Brick, new Vector3(0, 2.5f, 2.2f), new Vector3(8f, 5f, 0.3f));      // the back wall and the bench
+            P(tr, PrimitiveType.Cube, Whitewash, new Vector3(0, 2.5f, 2.2f), new Vector3(8f, 5f, 0.3f));      // the back wall and the bench
             P(tr, PrimitiveType.Cube, Planks, new Vector3(0, 0.95f, 0.6f), new Vector3(6f, 0.1f, 1.4f));
             for (int l = 0; l < 4; l++) P(tr, PrimitiveType.Cube, Wood, new Vector3(l < 2 ? -2.8f : 2.8f, 0.45f, l % 2 == 0 ? 0.05f : 1.15f), new Vector3(0.1f, 0.9f, 0.1f));
             Color[] liquids = { new Color(0.3f, 0.8f, 0.4f), new Color(0.85f, 0.3f, 0.6f), new Color(0.3f, 0.55f, 0.95f), new Color(0.95f, 0.8f, 0.2f) };
@@ -282,7 +293,7 @@ namespace Evolution.Game
 
         void SkyWatchCrowd()
         {
-            var v = V("V10 the whole town watching the rocket", 5, 10, () => sim.InSkyWatch(tribe) || TestAll, G(tribe.home + new Vec2(-8f, 6f)), 400f); if (v == null) return;
+            var v = Place("V10 the whole town watching the rocket", 5, 10, () => sim.InSkyWatch(tribe) || TestAll, 6f, 60f, 9f); if (v == null) return;
             if (!Footprint(v, 8f, 8f)) return;
             FaceFront(v); var tr = v.go.transform;
             for (int i = 0; i < 22; i++)

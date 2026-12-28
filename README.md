@@ -216,6 +216,17 @@ living, deaths by cause, crime and trials year by year, and wealth, ships and ho
 moments: people grin at weddings and wins, crumple at funerals and gape at the sky. Photo mode got depth of field (it
 can focus on the person you follow), three new filters, double-size shots and a gallery of your last photos.
 
+Politics changes with the age too. A chief's elders start meeting by the fire, a king holds court once a week, and a
+republic gets a month of campaigning before each vote, with candidates on boxes and posters on every wall. Big
+republics build a parliament house, and when bread gets too dear or the sickness is handled badly, people march.
+The news gets around: first a town crier with a bell, then newspapers, then radio and television. People think about
+whatever really happened last, a war, a flood or a launch. When families move from one town to another you see them
+arrive with their carts, a big wave gets its own quarter, and some of them miss home. On summer evenings the town walks
+up and down the main street. Office workers eat lunch on the benches. Towns change with the season: lights strung over
+the street in winter, a fruit market in summer, pumpkins and apples in autumn, people shovelling snow. The follow
+camera is smoother now, and V switches between orbiting the person, looking over their shoulder and looking at
+whatever they're doing.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.
