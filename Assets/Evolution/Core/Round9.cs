@@ -250,6 +250,7 @@ namespace Evolution.Core
             SkyWatchLife(p, tribe, distHome, Add);
             Round11Life(p, tribe, distHome, Add);
             Round12Life(p, tribe, distHome, Add);
+            Round13Life(p, tribe, distHome, Add);
             return false;
         }
     }

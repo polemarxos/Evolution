@@ -52,6 +52,8 @@ namespace Evolution.Core
         /// <summary>Round twelve (saved, v21): medicine, the first hospital birth, fires so far, the brigade, shops, the cinema, the year of a great fire.</summary>
         public int medicine, fires, brigade, shops, greatFireYear = -99; public bool hospitalBirth, cinema;
         [NonSerialized] public long fireFrom, fireUntil; [NonSerialized] public int fireSpot;
+        /// <summary>Round thirteen (saved, v22): getting about, holidays kept (bits), the market hall, memoirs written.</summary>
+        public int transport, holidays, memoirs; public bool marketHall;
         [NonSerialized] public long expeditionUntil; [NonSerialized] public Vec2 expeditionTo; [NonSerialized] public bool expeditionReached;
         [NonSerialized] public long pilgrimUntil; [NonSerialized] public Vec2 pilgrimTo; [NonSerialized] public int pilgrimFrom = -1;
         public readonly List<Myth> myths = new List<Myth>();
@@ -317,6 +319,8 @@ namespace Evolution.Core
             if (world.minute % World.MinutesPerDay == 620) DailyShipwrecks();
             if (world.minute % World.MinutesPerDay == 480) DailyNews();
             if (world.minute % World.MinutesPerDay == 660) DailyShopping();
+            if (world.minute % World.MinutesPerDay == 420) DailyBirthdays();
+            if (world.minute % World.MinutesPerDay == 900) DailyKidsHelp();
             if (Profiling) { long n0 = T0; Prof[0] += n0 - t; t = n0; }
             TickAnimals();
             if (Profiling) { long n0 = T0; Prof[1] += n0 - t; t = n0; }
@@ -1039,6 +1043,7 @@ namespace Evolution.Core
                 YearlyRound10();
                 YearlyRound11();
                 YearlyRound12();
+                YearlyRound13();
                 foreach (var t in tribes) if (!t.extinct) ChooseLeader(t);
             }
             membersMinute = -1;

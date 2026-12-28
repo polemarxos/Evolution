@@ -238,6 +238,18 @@ Rain brings out the umbrellas and leaves puddles on the street, cold nights stea
 the harbour while the lighthouse sounds its horn. Most of these scenes have their own sounds too: the school bell,
 the crier's handbell, a radio playing, a crowd chanting, the anvil, sirens, the roar of a house fire.
 
+Getting about changes with the age too: donkey carts piled with sacks, a stagecoach with four horses, a railway station
+with a steam engine and people waiting on the platform, trams ringing down the main street, and later buses and
+bicycles everywhere. The year has its holidays. There's a bonfire or fireworks at midnight on New Year, carnival with
+masks and a straw king on a cart, candles carried home on the spring night, and a national day parade with flags in
+every window. People have birthdays and think about them. In autumn the olives are beaten from the trees onto red
+nets and grapes get trodden in the vat. There's cheese making, a fish auction on the quay in the morning, and in a
+big town a covered market hall of iron and glass. Children play with hoops and spinning tops, then kites, then toy
+cars, there's a playground with swings, and a teacher leads the school trip through town. The old sit on their bench
+with a backgammon board and tell the children how it all used to be fields. Someone helps grandmother along the
+street, and the oldest in a reading town writes down a whole life's story. In summer there are swimmers and parasols
+on the beach, sailing boats out on the water, a lido with a diving tower, and kids jumping off the rocks.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.

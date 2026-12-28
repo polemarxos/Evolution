@@ -47,6 +47,7 @@ namespace Evolution.Game
                 bool crowded = false;
                 float near = Mathf.Max(r * 1.6f + 3f, 16f);
                 foreach (var o in vigs) if ((new Vector2(o.at.x - q.x, o.at.z - q.y)).sqrMagnitude < near * near) { crowded = true; break; }
+                if (!crowded) foreach (var kv in CityView.Layout) { float rr = kv.Value.maxR + 4f + r; if (Vec2.SqrDist(kv.Value.centre, q) < rr * rr) { crowded = true; break; } }
                 if (crowded) continue;
                 float lo2 = float.MaxValue, hi2 = float.MinValue;
                 for (int j = 0; j < 9; j++) { float h = world.HeightAt(new Vec2(q.x + (j % 3 - 1) * r, q.y + (j / 3 - 1) * r)); lo2 = Mathf.Min(lo2, h); hi2 = Mathf.Max(hi2, h); }
@@ -428,7 +429,7 @@ namespace Evolution.Game
         {
             var v = V("X14 umbrellas in the rain", 4, 10, () => world.raining || TestAll, G(centre), 300f); if (v == null) return;
             var path = Street(47); ClearPath(path);
-            Color[] cols = { new Color(0.1f, 0.1f, 0.12f), new Color(0.7f, 0.15f, 0.12f), new Color(0.2f, 0.35f, 0.65f), new Color(0.9f, 0.75f, 0.2f) };
+            Color[] cols = { new Color(0.75f, 0.15f, 0.12f), new Color(0.2f, 0.4f, 0.8f), new Color(0.95f, 0.8f, 0.2f), new Color(0.25f, 0.6f, 0.35f) };
             GameObject first = null;
             for (int i = 0; i < 8; i++)
             {
@@ -436,7 +437,7 @@ namespace Evolution.Game
                 if (w == null) continue;
                 first ??= w;
                 P(w.transform, PrimitiveType.Cylinder, Metal(new Color(0.3f, 0.3f, 0.3f)), new Vector3(0.2f, 1.75f, 0.15f), new Vector3(0.025f, 0.45f, 0.025f), default, false);
-                P(w.transform, PrimitiveType.Sphere, Paint(cols[i % cols.Length], 0.6f), new Vector3(0.2f, 2.2f, 0.15f), new Vector3(1.1f, 0.3f, 1.1f), default, false);      // the umbrella
+                P(w.transform, PrimitiveType.Sphere, Paint(cols[i % cols.Length] * 1.4f, 0.6f), new Vector3(0.2f, 2.25f, 0.15f), new Vector3(1.5f, 0.45f, 1.5f), default, false);      // the umbrella
             }
             LookAtWalker(v, first);
             v.view = 13f;
@@ -477,7 +478,7 @@ namespace Evolution.Game
                 lid.transform.SetParent(tr, true); lid.transform.position = at + Vector3.up * 0.02f; lid.transform.localScale = new Vector3(0.7f, 0.01f, 0.7f);
                 lid.GetComponent<Renderer>().sharedMaterial = Metal(new Color(0.3f, 0.3f, 0.32f));
                 var holder = new GameObject("Steam").transform; holder.SetParent(tr, true); holder.position = at;
-                Smoke(holder, Vector3.zero, 10f, 1.8f, new Color(0.8f, 0.82f, 0.85f, 0.65f), 4f, 0.8f);
+                Smoke(holder, Vector3.zero, 16f, 2.4f, new Color(0.6f, 0.62f, 0.66f, 0.8f), 5f, 0.9f);
             }
             var w = Walker(v, "Walk_Formal_Loop", path, 1f, 0.1f);
             LookAtWalker(v, w, 1.2f);
@@ -494,7 +495,7 @@ namespace Evolution.Game
             for (int k = 0; k < 4; k++)
             {
                 var bank = new GameObject("Fog").transform; bank.SetParent(tr, false); bank.localPosition = new Vector3(-12f + k * 8f, 1f, 6f + (k % 2) * 6f);
-                var ps = Smoke(bank, Vector3.zero, 6f, 12f, new Color(0.9f, 0.92f, 0.94f, 0.6f), 16f, 0.15f);
+                var ps = Smoke(bank, Vector3.zero, 10f, 14f, new Color(0.85f, 0.87f, 0.9f, 0.8f), 18f, 0.15f);
                 var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(10f, 1f, 6f);
             }
             // a ship's shape in the fog with its light

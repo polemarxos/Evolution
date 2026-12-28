@@ -726,6 +726,9 @@ namespace Evolution.Game
                 else if (n.StartsWith("X3 ") && sirenTimer <= 0f) { sirenTimer = Random.Range(20f, 40f); PlaySynth(SfxSynth.Siren(1), v.look, 0.3f, 1f, 250f); RoundTwelve++; }
                 else if (n.StartsWith("X6 ") && anvilTimer <= 0f) { anvilTimer = 0.8f; PlaySynth(SfxSynth.Anvil(Random.Range(0, 3)), v.look, 0.4f, Random.Range(0.97f, 1.03f), 60f); RoundTwelve++; }
                 else if ((n.StartsWith("X11") || n.StartsWith("X12")) && nightTimer <= 0f) { nightTimer = Random.Range(4f, 7f); PlaySynth(SfxSynth.Tune(inst, Random.Range(0, 3)), v.look, 0.25f, 1f, 50f); RoundTwelve++; }
+                else if (n.StartsWith("Y6 ") && nightTimer <= 0f && sim.Holiday(near) == "new year") { nightTimer = Random.Range(1f, 2.5f); PlaySynth(near.era >= Era.Industry ? SfxSynth.Firework(Random.Range(0, 3)) : SfxSynth.Cheer(Random.Range(0, 3)), v.look + Vector3.up * 20f, 0.5f, Random.Range(0.9f, 1.1f), 300f); RoundTwelve++; }
+                else if ((n.StartsWith("Y7 ") || n.StartsWith("Y9 ")) && nightTimer <= 0f && sim.Holiday(near) != null) { nightTimer = Random.Range(3f, 5f); PlaySynth(SfxSynth.Tune(inst, Random.Range(0, 3)), v.look, 0.4f, 1f, 90f); RoundTwelve++; }
+                else if (n.StartsWith("Y13") && chantTimer <= 0f && hour < 10f) { chantTimer = Random.Range(4f, 6f); PlaySynth(SfxSynth.Crowd(), v.look, 0.4f, 1.1f, 70f); RoundTwelve++; }
                 else if (n.StartsWith("X13") && busTimer <= 0f) { busTimer = 2f; var bus = v.go.transform.Find("Bus"); PlaySynth(SfxSynth.Engine(true), bus != null ? bus.position : v.look, 0.35f, 0.8f, 80f); RoundTwelve++; }
             }
         }

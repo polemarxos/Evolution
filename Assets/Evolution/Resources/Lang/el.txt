@@ -2401,3 +2401,29 @@ Queued at the supermarket for half an hour, for milk.	Μισή ώρα στην �
 The film starts at nine. We'll sit in the back row.	Η ταινία αρχίζει στις εννιά. Θα κάτσουμε στην τελευταία σειρά.
 One more song at the music hall, then home.	Ένα τραγούδι ακόμα στο καφέ σαντάν, και μετά σπίτι.
 One more cup at the tavern, then home.	Ένα ποτήρι ακόμα στην ταβέρνα, και μετά σπίτι.
+Donkeys with carts now carry the harvest into {0}, and the children ride on top of the sacks.	Γαϊδουράκια με κάρα κουβαλάνε πια τη σοδειά στη φυλή {0}, και τα παιδιά κάθονται πάνω στα τσουβάλια.
+A stagecoach now runs from {0} twice a week, with four horses and a horn that you hear from the hills.	Μια άμαξα των ταχυδρομείων ξεκινά πια από τη φυλή {0} δύο φορές τη βδομάδα, με τέσσερα άλογα και μια κόρνα που ακούγεται από τους λόφους.
+The railway came to {0}. On the first day the whole town stood on the platform to watch the engine pull in, hissing steam.	Ο σιδηρόδρομος ήρθε στη φυλή {0}. Την πρώτη μέρα όλη η πόλη στάθηκε στην αποβάθρα να δει τη μηχανή να μπαίνει σφυρίζοντας ατμό.
+Trams run down the main street of {0} now, ringing their bells, sparks flying from the wire.	Τραμ κατεβαίνουν πια τον κεντρικό δρόμο της φυλής {0}, χτυπώντας τα κουδούνια τους, με σπίθες να πετάγονται από το σύρμα.
+{0} has buses on every route now, and the young ride bicycles everywhere.	Η φυλή {0} έχει πια λεωφορεία σε κάθε διαδρομή, κι οι νέοι πάνε παντού με ποδήλατα.
+{0} saw the year out with fireworks over the square, and everyone kissed everyone at midnight.	Η φυλή {0} αποχαιρέτησε τη χρονιά με πυροτεχνήματα πάνω από την πλατεία, κι όλοι φιλήθηκαν με όλους τα μεσάνυχτα.
+{0} lit a great fire at midnight to burn the old year away, and the young jumped over it.	Η φυλή {0} άναψε μια μεγάλη φωτιά τα μεσάνυχτα για να κάψει τον παλιό χρόνο, κι οι νέοι πήδηξαν από πάνω της.
+Carnival in {0}: masks, painted faces, a straw king on a cart and flour thrown in the street, before the lean weeks.	Καρναβάλι στη φυλή {0}: μάσκες, βαμμένα πρόσωπα, ένας άχυρος βασιλιάς σε κάρο κι αλεύρι στον δρόμο, πριν τις λιτές βδομάδες.
+On the spring night the people of {0} walked home from the holy place each with a candle, trying to keep it lit in the wind.	Τη νύχτα της άνοιξης οι άνθρωποι της φυλής {0} γύρισαν από τον ιερό τόπο ο καθένας με ένα κερί, προσπαθώντας να μην το σβήσει ο αέρας.
+{0} kept its national day: soldiers and schoolchildren marched past the {1}, and every window had a flag.	Η φυλή {0} γιόρτασε την εθνική της μέρα: στρατιώτες και μαθητές παρέλασαν μπροστά από τον/την {1}, και κάθε παράθυρο είχε σημαία.
+Is it midnight yet? Is it?	Είναι μεσάνυχτα; Είναι;
+Happy new year! May it be kinder than the last.	Χρόνια πολλά! Να 'ναι καλύτερος από τον περσινό.
+Guess who I am under the mask!	Μάντεψε ποιος είμαι κάτω από τη μάσκα!
+Shield the flame with your hand, don't let it go out.	Φύλαξε τη φλόγα με το χέρι σου, μην την αφήσεις να σβήσει.
+Look, there's our school in the parade!	Κοίτα, να το σχολείο μας στην παρέλαση!
+It's my birthday! I'm {0} today. There will be honey cake.	Έχω γενέθλια! Κλείνω τα {0} σήμερα. Θα έχει μελόπιτα.
+{0} years old today. Where did they all go?	{0} χρονών σήμερα. Πού πήγαν όλα αυτά τα χρόνια;
+My birthday. They all came round in the evening and sang.	Τα γενέθλιά μου. Ήρθαν όλοι το βράδυ και τραγούδησαν.
+{0} built a covered market hall of iron and glass: fish at one end, cheese and olives at the other, and the shouting never stops.	Η φυλή {0} έχτισε σκεπαστή αγορά από σίδερο και γυαλί: ψάρια στη μια άκρη, τυριά κι ελιές στην άλλη, κι οι φωνές δε σταματούν ποτέ.
+When I was your age, all this was fields. We had no shoes and we were happy.	Όταν ήμουν στην ηλικία σου, όλα αυτά ήταν χωράφια. Δεν είχαμε παπούτσια κι ήμασταν ευτυχισμένοι.
+Tell the one about the great storm again!	Πες μας πάλι για τη μεγάλη καταιγίδα!
+I wrote it all down, from the beginning. Someone should remember how it was.	Τα έγραψα όλα, από την αρχή. Κάποιος πρέπει να θυμάται πώς ήταν.
+{0}, the oldest in {1}, wrote down the story of a whole life. The printers made a book of it, and the young read it aloud in the evenings.	Ο/Η {0}, ο/η γηραιότερος/η της φυλής {1}, έγραψε την ιστορία μιας ολόκληρης ζωής. Οι τυπογράφοι την έκαναν βιβλίο, κι οι νέοι το διαβάζουν φωναχτά τα βράδια.
+I held the horse while Father shod it. It snorted at me!	Κράτησα το άλογο όσο ο πατέρας το πετάλωνε. Μου φύσηξε στη μούρη!
+I helped at the shop after school and got a coin for it.	Βοήθησα στο μαγαζί μετά το σχολείο και πήρα ένα κέρμα.
+I carried water for the field workers all morning.	Κουβαλούσα νερό στους εργάτες του χωραφιού όλο το πρωί.
