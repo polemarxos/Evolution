@@ -45,7 +45,7 @@ namespace Evolution.Game
             {
                 var q = Spot(r0, r1 * (1f + k * 0.3f), clear);
                 bool crowded = false;
-                float near = r * 1.6f + 3f;
+                float near = Mathf.Max(r * 1.6f + 3f, 16f);
                 foreach (var o in vigs) if ((new Vector2(o.at.x - q.x, o.at.z - q.y)).sqrMagnitude < near * near) { crowded = true; break; }
                 if (crowded) continue;
                 float lo2 = float.MaxValue, hi2 = float.MinValue;
@@ -439,7 +439,7 @@ namespace Evolution.Game
                 P(w.transform, PrimitiveType.Sphere, Paint(cols[i % cols.Length], 0.6f), new Vector3(0.2f, 2.2f, 0.15f), new Vector3(1.1f, 0.3f, 1.1f), default, false);      // the umbrella
             }
             LookAtWalker(v, first);
-            v.view = 9f;
+            v.view = 13f;
         }
 
         void Puddles()
@@ -447,7 +447,7 @@ namespace Evolution.Game
             var v = V("X15 puddles on the street", 3, 10, () => world.raining || world.wet > 0.35f || TestAll, G(centre), 300f); if (v == null) return;
             var path = Street(53); if (path.Count < 2) return;
             var tr = v.go.transform;
-            var water = Paint(new Color(0.4f, 0.45f, 0.5f), 0.98f);
+            var water = Paint(new Color(0.62f, 0.68f, 0.74f), 0.9f);
             for (int i = 0; i < path.Count && i < 30; i += 2)
             {
                 var a = path[i];
@@ -477,7 +477,7 @@ namespace Evolution.Game
                 lid.transform.SetParent(tr, true); lid.transform.position = at + Vector3.up * 0.02f; lid.transform.localScale = new Vector3(0.7f, 0.01f, 0.7f);
                 lid.GetComponent<Renderer>().sharedMaterial = Metal(new Color(0.3f, 0.3f, 0.32f));
                 var holder = new GameObject("Steam").transform; holder.SetParent(tr, true); holder.position = at;
-                Smoke(holder, Vector3.zero, 6f, 1.4f, new Color(0.95f, 0.95f, 0.97f, 0.45f), 4f, 0.8f);
+                Smoke(holder, Vector3.zero, 10f, 1.8f, new Color(0.8f, 0.82f, 0.85f, 0.65f), 4f, 0.8f);
             }
             var w = Walker(v, "Walk_Formal_Loop", path, 1f, 0.1f);
             LookAtWalker(v, w, 1.2f);
@@ -494,7 +494,7 @@ namespace Evolution.Game
             for (int k = 0; k < 4; k++)
             {
                 var bank = new GameObject("Fog").transform; bank.SetParent(tr, false); bank.localPosition = new Vector3(-12f + k * 8f, 1f, 6f + (k % 2) * 6f);
-                var ps = Smoke(bank, Vector3.zero, 3f, 9f, new Color(0.88f, 0.9f, 0.92f, 0.35f), 14f, 0.15f);
+                var ps = Smoke(bank, Vector3.zero, 6f, 12f, new Color(0.9f, 0.92f, 0.94f, 0.6f), 16f, 0.15f);
                 var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(10f, 1f, 6f);
             }
             // a ship's shape in the fog with its light
