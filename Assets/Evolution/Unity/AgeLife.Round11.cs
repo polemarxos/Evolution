@@ -118,15 +118,18 @@ namespace Evolution.Game
         {
             var v = V("W5 a protest march", 4, 10, () => sim.InProtest(tribe) || TestAll, G(centre), 300f); if (v == null) return;
             var path = Street(31); ClearPath(path);
+            GameObject first = null;
             for (int i = 0; i < 14; i++)
             {
                 var w = Walker(v, i % 4 == 0 ? "Walk_Formal_Loop" : "Walk_Loop", path, 0.9f, 0.3f + (i % 7) * 0.006f + (i / 7) * 0.004f);
+                first ??= w;
                 if (w == null || i % 3 != 0) continue;
                 // a banner on two poles held up high
                 P(w.transform, PrimitiveType.Cylinder, Wood, new Vector3(0.3f, 1.6f, 0.2f), new Vector3(0.04f, 0.9f, 0.04f), default, false);
                 P(w.transform, PrimitiveType.Cube, Paint(Banner[(i / 3) % Banner.Length], 0.2f), new Vector3(0.9f, 2.3f, 0.2f), new Vector3(1.3f, 0.6f, 0.03f), default, false);
             }
             v.look = path.Count > 0 ? path[path.Count / 3] + Vector3.up * 1.6f : v.at; v.view = 13f;
+            LookAtWalker(v, first, 1.6f);
         }
 
         // ------------------------------------------------------------ the news
@@ -217,9 +220,11 @@ namespace Evolution.Game
             var v = V("W10 newcomers arriving with their carts", 2, 10, () => sim.InArrivals(tribe) || TestAll, G(centre), 300f); if (v == null) return;
             var path = Street(37); ClearPath(path);
             var cloth = new[] { Cloth(new Color(0.55f, 0.45f, 0.35f)), Cloth(new Color(0.35f, 0.4f, 0.5f)), Cloth(new Color(0.6f, 0.3f, 0.25f)) };
+            GameObject first = null;
             for (int i = 0; i < 9; i++)
             {
                 var w = Walker(v, i % 3 == 0 ? "Walk_Carry_Loop" : "Walk_Loop", path, 0.7f, 0.25f + i * 0.007f, i % 4 == 3);
+                first ??= w;
                 if (w == null || i % 3 != 0) continue;
                 // a bundle on the back, a handcart with the household piled on it
                 P(w.transform, PrimitiveType.Sphere, cloth[(i / 3) % 3], new Vector3(0, 1.35f, -0.3f), new Vector3(0.5f, 0.55f, 0.4f), default, false);
@@ -234,6 +239,7 @@ namespace Evolution.Game
                 else P(w.transform, PrimitiveType.Cube, Paint(new Color(0.3f, 0.2f, 0.15f), 0.5f), new Vector3(0.35f, 0.45f, 0), new Vector3(0.2f, 0.5f, 0.7f), default, false);      // a suitcase
             }
             v.look = path.Count > 0 ? path[path.Count / 3] + Vector3.up * 1.2f : v.at; v.view = 11f;
+            LookAtWalker(v, first, 1.2f);
         }
 
         // ------------------------------------------------------------ routines
@@ -246,6 +252,7 @@ namespace Evolution.Game
             {
                 bool back = i % 2 == 1;
                 var w = Walker(v, i % 5 == 0 ? "Walk_Formal_Loop" : "Walk_Loop", back ? Reverse(path) : path, 0.55f, 0.1f + i * 0.08f, i % 4 == 2);
+                if (i == 0) LookAtWalker(v, w, 1.2f);
             }
             v.look = path.Count > 0 ? path[path.Count / 2] + Vector3.up * 1.2f : v.at; v.view = 12f;
         }
@@ -297,8 +304,10 @@ namespace Evolution.Game
                 }
                 if (strings % 2 == 0) { var l = new GameObject("Glow").AddComponent<Light>(); l.transform.SetParent(tr, true); l.transform.position = mid + Vector3.up * 4.5f; l.type = LightType.Point; l.range = 10f; l.intensity = 1.2f; l.color = new Color(1f, 0.8f, 0.5f); }
             }
-            for (int i = 0; i < 6; i++) Walker(v, "Walk_Loop", path, 0.7f, 0.2f + i * 0.1f, i % 3 == 1);
+            GameObject lead = null;
+            for (int i = 0; i < 6; i++) { var w = Walker(v, "Walk_Loop", path, 0.7f, 0.2f + i * 0.1f, i % 3 == 1); lead ??= w; }
             v.look = path[path.Count / 3] + Vector3.up * 3f; v.view = 14f;
+            LookAtWalker(v, lead, 3f);
         }
 
         void SummerMarket()

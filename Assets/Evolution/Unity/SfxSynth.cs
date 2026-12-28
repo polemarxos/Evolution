@@ -671,6 +671,36 @@ namespace Evolution.Game
             }, 900);
         }
 
+        /// <summary>A siren: the two-tone horn of an early fire engine (kind 0) or the rising and falling wail of a later
+        /// ambulance or engine (kind 1).</summary>
+        public static AudioClip Siren(int kind)
+        {
+            const float len = 4f;
+            float phase = 0f;
+            return Make("siren" + kind, len, (i, r) =>
+            {
+                float t = i / (float)Rate;
+                float f = kind == 0 ? ((int)(t * 1.6f) % 2 == 0 ? 660f : 880f) : 700f + 350f * (0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * t / 2f));
+                phase += 2f * Mathf.PI * f / Rate;
+                float env = Mathf.Clamp01(t * 8f) * Mathf.Clamp01((len - t) * 4f);
+                return (Mathf.Sin(phase) + 0.35f * Mathf.Sin(phase * 2f) + 0.2f * Mathf.Sin(phase * 3f)) * env;
+            }, 950 + kind);
+        }
+
+        /// <summary>A building on fire: a deep roar with cracks and pops of burning timber.</summary>
+        public static AudioClip Blaze()
+        {
+            var roar = new Filter(180f, 160f); var hiss = new Filter(2600f, 2000f);
+            const float len = 5f;
+            return Make("blaze", len, (i, r) =>
+            {
+                float t = i / (float)Rate, n = Noise(r);
+                float pop = r.NextDouble() < 0.0025 ? 5f : 0f;
+                float swell = 0.75f + 0.25f * Mathf.Sin(2f * Mathf.PI * t * 0.7f);
+                return (roar.Run(n) * 3f + hiss.Run(n) * 0.5f) * swell + pop * Noise(r);
+            }, 960);
+        }
+
         /// <summary>A hurricane gust: a deep roar of wind that swells and howls through the trees and wires, then falls back.</summary>
         public static AudioClip StormGust(int variant)
         {

@@ -12,7 +12,7 @@ namespace Evolution.Core
     public static class SaveGame
     {
         const int Magic = 0x45564F31;   // "EVO1"
-        const int Version = 20;
+        const int Version = 21;
 
         public class Info
         {
@@ -136,6 +136,8 @@ namespace Evolution.Core
                 foreach (var t in sim.tribes) { w.Write(t.watch); w.Write(t.processions); w.Write(t.greatTemple); w.Write(t.zoo); }
                 w.Write(sim.outlaws.Count);
                 foreach (var o in sim.outlaws) { w.Write(o.name ?? ""); w.Write(o.tribe); w.Write(o.from); w.Write(o.until); w.Write(o.female); w.Write(o.end ?? ""); }
+                // v21: medicine, fires, the brigade, shops, the cinema per tribe
+                foreach (var t in sim.tribes) { w.Write(t.medicine); w.Write(t.fires); w.Write(t.brigade); w.Write(t.shops); w.Write(t.greatFireYear); w.Write(t.hospitalBirth); w.Write(t.cinema); }
                 // v20: politics, the news, newcomers per tribe
                 foreach (var t in sim.tribes) { w.Write(t.council); w.Write(t.court); w.Write(t.parliament); w.Write(t.newQuarter); w.Write(t.campaigns); w.Write(t.protests); w.Write(t.media); w.Write(t.arrivals); w.Write(t.movedIn); }
                 // v19: schools, ships, science per tribe; the figures of each year
@@ -390,6 +392,8 @@ namespace Evolution.Core
                     for (int i = 0; i < no; i++) sim.outlaws.Add(new Outlaw { name = r.ReadString(), tribe = r.ReadInt32(), from = r.ReadInt32(), until = r.ReadInt32(), female = r.ReadBoolean(), end = r.ReadString() });
                 }
                 else foreach (var t in sim.tribes) t.watch = Simulation.WatchFor(t);      // an old save: the watch they would have by now, without the news of it
+                if (version >= 21)
+                    foreach (var t in sim.tribes) { t.medicine = r.ReadInt32(); t.fires = r.ReadInt32(); t.brigade = r.ReadInt32(); t.shops = r.ReadInt32(); t.greatFireYear = r.ReadInt32(); t.hospitalBirth = r.ReadBoolean(); t.cinema = r.ReadBoolean(); }
                 if (version >= 20)
                     foreach (var t in sim.tribes) { t.council = r.ReadBoolean(); t.court = r.ReadBoolean(); t.parliament = r.ReadBoolean(); t.newQuarter = r.ReadBoolean(); t.campaigns = r.ReadInt32(); t.protests = r.ReadInt32(); t.media = r.ReadInt32(); t.arrivals = r.ReadInt32(); t.movedIn = r.ReadInt32(); }
                 sim.yearStats.Clear();

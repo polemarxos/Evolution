@@ -227,6 +227,17 @@ the street in winter, a fruit market in summer, pumpkins and apples in autumn, p
 camera is smoother now, and V switches between orbiting the person, looking over their shoulder and looking at
 whatever they're doing.
 
+Medicine grows up with the town: a healer's hut with herbs drying under the roof, then a bone-setter, then surgeons at
+the hospital, and in the end a bright modern hospital with an ambulance at the door, where the babies get born. Towns
+catch fire now and then. Early on everyone runs with buckets in a chain from the well. Later there is a fire station
+with a horse pump, and later still red engines with ladders and sirens. A big town with no proper brigade can lose
+whole streets in a great fire and rebuild them in stone. The streets fill with crafts and shops by age: the smith at
+his anvil, the cobbler and the tailor, a barber with his striped pole, the corner shop, the supermarket with its car
+park. After dark there are cafés with strings of bulbs, a cinema with a lit marquee and a queue, and the night bus.
+Rain brings out the umbrellas and leaves puddles on the street, cold nights steam from the drains, and fog rolls into
+the harbour while the lighthouse sounds its horn. Most of these scenes have their own sounds too: the school bell,
+the crier's handbell, a radio playing, a crowd chanting, the anvil, sirens, the roar of a house fire.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.

@@ -632,6 +632,7 @@ namespace Evolution.Game
             int shk = sh != null ? sh.who * 100 + (int)sh.idea : -1;
             if (sh != null && shk != lastShowing && sim.world.minute > sh.until - 70) { lastShowing = shk; PlaySynth(SfxSynth.Cheer(2), WorldView.ToWorld(world, sh.at, 1.5f), 0.35f, 1.15f, 90f); Cheers++; }
             RoundEightSounds(cp, near, home, dt, hour);
+            RoundTwelveSounds(cp, near, dt, hour);
             // hooves on the road
             hoofTimer -= dt;
             if (hoofTimer <= 0f)
@@ -691,6 +692,41 @@ namespace Evolution.Game
                     else PlaySynth(SfxSynth.Cheer(Random.Range(0, 3)), v.look, 0.5f, Random.Range(0.95f, 1.05f), 120f);
                     FestSounds++;
                 }
+            }
+        }
+
+        float bellTimer, crierTimer, radioTimer, chantTimer, hornTimer, blazeTimer, sirenTimer, anvilTimer, nightTimer, busTimer;
+        public static int RoundTwelve;
+        /// <summary>Round twelve: sounds for the scenes of rounds ten to twelve near the camera: the school bell, the crier's
+        /// handbell, a radio playing, chants at a rally or a march, cheers at graduation, the lighthouse horn in fog or at
+        /// night, a house fire with its sirens, the ambulance, the smith's anvil, music from the café and the cinema, the
+        /// night bus.</summary>
+        void RoundTwelveSounds(Vector3 cp, Tribe near, float dt, float hour)
+        {
+            var al = AgeLife.Instance; if (al == null) return;
+            bellTimer -= dt; crierTimer -= dt; radioTimer -= dt; chantTimer -= dt; hornTimer -= dt; blazeTimer -= dt; sirenTimer -= dt; anvilTimer -= dt; nightTimer -= dt; busTimer -= dt;
+            int inst = near.era <= Era.IronAge ? 1 : near.era <= Era.MillsAndPrint ? 2 : near.era <= Era.EnginesAndWires ? 3 : near.era <= Era.Information ? 4 : 5;
+            foreach (var v in al.Scenes)
+            {
+                if (v == null || v.go == null || !v.go.activeInHierarchy) continue;
+                float d2 = (v.look - cp).sqrMagnitude;
+                if (d2 > 110f * 110f) continue;
+                string n = v.name;
+                if (n.StartsWith("V2 ") && bellTimer <= 0f && hour > 7.7f && hour < 8.2f) { bellTimer = 1.2f; PlaySynth(SfxSynth.Bell(), v.look + Vector3.up * 5f, 0.3f, 2.1f, 120f); RoundTwelve++; }
+                else if (n.StartsWith("W6 ") && crierTimer <= 0f) { crierTimer = Random.Range(2.5f, 4f); PlaySynth(SfxSynth.Bell(), v.look + Vector3.up, 0.25f, 2.6f, 70f); RoundTwelve++; }
+                else if ((n.StartsWith("W8 ") || n.StartsWith("W9 ")) && radioTimer <= 0f) { radioTimer = Random.Range(4f, 6f); PlaySynth(SfxSynth.Tune(n.StartsWith("W8 ") ? 3 : 4, Random.Range(0, 3)), v.look, 0.22f, 1f, 30f); RoundTwelve++; }
+                else if ((n.StartsWith("W3 ") || n.StartsWith("W5 ")) && chantTimer <= 0f) { chantTimer = Random.Range(3f, 5f); PlaySynth(Random.value < 0.5f ? SfxSynth.Crowd() : SfxSynth.Cheer(Random.Range(0, 3)), v.look, 0.45f, Random.Range(0.95f, 1.05f), 110f); RoundTwelve++; }
+                else if (n.StartsWith("V3 ") && sim.Graduation(near) && chantTimer <= 0f) { chantTimer = 4f; PlaySynth(SfxSynth.Cheer(Random.Range(0, 3)), v.look, 0.5f, 1.05f, 120f); RoundTwelve++; }
+                else if ((n.StartsWith("V4 ") || n.StartsWith("X17")) && hornTimer <= 0f && (world.fog > 0.3f || sim.world.IsNight)) { hornTimer = 30f; PlaySynth(SfxSynth.ShipHorn(), v.look, 0.5f, 0.7f, 600f); RoundTwelve++; }
+                else if (n.StartsWith("X4 ") && sim.InTownFire(near))
+                {
+                    if (blazeTimer <= 0f) { blazeTimer = 4.6f; PlaySynth(SfxSynth.Blaze(), v.look, 0.6f, Random.Range(0.95f, 1.05f), 120f); RoundTwelve++; }
+                    if (sirenTimer <= 0f && near.brigade >= 2) { sirenTimer = 9f; PlaySynth(near.brigade >= 3 ? SfxSynth.Siren(near.era >= Era.Modern ? 1 : 0) : SfxSynth.Bell(), v.look, 0.4f, near.brigade >= 3 ? 1f : 2.3f, 250f); RoundTwelve++; }
+                }
+                else if (n.StartsWith("X3 ") && sirenTimer <= 0f) { sirenTimer = Random.Range(20f, 40f); PlaySynth(SfxSynth.Siren(1), v.look, 0.3f, 1f, 250f); RoundTwelve++; }
+                else if (n.StartsWith("X6 ") && anvilTimer <= 0f) { anvilTimer = 0.8f; PlaySynth(SfxSynth.Anvil(Random.Range(0, 3)), v.look, 0.4f, Random.Range(0.97f, 1.03f), 60f); RoundTwelve++; }
+                else if ((n.StartsWith("X11") || n.StartsWith("X12")) && nightTimer <= 0f) { nightTimer = Random.Range(4f, 7f); PlaySynth(SfxSynth.Tune(inst, Random.Range(0, 3)), v.look, 0.25f, 1f, 50f); RoundTwelve++; }
+                else if (n.StartsWith("X13") && busTimer <= 0f) { busTimer = 2f; var bus = v.go.transform.Find("Bus"); PlaySynth(SfxSynth.Engine(true), bus != null ? bus.position : v.look, 0.35f, 0.8f, 80f); RoundTwelve++; }
             }
         }
 

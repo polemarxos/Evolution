@@ -2373,3 +2373,31 @@ What a lovely evening. Let's walk to the end and back.	Τι ωραίο βράδ�
 Around them	Γύρω τους
 Over the shoulder	Πάνω από τον ώμο
 What they see	Ό,τι βλέπουν
+{0} built a hut for the sick, with bunches of drying herbs under the roof. The healer sleeps there too.	Η φυλή {0} έχτισε μια καλύβα για τους άρρωστους, με ματσάκια βότανα να στεγνώνουν κάτω από τη στέγη. Εκεί κοιμάται κι ο θεραπευτής.
+A physician in {0} writes down every remedy that works. People come from far away to be seen.	Ένας γιατρός στη φυλή {0} γράφει κάθε γιατρικό που πιάνει. Έρχονται άνθρωποι από μακριά να τους δει.
+Surgeons now work at the hospital of {0}: they set bones, sew wounds and cut out what is rotten.	Στο νοσοκομείο της φυλής {0} δουλεύουν πια χειρουργοί: δένουν κόκαλα, ράβουν πληγές και κόβουν ό,τι έχει σαπίσει.
+The new hospital of {0} has bright wards, ambulances at the door, and a ward where the town's babies are born.	Το νέο νοσοκομείο της φυλής {0} έχει φωτεινούς θαλάμους, ασθενοφόρα στην πόρτα και μια πτέρυγα όπου γεννιούνται τα μωρά της πόλης.
+{0} was the first baby of {1} born in the hospital, under bright lamps, with a nurse and a doctor there.	Ο/Η {0} ήταν το πρώτο μωρό της φυλής {1} που γεννήθηκε στο νοσοκομείο, κάτω από δυνατά φώτα, με νοσοκόμα και γιατρό δίπλα.
+{0} has a fire station now: a bell tower, a horse-drawn pump and men who sleep in their boots.	Η φυλή {0} έχει πια πυροσβεστικό σταθμό: ένα καμπαναριό, μια αντλία που τη σέρνουν άλογα κι άντρες που κοιμούνται με τις μπότες.
+The fire brigade of {0} got its first engines: red, loud, with ladders that reach the roofs.	Η πυροσβεστική της φυλής {0} πήρε τα πρώτα της οχήματα: κόκκινα, θορυβώδη, με σκάλες που φτάνουν ως τις στέγες.
+The great fire of {0}: it burned for two days and took whole streets. {1} people lost their lives or their homes.	Η μεγάλη φωτιά της φυλής {0}: έκαιγε δύο μέρες και πήρε ολόκληρους δρόμους. {1} άνθρωποι έχασαν τη ζωή ή το σπίτι τους.
+A house caught fire in {0}. Everyone ran with buckets from the well, and a long chain of hands put it out before it spread.	Ένα σπίτι πήρε φωτιά στη φυλή {0}. Όλοι έτρεξαν με κουβάδες από το πηγάδι, και μια μακριά αλυσίδα από χέρια την έσβησε πριν απλωθεί.
+The burnt streets of {0} were built again, in stone and brick this time, with wider roads so a fire can't jump across.	Οι καμένοι δρόμοι της φυλής {0} χτίστηκαν ξανά, με πέτρα και τούβλο αυτή τη φορά, και με φαρδύτερους δρόμους για να μην πηδάει απέναντι η φωτιά.
+Fire! Pass the buckets, faster!	Φωτιά! Δώστε τους κουβάδες, γρηγορότερα!
+Stand back, let the firemen through!	Κάντε πίσω, αφήστε τους πυροσβέστες να περάσουν!
+In {0} the smith's hammer rings from dawn, and next door a cobbler makes shoes to order.	Στη φυλή {0} το σφυρί του σιδερά χτυπά από τα χαράματα, κι ο διπλανός τσαγκάρης φτιάχνει παπούτσια κατά παραγγελία.
+{0} has a tailor's now, and a barber who shaves, pulls teeth and tells you all the gossip.	Η φυλή {0} έχει πια ράφτη, και κουρέα που ξυρίζει, βγάζει δόντια και σου λέει όλα τα κουτσομπολιά.
+Every street corner in {0} has its little shop: bread, soap, nails, sweets for the children, all on tick until Friday.	Κάθε γωνία στη φυλή {0} έχει το μπακάλικό της: ψωμί, σαπούνι, καρφιά, καραμέλες για τα παιδιά, όλα βερεσέ ως την Παρασκευή.
+The first supermarket opened in {0}: trolleys, music, and more kinds of everything than anyone needs.	Άνοιξε το πρώτο σούπερ μάρκετ στη φυλή {0}: καρότσια, μουσική και περισσότερα είδη απ' όσα χρειάζεται κανείς.
+A cinema opened in {0}. On the first night the queue went round the block, and people screamed when the train came at them on the screen.	Άνοιξε σινεμά στη φυλή {0}. Την πρώτη βραδιά η ουρά έκανε τον γύρο του τετραγώνου, κι ο κόσμος ούρλιαξε όταν το τρένο όρμησε πάνω τους από την οθόνη.
+I had the smith mend the sickle. He wanted two loaves for it.	Έδωσα στον σιδερά να φτιάξει το δρεπάνι. Ζήτησε δύο καρβέλια.
+New shoes from the cobbler. They pinch, but they'll soften.	Καινούργια παπούτσια από τον τσαγκάρη. Με σφίγγουν, αλλά θα μαλακώσουν.
+The tailor took my measurements. He says the coat will be ready after the full moon.	Ο ράφτης μού πήρε μέτρα. Λέει πως το παλτό θα είναι έτοιμο μετά την πανσέληνο.
+The barber cut my hair and told me who is courting whom.	Ο κουρέας μού έκοψε τα μαλλιά και μου είπε ποιος τα 'χει με ποια.
+Bought soap and matches at the corner shop. I'll pay on Friday.	Πήρα σαπούνι και σπίρτα από το μπακάλικο. Θα πληρώσω την Παρασκευή.
+The shopkeeper gave the children a sweet each again.	Ο μπακάλης έδωσε πάλι από μια καραμέλα στα παιδιά.
+The supermarket had forty kinds of bread. I came home with the same one as always.	Το σούπερ μάρκετ είχε σαράντα είδη ψωμί. Γύρισα σπίτι με το ίδιο που παίρνω πάντα.
+Queued at the supermarket for half an hour, for milk.	Μισή ώρα στην ουρά στο σούπερ μάρκετ, για ένα γάλα.
+The film starts at nine. We'll sit in the back row.	Η ταινία αρχίζει στις εννιά. Θα κάτσουμε στην τελευταία σειρά.
+One more song at the music hall, then home.	Ένα τραγούδι ακόμα στο καφέ σαντάν, και μετά σπίτι.
+One more cup at the tavern, then home.	Ένα ποτήρι ακόμα στην ταβέρνα, και μετά σπίτι.

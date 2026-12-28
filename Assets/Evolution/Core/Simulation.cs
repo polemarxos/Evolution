@@ -49,6 +49,9 @@ namespace Evolution.Core
         /// <summary>Round eleven (saved, v20): council, court, parliament, campaigns and protests so far, the news, people who moved in.</summary>
         public bool council, court, parliament, newQuarter; public int campaigns, protests, media, arrivals, movedIn;
         [NonSerialized] public long campaignFrom, campaignUntil, protestUntil, arrivalsUntil;
+        /// <summary>Round twelve (saved, v21): medicine, the first hospital birth, fires so far, the brigade, shops, the cinema, the year of a great fire.</summary>
+        public int medicine, fires, brigade, shops, greatFireYear = -99; public bool hospitalBirth, cinema;
+        [NonSerialized] public long fireFrom, fireUntil; [NonSerialized] public int fireSpot;
         [NonSerialized] public long expeditionUntil; [NonSerialized] public Vec2 expeditionTo; [NonSerialized] public bool expeditionReached;
         [NonSerialized] public long pilgrimUntil; [NonSerialized] public Vec2 pilgrimTo; [NonSerialized] public int pilgrimFrom = -1;
         public readonly List<Myth> myths = new List<Myth>();
@@ -313,6 +316,7 @@ namespace Evolution.Core
             if (world.minute % World.MinutesPerDay == 611) DailyCrime();
             if (world.minute % World.MinutesPerDay == 620) DailyShipwrecks();
             if (world.minute % World.MinutesPerDay == 480) DailyNews();
+            if (world.minute % World.MinutesPerDay == 660) DailyShopping();
             if (Profiling) { long n0 = T0; Prof[0] += n0 - t; t = n0; }
             TickAnimals();
             if (Profiling) { long n0 = T0; Prof[1] += n0 - t; t = n0; }
@@ -1034,6 +1038,7 @@ namespace Evolution.Core
                 YearlyRound9();
                 YearlyRound10();
                 YearlyRound11();
+                YearlyRound12();
                 foreach (var t in tribes) if (!t.extinct) ChooseLeader(t);
             }
             membersMinute = -1;
@@ -1234,6 +1239,7 @@ namespace Evolution.Core
             if (given != null) { usedNames.Remove(child.name); child.name = given; usedNames.Add(given); }
             child.ageDays = 0;
             child.bornDay = world.Day;
+            BornInHospital(child);
             child.motherId = mother.id;
             child.fatherId = father?.id ?? -1;
             child.inbreeding = inbreeding;
