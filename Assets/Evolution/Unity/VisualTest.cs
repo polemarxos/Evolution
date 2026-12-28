@@ -175,6 +175,19 @@ namespace Evolution.Game
                             yield return Shot(moods[e]);
                         }
                         CreatureView.TestExpression = 0;
+                        // 02g/02h: the follow camera over the shoulder and looking at what they see
+                        cam.fieldOfView = fov2;
+                        var prevSel = g.Selected; g.Selected = best; g.Cam.Follow(true);
+                        log.AppendLine($"follow: camera is the observer's {cam == g.Cam.GetComponent<Camera>()}, space {SpaceView.Active}");
+                        for (int v2 = 1; v2 <= 2; v2++)
+                        {
+                            g.Cam.FollowView = v2;
+                            var before = cam.transform.position;
+                            for (int i = 0; i < 12; i++) yield return null;
+                            log.AppendLine($"follow view {v2}: moved {(cam.transform.position - before).magnitude:0.0} m, {Vector3.Distance(cam.transform.position, bf):0.0} m from the face");
+                            yield return Shot(v2 == 1 ? "02g_follow_shoulder" : "02h_follow_sees");
+                        }
+                        g.Cam.FollowView = 0; g.Cam.Follow(false); g.Selected = prevSel;
                         cam.fieldOfView = fov2;
                     }
                 }
@@ -2733,20 +2746,7 @@ namespace Evolution.Game
                 g.UI.ShowStats(1);
                 for (int i = 0; i < 3; i++) yield return null;
                 yield return Shot("31i_stats_ages");
-                // 31j/31k: the follow camera over the shoulder and looking at what they see
-                g.UI.SetHidden(true);
-                var fp = sim.people.Where(p => p.alive && p.IsAdult).OrderByDescending(p => p.ageDays).FirstOrDefault();
-                if (fp != null)
-                {
-                    g.Selected = fp; g.Cam.Follow(true);
-                    for (int v2 = 1; v2 <= 2; v2++)
-                    {
-                        g.Cam.FollowView = v2;
-                        for (int i = 0; i < 12; i++) yield return null;
-                        yield return Shot(v2 == 1 ? "31j_follow_shoulder" : "31k_follow_sees");
-                    }
-                    g.Cam.FollowView = 0; g.Cam.Follow(false);
-                }
+
                 g.UI.SetHidden(true); g.Selected = null;
             }
 

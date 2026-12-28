@@ -22,7 +22,8 @@ namespace Evolution.Game
         static Material Brick => StructureVisuals.Mat("clay_plaster", 1.6f, new Color(0.88f, 0.62f, 0.52f), 0.08f, "Building", 0.7f);
         static Material Roof => StructureVisuals.Mat("clay_plaster", 1.4f, new Color(0.62f, 0.3f, 0.2f), 0.1f);
 
-        static Material LeafMat => StructureVisuals.Mat("clay_plaster", 1.6f, new Color(0.5f, 0.78f, 0.35f), 0.1f, "Building", 0.5f);
+        static Material leafMat;
+        static Material LeafMat { get { if (leafMat == null) { leafMat = new Material(Shader.Find("Evolution/Lit")) { enableInstancing = true, name = "AgeLifeLeaf" }; leafMat.SetFloat("_UseVertexColor", 0f); leafMat.SetColor("_Color", new Color(0.36f, 0.55f, 0.24f)); leafMat.SetFloat("_Glossiness", 0.08f); } return leafMat; } }
         /// <summary>A tree's crown as many small clumps of leaves (one big sphere drew dark).</summary>
         static void Canopy(Transform tr, Vector3 c, float r)
         {

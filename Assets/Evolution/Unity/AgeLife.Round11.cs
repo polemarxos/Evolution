@@ -18,6 +18,17 @@ namespace Evolution.Game
             yield return EveningStroll; yield return LunchBenches; yield return WinterLights; yield return SummerMarket; yield return HarvestStalls; yield return SnowShovels;
         }
 
+        /// <summary>Clears the wild trees and bushes along a street a scene walks (the forest test worlds hid them).</summary>
+        void ClearPath(List<Vector3> path)
+        {
+            var wv = GetComponent<WorldView>(); if (wv == null) return;
+            for (int i = 0; i < path.Count; i++)
+            {
+                wv.ClearDecor(new Vec2(path[i].x, path[i].z), 8f);
+                if (i > 0) wv.ClearDecor(new Vec2((path[i].x + path[i - 1].x) * 0.5f, (path[i].z + path[i - 1].z) * 0.5f), 8f);
+            }
+        }
+
         bool WinterNow => world.Season == Season.Winter || TestAll;
         static readonly Color[] Banner = { new Color(0.8f, 0.2f, 0.15f), new Color(0.15f, 0.35f, 0.7f), new Color(0.95f, 0.8f, 0.25f), new Color(0.2f, 0.55f, 0.3f), new Color(0.92f, 0.9f, 0.85f) };
 
@@ -106,7 +117,7 @@ namespace Evolution.Game
         void ProtestMarch()
         {
             var v = V("W5 a protest march", 4, 10, () => sim.InProtest(tribe) || TestAll, G(centre), 300f); if (v == null) return;
-            var path = Street(31);
+            var path = Street(31); ClearPath(path);
             for (int i = 0; i < 14; i++)
             {
                 var w = Walker(v, i % 4 == 0 ? "Walk_Formal_Loop" : "Walk_Loop", path, 0.9f, 0.3f + (i % 7) * 0.006f + (i / 7) * 0.004f);
@@ -122,7 +133,7 @@ namespace Evolution.Game
 
         void TownCrier()
         {
-            var v = Place("W6 the town crier", 2, 4, () => (tribe.media >= 1 || TestAll) && H > 7.5f && H < 11f, 3f, 25f, 4f); if (v == null) return;
+            var v = Place("W6 the town crier", 2, 4, () => (tribe.media >= 1 || TestAll) && H > 7.5f && H < 11f, 3f, 25f, 4f); if (v == null || Crowded(v, 6f)) return;
             FaceFront(v); var tr = v.go.transform;
             var crier = Person(tr, "Idle_Talking_Loop", new Vector3(0, 0, 1.2f), 180f);
             Transform bell = null;
@@ -143,7 +154,7 @@ namespace Evolution.Game
         {
             var v = Place("W7 the paper boy and the newsstand", 4, 7, () => (tribe.media >= 2 || TestAll) && Day, 3f, 30f, 4f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
-            var green = Paint(new Color(0.18f, 0.35f, 0.25f), 0.4f); var paper = Paint(new Color(0.92f, 0.9f, 0.84f), 0.1f);
+            var green = Paint(new Color(0.38f, 0.62f, 0.45f), 0.4f); var paper = Paint(new Color(0.92f, 0.9f, 0.84f), 0.1f);
             P(tr, PrimitiveType.Cube, green, new Vector3(0, 1.2f, 2f), new Vector3(2.6f, 2.4f, 1.6f));      // the kiosk
             P(tr, PrimitiveType.Cube, green, new Vector3(0, 2.55f, 1.7f), new Vector3(3f, 0.15f, 2.2f));
             for (int s = 0; s < 3; s++) for (int k = 0; k < 4; k++) P(tr, PrimitiveType.Cube, paper, new Vector3(-0.9f + k * 0.6f, 0.9f + s * 0.45f, 1.18f), new Vector3(0.45f, 0.35f, 0.02f), new Vector3(-8f, 0, 0), false);      // the papers on show
@@ -183,21 +194,20 @@ namespace Evolution.Game
             P(tr, PrimitiveType.Cube, Brick, new Vector3(0, 2f, 1.4f), new Vector3(6f, 4f, 0.3f));
             P(tr, PrimitiveType.Cube, Paint(new Color(0.15f, 0.16f, 0.18f), 0.8f), new Vector3(0, 1.4f, 1.24f), new Vector3(4.6f, 2f, 0.05f), default, false);      // the dark window
             var screens = new List<Renderer>();
+            var screenMat = new Material(Shader.Find("Sprites/Default")) { color = new Color(0.6f, 0.8f, 1f) };
             for (int k = 0; k < 6; k++)
             {
                 var pos = new Vector3(-1.6f + (k % 3) * 1.6f, 0.95f + (k / 3) * 0.95f, 1.2f);
                 P(tr, PrimitiveType.Cube, Paint(new Color(0.25f, 0.2f, 0.18f), 0.4f), pos + new Vector3(0, 0, 0.08f), new Vector3(1.2f, 0.85f, 0.25f), default, false);
-                var s = P(tr, PrimitiveType.Cube, Paint(new Color(0.5f, 0.7f, 0.9f), 0.9f), pos, new Vector3(0.95f, 0.65f, 0.02f), default, false).GetComponent<Renderer>();
+                var s = P(tr, PrimitiveType.Cube, screenMat, pos + new Vector3(0, 0, -0.02f), new Vector3(0.95f, 0.65f, 0.02f), default, false).GetComponent<Renderer>();
                 screens.Add(s);
             }
             for (int i = 0; i < 7; i++) Person(tr, i % 3 == 0 ? "Idle_Talking_Loop" : "Idle_Loop", new Vector3(-2.4f + i * 0.8f, 0, -0.6f - (i % 2) * 0.7f), 0f, i % 4 == 1);
-            var mpb = new MaterialPropertyBlock(); float t = 0f;
+            float t = 0f;
             v.tick = dt =>
             {
                 t += dt;
-                var c = Color.Lerp(new Color(0.55f, 0.75f, 1f), new Color(1f, 0.85f, 0.6f), Mathf.PingPong(t * 0.3f, 1f)) * (1.2f + Mathf.Sin(t * 5f) * 0.1f);
-                mpb.SetColor("_Color", c); mpb.SetColor("_EmissionColor", c * 0.8f);
-                foreach (var s in screens) if (s != null) s.SetPropertyBlock(mpb);
+                screenMat.color = Color.Lerp(new Color(0.55f, 0.75f, 1f), new Color(1f, 0.85f, 0.6f), Mathf.PingPong(t * 0.3f, 1f)) * (0.95f + Mathf.Sin(t * 5f) * 0.05f);
             };
             v.look = L(v, new Vector3(0, 1.3f, 0.6f)); v.view = 7f;
         }
@@ -205,7 +215,7 @@ namespace Evolution.Game
         void Newcomers()
         {
             var v = V("W10 newcomers arriving with their carts", 2, 10, () => sim.InArrivals(tribe) || TestAll, G(centre), 300f); if (v == null) return;
-            var path = Street(37);
+            var path = Street(37); ClearPath(path);
             var cloth = new[] { Cloth(new Color(0.55f, 0.45f, 0.35f)), Cloth(new Color(0.35f, 0.4f, 0.5f)), Cloth(new Color(0.6f, 0.3f, 0.25f)) };
             for (int i = 0; i < 9; i++)
             {
@@ -231,7 +241,7 @@ namespace Evolution.Game
         void EveningStroll()
         {
             var v = V("W11 the evening walk", 2, 10, () => Dusk && Dry && !WinterNow || TestAll, G(centre), 300f); if (v == null) return;
-            var path = Street(41);
+            var path = Street(41); ClearPath(path);
             for (int i = 0; i < 10; i++)
             {
                 bool back = i % 2 == 1;
@@ -268,7 +278,7 @@ namespace Evolution.Game
         void WinterLights()
         {
             var v = V("W13 winter lights over the street", 2, 10, () => WinterNow && (Dusk || Night || TestAll), G(centre), 300f); if (v == null) return;
-            var path = Street(43); if (path.Count < 2) return;
+            var path = Street(43); ClearPath(path); if (path.Count < 2) return;
             var tr = v.go.transform;
             var warm = new Material(Shader.Find("Sprites/Default")) { color = new Color(1f, 0.82f, 0.45f, 1f) };
             int strings = 0;
@@ -329,7 +339,7 @@ namespace Evolution.Game
 
         void SnowShovels()
         {
-            var v = Place("W16 shovelling snow", 2, 10, () => world.snow > 0.3f || TestAll, 3f, 35f, 4f); if (v == null) return;
+            var v = Place("W16 shovelling snow", 2, 10, () => world.snow > 0.3f || TestAll, 3f, 35f, 4f); if (v == null || Crowded(v, 7f)) return;
             FaceFront(v); var tr = v.go.transform;
             var snow = StructureVisuals.Mat("clay_plaster", 3f, new Color(1.35f, 1.38f, 1.42f), 0.25f, "Building", 1f);
             for (int h = 0; h < 4; h++) P(tr, PrimitiveType.Sphere, snow, new Vector3(-3f + h * 2f, 0.1f, 1.8f + (h % 2) * 0.4f), new Vector3(1.6f, 0.9f, 1.2f), default, false);      // heaps by the wall
