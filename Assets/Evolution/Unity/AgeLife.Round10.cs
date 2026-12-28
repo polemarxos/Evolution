@@ -25,6 +25,9 @@ namespace Evolution.Game
         /// <summary>An unlit see-through colour (a light beam, a screen, a bulb): the particle shader, which is always in the build.</summary>
         static Material Unlit(Color c) { var m = new Material(Shader.Find("Evolution/Particle")) { name = "AgeLifeUnlit" }; m.SetColor("_Color", c); m.color = c; return m; }
 
+        /// <summary>A solid thing that gives off its own light (a screen, a bulb).</summary>
+        static Material GlowMat(Color c, float intensity = 1f) { var m = new Material(Shader.Find("Evolution/Glow")) { name = "AgeLifeGlow" }; m.SetColor("_Color", c); m.SetFloat("_Intensity", intensity); return m; }
+
         static Material leafMat;
         static Material LeafMat { get { if (leafMat == null) { leafMat = new Material(Shader.Find("Evolution/Lit")) { enableInstancing = true, name = "AgeLifeLeaf" }; leafMat.SetFloat("_UseVertexColor", 0f); leafMat.SetColor("_Color", new Color(0.36f, 0.55f, 0.24f)); leafMat.SetFloat("_Glossiness", 0.08f); } return leafMat; } }
         /// <summary>A tree's crown as many small clumps of leaves (one big sphere drew dark).</summary>
