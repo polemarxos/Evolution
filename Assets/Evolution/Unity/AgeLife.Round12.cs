@@ -34,6 +34,47 @@ namespace Evolution.Game
             vigs.Remove(v); Destroy(v.go); return false;
         }
 
+        /// <summary>Like Place, but tries several spots (wider each time) for one that is fairly flat and not on top of
+        /// another scene, then clears the wild growth off it and off the camera's usual line.</summary>
+        Vig PlaceGood(string name, int lo, int hi, Func<bool> when, float r0, float r1, float clear, float r, float rise = -1f)
+        {
+            if (era < lo || era > hi) return null;
+            if (rise < 0f) rise = Mathf.Max(2.2f, r * 0.45f);
+            Vec2 best = default; float bestRise = float.MaxValue;
+            for (int k = 0; k < 10; k++)
+            {
+                var q = Spot(r0, r1 * (1f + k * 0.3f), clear);
+                bool crowded = false;
+                float near = r * 1.6f + 3f;
+                foreach (var o in vigs) if ((new Vector2(o.at.x - q.x, o.at.z - q.y)).sqrMagnitude < near * near) { crowded = true; break; }
+                if (crowded) continue;
+                float lo2 = float.MaxValue, hi2 = float.MinValue;
+                for (int j = 0; j < 9; j++) { float h = world.HeightAt(new Vec2(q.x + (j % 3 - 1) * r, q.y + (j / 3 - 1) * r)); lo2 = Mathf.Min(lo2, h); hi2 = Mathf.Max(hi2, h); }
+                if (hi2 - lo2 < bestRise) { bestRise = hi2 - lo2; best = q; }
+                if (bestRise <= rise) break;
+            }
+            if (bestRise > rise * 1.8f) return null;      // nowhere flat enough near the town
+            var v = V(name, lo, hi, when, G(best)); if (v == null) return null;
+            var wv = GetComponent<WorldView>();
+            if (wv != null)
+            {
+                wv.ClearDecor(best, r + 3f);
+                for (float d = 4f; d < 20f; d += 4f) wv.ClearDecor(new Vec2(best.x + 0.62f * d, best.y + 0.78f * d), 4f);
+            }
+            return v;
+        }
+
+        /// <summary>Gets a small scene ready: dropped if it lands on another scene or a steep slope; otherwise the wild
+        /// trees, bushes and boulders are cleared off it and off the line the camera usually looks along.</summary>
+        bool Settle(Vig v, float r, float rise = 2.2f)
+        {
+            if (v == null || Crowded(v, r * 1.6f + 4f) || !Flat(v, r, rise)) return false;
+            var wv = GetComponent<WorldView>(); if (wv == null) return true;
+            wv.ClearDecor(new Vec2(v.at.x, v.at.z), r + 3f);
+            for (float d = 4f; d < v.view * 0.7f + 6f; d += 4f) wv.ClearDecor(new Vec2(v.at.x + 0.62f * d, v.at.z + 0.78f * d), 4f);
+            return true;
+        }
+
         /// <summary>Keeps the camera's mark on the first of a scene's walkers (street scenes had the people off frame).</summary>
         void LookAtWalker(Vig v, GameObject w, float up = 1.4f)
         {
@@ -48,7 +89,7 @@ namespace Evolution.Game
 
         void HealersHut()
         {
-            var v = Place("X1 the healer's hut", 1, 3, () => tribe.medicine >= 1 || TestAll, 8f, 40f, 4f); if (v == null || !Flat(v, 4f)) return;
+            var v = PlaceGood("X1 the healer's hut", 1, 3, () => tribe.medicine >= 1 || TestAll, 8f, 40f, 4f, 4f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
             var thatch = M("clay_plaster", new Color(0.85f, 0.75f, 0.45f));
             P(tr, PrimitiveType.Cylinder, Clay, new Vector3(0, 1.1f, 1.5f), new Vector3(4f, 1.1f, 4f));
@@ -65,7 +106,7 @@ namespace Evolution.Game
 
         void BoneSetter()
         {
-            var v = Place("X2 the bone-setter", 2, 5, () => tribe.medicine >= 2 || TestAll, 6f, 40f, 4f); if (v == null || !Flat(v, 3f)) return;
+            var v = PlaceGood("X2 the bone-setter", 2, 5, () => tribe.medicine >= 2 || TestAll, 6f, 40f, 4f, 3f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
             P(tr, PrimitiveType.Cube, Whitewash, new Vector3(0, 1.6f, 2f), new Vector3(6f, 3.2f, 0.25f));
             P(tr, PrimitiveType.Cube, Planks, new Vector3(0, 0.75f, 0.6f), new Vector3(2.1f, 0.1f, 0.8f));      // the table
@@ -82,7 +123,7 @@ namespace Evolution.Game
 
         void ModernHospital()
         {
-            var v = Place("X3 the hospital and the ambulance", 5, 10, () => tribe.medicine >= 4 || TestAll, 30f, 180f, 12f); if (v == null || !Footprint(v, 14f, 10f) || !Flat(v, 10f, 4f)) return;
+            var v = PlaceGood("X3 the hospital and the ambulance", 5, 10, () => tribe.medicine >= 4 || TestAll, 30f, 180f, 12f, 10f, 4f); if (v == null || !Footprint(v, 14f, 10f)) return;
             FaceFront(v); var tr = v.go.transform;
             P(tr, PrimitiveType.Cube, Whitewash, new Vector3(0, 7f, 6f), new Vector3(26f, 14f, 10f));
             var glass = Paint(new Color(0.45f, 0.62f, 0.75f), 0.9f);
@@ -178,7 +219,7 @@ namespace Evolution.Game
 
         void FireStation()
         {
-            var v = Place("X5 the fire station", 4, 10, () => tribe.brigade >= 2 || TestAll, 15f, 90f, 7f); if (v == null || !Flat(v, 5f)) return;
+            var v = PlaceGood("X5 the fire station", 4, 10, () => tribe.brigade >= 2 || TestAll, 15f, 90f, 7f, 5f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
             P(tr, PrimitiveType.Cube, Brick, new Vector3(0, 3f, 2.5f), new Vector3(9f, 6f, 5f));
             var red = Paint(new Color(0.85f, 0.1f, 0.08f), 0.5f);
@@ -200,7 +241,7 @@ namespace Evolution.Game
 
         void Smithy()
         {
-            var v = Place("X6 the smithy", 2, 6, () => (tribe.shops >= 1 || TestAll) && Day, 6f, 40f, 4f); if (v == null || !Flat(v, 3f)) return;
+            var v = PlaceGood("X6 the smithy", 2, 6, () => (tribe.shops >= 1 || TestAll) && Day, 6f, 40f, 4f, 3f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
             for (int c = 0; c < 4; c++) P(tr, PrimitiveType.Cylinder, Wood, new Vector3(c < 2 ? -2.4f : 2.4f, 1.3f, c % 2 == 0 ? -0.6f : 2.6f), new Vector3(0.18f, 1.3f, 0.18f));
             P(tr, PrimitiveType.Cube, Roof, new Vector3(0, 2.7f, 1f), new Vector3(5.6f, 0.2f, 4.2f), new Vector3(-6f, 0, 0));
@@ -226,7 +267,7 @@ namespace Evolution.Game
 
         void CobblerTailor()
         {
-            var v = Place("X7 the cobbler and the tailor", 2, 5, () => (tribe.shops >= 1 || TestAll) && Day, 4f, 40f, 4f); if (v == null || !Flat(v, 3f)) return;
+            var v = PlaceGood("X7 the cobbler and the tailor", 2, 5, () => (tribe.shops >= 1 || TestAll) && Day, 4f, 40f, 4f, 3f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
             P(tr, PrimitiveType.Cube, Whitewash, new Vector3(0, 1.8f, 1.6f), new Vector3(7f, 3.6f, 0.3f));
             for (int s = 0; s < 2; s++)
@@ -245,7 +286,7 @@ namespace Evolution.Game
 
         void Barber()
         {
-            var v = Place("X8 the barber", 3, 7, () => (tribe.shops >= 2 || TestAll) && Day, 4f, 40f, 4f); if (v == null || !Flat(v, 3f)) return;
+            var v = PlaceGood("X8 the barber", 3, 7, () => (tribe.shops >= 2 || TestAll) && Day, 4f, 40f, 4f, 3f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
             P(tr, PrimitiveType.Cube, Whitewash, new Vector3(0, 1.8f, 1.5f), new Vector3(5f, 3.6f, 0.3f));
             var pole = new GameObject("Pole").transform; pole.SetParent(tr, false); pole.localPosition = new Vector3(-2f, 1.8f, 1.2f);
@@ -266,7 +307,7 @@ namespace Evolution.Game
 
         void CornerShop()
         {
-            var v = Place("X9 the corner shop", 5, 8, () => (tribe.shops >= 3 || TestAll) && Day, 3f, 40f, 4f); if (v == null || !Flat(v, 3f)) return;
+            var v = PlaceGood("X9 the corner shop", 5, 8, () => (tribe.shops >= 3 || TestAll) && Day, 3f, 40f, 4f, 3f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
             P(tr, PrimitiveType.Cube, Brick, new Vector3(0, 2.4f, 2f), new Vector3(6f, 4.8f, 3.6f));
             var win = Paint(new Color(0.45f, 0.6f, 0.7f), 0.95f);
@@ -290,7 +331,7 @@ namespace Evolution.Game
 
         void Supermarket()
         {
-            var v = Place("X10 the supermarket", 7, 10, () => (tribe.shops >= 4 || TestAll) && Day, 30f, 200f, 14f); if (v == null || !Footprint(v, 16f, 12f) || !Flat(v, 12f, 3.5f)) return;
+            var v = PlaceGood("X10 the supermarket", 7, 10, () => (tribe.shops >= 4 || TestAll) && Day, 30f, 200f, 14f, 12f, 3.5f); if (v == null || !Footprint(v, 16f, 12f)) return;
             FaceFront(v); var tr = v.go.transform;
             P(tr, PrimitiveType.Cube, Whitewash, new Vector3(0, 3f, 8f), new Vector3(30f, 6f, 14f));
             P(tr, PrimitiveType.Cube, Paint(new Color(0.45f, 0.62f, 0.75f), 0.95f), new Vector3(0, 2f, 0.97f), new Vector3(20f, 3.6f, 0.05f), default, false);      // the glass front
@@ -322,7 +363,7 @@ namespace Evolution.Game
 
         void CinemaNight()
         {
-            var v = Place("X11 the cinema at night", 6, 10, () => (tribe.cinema || TestAll) && (Dusk || Night || TestAll), 6f, 60f, 6f); if (v == null || !Flat(v, 4f)) return;
+            var v = PlaceGood("X11 the cinema at night", 6, 10, () => (tribe.cinema || TestAll) && (Dusk || Night || TestAll), 6f, 60f, 6f, 4f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
             P(tr, PrimitiveType.Cube, Brick, new Vector3(0, 4f, 3f), new Vector3(10f, 8f, 6f));
             P(tr, PrimitiveType.Cube, Paint(new Color(0.15f, 0.12f, 0.12f), 0.5f), new Vector3(0, 3.5f, -0.4f), new Vector3(8f, 1.4f, 1.2f));      // the marquee
@@ -339,7 +380,7 @@ namespace Evolution.Game
 
         void NightCafe()
         {
-            var v = Place("X12 a café after dark", 4, 10, () => (Dusk || Night || TestAll) && Dry, 4f, 40f, 5f); if (v == null || !Flat(v, 3f)) return;
+            var v = PlaceGood("X12 a café after dark", 4, 10, () => (Dusk || Night || TestAll) && Dry, 4f, 40f, 5f, 3f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
             P(tr, PrimitiveType.Cube, Whitewash, new Vector3(0, 2f, 2.4f), new Vector3(7f, 4f, 0.3f));
             for (int d = 0; d < 2; d++) P(tr, PrimitiveType.Cube, GlowMat(new Color(1f, 0.78f, 0.45f), 0.9f), new Vector3(d == 0 ? -1.6f : 1.6f, 1.3f, 2.23f), new Vector3(1.8f, 1.6f, 0.04f), default, false);      // lit windows
@@ -360,7 +401,7 @@ namespace Evolution.Game
 
         void NightBus()
         {
-            var v = Place("X13 the night bus", 7, 10, () => Night || TestAll, 4f, 60f, 6f); if (v == null || !Flat(v, 4f)) return;
+            var v = PlaceGood("X13 the night bus", 7, 10, () => Night || TestAll, 4f, 60f, 6f, 4f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
             // the shelter
             P(tr, PrimitiveType.Cube, Paint(new Color(0.45f, 0.6f, 0.7f), 0.95f), new Vector3(-3f, 1.2f, 1.2f), new Vector3(3f, 2.2f, 0.05f), default, false);
@@ -446,6 +487,8 @@ namespace Evolution.Game
         void HarbourFog()
         {
             if (!In(3, 10) || !SeaSpot(30f, out var sea, out var dir)) return;
+            for (int k = 0; k < 3 && world.IsWaterAt(sea + dir * 40f); k++) sea += dir * 40f;
+            sea += new Vec2(dir.y, -dir.x) * 70f; if (!world.IsWaterAt(sea)) sea -= new Vec2(dir.y, -dir.x) * 140f;
             var v = V("X17 fog in the harbour", 3, 10, () => world.fog > 0.3f || TestAll, new Vector3(sea.x, Sea, sea.y), 600f); if (v == null) return;
             var tr = v.go.transform; tr.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y));
             for (int k = 0; k < 4; k++)
