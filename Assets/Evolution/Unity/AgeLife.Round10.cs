@@ -22,6 +22,9 @@ namespace Evolution.Game
         static Material Brick => StructureVisuals.Mat("clay_plaster", 1.6f, new Color(0.88f, 0.62f, 0.52f), 0.08f, "Building", 0.7f);
         static Material Roof => StructureVisuals.Mat("clay_plaster", 1.4f, new Color(0.62f, 0.3f, 0.2f), 0.1f);
 
+        /// <summary>An unlit see-through colour (a light beam, a screen, a bulb): the particle shader, which is always in the build.</summary>
+        static Material Unlit(Color c) { var m = new Material(Shader.Find("Evolution/Particle")) { name = "AgeLifeUnlit" }; m.SetColor("_Color", c); m.color = c; return m; }
+
         static Material leafMat;
         static Material LeafMat { get { if (leafMat == null) { leafMat = new Material(Shader.Find("Evolution/Lit")) { enableInstancing = true, name = "AgeLifeLeaf" }; leafMat.SetFloat("_UseVertexColor", 0f); leafMat.SetColor("_Color", new Color(0.36f, 0.55f, 0.24f)); leafMat.SetFloat("_Glossiness", 0.08f); } return leafMat; } }
         /// <summary>A tree's crown as many small clumps of leaves (one big sphere drew dark).</summary>
@@ -157,7 +160,7 @@ namespace Evolution.Game
             P(tr, PrimitiveType.Cube, Whitewash, new Vector3(-6f, 1.5f, -2f), new Vector3(5f, 3f, 4f));      // the keeper's cottage
             P(tr, PrimitiveType.Cube, Roof, new Vector3(-6f, 3.2f, -2f), new Vector3(5.4f, 0.4f, 4.4f));
             var beam = new GameObject("Beam").transform; beam.SetParent(tr, false); beam.localPosition = new Vector3(0, 19.4f, 0);
-            var glow = new Material(Shader.Find("Sprites/Default")) { color = new Color(1f, 0.92f, 0.7f, 0.22f) };
+            var glow = Unlit(new Color(1f, 0.92f, 0.7f, 0.22f));
             var b = P(beam, PrimitiveType.Cylinder, glow, new Vector3(0, 0, 30f), new Vector3(1.2f, 30f, 1.2f), new Vector3(90f, 0, 0), false);
             var lamp = new GameObject("Lamp").AddComponent<Light>(); lamp.transform.SetParent(beam, false); lamp.type = LightType.Point; lamp.range = 30f; lamp.intensity = 2.2f; lamp.color = new Color(1f, 0.9f, 0.7f);
             v.tick = dt =>
@@ -251,7 +254,7 @@ namespace Evolution.Game
             var v = Place("V8 the laboratory", 5, 10, () => tribe.laboratory || TestAll, 10f, 80f, 4f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
             var coat = Cloth(new Color(1.1f, 1.1f, 1.08f));
-            var glass = new Material(Shader.Find("Sprites/Default")) { color = new Color(0.7f, 0.9f, 1f, 0.45f) };
+            var glass = Unlit(new Color(0.7f, 0.9f, 1f, 0.45f));
             P(tr, PrimitiveType.Cube, Whitewash, new Vector3(0, 2.5f, 2.2f), new Vector3(8f, 5f, 0.3f));      // the back wall and the bench
             P(tr, PrimitiveType.Cube, Planks, new Vector3(0, 0.95f, 0.6f), new Vector3(6f, 0.1f, 1.4f));
             for (int l = 0; l < 4; l++) P(tr, PrimitiveType.Cube, Wood, new Vector3(l < 2 ? -2.8f : 2.8f, 0.45f, l % 2 == 0 ? 0.05f : 1.15f), new Vector3(0.1f, 0.9f, 0.1f));

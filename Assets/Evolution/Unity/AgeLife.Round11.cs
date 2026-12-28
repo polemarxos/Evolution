@@ -194,7 +194,7 @@ namespace Evolution.Game
             P(tr, PrimitiveType.Cube, Brick, new Vector3(0, 2f, 1.4f), new Vector3(6f, 4f, 0.3f));
             P(tr, PrimitiveType.Cube, Paint(new Color(0.15f, 0.16f, 0.18f), 0.8f), new Vector3(0, 1.4f, 1.24f), new Vector3(4.6f, 2f, 0.05f), default, false);      // the dark window
             var screens = new List<Renderer>();
-            var screenMat = new Material(Shader.Find("Sprites/Default")) { color = new Color(0.6f, 0.8f, 1f) };
+            var screenMat = Unlit(new Color(0.6f, 0.8f, 1f));
             for (int k = 0; k < 6; k++)
             {
                 var pos = new Vector3(-1.6f + (k % 3) * 1.6f, 0.95f + (k / 3) * 0.95f, 1.2f);
@@ -207,7 +207,7 @@ namespace Evolution.Game
             v.tick = dt =>
             {
                 t += dt;
-                screenMat.color = Color.Lerp(new Color(0.55f, 0.75f, 1f), new Color(1f, 0.85f, 0.6f), Mathf.PingPong(t * 0.3f, 1f)) * (0.95f + Mathf.Sin(t * 5f) * 0.05f);
+                screenMat.SetColor("_Color", Color.Lerp(new Color(0.55f, 0.75f, 1f), new Color(1f, 0.85f, 0.6f), Mathf.PingPong(t * 0.3f, 1f)) * (0.95f + Mathf.Sin(t * 5f) * 0.05f));
             };
             v.look = L(v, new Vector3(0, 1.3f, 0.6f)); v.view = 7f;
         }
@@ -280,7 +280,7 @@ namespace Evolution.Game
             var v = V("W13 winter lights over the street", 2, 10, () => WinterNow && (Dusk || Night || TestAll), G(centre), 300f); if (v == null) return;
             var path = Street(43); ClearPath(path); if (path.Count < 2) return;
             var tr = v.go.transform;
-            var warm = new Material(Shader.Find("Sprites/Default")) { color = new Color(1f, 0.82f, 0.45f, 1f) };
+            var warm = Unlit(new Color(1f, 0.82f, 0.45f, 1f));
             int strings = 0;
             for (int i = 1; i < path.Count && strings < 6; i += Mathf.Max(1, path.Count / 6), strings++)
             {
