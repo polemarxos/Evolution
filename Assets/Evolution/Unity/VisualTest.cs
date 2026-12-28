@@ -177,7 +177,7 @@ namespace Evolution.Game
                         CreatureView.TestExpression = 0;
                         // 02g/02h: the follow camera over the shoulder and looking at what they see
                         cam.fieldOfView = fov2;
-                        var prevSel = g.Selected; g.Selected = best; g.Cam.Follow(true);
+                        var prevSel = g.Selected; g.Selected = best; g.Cam.enabled = true; g.Cam.Follow(true);
                         log.AppendLine($"follow: camera is the observer's {cam == g.Cam.GetComponent<Camera>()}, space {SpaceView.Active}");
                         for (int v2 = 1; v2 <= 2; v2++)
                         {
@@ -187,7 +187,7 @@ namespace Evolution.Game
                             log.AppendLine($"follow view {v2}: moved {(cam.transform.position - before).magnitude:0.0} m, {Vector3.Distance(cam.transform.position, bf):0.0} m from the face");
                             yield return Shot(v2 == 1 ? "02g_follow_shoulder" : "02h_follow_sees");
                         }
-                        g.Cam.FollowView = 0; g.Cam.Follow(false); g.Selected = prevSel;
+                        g.Cam.FollowView = 0; g.Cam.Follow(false); g.Cam.enabled = false; g.Selected = prevSel;
                         cam.fieldOfView = fov2;
                     }
                 }
