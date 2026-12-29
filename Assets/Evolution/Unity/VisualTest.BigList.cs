@@ -849,7 +849,7 @@ namespace Evolution.Game
             var al = AgeLife.Instance;
             if (al == null || al.Scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes (built {AgeLife.Built})"); AgeLife.TestAll = false; yield break; }
             // only the scenes new in this age (the older ones were seen in the grids before)
-            var scenes = al.Scenes.Where(v => ((v.lo >= lo && v.lo <= hi) || (only == "S" && lo >= 7 && v.name.StartsWith("S22")) || ((only == "T" || only == "U" || only == "V" || only == "W" || only == "X" || only == "Y" || only == "Z" || only == "Q") && v.hi >= lo && v.lo <= hi)) && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") && !v.name.StartsWith("S") && !v.name.StartsWith("T") && !v.name.StartsWith("U") && !v.name.StartsWith("V") && !v.name.StartsWith("W") && !v.name.StartsWith("X") && !v.name.StartsWith("Y") && !v.name.StartsWith("Z") && !v.name.StartsWith("Q") : v.name.StartsWith(only))).ToList();
+            var scenes = al.Scenes.Where(v => ((v.lo >= lo && v.lo <= hi) || (only == "S" && lo >= 7 && v.name.StartsWith("S22")) || ((only == "T" || only == "U" || only == "V" || only == "W" || only == "X" || only == "Y" || only == "Z" || only == "Q" || only == "P") && v.hi >= lo && v.lo <= hi)) && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") && !v.name.StartsWith("S") && !v.name.StartsWith("T") && !v.name.StartsWith("U") && !v.name.StartsWith("V") && !v.name.StartsWith("W") && !v.name.StartsWith("X") && !v.name.StartsWith("Y") && !v.name.StartsWith("Z") && !v.name.StartsWith("Q") && !(v.name.Length > 1 && v.name[0] == 'P' && char.IsDigit(v.name[1])) : v.name.StartsWith(only))).ToList();
             if (scenes.Count > maxTiles) scenes = scenes.GetRange(0, maxTiles);
             if (scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes of ages {lo}-{hi} (built {AgeLife.Built})"); AgeLife.TestAll = false; cam.fieldOfView = fov0; yield break; }
             const int tw = 480, th = 270, cols = 5;
@@ -950,6 +950,26 @@ namespace Evolution.Game
                 oc.SetTour(false); oc.enabled = false; AgeLife.TestAll = false;
             }
             log.AppendLine($"75b: old town sound {AudioManager.OldTownLevel:0.00}, trams {AudioManager.TramLevel:0.00}");
+            // round sixteen: who's who, and weather on a town scene (snow on its roofs, then puddles and umbrellas)
+            { var tw = g.Sim.tribes[0]; int nn = 0; foreach (var p in g.Sim.Members(tw.id)) { var tr16 = g.Sim.TownTrade(p); if (tr16 == null) continue; log.AppendLine($"76: {p.name} is {tr16}"); if (++nn >= 4) break; } }
+            {
+                AgeLife.TestAll = true;
+                var al = AgeLife.Instance; AgeLife.Vig sv = null;
+                if (al != null) foreach (var v in al.Scenes) if (v != null && v.go != null && v.go.activeInHierarchy && v.go.GetComponent<TownWeather>() != null && (v.name.StartsWith("Z") || v.name.StartsWith("Q") || v.name.StartsWith("Y")) && v.go.GetComponentInChildren<ExtraClip>() != null) { sv = v; break; }
+                if (sv != null)
+                {
+                    Vector3 dir = new Vector3(-0.62f, 0f, -0.78f), from = sv.look - dir * sv.view * 0.6f + Vector3.up * sv.view * 0.3f;
+                    from.y = Mathf.Max(from.y, world.HeightAt(new Vec2(from.x, from.z)) + 1.8f);
+                    LookAt(cam, world, sv.look, from);
+                    world.snow = 1f; for (int f = 0; f < 4; f++) { world.snow = 1f; yield return new WaitForSecondsRealtime(1f); }
+                    log.AppendLine($"76a: {sv.name} snow {world.snow:0.0} snowed {TownWeather.Snowed}"); yield return Shot("76a_snow_on_scene");
+                    world.snow = 0f; world.raining = true; world.wet = 1f; for (int f = 0; f < 4; f++) { world.snow = 0f; world.raining = true; yield return new WaitForSecondsRealtime(1f); }
+                    log.AppendLine($"76b: {sv.name} rain {world.raining} rained {TownWeather.Rained}"); yield return Shot("76b_rain_on_scene");
+                    world.raining = false;
+                }
+                else log.AppendLine("76: no scene for the weather shots");
+                AgeLife.TestAll = false;
+            }
         }
     }
 }

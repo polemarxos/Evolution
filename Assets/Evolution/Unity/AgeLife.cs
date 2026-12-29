@@ -30,6 +30,8 @@ namespace Evolution.Game
         public static bool TestAll;
         public static int Shown, Built;
         public IReadOnlyList<Vig> Scenes => vigs;
+        /// <summary>The town whose scenes are built now.</summary>
+        public Tribe Town => tribe;
 
         public void Init(Simulation s) { sim = s; world = s.world; Instance = this; }
 
@@ -111,7 +113,7 @@ namespace Evolution.Game
             if (pending == null) return;
             for (int i = 0; i < n; i++)
             {
-                if (!pending.MoveNext()) { pending = null; Building = false; Built = vigs.Count; return; }
+                if (!pending.MoveNext()) { pending = null; Building = false; Built = vigs.Count; DressForWeather(); return; }
                 try { pending.Current(); }
                 catch (Exception e) { Debug.LogWarning($"AgeLife {vigs.Count}: {e.Message}"); }
             }
@@ -138,6 +140,7 @@ namespace Evolution.Game
             foreach (var b in Round13Builders()) yield return b;
             foreach (var b in Round14Builders()) yield return b;
             foreach (var b in Round15Builders()) yield return b;
+            foreach (var b in Round16Builders()) yield return b;
             foreach (var b in ModernBuilders()) yield return b;
             foreach (var b in SkyBuilders()) yield return b;
         }

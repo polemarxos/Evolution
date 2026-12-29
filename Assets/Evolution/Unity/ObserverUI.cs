@@ -76,7 +76,7 @@ namespace Evolution.Game
 
             if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.F12 && !TypingText) { HideUI = !HideUI; Event.current.Use(); }
             if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.F11 && !TypingText) { TakePhoto(); Event.current.Use(); }
-            if (HideUI) { if (Game.Cam.Director) { Subtitles(W, H); Narration(W, H); } FinishFrame(); return; }
+            if (HideUI) { if (Game.Cam.Director) { Subtitles(W, H); Narration(W, H); } if (Game.Cam.Tour) TourCaption(W, H); FinishFrame(); return; }
 
             if (showLabels && !Game.Cam.Director) DrawLabels();
 
@@ -84,6 +84,7 @@ namespace Evolution.Game
 
             TopBar(W);
             TownWatchOverlay(W, H);
+            if (Game.Cam.Tour) TourCaption(W, H);
             if (Game.Cam.Director) { Subtitles(W, H); Narration(W, H); Hotkeys(); FinishFrame(); return; }
             if (showChronicle) Chronicle(H);
             FutureOverlay(W, H);
@@ -350,6 +351,20 @@ namespace Evolution.Game
         }
 
         GUIStyle subStyle, subShadow;
+        GUIStyle tourStyle, tourShadow;
+        /// <summary>Round sixteen: the name of the place the town tour is visiting, low on the screen.</summary>
+        void TourCaption(float W, float H)
+        {
+            var text = Game.Cam.TourStop; if (string.IsNullOrEmpty(text)) return;
+            tourStyle ??= new GUIStyle(label) { fontSize = 26, alignment = TextAnchor.LowerCenter, fontStyle = FontStyle.Italic, wordWrap = true, normal = { textColor = new Color(1f, 0.95f, 0.82f) } };
+            tourShadow ??= new GUIStyle(tourStyle) { normal = { textColor = new Color(0, 0, 0, 0.85f) } };
+            string town = Game.Cam.TourTown; if (!string.IsNullOrEmpty(town)) text += "\n<size=17>" + Loc.T(town) + "</size>";
+            tourStyle.richText = tourShadow.richText = true;
+            var r = new Rect(W * 0.15f, H - 170f, W * 0.7f, 120f);
+            GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), text, tourShadow);
+            GUI.Label(r, text, tourStyle);
+        }
+
         void Subtitles(float W, float H)
         {
             if (ObserverCamera.CutFade > 0.01f)
@@ -497,6 +512,7 @@ namespace Evolution.Game
             var tribe = Sim.TribeOf(p);
             string roleText = tribe.leaderId == p.id ? "Leader" : p.role.ToString();
             GUILayout.Label(Loc.T($"Role: <b>{roleText}</b> · {Looks(p)}" + (p.onBoat ? " · <color=#9cf>at sea in a canoe</color>" : "")), new GUIStyle(label) { richText = true });
+            { var trade = Sim.TownTrade(p); if (trade != null) GUILayout.Label(Loc.T("In town: ") + "<b>" + Loc.T(trade) + "</b>", new GUIStyle(label) { richText = true }); }
             GUILayout.Label(Loc.T("Character: " + Character(p)), small);
             if (!string.IsNullOrEmpty(p.nameMeaning)) GUILayout.Label(Loc.T($"In their tongue, \"{p.name}\" means \"{p.nameMeaning}\"."), small);
             GUILayout.Label(Loc.T($"Mother: {NameLink(p.motherId)} · Father: {NameLink(p.fatherId)} · Mate: {NameLink(p.partnerId)}"), small);

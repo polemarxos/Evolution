@@ -271,7 +271,19 @@ cameras flashing. Bigger towns get a fountain square with benches round it, flow
 with rowing boats going round the pond. People gossip about whatever really happened in their town lately, at the
 well, at the market, in the tavern or on the phone, and you can read it in their thoughts. A town sounds like its
 age too: voices, hooves on cobbles and a cart creaking past, then trams with their bells, then traffic. There's
-also a new Town tour button. It makes the camera drift by itself from one place in town to the next.
+also a new Town tour button. It makes the camera drift by itself from one place in town to the next, with the name
+of each place written at the bottom of the screen.
+
+Later towns have a football team, and once they're big enough, a stadium with floodlights that fills up on Saturday
+afternoons. Fans walk to the match in their scarves, and every year two towns meet in the cup final. The winners go
+round town on an open-top bus holding the cup. There's more crime too. Banks get robbed, there's a car chase with the
+police behind, and detectives come and look at the broken glass behind yellow tape. There are trials with a judge and
+a jury, and now and then someone climbs over the prison wall on a rope of knotted sheets. The late ages finally have
+their own scenes: drones carrying parcels between rooftops, solar roofs with a little wind turbine, robots carrying
+shopping and sweeping the street, a maglev train sliding along its track, and vegetable gardens on the roofs of the
+flats. The newer scenes get snow on their roofs in winter, and in the rain there are puddles and people under
+umbrellas. If you click on a grown-up in town, it tells you what they do there: the baker, the teacher, a factory hand,
+the mayor, the champion.
 
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,

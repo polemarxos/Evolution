@@ -2453,3 +2453,285 @@ At the café everyone says:	Στο καφενείο όλοι λένε:
 On the phone all evening:	Στο τηλέφωνο όλο το βράδυ:
 Heard it from {0}:	Το άκουσα από τον/την {0}:
 Town tour	Περιήγηση στην πόλη
+Mars ships departing	Πλοία φεύγουν για τον Άρη
+Sunday crowd at the bells	Ο κόσμος της Κυριακής στις καμπάνες
+a band rehearsing in the garage	μια μπάντα κάνει πρόβα στο γκαράζ
+a bus and bicycles	ένα λεωφορείο και ποδήλατα
+a café after dark	ένα καφενείο το βράδυ
+a candidate on a box before the vote	ένας υποψήφιος πάνω σε κασόνι πριν την ψηφοφορία
+a donkey cart on the road	ένα γαϊδουροκάρο στον δρόμο
+a house on fire	ένα σπίτι που καίγεται
+a protest march	μια πορεία διαμαρτυρίας
+a school trip	μια σχολική εκδρομή
+a stone bridge going up	ένα πέτρινο γεφύρι χτίζεται
+a tram down the main street	ένα τραμ στον κεντρικό δρόμο
+a wanted poster	μια αφίσα καταζητούμενου
+a wedding at the holy place	ένας γάμος στον ιερό τόπο
+a wreck on the rocks and the lifeboat	ένα ναυάγιο στα βράχια και η ναυαγοσωστική βάρκα
+air-taxi landing pad	πίστα για ιπτάμενα ταξί
+ambulance and police lights	φώτα ασθενοφόρου και αστυνομίας
+an elder telling stories	ένας γέροντας λέει ιστορίες
+autonomous pods	αυτόνομα οχηματάκια
+bakery at dawn	φούρνος τα χαράματα
+basketball and tennis courts	γήπεδα μπάσκετ και τένις
+beacon fire	φωτιά-φρυκτωρία
+beehives	κυψέλες
+bookseller's stall	ο πάγκος του βιβλιοπώλη
+brass band in the bandstand	η φιλαρμονική στο περίπτερο της μουσικής
+bread oven at dawn	ο ξυλόφουρνος τα χαράματα
+builders on the scaffold	χτίστες στη σκαλωσιά
+canal barge	φορτηγίδα στο κανάλι
+car-free street with trees	δρόμος χωρίς αυτοκίνητα με δέντρα
+carnival in the street	καρναβάλι στον δρόμο
+cats on the steps	γάτες στα σκαλιά
+charging stations	σταθμοί φόρτισης
+cheese making	τυροκόμηση
+child herding geese	ένα παιδί βόσκει χήνες
+children in the fountain in the heat	παιδιά στο σιντριβάνι μέσα στη ζέστη
+children with their toys	παιδιά με τα παιχνίδια τους
+children's football	παιδικό ποδόσφαιρο
+chimney sweep	ο καπνοδοχοκαθαριστής
+cinema front	η είσοδος του σινεμά
+clerks in the office	υπάλληλοι στο γραφείο
+coal cart	το κάρο με τα κάρβουνα
+combine harvester	θεριζοαλωνιστική μηχανή
+crowd watching the launch	ο κόσμος βλέπει την εκτόξευση
+data centre glow	η λάμψη του κέντρου δεδομένων
+divers off the rocks	βουτιές από τα βράχια
+dog walkers	βόλτα με τα σκυλιά
+domed city	πόλη κάτω από θόλο
+donkey with panniers	γαϊδουράκι με κοφίνια
+drawing water	βγάζουν νερό από το πηγάδι
+drone light show	παράσταση φωτός με drones
+ducks on the pond	πάπιες στη λιμνούλα
+e-scooters	ηλεκτρικά πατίνια
+factory chimneys	φουγάρα εργοστασίων
+factory whistle	η σφυρίχτρα του εργοστασίου
+fish market by the water	ψαραγορά δίπλα στο νερό
+fog in the harbour	ομίχλη στο λιμάνι
+food trucks	καντίνες
+foot race on the track	αγώνας δρόμου στο στάδιο
+funeral procession	νεκρική πομπή
+gate guards	φρουροί στην πύλη
+glass skyscraper with rooftop helipad	γυάλινος ουρανοξύστης με ελικοδρόμιο στην ταράτσα
+goats in the village	κατσίκες στο χωριό
+grandparents on the bench	παππούδες στο παγκάκι
+greenhouses	θερμοκήπια
+grill on the corner	ψησταριά στη γωνία
+harvest bonfire	φωτιά του θερισμού
+harvest festival	γιορτή του θερισμού
+harvest stalls	πάγκοι με τη σοδειά
+hay cart	κάρο με σανό
+helicopter	ελικόπτερο
+helping grandmother along	βοηθούν τη γιαγιά να περπατήσει
+holographic billboards	ολογραφικές διαφημίσεις
+hopscotch and skipping	κουτσό και σχοινάκι
+horse-drawn fire engine	πυροσβεστική άμαξα με άλογα
+horses in the paddock	άλογα στη μάντρα
+hospital	νοσοκομείο
+hot-air balloon	αερόστατο
+house fronts after dark	προσόψεις σπιτιών το βράδυ
+ice-cream van	το βανάκι με τα παγωτά
+inventor's workshop	το εργαστήρι του εφευρέτη
+joggers	τζόκινγκ
+juggler at the fair	ζογκλέρ στο πανηγύρι
+kites in the park	χαρταετοί στο πάρκο
+lamplighter	ο φανοστάτης
+lessons under the big tree	μάθημα κάτω από το μεγάλο δέντρο
+library	βιβλιοθήκη
+lunch on the benches	μεσημεριανό στα παγκάκια
+mapmaker	ο χαρτογράφος
+market crier	ο ντελάλης της αγοράς
+maypole dance	ο χορός του Μάη
+mending nets	μπαλώνουν δίχτυα
+merchants' caravan	το καραβάνι των εμπόρων
+money changer	ο αργυραμοιβός
+motorbikes	μηχανάκια
+music hall	μιούζικ χολ
+neon signs on the shops	φωτεινές επιγραφές στα μαγαζιά
+newcomers arriving with their carts	νεοφερμένοι φτάνουν με τα κάρα τους
+newspaper boy	ο εφημεριδοπώλης
+night watchman	ο νυχτοφύλακας
+oil lamps	λυχνάρια
+olive and grape press	το πατητήρι και το λιοτρίβι
+open-air concert	υπαίθρια συναυλία
+open-air theatre	υπαίθριο θέατρο
+orchard at picking time	ο οπωρώνας την ώρα του μαζέματος
+ox cart	βοϊδάμαξα
+painter at the easel	ζωγράφος στο καβαλέτο
+petrol station	βενζινάδικο
+pigeons in the square	περιστέρια στην πλατεία
+plague doctors and the cart	οι γιατροί της πανούκλας και το κάρο
+potter's wheel	ο τροχός του αγγειοπλάστη
+power pylons	πυλώνες ρεύματος
+pub at night	μπαρ τη νύχτα
+puddles on the street	λακκούβες με νερά στον δρόμο
+queue at the bank	ουρά στην τράπεζα
+queue at the gallery	ουρά στην πινακοθήκη
+races at the hippodrome	αγώνες στον ιππόδρομο
+radio mast	κεραία ραδιοφώνου
+restaurant terrace	η βεράντα του εστιατορίου
+roadworks with a digger	έργα στον δρόμο με εκσκαφέα
+rowing boats on the park pond	βαρκούλες στη λίμνη του πάρκου
+rows of screens	σειρές από οθόνες
+rush hour crowd	ο κόσμος της ώρας αιχμής
+sailing boats	ιστιοπλοϊκά
+school bus	σχολικό λεωφορείο
+schoolchildren in a line	μαθητές στη σειρά
+scribe teaching	ο γραφέας διδάσκει
+sculptor at work	γλύπτης στη δουλειά
+seawall against the rising sea	το τείχος ενάντια στη θάλασσα που ανεβαίνει
+shacks at the edge of town	παράγκες στην άκρη της πόλης
+sheep shearing	κούρεμα προβάτων
+shepherd driving a flock	βοσκός οδηγεί το κοπάδι
+ship in quarantine	πλοίο σε καραντίνα
+shovelling snow	φτυαρίζουν το χιόνι
+skating on the frozen pond	πατινάζ στην παγωμένη λίμνη
+snow on roofs, clearing doorsteps	χιόνι στις στέγες, καθαρίζουν τα κατώφλια
+starships leaving at dawn	διαστημόπλοια φεύγουν την αυγή
+steam from the drains	ατμός από τους υπονόμους
+steamship smoke	ο καπνός του ατμόπλοιου
+stonemasons at work	πελεκάνοι της πέτρας στη δουλειά
+stray dogs by the bins	αδέσποτα στους κάδους
+street food stalls	πάγκοι με φαγητό του δρόμου
+street musician	μουσικός του δρόμου
+street vendor's cart	το καρότσι του πλανόδιου
+swimmers at the beach	κολυμβητές στην παραλία
+taverna under the vine	ταβέρνα κάτω από την κληματαριά
+telegraph poles	στύλοι του τηλέγραφου
+televisions in a shop window	τηλεοράσεις σε βιτρίνα
+temple procession	λιτανεία του ναού
+the New Year at midnight	η Πρωτοχρονιά τα μεσάνυχτα
+the barber	ο κουρέας
+the bell tower	το καμπαναριό
+the bone-setter	ο πρακτικός γιατρός των κοκάλων
+the cinema at night	το σινεμά τη νύχτα
+the circle dance	ο κυκλικός χορός
+the cobbler and the tailor	ο τσαγκάρης και ο ράφτης
+the concert hall orchestra	η ορχήστρα στην αίθουσα συναυλιών
+the constable on the beat	ο χωροφύλακας στη βάρδια του
+the corner shop	το μπακάλικο της γωνίας
+the covered market hall	η σκεπαστή αγορά
+the department store	το πολυκατάστημα
+the disco	η ντισκοτέκ
+the dyers' street	ο δρόμος των βαφέων
+the elders' council by the fire	το συμβούλιο των γερόντων δίπλα στη φωτιά
+the evening walk	η βραδινή βόλτα
+the factory floor	μέσα στο εργοστάσιο
+the family at the long table	η οικογένεια στο μακρύ τραπέζι
+the family round the radio	η οικογένεια γύρω από το ραδιόφωνο
+the fashion show	η επίδειξη μόδας
+the fire station	η πυροσβεστική
+the fish auction on the quay	η δημοπρασία ψαριών στην προβλήτα
+the fishing fleet at the quay	ο ψαρόστολος στην προβλήτα
+the fountain square	η πλατεία με το σιντριβάνι
+the games: the podium	οι αγώνες: το βάθρο
+the gardener and the flower beds	ο κηπουρός και τα παρτέρια
+the great temple	ο μεγάλος ναός
+the hatter's window	η βιτρίνα του καπελά
+the healer's hut	η καλύβα του θεραπευτή
+the hospital and the ambulance	το νοσοκομείο και το ασθενοφόρο
+the king's court	η αυλή του βασιλιά
+the laboratory	το εργαστήριο
+the last lights going up	τα τελευταία φώτα ανεβαίνουν
+the lido	η πισίνα της θάλασσας
+the lighthouse on the point	ο φάρος στον κάβο
+the national day parade	η παρέλαση της εθνικής γιορτής
+the night bus	το νυχτερινό λεωφορείο
+the night watch with torches	η νυχτερινή φρουρά με δαυλούς
+the observatory on the hill	το αστεροσκοπείο στον λόφο
+the old folks' bench	το παγκάκι των γερόντων
+the olive harvest	το λιομάζωμα
+the paper boy and the newsstand	ο εφημεριδοπώλης και το περίπτερο
+the parliament house	η βουλή
+the playground	η παιδική χαρά
+the police car	το περιπολικό
+the prison	η φυλακή
+the procession to the holy place	η πομπή προς τον ιερό τόπο
+the radio telescope	το ραδιοτηλεσκόπιο
+the railway station	ο σιδηροδρομικός σταθμός
+the schoolhouse and its bell	το σχολείο και η καμπάνα του
+the smithy	το σιδηρουργείο
+the spring candles	τα κεριά της άνοιξης
+the stables	οι στάβλοι
+the stagecoach	η ταχυάμαξα
+the summer market	η καλοκαιρινή αγορά
+the supermarket	το σούπερ μάρκετ
+the town crier	ο κήρυκας της πόλης
+the town guard	η φρουρά της πόλης
+the university and graduation day	το πανεπιστήμιο και η τελετή αποφοίτησης
+the watermill grinding	ο νερόμυλος αλέθει
+the whole town watching the rocket	όλη η πόλη βλέπει τον πύραυλο
+the wine press	το πατητήρι
+the wrecking ball	η μπάλα κατεδάφισης
+the zoo	ο ζωολογικός κήπος
+threshing floor	το αλώνι
+tower crane	πυργογερανός
+tractor ploughing	τρακτέρ οργώνει
+umbrellas in the rain	ομπρέλες στη βροχή
+vaccination queue	ουρά για εμβόλια
+vertical farm	κάθετη φάρμα
+villa and garden	έπαυλη και κήπος
+vineyard and treading the grapes	αμπέλι και πάτημα σταφυλιών
+walking the dog	βόλτα με τον σκύλο
+washing at the river	πλύσιμο στο ποτάμι
+washing lines	απλωμένα ρούχα
+weather-control tower	πύργος ελέγχου του καιρού
+weavers at their looms	υφαντές στους αργαλειούς
+windmill	ανεμόμυλος
+winter chimney smoke	χειμωνιάτικος καπνός από τις καμινάδες
+winter lights over the street	χειμωνιάτικα φωτάκια πάνω από τον δρόμο
+wrestling in the sand	πάλη στην άμμο
+yachts	θαλαμηγοί
+drones delivering parcels	drones μοιράζουν δέματα
+solar roofs	στέγες με ηλιακά
+robots helping in the street	ρομπότ βοηθούν στον δρόμο
+the maglev gliding by	το τρένο μαγνητικής αιώρησης περνά
+gardens on the rooftops	κήποι στις ταράτσες
+the stadium on match day	το γήπεδο μέρα αγώνα
+fans walking to the match	οπαδοί πηγαίνουν στο ματς
+the cup parade	η γιορτή του κυπέλλου
+detectives at the scene	ντετέκτιβ στον τόπο του εγκλήματος
+a trial in the courtroom	μια δίκη στο δικαστήριο
+the bank robbers' getaway	η φυγή των ληστών της τράπεζας
+the jailbreak	η απόδραση
+In town: 	Στην πόλη: 
+the mayor	ο δήμαρχος
+the king	ο βασιλιάς
+the chief	ο αρχηγός
+the champion	ο πρωταθλητής
+the baker	ο φούρναρης
+the smith	ο σιδεράς
+the cobbler	ο τσαγκάρης
+the tailor	ο ράφτης
+the shopkeeper	ο μαγαζάτορας
+the innkeeper	ο ταβερνιάρης
+a weaver	υφαντής
+a potter	αγγειοπλάστης
+the miller	ο μυλωνάς
+a factory hand	εργάτης στο εργοστάσιο
+a clerk	υπάλληλος γραφείου
+works at a screen	δουλεύει σε οθόνη
+the teacher	ο δάσκαλος
+the doctor	ο γιατρός
+the healer	ο θεραπευτής
+a nurse	νοσηλευτής
+a constable	χωροφύλακας
+on the watch	στη νυχτερινή φρουρά
+a firefighter	πυροσβέστης
+writes for the paper	γράφει στην εφημερίδα
+plays in the band	παίζει στη μπάντα
+plays for the town team	παίζει στην ομάδα της πόλης
+a sailor	ναυτικός
+the dressmaker	η μοδίστρα
+a dyer	βαφέας
+works on the railway	δουλεύει στον σιδηρόδρομο
+the gardener	ο κηπουρός
+{0} has its own football team now. On Saturdays half the town stands round the pitch and the other half pretends not to care.	Η φυλή {0} έχει πια δική της ποδοσφαιρική ομάδα. Τα Σάββατα η μισή πόλη στέκεται γύρω από το γήπεδο κι η άλλη μισή κάνει πως δεν την νοιάζει.
+{0} built a stadium of concrete and floodlights. Thirty thousand sang at the first match.	Η φυλή {0} έχτισε γήπεδο από μπετόν με προβολείς. Τριάντα χιλιάδες τραγούδησαν στο πρώτο ματς.
+{0} beat {1} in the cup final, its first cup ever. The team went round the town on an open bus and nobody went to work the next day.	Η φυλή {0} νίκησε τη φυλή {1} στον τελικό του κυπέλλου, το πρώτο της κύπελλο. Η ομάδα γύρισε την πόλη με ανοιχτό λεωφορείο και την άλλη μέρα δεν πήγε κανείς στη δουλειά.
+{0} won the cup again, beating {1} in the final. That makes {2}.	Η φυλή {0} ξαναπήρε το κύπελλο, νικώντας τη φυλή {1} στον τελικό. Αυτό κάνει {2}.
+Masked men robbed the bank of {0} and fled in a car. The police chased them through the streets and caught them at the bridge.	Μασκοφόροι λήστεψαν την τράπεζα της φυλής {0} και έφυγαν με αυτοκίνητο. Η αστυνομία τους κυνήγησε στους δρόμους και τους έπιασε στη γέφυρα.
+Masked men robbed the bank of {0} and got away. The detectives are still looking, and the town talks of nothing else.	Μασκοφόροι λήστεψαν την τράπεζα της φυλής {0} και ξέφυγαν. Οι ντετέκτιβ ακόμα ψάχνουν, κι η πόλη δεν μιλάει για τίποτε άλλο.
+{0} climbed over the wall of the prison of {1} on a rope of knotted sheets, and was caught again before morning.	Ο/Η {0} σκαρφάλωσε στον τοίχο της φυλακής της φυλής {1} με ένα σκοινί από δεμένα σεντόνια, και πιάστηκε ξανά πριν ξημερώσει.
+{0} broke out of the prison of {1} on a rope of knotted sheets and was never caught.	Ο/Η {0} απέδρασε από τη φυλακή της φυλής {1} με ένα σκοινί από δεμένα σεντόνια και δεν πιάστηκε ποτέ.

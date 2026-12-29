@@ -58,6 +58,9 @@ namespace Evolution.Core
         public int music, works;
         /// <summary>Round fifteen (saved, v24): work, fashion and parks of each age.</summary>
         public int jobs, fashion, park;
+        /// <summary>Round sixteen (saved, v25): the town team, cups won, bank robberies; when the cup parade, a robbery
+        /// chase and a jailbreak are on (not saved).</summary>
+        public int league, cups, robberies; [NonSerialized] public long cupUntil, robberyUntil, jailbreakUntil;
         [NonSerialized] public long expeditionUntil; [NonSerialized] public Vec2 expeditionTo; [NonSerialized] public bool expeditionReached;
         [NonSerialized] public long pilgrimUntil; [NonSerialized] public Vec2 pilgrimTo; [NonSerialized] public int pilgrimFrom = -1;
         public readonly List<Myth> myths = new List<Myth>();
@@ -1052,6 +1055,7 @@ namespace Evolution.Core
                 YearlyRound13();
                 YearlyRound14();
                 YearlyRound15();
+                YearlyRound16();
                 foreach (var t in tribes) if (!t.extinct) ChooseLeader(t);
             }
             membersMinute = -1;
