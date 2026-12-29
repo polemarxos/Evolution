@@ -3,6 +3,7 @@ using System.Linq;
 using Evolution.Core;
 if (args.Length > 0 && args[0] == "save") { SaveTest.Run(); return; }
 if (args.Length > 0 && args[0] == "future") { FutureTest.Run(args); return; }
+if (args.Length > 0 && args[0] == "alive") { AliveTest.Run(args); return; }
 if (args.Length > 0 && args[0] == "cut") { CutTest.Run(); return; }
 if (args.Length > 0 && args[0] == "probe") { ProbeTest.Run(args); return; }
 
@@ -38,6 +39,7 @@ for (int s = first; s < first + seeds; s++)
     Console.WriteLine($"   r11: councils {sim.Councils}, courts {sim.Courts}, campaigns {sim.Campaigns}, parliaments {sim.Parliaments}, protests {sim.Protests}, media {sim.MediaSteps}, moves {sim.Moves}, quarters {sim.NewQuarters}, evening walks {sim.EveningWalks}");
     Console.WriteLine($"   r12: medicine {sim.MedicineSteps}, fires {sim.TownFires}, great fires {sim.GreatFires}, brigades {sim.BrigadeSteps}, shops {sim.ShopSteps}, cinemas {sim.Cinemas}, nights out {sim.NightsOut}, shopping {sim.Shopping}");
     Console.WriteLine($"   r13: transport {sim.TransportSteps}, holidays {sim.HolidaysKept}, market halls {sim.MarketHalls}, memoirs {sim.Memoirs}, story hours {sim.StoryHours}, birthdays {sim.Birthdays}, kids helping {sim.KidsHelping}");
+    Console.WriteLine($"   r14: music {sim.MusicSteps}, works {sim.BuildingWorks}, holidays {sim.HolidaysKept}, walks {sim.EveningWalks}");
 }
 Console.WriteLine("wolves took: " + string.Join(" ", Enumerable.Range(0, 10).Where(i => Simulation.WolfKills[i] > 0).Select(i => (Species)i + ":" + Simulation.WolfKills[i])) + "  born: " + string.Join(" ", Enumerable.Range(0, 10).Where(i => Simulation.Births[i] > 0).Select(i => (Species)i + ":" + Simulation.Births[i])));
 Console.WriteLine("hunted: " + string.Join(" ", Enumerable.Range(0, 10).Where(i => Simulation.HuntKills[i] > 0).Select(i => (Species)i + ":" + Simulation.HuntKills[i])));

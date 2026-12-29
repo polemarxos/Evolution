@@ -2427,3 +2427,10 @@ I wrote it all down, from the beginning. Someone should remember how it was.	Τ�
 I held the horse while Father shod it. It snorted at me!	Κράτησα το άλογο όσο ο πατέρας το πετάλωνε. Μου φύσηξε στη μούρη!
 I helped at the shop after school and got a coin for it.	Βοήθησα στο μαγαζί μετά το σχολείο και πήρα ένα κέρμα.
 I carried water for the field workers all morning.	Κουβαλούσα νερό στους εργάτες του χωραφιού όλο το πρωί.
+In {0} they dance in a circle on feast nights now, arms on each other's shoulders, the old ones leading.	Στη φυλή {0} χορεύουν πια κυκλικά τις νύχτες της γιορτής, χέρια στους ώμους, με τους γέρους να σέρνουν τον χορό.
+{0} has a brass band. On Sundays it plays in the square, a little out of tune, and nobody minds.	Η φυλή {0} έχει φιλαρμονική. Τις Κυριακές παίζει στην πλατεία, λίγο φάλτσα, και κανείς δεν το πειράζεται.
+{0} opened a concert hall. At the first concert the orchestra played for two hours and the hall stood to clap.	Η φυλή {0} άνοιξε αίθουσα συναυλιών. Στην πρώτη συναυλία η ορχήστρα έπαιξε δύο ώρες και η αίθουσα σηκώθηκε όρθια να χειροκροτήσει.
+The young of {0} dance all night at the new disco, under coloured lights, to music their parents can't stand.	Οι νέοι της φυλής {0} χορεύουν όλη νύχτα στη νέα ντισκοτέκ, κάτω από χρωματιστά φώτα, με μουσική που οι γονείς τους δεν αντέχουν.
+Masons in {0} are building a stone bridge, arch by arch, on a frame of timber. It will take three summers.	Οι χτίστες της φυλής {0} φτιάχνουν ένα πέτρινο γεφύρι, καμάρα την καμάρα, πάνω σε ξύλινο καλούπι. Θα πάρει τρία καλοκαίρια.
+The main streets of {0} are being paved with stone, and the mud of a thousand winters is gone.	Οι κεντρικοί δρόμοι της φυλής {0} στρώνονται με πέτρα, και η λάσπη χιλίων χειμώνων χάθηκε.
+Cranes stand over {0}: a whole new quarter is going up, and the old houses on the hill are coming down.	Γερανοί υψώνονται πάνω από τη φυλή {0}: χτίζεται μια ολόκληρη καινούργια γειτονιά, και τα παλιά σπίτια στον λόφο γκρεμίζονται.

@@ -79,7 +79,18 @@ namespace Evolution.Core
             if (hol == "spring candles") { var holy = HolyPlace(tribe); float u = ((p.id % 23) / 23f); if (holy != null) spot = holy.Value + (tribe.home - holy.Value) * Math.Min(1f, (world.HourOfDay - 21f) / 1.4f - u * 0.3f); }
             string say = hol == "new year" ? (p.AgeYears < 12f ? "Is it midnight yet? Is it?" : "Happy new year! May it be kinder than the last.")
                 : hol == "carnival" ? "Guess who I am under the mask!" : hol == "spring candles" ? "Shield the flame with your hand, don't let it go out." : "Look, there's our school in the parade!";
-            Add(1.2f, ActionKind.Socialize, spot, say, 30);
+            Add(hol == "new year" ? 1.7f : 1.2f, ActionKind.Socialize, spot, say, 30);
+        }
+
+        /// <summary>At eleven on the last night of the year the towns get up again (sleepers never decide anything).</summary>
+        void NewYearWake()
+        {
+            foreach (var t in tribes)
+            {
+                if (t.extinct || t.era < Era.BronzeAge) continue;
+                foreach (var p in Members(t.id))
+                    if (p.alive && p.AgeYears >= 6f && IsAsleep(p) && Vec2.Dist(p.pos, t.home) < 700f) { p.action = new PersonAction { kind = ActionKind.Idle }; p.nextDecision = (int)world.minute; }
+            }
         }
 
         /// <summary>Once a day: those whose birthday it is (from the Iron Age, when people count their years).</summary>

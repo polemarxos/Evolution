@@ -591,6 +591,20 @@ namespace Evolution.Game
             return Voice("bleat" + v, 1200 + v, len, t => f0 * (1f + 0.09f * Mathf.Sin(t * 2f * Mathf.PI * 11f)), 750f, 1900f, 0.5f, t => Swell(t, len, 0.03f, 0.2f) * (0.6f + 0.4f * Mathf.Sin(t * 2f * Mathf.PI * 11f)), 0.25f);
         }
 
+        /// <summary>A dog's bark: a short rough "wuf", twice now and then.</summary>
+        public static AudioClip Bark(int v)
+        {
+            float len = v % 2 == 0 ? 0.22f : 0.5f, f0 = 260f + v * 40f;
+            return Voice("bark" + v, 1400 + v, len, t => f0 * (1.25f - 0.5f * ((t % 0.25f) / 0.25f)), 600f, 1500f, 0.55f, t => { float ph = (t % 0.25f) / 0.25f; return Mathf.Clamp01(ph / 0.08f) * Mathf.Clamp01((0.7f - ph) / 0.3f); }, 0.45f);
+        }
+
+        /// <summary>A pigeon's soft "coo-roo-coo".</summary>
+        public static AudioClip Coo(int v)
+        {
+            float len = 1.1f, f0 = 330f + v * 20f;
+            return Voice("coo" + v, 1500 + v, len, t => f0 * (1f + 0.15f * Mathf.Sin(t / len * Mathf.PI * 3f)), 450f, 900f, 0.3f, t => 0.5f + 0.5f * Mathf.Sin(t / len * Mathf.PI * 3f - 1.5f), 0.08f);
+        }
+
         /// <summary>A horse's whinny: a high squeal that falls and shakes into a rattle.</summary>
         public static AudioClip Whinny(int v)
         {

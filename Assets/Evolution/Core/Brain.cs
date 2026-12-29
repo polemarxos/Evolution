@@ -234,6 +234,14 @@ namespace Evolution.Core
                 Add(1.3f, ActionKind.GoHome, tribe.home, "Night! Dangerous in the dark. Home!");
 
             // ---- town life: work, school, shops and evenings at home instead of foraging and hunting
+            // the town's own days (holidays, processions, weddings, the evening walk, a night out, a fire...) come before the
+            // working day, which otherwise returned before they were ever looked at
+            bool townHooks = town && InTown(tribe);
+            if (townHooks)
+            {
+                ReunionLife(p, tribe, distHome, Add); SportLife(p, tribe, distHome, Add);
+                if (Round9Life(p, tribe, distHome, Add)) { Choose(p, opts); return; }
+            }
             if (town && AddTownLife(p, tribe, Add)) { Choose(p, opts); return; }
 
             if (!canWork)
@@ -424,8 +432,8 @@ namespace Evolution.Core
                 }
             }
             // round eight: grandparents, the family reunion, the young at their sport
-            ElderLife(p, tribe, distHome, Add); ReunionLife(p, tribe, distHome, Add); SportLife(p, tribe, distHome, Add);
-            Round9Life(p, tribe, distHome, Add);
+            ElderLife(p, tribe, distHome, Add);
+            if (!townHooks) { ReunionLife(p, tribe, distHome, Add); SportLife(p, tribe, distHome, Add); Round9Life(p, tribe, distHome, Add); }
             // a ceremony at home: a chief named, a crown, an election
             if (InCeremony(tribe) && !IsAsleep(p) && distHome < 600 && p.AgeYears >= 4f && p.hunger < 0.85f)
             {

@@ -174,7 +174,7 @@ namespace Evolution.Core
             float s = u < 0.5f ? u * 2f : 2f - u * 2f;
             var spot = tribe.home + new Vec2(-30f + 60f * s, 4f + (p.id % 3) * 1.2f);
             if (h < 19.2f) EveningWalks++;
-            Add(0.62f, ActionKind.Socialize, spot, p.AgeYears > 60f ? "In my day this street was all mud." : "What a lovely evening. Let's walk to the end and back.", 20);
+            Add(0.95f, ActionKind.Socialize, spot, p.AgeYears > 60f ? "In my day this street was all mud." : "What a lovely evening. Let's walk to the end and back.", 20);
         }
 
         void YearlyRound11()

@@ -250,6 +250,19 @@ with a backgammon board and tell the children how it all used to be fields. Some
 street, and the oldest in a reading town writes down a whole life's story. In summer there are swimmers and parasols
 on the beach, sailing boats out on the water, a lido with a diving tower, and kids jumping off the rocks.
 
+I found out that a lot of that town life never actually happened when you were watching. Holidays, processions,
+weddings and the rest were only checked after the usual town routine, and that routine always won, so everyone just
+kept going to work. That's fixed now. Watch a town on carnival day and the people really are out in the street,
+on New Year they wake up and come out at midnight, and on summer evenings they go for their walk.
+
+Towns are also built in front of you. Builders stand on timber scaffolding while a basket of bricks goes up on a rope,
+stonemasons chip at blocks, a stone bridge goes up arch by arch, and later there are roadworks with a digger and an
+old house coming down under a wrecking ball. Music grows up with the town. First there's a circle dance on feast
+nights, then a brass band, a concert hall with a full orchestra, and finally a disco with a floor of coloured lights
+and some kid's band rehearsing in a garage. There are stray dogs by the bins, pigeons that go up all at once and come
+back down, goats in a stone pen, and horses in a paddock with a foal. After dark the house fronts light up the way each
+age did it, from candles and oil lamps to gas, bulbs and the blue flicker of a TV, and later the shops get neon signs.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.

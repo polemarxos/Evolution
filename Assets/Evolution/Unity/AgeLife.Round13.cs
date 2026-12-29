@@ -107,7 +107,7 @@ namespace Evolution.Game
 
         void RailwayStation()
         {
-            var v = PlaceGood("Y3 the railway station", 5, 7, () => tribe.transport >= 3 || TestAll, 40f, 200f, 14f, 14f, 4f); if (v == null || !Footprint(v, 20f, 8f)) return;
+            var v = PlaceGood("Y3 the railway station", 5, 7, () => tribe.transport >= 3 || TestAll, 40f, 260f, 14f, 10f, 6f); if (v == null || !Footprint(v, 20f, 8f)) return;
             FaceFront(v); var tr = v.go.transform;
             P(tr, PrimitiveType.Cube, Brick, new Vector3(0, 2.5f, 7f), new Vector3(16f, 5f, 5f));      // the station house
             P(tr, PrimitiveType.Cube, Roof, new Vector3(0, 5.3f, 7f), new Vector3(16.6f, 0.4f, 5.6f));
@@ -561,7 +561,7 @@ namespace Evolution.Game
         {
             if (!In(6, 10) || !CoastSpot(-160f, out var shore, out var dir)) return;
             var at = shore - dir * 8f; if (world.IsWaterAt(at)) return;
-            var v = V("Y23 the lido", 6, 10, () => (Summer && Day) || TestAll, G(at), 600f); if (v == null || Crowded(v, 12f) || !Footprint(v, 10f, 8f)) return;
+            var v = V("Y23 the lido", 6, 10, () => (Summer && Day) || TestAll, G(at), 600f); if (v == null || Crowded(v, 12f) || !Footprint(v, 10f, 8f, false)) return;
             var tr = v.go.transform; tr.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y));
             P(tr, PrimitiveType.Cube, Whitewash, new Vector3(0, 0.4f, 0), new Vector3(16f, 0.8f, 10f));      // the deck
             P(tr, PrimitiveType.Cube, Paint(new Color(0.35f, 0.75f, 0.9f), 0.95f), new Vector3(0, 0.81f, 0), new Vector3(12f, 0.02f, 6f), default, false);      // the pool
