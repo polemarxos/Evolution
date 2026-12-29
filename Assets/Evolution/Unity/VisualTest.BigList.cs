@@ -849,7 +849,7 @@ namespace Evolution.Game
             var al = AgeLife.Instance;
             if (al == null || al.Scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes (built {AgeLife.Built})"); AgeLife.TestAll = false; yield break; }
             // only the scenes new in this age (the older ones were seen in the grids before)
-            var scenes = al.Scenes.Where(v => ((v.lo >= lo && v.lo <= hi) || (only == "S" && lo >= 7 && v.name.StartsWith("S22")) || ((only == "T" || only == "U" || only == "V" || only == "W" || only == "X" || only == "Y" || only == "Z") && v.hi >= lo && v.lo <= hi)) && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") && !v.name.StartsWith("S") && !v.name.StartsWith("T") && !v.name.StartsWith("U") && !v.name.StartsWith("V") && !v.name.StartsWith("W") && !v.name.StartsWith("X") && !v.name.StartsWith("Y") && !v.name.StartsWith("Z") : v.name.StartsWith(only))).ToList();
+            var scenes = al.Scenes.Where(v => ((v.lo >= lo && v.lo <= hi) || (only == "S" && lo >= 7 && v.name.StartsWith("S22")) || ((only == "T" || only == "U" || only == "V" || only == "W" || only == "X" || only == "Y" || only == "Z" || only == "Q") && v.hi >= lo && v.lo <= hi)) && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") && !v.name.StartsWith("S") && !v.name.StartsWith("T") && !v.name.StartsWith("U") && !v.name.StartsWith("V") && !v.name.StartsWith("W") && !v.name.StartsWith("X") && !v.name.StartsWith("Y") && !v.name.StartsWith("Z") && !v.name.StartsWith("Q") : v.name.StartsWith(only))).ToList();
             if (scenes.Count > maxTiles) scenes = scenes.GetRange(0, maxTiles);
             if (scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes of ages {lo}-{hi} (built {AgeLife.Built})"); AgeLife.TestAll = false; cam.fieldOfView = fov0; yield break; }
             const int tw = 480, th = 270, cols = 5;
@@ -940,6 +940,16 @@ namespace Evolution.Game
             }
             Simulation.TestHoliday = null; AgeLife.TestAll = false; cam.fieldOfView = fov0;
             SetHour(world, 10.5f);
+            // round fifteen: the town tour drifts from scene to scene by itself
+            if (oc != null)
+            {
+                AgeLife.TestAll = true; oc.enabled = true; oc.SetTour(true);
+                for (int f = 0; f < 30; f++) yield return null;
+                log.AppendLine($"75a: tour {oc.Tour} stop {oc.TourStop} stops {ObserverCamera.TourStops}");
+                yield return Shot("75a_town_tour");
+                oc.SetTour(false); oc.enabled = false; AgeLife.TestAll = false;
+            }
+            log.AppendLine($"75b: old town sound {AudioManager.OldTownLevel:0.00}, trams {AudioManager.TramLevel:0.00}");
         }
     }
 }

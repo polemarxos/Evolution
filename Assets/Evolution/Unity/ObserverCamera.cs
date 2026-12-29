@@ -11,7 +11,7 @@ namespace Evolution.Game
     /// Shift = faster, left click selects a person, F follows the selected person.
     /// </summary>
     [RequireComponent(typeof(Camera))]
-    public class ObserverCamera : MonoBehaviour
+    public partial class ObserverCamera : MonoBehaviour
     {
         Camera cam;
         float yaw, pitch = 25f;
@@ -70,7 +70,7 @@ namespace Evolution.Game
 
         public void SetDirector(bool on)
         {
-            Director = on;
+            Director = on; if (on) Tour = false;
             following = false; flying = false;
             shotTime = 999f;
             if (on) lastEntrySeen = Mathf.Max(0, EvolutionGame.Instance.Sim.chronicle.entries.Count - 6);
@@ -483,8 +483,9 @@ namespace Evolution.Game
                 if (Input.GetKeyDown(KeyCode.V) && following) FollowView = (FollowView + 1) % 3;
                 if (Input.GetKeyDown(KeyCode.C)) FocusOn(game.Sim.TribeOf(game.Selected ?? FirstAlive(game.Sim) ?? game.Sim.people[0]).home, world, false);
             }
-            if (move != Vector3.zero) { following = false; flying = false; Director = false; }
+            if (move != Vector3.zero) { following = false; flying = false; Director = false; Tour = false; }
             if (Director) { DirectorUpdate(game, dt); goto click; }
+            if (Tour) { TourUpdate(game, dt); goto click; }
             if (cam.fieldOfView != 60f) cam.fieldOfView = Mathf.MoveTowards(cam.fieldOfView, 60f, dt * 40f);
 
             Quaternion rot = Quaternion.Euler(pitch, yaw, 0);

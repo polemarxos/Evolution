@@ -12,7 +12,7 @@ namespace Evolution.Core
     public static class SaveGame
     {
         const int Magic = 0x45564F31;   // "EVO1"
-        const int Version = 23;
+        const int Version = 24;
 
         public class Info
         {
@@ -136,6 +136,8 @@ namespace Evolution.Core
                 foreach (var t in sim.tribes) { w.Write(t.watch); w.Write(t.processions); w.Write(t.greatTemple); w.Write(t.zoo); }
                 w.Write(sim.outlaws.Count);
                 foreach (var o in sim.outlaws) { w.Write(o.name ?? ""); w.Write(o.tribe); w.Write(o.from); w.Write(o.until); w.Write(o.female); w.Write(o.end ?? ""); }
+                // v24: work, fashion, parks per tribe
+                foreach (var t in sim.tribes) { w.Write(t.jobs); w.Write(t.fashion); w.Write(t.park); }
                 // v23: music, building works per tribe
                 foreach (var t in sim.tribes) { w.Write(t.music); w.Write(t.works); }
                 // v22: getting about, holidays, the market hall, memoirs per tribe
@@ -396,6 +398,8 @@ namespace Evolution.Core
                     for (int i = 0; i < no; i++) sim.outlaws.Add(new Outlaw { name = r.ReadString(), tribe = r.ReadInt32(), from = r.ReadInt32(), until = r.ReadInt32(), female = r.ReadBoolean(), end = r.ReadString() });
                 }
                 else foreach (var t in sim.tribes) t.watch = Simulation.WatchFor(t);      // an old save: the watch they would have by now, without the news of it
+                if (version >= 24)
+                    foreach (var t in sim.tribes) { t.jobs = r.ReadInt32(); t.fashion = r.ReadInt32(); t.park = r.ReadInt32(); }
                 if (version >= 23)
                     foreach (var t in sim.tribes) { t.music = r.ReadInt32(); t.works = r.ReadInt32(); }
                 if (version >= 22)

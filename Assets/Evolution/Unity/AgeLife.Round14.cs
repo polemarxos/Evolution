@@ -78,7 +78,7 @@ namespace Evolution.Game
 
         void Roadworks()
         {
-            var v = PlaceGood("Z3 roadworks with a digger", 6, 10, () => Day, 8f, 80f, 7f, 6f); if (v == null) return;
+            var v = PlaceGood("Z3 roadworks with a digger", 6, 10, () => Day, 8f, 90f, 7f, 10f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
             P(tr, PrimitiveType.Cube, Paint(new Color(0.25f, 0.25f, 0.27f), 0.2f), new Vector3(0, 0.03f, 0), new Vector3(12f, 0.06f, 6f), default, false);      // the road
             P(tr, PrimitiveType.Cube, StructureVisuals.Mat("dirt", 2f, new Color(0.8f, 0.65f, 0.5f)), new Vector3(0, 0.06f, 0.4f), new Vector3(5f, 0.05f, 2.2f), default, false);      // the trench
@@ -291,9 +291,9 @@ namespace Evolution.Game
 
         void StrayDogs()
         {
-            var v = PlaceGood("Z10 stray dogs by the bins", 3, 10, () => !Night || TestAll, 6f, 60f, 4f, 4f); if (v == null || cv == null) return;
+            var v = PlaceGood("Z10 stray dogs by the bins", 3, 10, () => !Night || TestAll, 6f, 60f, 4f, 7f); if (v == null || cv == null) return;
             FaceFront(v); var tr = v.go.transform;
-            P(tr, PrimitiveType.Cube, Whitewash, new Vector3(0, 1.4f, 2f), new Vector3(7f, 2.8f, 0.4f));
+            P(tr, PrimitiveType.Cube, Whitewash, new Vector3(0, 0.8f, 2.2f), new Vector3(6f, 1.6f, 0.3f));      // a low yard wall (a tall one filled the shot)
             if (era >= 6) for (int b = 0; b < 2; b++) { P(tr, PrimitiveType.Cube, Paint(new Color(0.25f, 0.4f, 0.25f), 0.5f), new Vector3(1.2f + b * 1.3f, 0.6f, 1.3f), new Vector3(1.1f, 1.2f, 0.9f)); P(tr, PrimitiveType.Cube, Paint(new Color(0.2f, 0.32f, 0.2f), 0.5f), new Vector3(1.2f + b * 1.3f, 1.24f, 1.25f), new Vector3(1.15f, 0.08f, 1f), new Vector3(-8f, 0, 0)); }
             else for (int b = 0; b < 3; b++) P(tr, PrimitiveType.Cylinder, Wood, new Vector3(1f + b * 0.9f, 0.45f, 1.4f), new Vector3(0.7f, 0.45f, 0.7f));      // barrels of scraps
             for (int s = 0; s < 6; s++) P(tr, PrimitiveType.Cube, Paint(new Color(0.85f, 0.8f, 0.7f), 0.2f), new Vector3(0.5f + s * 0.35f, 0.04f, 0.4f - (s % 2) * 0.4f), new Vector3(0.22f, 0.04f, 0.16f), new Vector3(0, s * 47f, 0), false);      // scraps on the ground
@@ -307,7 +307,7 @@ namespace Evolution.Game
         {
             var v = PlaceGood("Z11 pigeons in the square", 4, 10, () => (Day && Dry) || TestAll, 4f, 40f, 5f, 4f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
-            var grey = Cloth(new Color(0.78f, 0.78f, 0.82f)); var neck = Paint(new Color(0.35f, 0.5f, 0.45f), 0.6f);
+            var grey = Paint(new Color(0.82f, 0.83f, 0.88f), 0.3f); var neck = Paint(new Color(0.35f, 0.5f, 0.45f), 0.6f);
             var birds = new List<Transform>();
             for (int k = 0; k < 26; k++)
             {

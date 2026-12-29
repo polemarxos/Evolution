@@ -1,0 +1,86 @@
+using System.Collections.Generic;
+using Evolution.Core;
+using UnityEngine;
+
+namespace Evolution.Game
+{
+    /// <summary>Round fifteen: the town tour. The camera drifts from one life scene of the watched town to the next (the
+    /// market, the workshop, the park, the disco after dark), circling each slowly for a while, and glides between them.</summary>
+    public partial class ObserverCamera
+    {
+        public bool Tour;
+        public string TourStop { get; private set; }
+        public static int TourStops;
+        float tourTime = 999f, tourAngle;
+        AgeLife.Vig tourAt;
+        Vector3 tourFromPos; Quaternion tourFromRot;
+        readonly List<string> tourSeen = new List<string>();
+        const float TourStay = 14f, TourGlide = 2.5f;
+
+        public void SetTour(bool on)
+        {
+            Tour = on; tourTime = 999f; tourAt = null; tourSeen.Clear();
+            if (on) { Director = false; following = false; flying = false; }
+        }
+
+        /// <summary>The next scene to visit: a shown one near where we are looking, not seen lately, nearest first.</summary>
+        AgeLife.Vig NextTourStop()
+        {
+            var al = AgeLife.Instance; if (al == null) return null;
+            Vector3 here = tourAt != null ? tourAt.look : transform.position;
+            AgeLife.Vig best = null; float bestD = float.MaxValue;
+            for (int pass = 0; pass < 2 && best == null; pass++)
+            {
+                foreach (var v in al.Scenes)
+                {
+                    if (v == null || v.go == null || !v.go.activeInHierarchy || v == tourAt) continue;
+                    if (pass == 0 && tourSeen.Contains(v.name)) continue;
+                    float d = (v.look - here).sqrMagnitude;
+                    if (d > 900f * 900f) continue;
+                    if (d < bestD) { bestD = d; best = v; }
+                }
+                if (best == null) tourSeen.Clear();
+            }
+            return best;
+        }
+
+        void TourUpdate(EvolutionGame game, float dt)
+        {
+            var world = game.Sim.world;
+            tourTime += dt;
+            if (tourAt == null || tourAt.go == null || !tourAt.go.activeInHierarchy || tourTime > TourStay)
+            {
+                var next = NextTourStop();
+                if (next == null) { if (tourAt == null) { Tour = false; return; } tourTime = 0f; }
+                else
+                {
+                    tourAt = next; tourTime = 0f; TourStops++;
+                    tourSeen.Add(next.name); if (tourSeen.Count > 24) tourSeen.RemoveAt(0);
+                    tourFromPos = transform.position; tourFromRot = transform.rotation;
+                    tourAngle = Random.Range(0f, 360f);
+                    TourStop = Loc.T(StripPrefix(next.name));
+                }
+            }
+            if (tourAt == null) return;
+            // circle the scene slowly at its own viewing distance
+            float a = (tourAngle + tourTime * 4f) * Mathf.Deg2Rad, r = tourAt.view * 0.85f;
+            var look = tourAt.look;
+            var dr = tourAt.go.GetComponentInChildren<Driver>(); if (dr != null) look = dr.transform.position + Vector3.up * 1.2f;
+            var pos = look + new Vector3(Mathf.Cos(a) * r, tourAt.view * 0.3f, Mathf.Sin(a) * r);
+            pos.y = Mathf.Max(pos.y, world.HeightAt(new Vec2(pos.x, pos.z)) + 1.8f);
+            var rot = Quaternion.LookRotation(look - pos);
+            float k = Mathf.Clamp01(tourTime / TourGlide); k = k * k * (3f - 2f * k);
+            transform.SetPositionAndRotation(Vector3.Lerp(tourFromPos, pos, k), Quaternion.Slerp(tourFromRot, rot, k));
+            yaw = transform.eulerAngles.y; pitch = transform.eulerAngles.x;
+            Simulation.WatchPoint = new Vec2(look.x, look.z);
+        }
+
+        /// <summary>"Z8 the disco" → "the disco": the scene's name without its test prefix, for the caption.</summary>
+        static string StripPrefix(string name)
+        {
+            int sp = name.IndexOf(' ');
+            string s = sp > 0 && sp <= 4 ? name.Substring(sp + 1) : name;
+            return s.Length > 0 ? char.ToUpper(s[0]) + s.Substring(1) : s;
+        }
+    }
+}

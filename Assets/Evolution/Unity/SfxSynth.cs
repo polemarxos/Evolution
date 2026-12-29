@@ -669,6 +669,41 @@ namespace Evolution.Game
             }, 800);
         }
 
+        /// <summary>An old town before engines (loops): a murmur of voices, hooves on cobbles, cart wheels creaking past
+        /// and a hammer somewhere far off.</summary>
+        public static AudioClip OldTown()
+        {
+            const float len = 10f;
+            var voice = new Filter(520f, 380f); var voice2 = new Filter(900f, 500f); var wheel = new Filter(260f, 120f); var clop = new Filter(1300f, 700f);
+            return Make("oldtown", len, (i, r) =>
+            {
+                float t = i / (float)Rate, n = Noise(r);
+                float murmur = (voice.Run(n) * 1.1f + voice2.Run(n) * 0.5f) * (0.6f + 0.4f * Mathf.Sin(t * 1.7f) * Mathf.Sin(t * 0.43f + 1f));
+                // a horse goes by in the middle of the loop: four-beat walk, 1.9 strides a second
+                float by = Mathf.Clamp01(1f - Mathf.Abs(t - 5f) / 3.5f);
+                float beat = (t * 1.9f * 4f) % 1f; float hoof = Mathf.Exp(-beat * 40f) * by;
+                float cart = wheel.Run(n) * by * (0.5f + 0.5f * Mathf.Sin(t * 9f));
+                float hammer = ((t * 0.9f) % 1f) < 0.02f ? Mathf.Sin(t * 2f * Mathf.PI * 1800f) * 0.25f : 0f;
+                return murmur * 0.9f + clop.Run(n) * hoof * 5f + cart * 0.8f + hammer;
+            }, 1900);
+        }
+
+        /// <summary>Trams in the street (loops): the hum of the motors, the clatter over rail joints and a bell.</summary>
+        public static AudioClip Trams()
+        {
+            const float len = 12f;
+            var rail = new Filter(700f, 400f); var hum = new Filter(120f, 40f);
+            return Make("trams", len, (i, r) =>
+            {
+                float t = i / (float)Rate, n = Noise(r);
+                float by = Mathf.Clamp01(1f - Mathf.Abs(t - 6f) / 5f);
+                float joint = ((t * 2.4f) % 1f) < 0.04f ? 1f : 0f;
+                float whine = Mathf.Sin(2f * Mathf.PI * (380f + by * 120f) * t) * 0.08f * by;
+                float bell = t > 2f && t < 3.2f ? Mathf.Sin(2f * Mathf.PI * 1250f * t) * Mathf.Exp(-((t - 2f) % 0.4f) * 9f) * 0.3f : 0f;
+                return hum.Run(n) * 2f * by + rail.Run(n) * joint * 3f * by + whine + bell;
+            }, 2000);
+        }
+
         /// <summary>A church bell struck once: the strike, hum and partials of a bronze bell (tuned to about A3), ringing
         /// out over six seconds.</summary>
         public static AudioClip Bell()

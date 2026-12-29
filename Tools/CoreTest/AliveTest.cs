@@ -40,6 +40,8 @@ static class AliveTest
         GoTo(sim, 150, 18.8f);
         Watch(sim, t0, 150, 19.2f, 20.3f, 0.25f);
         Watch(sim, t0, 150, 21.1f, 23.1f, 0.5f);
+        Console.WriteLine($"  gossip {sim.Gossips}");
+        foreach (var p in sim.Members(t0.id).Where(p => p.alive)) foreach (var th in p.thoughts.Where(x => x.text.StartsWith("Heard it") || x.text.Contains("talking about") || x.text.Contains("they say") || x.text.Contains("The talk"))) { Console.WriteLine($"    {p.name}: {th.text}"); break; }
         Console.WriteLine($"counters: holidays {sim.HolidaysKept}, story hours {sim.StoryHours}, walks {sim.EveningWalks}, nights {sim.NightsOut}");
     }
 

@@ -18,7 +18,7 @@ namespace Evolution.Game
         World world;
         readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         AudioSource birds, night, wind, rain, sea, water, fire, music, insects, river, frogs;
-        AudioSource traffic, factory, crowd, leaves;
+        AudioSource traffic, factory, crowd, leaves, oldTown, trams;
         float animalTimer = 6f, crowTimer = 8f;
         /// <summary>The player's ambience volume (master × ambience), for sounds that live on moving things.</summary>
         public float AmbienceLevel => ambienceVolume * master;
@@ -59,7 +59,7 @@ namespace Evolution.Game
             insects = gameObject.AddComponent<AudioSource>(); insects.clip = SfxSynth.Insects(); insects.loop = true; insects.volume = 0f; insects.playOnAwake = false; insects.Play();
             frogs = gameObject.AddComponent<AudioSource>(); frogs.clip = SfxSynth.FrogChorus(); frogs.loop = true; frogs.volume = 0f; frogs.playOnAwake = false; frogs.Play();
             AudioSource Synth(AudioClip c) { var a = gameObject.AddComponent<AudioSource>(); a.clip = c; a.loop = true; a.volume = 0f; a.playOnAwake = false; a.Play(); return a; }
-            traffic = Synth(SfxSynth.Traffic()); factory = Synth(SfxSynth.Factory()); crowd = Synth(SfxSynth.Crowd()); leaves = Synth(SfxSynth.Leaves());
+            traffic = Synth(SfxSynth.Traffic()); factory = Synth(SfxSynth.Factory()); crowd = Synth(SfxSynth.Crowd()); leaves = Synth(SfxSynth.Leaves()); oldTown = Synth(SfxSynth.OldTown()); trams = Synth(SfxSynth.Trams());
             river = Loop("amb_water"); river.spatialBlend = 0.6f; river.minDistance = 6f; river.maxDistance = 120f; river.rolloffMode = AudioRolloffMode.Linear;
             for (int i = 0; i < 8; i++)
             {
@@ -320,11 +320,19 @@ namespace Evolution.Game
 
             float amb = ambienceVolume * master * paused;
             // the town: traffic in the motor age, the works while they burn coal, a crowd on the streets by day
-            float townNear = 0f, works = 0f, cars = 0f, electric = 0f;
+            float townNear = 0f, works = 0f, cars = 0f, electric = 0f, oldNear = 0f, tramNear = 0f;
             var cv = CityView.Instance;
             if (cv != null)
                 foreach (var t in sim.tribes)
                 {
+                    if (!t.extinct && t.era >= Era.BronzeAge && t.townsfolk >= 40f)
+                    {
+                        // round fifteen: the sound of a town in each age (hooves and voices before engines, trams later)
+                        if (!cv.TryCentre(t.id, out var oc)) oc = WorldView.ToWorld(sim.world, t.home, 0f);
+                        float n0 = Mathf.Clamp01(1f - Vector3.Distance(oc, cp) / (350f + Mathf.Sqrt(t.townsfolk) * 1.5f));
+                        if (t.era <= Era.MillsAndPrint || (t.era <= Era.EnginesAndWires && !sim.TribeHas(t.id, Idea.Cars))) oldNear = Mathf.Max(oldNear, n0 * (t.era <= Era.IronAge ? 0.7f : 1f));
+                        if (t.transport >= 4 && t.era <= Era.Modern) tramNear = Mathf.Max(tramNear, n0);
+                    }
                     if (t.extinct || t.townsfolk < 300f || t.era < Era.Industry || !cv.TryCentre(t.id, out var tc)) continue;
                     float near = Mathf.Clamp01(1f - Vector3.Distance(tc, cp) / (600f + Mathf.Sqrt(t.townsfolk) * 1.5f));
                     townNear = Mathf.Max(townNear, near);
@@ -339,8 +347,11 @@ namespace Evolution.Game
             if (traffic != null) traffic.pitch = Mathf.Lerp(1f, 1.6f, electric);
             Fade(factory, amb * spaceMute * works * 0.4f * (day > 0.2f ? 1f : 0.5f));
             Fade(crowd, amb * spaceMute * townNear * 0.35f * day * (1f - altitude));
+            Fade(oldTown, amb * spaceMute * oldNear * 0.45f * (hour > 6f && hour < 21.5f ? 1f : 0.15f) * (1f - altitude));
+            Fade(trams, amb * spaceMute * tramNear * 0.35f * streets * (1f - altitude));
+            OldTownLevel = oldNear; TramLevel = tramNear;
             amb *= spaceMute;                    // no birds, wind or surf in space
-            amb *= 1f - townNear * 0.6f;         // the city drowns out the countryside
+            amb *= 1f - Mathf.Max(townNear * 0.6f, oldNear * 0.3f);         // the city drowns out the countryside
             // the birds' day: a full dawn chorus, quieter in the midday heat, a little evensong
             float chorus = hour > 4.3f && hour < 8f ? 1f + 0.8f * Mathf.Sin(Mathf.Clamp01((hour - 4.3f) / 3.7f) * Mathf.PI) : hour > 11.5f && hour < 15.5f ? 0.5f : hour > 18f && hour < 20.5f ? 1.15f : 1f;
             Fade(birds, amb * day * greenF * chorus * (winter ? 0.25f : 1f) * (world.raining ? 0.2f : 1f) * (1f - altitude) * 0.7f);
@@ -740,6 +751,7 @@ namespace Evolution.Game
             }
         }
 
+        public static float OldTownLevel, TramLevel;
         void Fade(AudioSource s, float target)
         {
             if (s == null || s.clip == null) return;

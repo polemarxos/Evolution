@@ -342,6 +342,7 @@ namespace Evolution.Game
             B("Beliefs", Window.Beliefs, 62); B("History", Window.History, 62); B("Great minds", Window.Greats, 80); B("Real history", Window.Timeline, 92); B("World", Window.World, 56);
             GUILayout.FlexibleSpace();
             if (GUILayout.Button(Loc.T("Big moments (,)"), menuBtn, GUILayout.Width(Wd(Loc.T("Big moments (,)"), 116)))) NextMoment();
+            if (GUILayout.Button(Loc.T("Town tour"), Game.Cam.Tour ? menuBtnOn : menuBtn, GUILayout.Width(Wd(Loc.T("Town tour"), 80)))) Game.Cam.SetTour(!Game.Cam.Tour);
             if (GUILayout.Button(Loc.T("Documentary (N)"), Game.Cam.Director ? menuBtnOn : menuBtn, GUILayout.Width(Wd(Loc.T("Documentary (N)"), 120)))) Game.Cam.SetDirector(!Game.Cam.Director);
             B("Photo", Window.Photo, 56); B("Save", Window.Saves, 50); B("Settings", Window.Settings, 70); B("AI", Window.AI, 36); B("?", Window.Help, 26); B("Exit", Window.Exit, 44);
             GUILayout.EndHorizontal();

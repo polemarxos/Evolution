@@ -56,6 +56,8 @@ namespace Evolution.Core
         public int transport, holidays, memoirs; public bool marketHall;
         /// <summary>Round fourteen (saved, v23): music of each age, the stage of the town's building works.</summary>
         public int music, works;
+        /// <summary>Round fifteen (saved, v24): work, fashion and parks of each age.</summary>
+        public int jobs, fashion, park;
         [NonSerialized] public long expeditionUntil; [NonSerialized] public Vec2 expeditionTo; [NonSerialized] public bool expeditionReached;
         [NonSerialized] public long pilgrimUntil; [NonSerialized] public Vec2 pilgrimTo; [NonSerialized] public int pilgrimFrom = -1;
         public readonly List<Myth> myths = new List<Myth>();
@@ -324,6 +326,7 @@ namespace Evolution.Core
             if (world.minute % World.MinutesPerDay == 420) DailyBirthdays();
             if (world.DayOfYear == World.DaysPerYear - 1 && world.minute % World.MinutesPerDay == 23 * 60 + 2) NewYearWake();
             if (world.minute % World.MinutesPerDay == 900) DailyKidsHelp();
+            if (world.minute % World.MinutesPerDay == 1030) DailyGossip();
             if (Profiling) { long n0 = T0; Prof[0] += n0 - t; t = n0; }
             TickAnimals();
             if (Profiling) { long n0 = T0; Prof[1] += n0 - t; t = n0; }
@@ -1048,6 +1051,7 @@ namespace Evolution.Core
                 YearlyRound12();
                 YearlyRound13();
                 YearlyRound14();
+                YearlyRound15();
                 foreach (var t in tribes) if (!t.extinct) ChooseLeader(t);
             }
             membersMinute = -1;

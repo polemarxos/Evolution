@@ -2434,3 +2434,22 @@ The young of {0} dance all night at the new disco, under coloured lights, to mus
 Masons in {0} are building a stone bridge, arch by arch, on a frame of timber. It will take three summers.	Οι χτίστες της φυλής {0} φτιάχνουν ένα πέτρινο γεφύρι, καμάρα την καμάρα, πάνω σε ξύλινο καλούπι. Θα πάρει τρία καλοκαίρια.
 The main streets of {0} are being paved with stone, and the mud of a thousand winters is gone.	Οι κεντρικοί δρόμοι της φυλής {0} στρώνονται με πέτρα, και η λάσπη χιλίων χειμώνων χάθηκε.
 Cranes stand over {0}: a whole new quarter is going up, and the old houses on the hill are coming down.	Γερανοί υψώνονται πάνω από τη φυλή {0}: χτίζεται μια ολόκληρη καινούργια γειτονιά, και τα παλιά σπίτια στον λόφο γκρεμίζονται.
+The weavers and potters of {0} have their own street now, and you can hear the looms from the square.	Οι υφαντές και οι αγγειοπλάστες της φυλής {0} έχουν πια δικό τους δρόμο, κι ακούς τους αργαλειούς από την πλατεία.
+Mills turn all day in {0}, and the trades have their guild halls, each with its own sign over the door.	Οι μύλοι γυρίζουν όλη μέρα στη φυλή {0}, και κάθε συντεχνία έχει τη δική της αίθουσα με ταμπέλα πάνω από την πόρτα.
+The first factory of {0} opened. Hundreds go in at the whistle and come out black with soot.	Άνοιξε το πρώτο εργοστάσιο της φυλής {0}. Εκατοντάδες μπαίνουν με τη σφυρίχτρα και βγαίνουν μαύροι από την καπνιά.
+Offices open in {0}: rows of desks, typewriters clattering, clerks in collars who never touch a hammer.	Ανοίγουν γραφεία στη φυλή {0}: σειρές από γραφεία, γραφομηχανές που κροταλίζουν, υπάλληλοι με κολάρο που δεν πιάνουν ποτέ σφυρί.
+In {0} half the town works in front of screens now, and some of them never leave home to do it.	Στη φυλή {0} η μισή πόλη δουλεύει πια μπροστά σε οθόνες, και κάποιοι δεν βγαίνουν καν από το σπίτι γι' αυτό.
+The dyers of {0} hang their cloth out to dry in red, blue and saffron yellow, and the river runs a different colour every week.	Οι βαφείς της φυλής {0} απλώνουν τα υφάσματά τους κόκκινα, μπλε και κροκί, και το ποτάμι αλλάζει χρώμα κάθε εβδομάδα.
+A dressmaker and a hatter opened in {0}. Nobody with a little money is seen in last year's hat any more.	Άνοιξαν μοδίστρα και καπελάς στη φυλή {0}. Κανείς με λίγα χρήματα δεν φαίνεται πια με το περσινό καπέλο.
+{0} has a department store, five floors of it, with a lift and a doorman.	Η φυλή {0} έχει πολυκατάστημα, πέντε ορόφους, με ασανσέρ και θυρωρό.
+The first fashion show of {0}: models down a lit runway, cameras flashing, and the whole town arguing about it the next day.	Η πρώτη επίδειξη μόδας της φυλής {0}: μοντέλα σε φωτισμένη πασαρέλα, φλας που αστράφτουν, και όλη η πόλη να τσακώνεται γι' αυτήν την επομένη.
+{0} paved its main square and put a fountain in the middle. On hot evenings the whole town sits round it.	Η φυλή {0} έστρωσε την κεντρική πλατεία και έβαλε ένα σιντριβάνι στη μέση. Τα ζεστά βράδια όλη η πόλη κάθεται γύρω του.
+{0} opened a public park, with flower beds, a pond with ducks and rowing boats, and benches for everyone.	Η φυλή {0} άνοιξε δημόσιο πάρκο, με παρτέρια, μια λίμνη με πάπιες και βάρκες, και παγκάκια για όλους.
+Everyone at the well is talking about it:	Στο πηγάδι όλοι γι' αυτό μιλάνε:
+At the market they say:	Στην αγορά λένε:
+The talk in the tavern tonight:	Η κουβέντα στην ταβέρνα απόψε:
+Over the garden fence:	Πάνω από τον φράχτη της αυλής:
+At the café everyone says:	Στο καφενείο όλοι λένε:
+On the phone all evening:	Στο τηλέφωνο όλο το βράδυ:
+Heard it from {0}:	Το άκουσα από τον/την {0}:
+Town tour	Περιήγηση στην πόλη

@@ -40,6 +40,7 @@ for (int s = first; s < first + seeds; s++)
     Console.WriteLine($"   r12: medicine {sim.MedicineSteps}, fires {sim.TownFires}, great fires {sim.GreatFires}, brigades {sim.BrigadeSteps}, shops {sim.ShopSteps}, cinemas {sim.Cinemas}, nights out {sim.NightsOut}, shopping {sim.Shopping}");
     Console.WriteLine($"   r13: transport {sim.TransportSteps}, holidays {sim.HolidaysKept}, market halls {sim.MarketHalls}, memoirs {sim.Memoirs}, story hours {sim.StoryHours}, birthdays {sim.Birthdays}, kids helping {sim.KidsHelping}");
     Console.WriteLine($"   r14: music {sim.MusicSteps}, works {sim.BuildingWorks}, holidays {sim.HolidaysKept}, walks {sim.EveningWalks}");
+    Console.WriteLine($"   r15: jobs {sim.JobSteps}, fashion {sim.FashionSteps}, parks {sim.ParkSteps}, gossip {sim.Gossips}");
 }
 Console.WriteLine("wolves took: " + string.Join(" ", Enumerable.Range(0, 10).Where(i => Simulation.WolfKills[i] > 0).Select(i => (Species)i + ":" + Simulation.WolfKills[i])) + "  born: " + string.Join(" ", Enumerable.Range(0, 10).Where(i => Simulation.Births[i] > 0).Select(i => (Species)i + ":" + Simulation.Births[i])));
 Console.WriteLine("hunted: " + string.Join(" ", Enumerable.Range(0, 10).Where(i => Simulation.HuntKills[i] > 0).Select(i => (Species)i + ":" + Simulation.HuntKills[i])));

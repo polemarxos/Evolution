@@ -263,6 +263,16 @@ and some kid's band rehearsing in a garage. There are stray dogs by the bins, pi
 back down, goats in a stone pen, and horses in a paddock with a foal. After dark the house fronts light up the way each
 age did it, from candles and oil lamps to gas, bulbs and the blue flicker of a TV, and later the shops get neon signs.
 
+Work changes with the age as well. First there are weavers at their looms and a watermill grinding flour, then a
+factory floor where belts run down from a turning shaft, then an office full of clerks at typewriters, and finally
+rows of people at glowing screens. Clothes go the same way: the dyers' street with red and blue cloth drying on
+lines, a hatter's window, a department store with mannequins and a doorman, and in the end a fashion show with
+cameras flashing. Bigger towns get a fountain square with benches round it, flower beds with a gardener, and a park
+with rowing boats going round the pond. People gossip about whatever really happened in their town lately, at the
+well, at the market, in the tavern or on the phone, and you can read it in their thoughts. A town sounds like its
+age too: voices, hooves on cobbles and a cart creaking past, then trams with their bells, then traffic. There's
+also a new Town tour button. It makes the camera drift by itself from one place in town to the next.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.
