@@ -186,7 +186,7 @@ namespace Evolution.Game
         {
             var v = PlaceGood("Q7 the hatter's window", 4, 6, () => (tribe.fashion >= 2 || TestAll) && Day, 6f, 60f, 5f, 5f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
-            P(tr, PrimitiveType.Cube, Paint(new Color(0.3f, 0.5f, 0.36f), 0.5f), new Vector3(0, 2f, 1.2f), new Vector3(6f, 4f, 2.4f));      // the shop, painted green
+            P(tr, PrimitiveType.Cube, StructureVisuals.Mat("clay_plaster", 1.4f, new Color(0.5f, 0.78f, 0.56f), 0.1f), new Vector3(0, 2f, 1.2f), new Vector3(6f, 4f, 2.4f));      // the shop, painted green
             P(tr, PrimitiveType.Cube, Paint(new Color(0.85f, 0.8f, 0.6f), 0.8f), new Vector3(0.6f, 1.6f, -0.02f), new Vector3(3.4f, 1.8f, 0.04f), default, false);      // the window, lit inside
             P(tr, PrimitiveType.Cube, Metal(new Color(1.1f, 0.85f, 0.4f)), new Vector3(0, 3.4f, -0.05f), new Vector3(4.5f, 0.45f, 0.05f), default, false);      // the gilt sign
             P(tr, PrimitiveType.Cube, Wood, new Vector3(-2.2f, 1.1f, -0.03f), new Vector3(0.9f, 2.2f, 0.05f), default, false);      // the door
@@ -328,7 +328,7 @@ namespace Evolution.Game
 
         void BoatingPond()
         {
-            var v = PlaceGood("Q11 rowing boats on the park pond", 5, 10, () => (tribe.park >= 2 || TestAll) && Day && Dry, 20f, 200f, 12f, 11f, 4f); if (v == null) return;
+            var v = PlaceGood("Q11 rowing boats on the park pond", 5, 10, () => (tribe.park >= 2 || TestAll) && Day && Dry, 20f, 200f, 12f, 11f, 3f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
             P(tr, PrimitiveType.Cylinder, StructureVisuals.Mat("dirt", 2f, new Color(0.75f, 0.68f, 0.55f)), new Vector3(0, 0.02f, 0), new Vector3(20f, 0.02f, 15f), default, false);      // the gravel walk round it
             P(tr, PrimitiveType.Cylinder, Stone, new Vector3(0, 0.06f, 0), new Vector3(17f, 0.06f, 12f), default, false);      // the stone rim
