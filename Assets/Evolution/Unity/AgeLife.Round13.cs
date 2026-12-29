@@ -34,6 +34,28 @@ namespace Evolution.Game
             shore = land; return true;
         }
 
+        /// <summary>A shore spot shifted along the coast by <paramref name="side"/> metres and then onwards, clear of every
+        /// town's blocks and port (the modern harbour filled the sea scenes with container ships).</summary>
+        bool CoastSpot(float side, out Vec2 shore, out Vec2 dir)
+        {
+            shore = default;
+            if (!ShoreSpot(30f, out var s0, out dir)) return false;
+            var along = new Vec2(-dir.y, dir.x);
+            for (int k = 0; k < 8; k++)
+            {
+                float off = side + Math.Sign(side == 0 ? 1 : side) * k * 60f;
+                var q = s0 + along * off;
+                for (int j = 0; j < 30 && world.IsWaterAt(q); j++) q -= dir * 4f;
+                for (int j = 0; j < 30 && !world.IsWaterAt(q + dir * 4f); j++) q += dir * 4f;
+                if (world.IsWaterAt(q)) continue;
+                bool clash = false;
+                foreach (var kv in CityView.Layout) { float rr = kv.Value.maxR + 45f; if (Vec2.SqrDist(kv.Value.centre, q) < rr * rr) { clash = true; break; } }
+                if (clash) continue;
+                shore = q; return true;
+            }
+            return false;
+        }
+
         CreatureView.Steed Horse(Transform tr, Vector3 local, float yaw, int seed, string clip = "Walk")
         {
             if (cv == null) return null;
@@ -268,7 +290,7 @@ namespace Evolution.Game
             var v = PlaceGood("Y10 the olive harvest", 2, 10, () => (Autumn || TestAll) && Day, 30f, 150f, 10f, 9f, 4f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
             var bark = StructureVisuals.Mat("rough_wood", 0.6f, new Color(0.6f, 0.55f, 0.48f));
-            var olive = Paint(new Color(0.5f, 0.6f, 0.4f), 0.1f);
+            var olive = LeafMat;
             for (int t = 0; t < 4; t++)
             {
                 var c = new Vector3(-6f + (t % 2) * 8f, 0, (t / 2) * 7f);
@@ -321,7 +343,7 @@ namespace Evolution.Game
 
         void FishAuction()
         {
-            if (!In(3, 10) || !ShoreSpot(30f, out var shore, out var dir)) return;
+            if (!In(3, 10) || !CoastSpot(-70f, out var shore, out var dir)) return;
             var at = shore - dir * 6f; if (world.IsWaterAt(at)) return;
             var v = V("Y13 the fish auction on the quay", 3, 10, () => Day && H < 10f || TestAll, G(at), 500f); if (v == null || Crowded(v, 8f)) return;
             var tr = v.go.transform; tr.rotation = Quaternion.LookRotation(new Vector3(-dir.x, 0, -dir.y));
@@ -490,7 +512,7 @@ namespace Evolution.Game
 
         void Swimmers()
         {
-            if (!In(4, 10) || !ShoreSpot(30f, out var shore, out var dir)) return;
+            if (!In(4, 10) || !CoastSpot(70f, out var shore, out var dir)) return;
             var v = V("Y21 swimmers at the beach", 4, 10, () => (Summer && Day) || TestAll, G(shore), 600f); if (v == null || Crowded(v, 10f)) return;
             var tr = v.go.transform; tr.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y));
             Color[] towels = { new Color(0.9f, 0.3f, 0.3f), new Color(0.3f, 0.6f, 0.9f), new Color(1f, 0.85f, 0.3f), new Color(0.4f, 0.8f, 0.5f) };
@@ -516,8 +538,8 @@ namespace Evolution.Game
 
         void SailingBoats()
         {
-            if (!In(4, 10) || !SeaSpot(60f, out var sea, out var dir)) return;
-            sea += new Vec2(dir.y, -dir.x) * 40f; if (!world.IsWaterAt(sea)) return;
+            if (!In(4, 10) || !CoastSpot(150f, out var coast, out var dir)) return;
+            var sea = coast + dir * 50f; if (!world.IsWaterAt(sea)) return;
             var v = V("Y22 sailing boats", 4, 10, () => (Day && world.wind > 0.15f && !world.storm) || TestAll, new Vector3(sea.x, Sea, sea.y), 600f); if (v == null) return;
             var tr = v.go.transform; tr.rotation = Quaternion.LookRotation(new Vector3(dir.y, 0, -dir.x));
             var boats = new List<Transform>();
@@ -537,8 +559,8 @@ namespace Evolution.Game
 
         void Lido()
         {
-            if (!In(6, 10) || !ShoreSpot(40f, out var shore, out var dir)) return;
-            var at = shore + new Vec2(-dir.y, dir.x) * 40f; if (world.IsWaterAt(at)) return;
+            if (!In(6, 10) || !CoastSpot(-160f, out var shore, out var dir)) return;
+            var at = shore - dir * 8f; if (world.IsWaterAt(at)) return;
             var v = V("Y23 the lido", 6, 10, () => (Summer && Day) || TestAll, G(at), 600f); if (v == null || Crowded(v, 12f) || !Footprint(v, 10f, 8f)) return;
             var tr = v.go.transform; tr.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y));
             P(tr, PrimitiveType.Cube, Whitewash, new Vector3(0, 0.4f, 0), new Vector3(16f, 0.8f, 10f));      // the deck
@@ -555,8 +577,8 @@ namespace Evolution.Game
 
         void Divers()
         {
-            if (!In(3, 10) || !ShoreSpot(30f, out var shore, out var dir)) return;
-            var at = shore + new Vec2(dir.y, -dir.x) * 60f; if (world.IsWaterAt(at)) return;
+            if (!In(3, 10) || !CoastSpot(240f, out var shore, out var dir)) return;
+            var at = shore - dir * 2f; if (world.IsWaterAt(at)) return;
             var v = V("Y24 divers off the rocks", 3, 10, () => (Summer && Day) || TestAll, G(at), 600f); if (v == null || Crowded(v, 10f)) return;
             var tr = v.go.transform; tr.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y));
             for (int r = 0; r < 4; r++) P(tr, PrimitiveType.Sphere, PaleStone, new Vector3(-2f + r * 1.5f, 0.8f + (r % 2) * 0.8f, 1f + r * 0.5f), new Vector3(2.4f, 2f + (r % 2), 2.2f));
