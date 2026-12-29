@@ -307,7 +307,7 @@ namespace Evolution.Game
         {
             var v = PlaceGood("Z11 pigeons in the square", 4, 10, () => (Day && Dry) || TestAll, 4f, 40f, 5f, 4f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
-            var grey = Paint(new Color(0.55f, 0.56f, 0.62f), 0.35f); var neck = Paint(new Color(0.35f, 0.5f, 0.45f), 0.6f);
+            var grey = Cloth(new Color(0.78f, 0.78f, 0.82f)); var neck = Paint(new Color(0.35f, 0.5f, 0.45f), 0.6f);
             var birds = new List<Transform>();
             for (int k = 0; k < 26; k++)
             {
@@ -347,10 +347,10 @@ namespace Evolution.Game
             FaceFront(v); var tr = v.go.transform;
             // a dry-stone pen; the goats are deer-sized, short and brown or white
             for (int s = 0; s < 10; s++) { float a = s * Mathf.PI * 2f / 10f; if (s == 7) continue; P(tr, PrimitiveType.Cube, Stone, new Vector3(Mathf.Cos(a) * 4.5f, 0.4f, Mathf.Sin(a) * 4.5f), new Vector3(2.9f, 0.8f, 0.6f), new Vector3(0, -a * Mathf.Rad2Deg + 90f, 0)); }
-            Color[] coats = { new Color(0.45f, 0.32f, 0.22f), new Color(0.95f, 0.92f, 0.86f), new Color(0.2f, 0.18f, 0.16f), new Color(0.7f, 0.55f, 0.4f) };
+            Color[] coats = { new Color(0.45f, 0.32f, 0.22f), new Color(0.72f, 0.7f, 0.66f), new Color(0.2f, 0.18f, 0.16f), new Color(0.7f, 0.55f, 0.4f) };
             for (int g = 0; g < 7; g++) { float a = g * 2.2f, r = 0.8f + (g % 3) * 1.1f; Beast(tr, "deer", new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r), g * 61f, 0.5f, coats[g % coats.Length], g % 3 == 0 ? "Walk" : "Idle"); }
             P(tr, PrimitiveType.Cube, Wood, new Vector3(-2f, 0.3f, 2.4f), new Vector3(1.6f, 0.35f, 0.5f));      // the trough
-            P(tr, PrimitiveType.Sphere, StructureVisuals.Mat("dirt", 2f, new Color(1.05f, 0.95f, 0.55f)), new Vector3(2.4f, 0.3f, 2.2f), new Vector3(1.4f, 0.6f, 1f));      // hay
+            P(tr, PrimitiveType.Sphere, Cloth(new Color(0.78f, 0.68f, 0.38f)), new Vector3(2.4f, 0.3f, 2.2f), new Vector3(1.4f, 0.6f, 1f));      // hay
             var herd = Person(tr, "Idle_Loop", new Vector3(5.4f, 0, -1.5f), 250f, era <= 2);
             if (herd != null) P(herd.transform, PrimitiveType.Cylinder, Wood, new Vector3(0.3f, 0.8f, 0.2f), new Vector3(0.03f, 0.85f, 0.03f), default, false);      // the crook
             v.look = L(v, new Vector3(0, 0.6f, 0)); v.view = 11f;

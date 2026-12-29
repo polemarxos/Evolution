@@ -192,17 +192,36 @@ namespace Evolution.Game
             }
             else
             {
-                // fireworks: bursts of glowing sparks high over the square
+                // fireworks: shells of glowing sparks that open high over the square, fade and go up again
+                // (built from small lit spheres: particle materials don't draw in the player)
                 Color[] cols = { new Color(1f, 0.3f, 0.3f), new Color(0.4f, 0.8f, 1f), new Color(1f, 0.9f, 0.4f), new Color(0.6f, 1f, 0.5f) };
+                var bursts = new List<(Transform t, Light l, float phase)>();
                 for (int f = 0; f < 4; f++)
                 {
-                    var b = new GameObject("Burst").transform; b.SetParent(tr, false); b.localPosition = new Vector3(-12f + f * 8f, 28f + (f % 2) * 8f, 18f);
-                    var ps = b.gameObject.AddComponent<ParticleSystem>();
-                    var main = ps.main; main.startLifetime = 1.6f; main.startSpeed = 9f; main.startSize = 0.35f; main.startColor = cols[f]; main.gravityModifier = 0.25f; main.maxParticles = 300; main.loop = true; main.duration = 2.2f + f * 0.3f;
-                    var em = ps.emission; em.rateOverTime = 0f; em.SetBursts(new[] { new ParticleSystem.Burst(0f, 120) });
-                    var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = 0.2f;
-                    b.GetComponent<ParticleSystemRenderer>().sharedMaterial = GlowMat(cols[f], 3f);
+                    var b = new GameObject("Burst").transform; b.SetParent(tr, false); b.localPosition = new Vector3(-12f + f * 8f, 26f + (f % 2) * 8f, 14f);
+                    var m = GlowMat(cols[f], 4f);
+                    for (int k = 0; k < 36; k++)
+                    {
+                        float yv = 1f - 2f * (k + 0.5f) / 36f, rr = Mathf.Sqrt(1f - yv * yv), a = k * 2.399f;
+                        var d = new Vector3(Mathf.Cos(a) * rr, yv, Mathf.Sin(a) * rr);
+                        P(b, PrimitiveType.Sphere, m, d, Vector3.one * 0.06f, default, false);
+                        P(b, PrimitiveType.Sphere, m, d * 0.7f, Vector3.one * 0.04f, default, false);
+                    }
+                    var l = new GameObject("Flash").AddComponent<Light>(); l.transform.SetParent(b, false); l.type = LightType.Point; l.range = 40f; l.color = cols[f];
+                    bursts.Add((b, l, f * 0.61f));
                 }
+                float ft = 0f;
+                v.tick = dt =>
+                {
+                    ft += dt;
+                    foreach (var (b, l, ph) in bursts)
+                    {
+                        float c = (ft * 0.4f + ph) % 1f;      // 2.5 s a burst
+                        b.localScale = Vector3.one * (2f + c * 9f);
+                        b.gameObject.SetActive(c < 0.8f);
+                        l.intensity = c < 0.8f ? (1f - c / 0.8f) * 3f : 0f;
+                    }
+                };
             }
             for (int i = 0; i < 18; i++)
             {

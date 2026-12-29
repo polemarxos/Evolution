@@ -932,7 +932,7 @@ namespace Evolution.Game
                 Vector3 look = v.look, dir = new Vector3(-0.62f, 0f, -0.78f);
                 Vector3 from = look - dir * v.view * 0.7f + Vector3.up * v.view * (k == 0 ? 0.05f : 0.25f);
                 from.y = Mathf.Max(from.y, world.HeightAt(new Vec2(from.x, from.z)) + 1.8f);
-                if (k == 0) look += Vector3.up * 10f;
+                if (k == 0) { look = v.go.transform.TransformPoint(new Vector3(0, 18f, 6f)); from = look - dir * 42f + Vector3.down * 10f; from.y = Mathf.Max(from.y, world.HeightAt(new Vec2(from.x, from.z)) + 1.8f); }
                 LookAt(cam, world, look, from);
                 for (int f = 0; f < 40; f++) yield return null;      // let the bursts go off
                 log.AppendLine($"{shot[k]}: {v.name} hour {world.HourOfDay:0.0} holiday {g.Sim.Holiday(g.Sim.tribes[0])}");

@@ -49,12 +49,15 @@ namespace Evolution.Game
                 foreach (var o in vigs) if ((new Vector2(o.at.x - q.x, o.at.z - q.y)).sqrMagnitude < near * near) { crowded = true; break; }
                 if (!crowded) foreach (var kv in CityView.Layout) { float rr = kv.Value.maxR + 4f + r; if (Vec2.SqrDist(kv.Value.centre, q) < rr * rr) { crowded = true; break; } }
                 if (crowded) continue;
+                bool wet = false;
+                for (int j = 0; j < 9 && !wet; j++) wet = world.IsWaterAt(new Vec2(q.x + (j % 3 - 1) * r, q.y + (j / 3 - 1) * r));
+                if (wet) continue;      // never out on the water (a garage band and the neon street once stood on the sea floor)
                 float lo2 = float.MaxValue, hi2 = float.MinValue;
                 for (int j = 0; j < 9; j++) { float h = world.HeightAt(new Vec2(q.x + (j % 3 - 1) * r, q.y + (j / 3 - 1) * r)); lo2 = Mathf.Min(lo2, h); hi2 = Mathf.Max(hi2, h); }
                 if (hi2 - lo2 < bestRise) { bestRise = hi2 - lo2; best = q; }
                 if (bestRise <= rise) break;
             }
-            if (bestRise > rise * 1.8f) return null;      // nowhere flat enough near the town
+            if (bestRise > rise * 1.8f || bestRise == float.MaxValue) return null;      // nowhere flat enough near the town
             var v = V(name, lo, hi, when, G(best)); if (v == null) return null;
             var wv = GetComponent<WorldView>();
             if (wv != null)
