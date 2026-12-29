@@ -63,10 +63,10 @@ namespace Evolution.Game
             }
             if (tourAt == null) return;
             // circle the scene slowly at its own viewing distance
-            float a = (tourAngle + tourTime * 4f) * Mathf.Deg2Rad, r = tourAt.view * 0.85f;
+            float a = (tourAngle + tourTime * 4f) * Mathf.Deg2Rad, r = tourAt.view * 0.75f;
             var look = tourAt.look;
             var dr = tourAt.go.GetComponentInChildren<Driver>(); if (dr != null) look = dr.transform.position + Vector3.up * 1.2f;
-            var pos = look + new Vector3(Mathf.Cos(a) * r, tourAt.view * 0.3f, Mathf.Sin(a) * r);
+            var pos = look + new Vector3(Mathf.Cos(a) * r, tourAt.view * 0.75f, Mathf.Sin(a) * r);      // high enough to clear the houses round a scene
             pos.y = Mathf.Max(pos.y, world.HeightAt(new Vec2(pos.x, pos.z)) + 1.8f);
             var rot = Quaternion.LookRotation(look - pos);
             float k = Mathf.Clamp01(tourTime / TourGlide); k = k * k * (3f - 2f * k);

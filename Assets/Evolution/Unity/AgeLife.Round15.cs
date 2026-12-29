@@ -54,16 +54,17 @@ namespace Evolution.Game
             P(tr, PrimitiveType.Cube, Stone, new Vector3(0, 2f, 2f), new Vector3(6f, 4f, 4f));      // the mill house
             P(tr, PrimitiveType.Cube, Roof, new Vector3(0, 4.3f, 2f), new Vector3(6.4f, 0.4f, 4.4f));
             P(tr, PrimitiveType.Cube, Paint(new Color(0.08f, 0.08f, 0.08f), 0.2f), new Vector3(-1f, 1f, -0.02f), new Vector3(1.2f, 2f, 0.04f), default, false);      // the open door
-            // the leat and the wheel turning in it
-            P(tr, PrimitiveType.Cube, Paint(new Color(0.22f, 0.36f, 0.42f), 0.95f), new Vector3(3.9f, 0.15f, 2f), new Vector3(1.6f, 0.1f, 6f), default, false);
-            var wheel = new GameObject("Wheel").transform; wheel.SetParent(tr, false); wheel.localPosition = new Vector3(3.6f, 1.6f, 2f);
-            P(wheel, PrimitiveType.Cylinder, Wood, Vector3.zero, new Vector3(0.4f, 0.5f, 0.4f), new Vector3(0, 0, 90f));
+            // the leat and the wheel turning in it, on the front corner where it can be seen
+            P(tr, PrimitiveType.Cube, PondWater, new Vector3(4.5f, 0.12f, -0.6f), new Vector3(5f, 0.1f, 1.6f), default, false);
+            var wheel = new GameObject("Wheel").transform; wheel.SetParent(tr, false); wheel.localPosition = new Vector3(3.9f, 1.7f, -0.6f);
+            P(wheel, PrimitiveType.Cylinder, Wood, Vector3.zero, new Vector3(0.4f, 0.5f, 0.4f), new Vector3(90f, 0, 0));
             for (int k = 0; k < 12; k++)
             {
                 float a = k * 30f;
-                P(wheel, PrimitiveType.Cube, Planks, Quaternion.Euler(a, 0, 0) * new Vector3(0, 1.4f, 0), new Vector3(0.7f, 0.08f, 0.5f), new Vector3(a, 0, 0));      // paddles
-                P(wheel, PrimitiveType.Cube, Wood, Quaternion.Euler(a, 0, 0) * new Vector3(0, 0.75f, 0), new Vector3(0.08f, 1.5f, 0.08f), new Vector3(a, 0, 0), false);      // spokes
+                P(wheel, PrimitiveType.Cube, Planks, Quaternion.Euler(0, 0, a) * new Vector3(0, 1.5f, 0), new Vector3(0.5f, 0.1f, 0.7f), new Vector3(0, 0, a));      // paddles
+                P(wheel, PrimitiveType.Cube, Wood, Quaternion.Euler(0, 0, a) * new Vector3(0, 0.75f, 0), new Vector3(0.1f, 1.5f, 0.1f), new Vector3(0, 0, a), false);      // spokes
             }
+            for (int k = 0; k < 24; k++) { float a = k * 15f; P(wheel, PrimitiveType.Cube, Wood, Quaternion.Euler(0, 0, a) * new Vector3(0, 1.45f, 0.3f), new Vector3(0.42f, 0.08f, 0.06f), new Vector3(0, 0, a), false); }      // the rim
             // outside: the millstone on show, sacks of flour, a cart waiting
             P(tr, PrimitiveType.Cylinder, PaleStone, new Vector3(-3.6f, 0.6f, -0.5f), new Vector3(1.4f, 0.12f, 1.4f), new Vector3(0, 0, 80f));
             for (int s = 0; s < 6; s++) P(tr, PrimitiveType.Sphere, Cloth(new Color(1.05f, 1f, 0.92f)), new Vector3(-1.6f + (s % 3) * 0.6f, 0.35f + (s / 3) * 0.5f, -0.8f), new Vector3(0.55f, 0.65f, 0.45f));
@@ -71,7 +72,7 @@ namespace Evolution.Game
             if (miller != null) P(miller.transform, PrimitiveType.Sphere, Cloth(new Color(1.05f, 1f, 0.92f)), new Vector3(0, 1.75f, -0.1f), new Vector3(0.5f, 0.35f, 0.4f), default, false);      // a sack on his shoulder
             Person(tr, "Idle_Talking_Loop", new Vector3(-2.6f, 0, -2f), 30f);
             float t = 0f;
-            v.tick = dt => { t += dt; wheel.localRotation = Quaternion.Euler(t * 25f, 0, 0); };
+            v.tick = dt => { t += dt; wheel.localRotation = Quaternion.Euler(0, 0, -t * 25f); };
             v.look = L(v, new Vector3(0.5f, 1.6f, 0)); v.view = 14f;
         }
 
@@ -161,18 +162,18 @@ namespace Evolution.Game
         {
             var v = PlaceGood("Q6 the dyers' street", 3, 5, () => (tribe.fashion >= 1 || TestAll) && Day, 8f, 70f, 6f, 6f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
-            Color[] dyes = { new Color(0.75f, 0.1f, 0.12f), new Color(0.15f, 0.25f, 0.6f), new Color(0.95f, 0.7f, 0.1f), new Color(0.45f, 0.15f, 0.45f), new Color(0.25f, 0.5f, 0.25f) };
+            Color[] dyes = { new Color(1f, 0.2f, 0.18f), new Color(0.3f, 0.45f, 1f), new Color(1.1f, 0.85f, 0.2f), new Color(0.75f, 0.3f, 0.8f), new Color(0.4f, 0.8f, 0.35f) };
             for (int k = 0; k < 5; k++)
             {
                 var c = new Vector3(-4f + k * 2f, 0, 0.8f);
                 P(tr, PrimitiveType.Cylinder, Stone, c + new Vector3(0, 0.4f, 0), new Vector3(1.3f, 0.4f, 1.3f));      // the vat
-                P(tr, PrimitiveType.Cylinder, Paint(dyes[k] * 0.7f, 0.9f), c + new Vector3(0, 0.81f, 0), new Vector3(1.1f, 0.01f, 1.1f), default, false);
+                P(tr, PrimitiveType.Cylinder, Paint(dyes[k] * 0.8f, 0.9f), c + new Vector3(0, 0.81f, 0), new Vector3(1.1f, 0.01f, 1.1f), default, false);
             }
             for (int pz = 0; pz < 2; pz++)
             {
                 for (int pole = 0; pole < 2; pole++) P(tr, PrimitiveType.Cylinder, Wood, new Vector3(pole == 0 ? -5.2f : 5.2f, 1.3f, 2.6f + pz * 1.4f), new Vector3(0.1f, 1.3f, 0.1f));
                 P(tr, PrimitiveType.Cylinder, Wood, new Vector3(0, 2.55f, 2.6f + pz * 1.4f), new Vector3(0.06f, 5.2f, 0.06f), new Vector3(0, 0, 90f), false);
-                for (int c = 0; c < 6; c++) P(tr, PrimitiveType.Cube, Cloth(dyes[(c + pz * 2) % dyes.Length]), new Vector3(-4.4f + c * 1.75f, 1.75f, 2.6f + pz * 1.4f), new Vector3(1.5f, 1.6f, 0.03f), default, false);      // cloth drying
+                for (int c = 0; c < 6; c++) P(tr, PrimitiveType.Cube, Paint(dyes[(c + pz * 2) % dyes.Length], 0.3f), new Vector3(-4.4f + c * 1.75f, 1.75f, 2.6f + pz * 1.4f), new Vector3(1.5f, 1.6f, 0.03f), default, false);      // cloth drying
             }
             Person(tr, "Idle_Loop", new Vector3(-3f, 0, -0.2f), 0f);
             var w = Person(tr, "Idle_Loop", new Vector3(1f, 0, -0.2f), 0f);
@@ -185,7 +186,7 @@ namespace Evolution.Game
         {
             var v = PlaceGood("Q7 the hatter's window", 4, 6, () => (tribe.fashion >= 2 || TestAll) && Day, 6f, 60f, 5f, 5f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
-            P(tr, PrimitiveType.Cube, Paint(new Color(0.18f, 0.28f, 0.22f), 0.5f), new Vector3(0, 2f, 1.2f), new Vector3(6f, 4f, 2.4f));      // the shop, painted green
+            P(tr, PrimitiveType.Cube, Paint(new Color(0.3f, 0.5f, 0.36f), 0.5f), new Vector3(0, 2f, 1.2f), new Vector3(6f, 4f, 2.4f));      // the shop, painted green
             P(tr, PrimitiveType.Cube, Paint(new Color(0.85f, 0.8f, 0.6f), 0.8f), new Vector3(0.6f, 1.6f, -0.02f), new Vector3(3.4f, 1.8f, 0.04f), default, false);      // the window, lit inside
             P(tr, PrimitiveType.Cube, Metal(new Color(1.1f, 0.85f, 0.4f)), new Vector3(0, 3.4f, -0.05f), new Vector3(4.5f, 0.45f, 0.05f), default, false);      // the gilt sign
             P(tr, PrimitiveType.Cube, Wood, new Vector3(-2.2f, 1.1f, -0.03f), new Vector3(0.9f, 2.2f, 0.05f), default, false);      // the door
@@ -285,7 +286,7 @@ namespace Evolution.Game
 
         void FountainSquare()
         {
-            var v = PlaceGood("Q10 the fountain square", 4, 10, () => tribe.park >= 1 || TestAll, 4f, 50f, 9f, 9f, 2.5f); if (v == null) return;
+            var v = PlaceGood("Q10 the fountain square", 4, 10, () => tribe.park >= 1 || TestAll, 4f, 60f, 9f, 13f, 2.5f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
             P(tr, PrimitiveType.Cylinder, PaleStone, new Vector3(0, 0.03f, 0), new Vector3(16f, 0.03f, 16f), default, false);      // the paving
             P(tr, PrimitiveType.Cylinder, PaleStone, new Vector3(0, 0.35f, 0), new Vector3(5f, 0.35f, 5f));      // the basin
@@ -327,7 +328,7 @@ namespace Evolution.Game
 
         void BoatingPond()
         {
-            var v = PlaceGood("Q11 rowing boats on the park pond", 5, 10, () => (tribe.park >= 2 || TestAll) && Day && Dry, 20f, 140f, 12f, 12f, 2.5f); if (v == null) return;
+            var v = PlaceGood("Q11 rowing boats on the park pond", 5, 10, () => (tribe.park >= 2 || TestAll) && Day && Dry, 20f, 200f, 12f, 11f, 4f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
             P(tr, PrimitiveType.Cylinder, StructureVisuals.Mat("dirt", 2f, new Color(0.75f, 0.68f, 0.55f)), new Vector3(0, 0.02f, 0), new Vector3(20f, 0.02f, 15f), default, false);      // the gravel walk round it
             P(tr, PrimitiveType.Cylinder, Stone, new Vector3(0, 0.06f, 0), new Vector3(17f, 0.06f, 12f), default, false);      // the stone rim
