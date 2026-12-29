@@ -188,7 +188,7 @@ namespace Evolution.Game
         void ConcertHall()
         {
             var v = PlaceGood("Z7 the concert hall orchestra", 5, 8, () => tribe.music >= 3 || TestAll, 20f, 140f, 11f, 10f, 3.5f); if (v == null || !Footprint(v, 10f, 9f)) return;
-            FaceFront(v); var tr = v.go.transform;
+            Paved(v, 12f); FaceFront(v); var tr = v.go.transform;
             // a hall cut open at the front: back and side walls, a ceiling, a gilt stage
             var wall = Paint(new Color(0.65f, 0.18f, 0.16f), 0.4f); var gilt = Metal(new Color(1.1f, 0.85f, 0.4f));
             P(tr, PrimitiveType.Cube, Whitewash, new Vector3(0, 4f, 8f), new Vector3(18f, 8f, 0.4f));
@@ -223,7 +223,7 @@ namespace Evolution.Game
         void Disco()
         {
             var v = PlaceGood("Z8 the disco", 7, 9, () => (tribe.music >= 4 && (Night || H > 21f)) || TestAll, 15f, 120f, 9f, 8f, 3.5f); if (v == null || !Footprint(v, 8f, 7f)) return;
-            FaceFront(v); var tr = v.go.transform;
+            Paved(v, 9f); FaceFront(v); var tr = v.go.transform;
             var black = Paint(new Color(0.06f, 0.06f, 0.08f), 0.6f);
             P(tr, PrimitiveType.Cube, black, new Vector3(0, 3f, 5f), new Vector3(14f, 6f, 0.3f));
             for (int s = 0; s < 2; s++) P(tr, PrimitiveType.Cube, black, new Vector3(s == 0 ? -7f : 7f, 3f, 1.5f), new Vector3(0.3f, 6f, 7f));

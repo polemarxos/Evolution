@@ -27,6 +27,9 @@ namespace Evolution.Game
             }
         }
 
+        /// <summary>Indoor and paved scenes: no grass growing through the floor.</summary>
+        void Paved(Vig v, float r) { GetComponent<WorldView>()?.ClearGroundCover(new Vec2(v.at.x, v.at.z), r); }
+
         static Material TeamCloth(int id) => Cloth(Banner[(id + 3) % Banner.Length]);
 
         // ------------------------------------------------------------ the late ages
@@ -163,7 +166,7 @@ namespace Evolution.Game
         void Stadium()
         {
             var v = PlaceGood("P6 the stadium on match day", 6, 10, () => (tribe.league >= 2 && sim.MatchDay(tribe)) || TestAll, 40f, 220f, 22f, 20f, 5f); if (v == null || !Footprint(v, 22f, 16f)) return;
-            FaceFront(v); var tr = v.go.transform;
+            Paved(v, 24f); FaceFront(v); var tr = v.go.transform;
             var grass = Paint(new Color(0.25f, 0.55f, 0.22f), 0.2f); var line = Paint(new Color(1.15f, 1.15f, 1.15f), 0.2f);
             P(tr, PrimitiveType.Cube, grass, new Vector3(0, 0.03f, 0), new Vector3(30f, 0.06f, 20f), default, false);
             P(tr, PrimitiveType.Cube, line, new Vector3(0, 0.07f, 0), new Vector3(0.12f, 0.01f, 20f), default, false);
@@ -258,7 +261,7 @@ namespace Evolution.Game
         void Detectives()
         {
             var v = PlaceGood("P9 detectives at the scene", 5, 10, () => tribe.watch >= 3 && sim.RobberyNow(tribe) || TestAll, 6f, 60f, 6f, 6f); if (v == null) return;
-            FaceFront(v); var tr = v.go.transform;
+            Paved(v, 7f); FaceFront(v); var tr = v.go.transform;
             P(tr, PrimitiveType.Cube, Brick, new Vector3(0, 2f, 2f), new Vector3(8f, 4f, 1f));      // the shop that was robbed
             P(tr, PrimitiveType.Cube, Paint(new Color(0.1f, 0.1f, 0.12f), 0.9f), new Vector3(0, 1.4f, 1.48f), new Vector3(3f, 1.8f, 0.04f), default, false);      // the smashed window
             for (int g = 0; g < 10; g++) P(tr, PrimitiveType.Cube, Paint(new Color(0.75f, 0.85f, 0.9f), 0.95f), new Vector3(-1.2f + g * 0.27f, 0.02f, 0.9f - (g % 3) * 0.25f), new Vector3(0.15f, 0.01f, 0.1f), new Vector3(0, g * 33f, 0), false);      // glass on the pavement
@@ -281,7 +284,7 @@ namespace Evolution.Game
         void CourtTrial()
         {
             var v = PlaceGood("P10 a trial in the courtroom", 4, 10, () => (Day && Wd != 6) || TestAll, 10f, 80f, 7f, 7f, 3f); if (v == null) return;
-            FaceFront(v); var tr = v.go.transform;
+            Paved(v, 8f); FaceFront(v); var tr = v.go.transform;
             var panel = Wood; var dark = StructureVisuals.Mat("rough_wood", 0.8f, new Color(0.45f, 0.32f, 0.22f));
             P(tr, PrimitiveType.Cube, Whitewash, new Vector3(0, 2.5f, 4f), new Vector3(10f, 5f, 0.3f));
             for (int s = 0; s < 2; s++) P(tr, PrimitiveType.Cube, Whitewash, new Vector3(s == 0 ? -5f : 5f, 2.5f, 1f), new Vector3(0.3f, 5f, 6f));

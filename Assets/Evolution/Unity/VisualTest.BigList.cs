@@ -955,7 +955,8 @@ namespace Evolution.Game
             {
                 AgeLife.TestAll = true;
                 var al = AgeLife.Instance; AgeLife.Vig sv = null;
-                if (al != null) foreach (var v in al.Scenes) if (v != null && v.go != null && v.go.activeInHierarchy && v.go.GetComponent<TownWeather>() != null && (v.name.StartsWith("Z") || v.name.StartsWith("Q") || v.name.StartsWith("Y")) && v.go.GetComponentInChildren<ExtraClip>() != null) { sv = v; break; }
+                if (al != null) foreach (var want in new[] { "Q12", "Q10", "Z1 ", "Z14", "Q7 ", "Y19", "P2 " }) { foreach (var v in al.Scenes) if (v != null && v.go != null && v.name.StartsWith(want)) { sv = v; break; } if (sv != null) break; }
+                if (sv != null) { sv.go.SetActive(true); if (sv.go.GetComponent<TownWeather>() == null) log.AppendLine("76: no TownWeather on " + sv.name); }
                 if (sv != null)
                 {
                     Vector3 dir = new Vector3(-0.62f, 0f, -0.78f), from = sv.look - dir * sv.view * 0.6f + Vector3.up * sv.view * 0.3f;

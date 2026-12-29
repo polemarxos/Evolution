@@ -79,7 +79,7 @@ namespace Evolution.Game
         void FactoryFloor()
         {
             var v = PlaceGood("Q3 the factory floor", 5, 6, () => tribe.jobs >= 3 || TestAll, 15f, 120f, 10f, 9f, 3.5f); if (v == null || !Footprint(v, 9f, 7f)) return;
-            FaceFront(v); var tr = v.go.transform;
+            Paved(v, 12f); FaceFront(v); var tr = v.go.transform;
             // a shed cut open at the front: back wall with tall windows, saw-tooth roof
             P(tr, PrimitiveType.Cube, Brick, new Vector3(0, 3f, 5f), new Vector3(16f, 6f, 0.4f));
             for (int w = 0; w < 5; w++) P(tr, PrimitiveType.Cube, Paint(new Color(0.55f, 0.62f, 0.6f), 0.9f), new Vector3(-6f + w * 3f, 3.5f, 4.78f), new Vector3(1.6f, 2.6f, 0.03f), default, false);
@@ -113,7 +113,7 @@ namespace Evolution.Game
         void Office()
         {
             var v = PlaceGood("Q4 clerks in the office", 6, 7, () => (tribe.jobs >= 4 || TestAll) && Day && Wd != 6, 10f, 90f, 7f, 7f, 3f); if (v == null) return;
-            FaceFront(v); var tr = v.go.transform;
+            Paved(v, 8f); FaceFront(v); var tr = v.go.transform;
             P(tr, PrimitiveType.Cube, Paint(new Color(0.75f, 0.7f, 0.55f), 0.3f), new Vector3(0, 1.75f, 3.5f), new Vector3(10f, 3.5f, 0.3f));
             for (int s = 0; s < 2; s++) P(tr, PrimitiveType.Cube, Paint(new Color(0.75f, 0.7f, 0.55f), 0.3f), new Vector3(s == 0 ? -5f : 5f, 1.75f, 1f), new Vector3(0.3f, 3.5f, 5f));
             P(tr, PrimitiveType.Cube, Planks, new Vector3(0, 0.02f, 1f), new Vector3(10f, 0.04f, 5f), default, false);
@@ -135,7 +135,7 @@ namespace Evolution.Game
         void Screens()
         {
             var v = PlaceGood("Q5 rows of screens", 8, 10, () => tribe.jobs >= 5 || TestAll, 10f, 90f, 8f, 8f, 3f); if (v == null) return;
-            FaceFront(v); var tr = v.go.transform;
+            Paved(v, 9f); FaceFront(v); var tr = v.go.transform;
             var white = Paint(new Color(0.95f, 0.96f, 0.98f), 0.4f);
             P(tr, PrimitiveType.Cube, Paint(new Color(0.85f, 0.87f, 0.9f), 0.5f), new Vector3(0, 0.02f, 1f), new Vector3(12f, 0.04f, 6f), default, false);
             P(tr, PrimitiveType.Cube, Paint(new Color(0.55f, 0.65f, 0.75f), 0.95f), new Vector3(0, 2f, 4f), new Vector3(12f, 4f, 0.1f));      // a glass wall
@@ -237,7 +237,7 @@ namespace Evolution.Game
         void FashionShow()
         {
             var v = PlaceGood("Q9 the fashion show", 7, 10, () => tribe.fashion >= 4 && (H > 18f || Night) || TestAll, 10f, 100f, 9f, 8f, 3f); if (v == null) return;
-            FaceFront(v); var tr = v.go.transform;
+            Paved(v, 10f); FaceFront(v); var tr = v.go.transform;
             var black = Paint(new Color(0.06f, 0.06f, 0.07f), 0.6f);
             P(tr, PrimitiveType.Cube, black, new Vector3(0, 0.4f, 0), new Vector3(2.2f, 0.8f, 12f));      // the runway
             var edge = GlowMat(new Color(1f, 0.95f, 0.9f), 2.5f);
@@ -287,7 +287,7 @@ namespace Evolution.Game
         void FountainSquare()
         {
             var v = PlaceGood("Q10 the fountain square", 4, 10, () => tribe.park >= 1 || TestAll, 4f, 60f, 9f, 13f, 2.5f); if (v == null) return;
-            FaceFront(v); var tr = v.go.transform;
+            Paved(v, 10f); FaceFront(v); var tr = v.go.transform;
             P(tr, PrimitiveType.Cylinder, PaleStone, new Vector3(0, 0.03f, 0), new Vector3(16f, 0.03f, 16f), default, false);      // the paving
             P(tr, PrimitiveType.Cylinder, PaleStone, new Vector3(0, 0.35f, 0), new Vector3(5f, 0.35f, 5f));      // the basin
             P(tr, PrimitiveType.Cylinder, PondWater, new Vector3(0, 0.66f, 0), new Vector3(4.5f, 0.01f, 4.5f), default, false);
