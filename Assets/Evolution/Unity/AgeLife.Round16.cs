@@ -438,6 +438,9 @@ namespace Evolution.Game
             Blossomed++;
         }
 
+        static Material poolMat;
+        static Material PoolMat(Color c) { if (poolMat == null) { poolMat = new Material(Shader.Find("Evolution/Glow")) { name = "NightPool" }; poolMat.SetColor("_Color", c * 0.5f); poolMat.SetFloat("_Intensity", 0.35f); } return poolMat; }
+
         void BuildNight()
         {
             night = new GameObject("Night"); night.transform.SetParent(transform, false);
@@ -457,8 +460,11 @@ namespace Evolution.Game
                 var bulb = GameObject.CreatePrimitive(era <= 3 ? PrimitiveType.Sphere : PrimitiveType.Cube); Destroy(bulb.GetComponent<Collider>());
                 bulb.transform.SetParent(night.transform, true); bulb.transform.position = at + Vector3.up * 3.3f; bulb.transform.localScale = era <= 3 ? Vector3.one * 0.35f : new Vector3(0.3f, 0.4f, 0.3f);
                 bulb.GetComponent<Renderer>().sharedMaterial = glowM;
-                var l = new GameObject("Lamp").AddComponent<Light>(); l.transform.SetParent(night.transform, true); l.transform.position = at + Vector3.up * 3.1f;
-                l.type = LightType.Point; l.range = era <= 3 ? 8f : 12f; l.intensity = era <= 3 ? 1.4f : 1.8f; l.color = warm;
+                // no real light: a town at night has a hundred and more of these, and that many point lights stalled the
+                // frame (the test machines took a quarter of an hour a shot). A faint pool of light on the ground instead.
+                var pool = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(pool.GetComponent<Collider>());
+                pool.transform.SetParent(night.transform, true); pool.transform.position = at + Vector3.up * 0.03f; pool.transform.localScale = new Vector3(5f, 0.005f, 5f);
+                var pr = pool.GetComponent<Renderer>(); pr.sharedMaterial = PoolMat(warm); pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             Lit++;
         }

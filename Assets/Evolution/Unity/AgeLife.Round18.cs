@@ -127,7 +127,7 @@ namespace Evolution.Game
             var v = V("N6 the flood in the streets", 3, 10, () => sim.FloodNow(tribe) || TestAll, G(centre), 300f); if (v == null) return;
             var path = Street(157); ClearPath(path);
             // muddy water over the street, a hand deep at the sides and waist deep in the middle
-            var water = Paint(new Color(0.42f, 0.36f, 0.25f), 0.95f);
+            var water = Paint(new Color(0.62f, 0.55f, 0.4f), 0.9f);
             var tr = v.go.transform;
             for (int k = 0; k + 1 < path.Count && k < 14; k++)
             {

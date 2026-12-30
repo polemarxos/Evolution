@@ -875,7 +875,9 @@ namespace Evolution.Game
                 // things that move along a street: look at where they are now
                 var dr = v.go.GetComponentInChildren<Driver>(); if (dr != null) { look = dr.transform.position + Vector3.up * 1.2f; var fw = dr.transform.forward; fw.y = 0f; if (fw.sqrMagnitude > 0.01f) dir = fw.normalized; }      // street scenes: from behind, along the street (from the side we saw walls)
                 if (float.IsNaN(look.x + look.y + look.z) || Mathf.Abs(look.x) > 1e5f || Mathf.Abs(look.z) > 1e5f) { names.AppendLine($"  {v.name}: bad position {look}"); continue; }
-                Vector3 from = look - dir * v.view * 0.6f + Vector3.up * v.view * 0.25f;
+                // in the tall cities of the later ages, look down from higher up (lower, the scenes were hidden behind towers)
+                float upK = AgeLife.Instance != null && AgeLife.Instance.Town != null && AgeLife.Instance.Town.era >= Era.Information ? 0.6f : 0.25f;
+                Vector3 from = look - dir * v.view * 0.6f + Vector3.up * v.view * upK;
                 // up out of the grass, and over any rise of the ground between the camera and the scene
                 from.y = Mathf.Max(from.y, world.HeightAt(new Vec2(from.x, from.z)) + 1.8f);
                 for (int up = 0; up < 10; up++)
