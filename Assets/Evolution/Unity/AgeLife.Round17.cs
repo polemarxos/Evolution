@@ -268,7 +268,7 @@ namespace Evolution.Game
             P(tr, PrimitiveType.Cube, Paint(new Color(0.15f, 0.12f, 0.1f), 0.3f), new Vector3(0, 1.55f, 0.01f), new Vector3(0.5f, 0.45f, 0.02f), default, false);      // the niche
             P(tr, PrimitiveType.Sphere, GlowMat(new Color(1f, 0.7f, 0.3f), 3f), new Vector3(0, 1.4f, 0.03f), Vector3.one * 0.08f, default, false);      // the lamp
             for (int f = 0; f < 5; f++) P(tr, PrimitiveType.Sphere, Paint(Banner[f % Banner.Length], 0.3f), new Vector3(-0.3f + f * 0.15f, 0.08f, -0.2f), Vector3.one * 0.12f, default, false);      // flowers at the foot
-            Person(tr, "Kneeling_Loop", new Vector3(0, 0, -0.8f), 0f);
+            Person(tr, "Kneeling_Loop", new Vector3(0.9f, 0, -0.6f), -35f);      // kneeling to one side, so the shrine shows
             Person(tr, "Walk_Loop", new Vector3(2.5f, 0, -2f), 270f, true);
             v.look = L(v, new Vector3(0, 1f, 0)); v.view = 5f;
         }
