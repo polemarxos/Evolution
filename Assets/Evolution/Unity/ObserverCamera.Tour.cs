@@ -67,6 +67,7 @@ namespace Evolution.Game
             var look = tourAt.look;
             var dr = tourAt.go.GetComponentInChildren<Driver>(); if (dr != null) look = dr.transform.position + Vector3.up * 1.2f;
             var pos = look + new Vector3(Mathf.Cos(a) * r, tourAt.view * 0.5f, Mathf.Sin(a) * r);      // high enough to clear the houses round a scene
+            if (dr != null) { var fw = dr.transform.forward; fw.y = 0f; if (fw.sqrMagnitude > 0.01f) pos = look - fw.normalized * tourAt.view * 0.8f + Vector3.up * tourAt.view * 0.4f; }      // street scenes: behind them, along the street
             pos.y = Mathf.Max(pos.y, world.HeightAt(new Vec2(pos.x, pos.z)) + 1.8f);
             var rot = Quaternion.LookRotation(look - pos);
             float k = Mathf.Clamp01(tourTime / TourGlide); k = k * k * (3f - 2f * k);

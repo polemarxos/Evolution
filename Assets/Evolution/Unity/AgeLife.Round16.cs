@@ -22,7 +22,7 @@ namespace Evolution.Game
         {
             foreach (var v in vigs)
             {
-                if (v?.go == null || v.name.Length < 2 || "RSTUVWXYZQPO".IndexOf(v.name[0]) < 0 || !char.IsDigit(v.name[1])) continue;
+                if (v?.go == null || v.name.Length < 2 || "RSTUVWXYZQPON".IndexOf(v.name[0]) < 0 || !char.IsDigit(v.name[1])) continue;
                 if (v.go.GetComponent<TownWeather>() == null) v.go.AddComponent<TownWeather>().Init(world, Roof, era);
             }
         }
@@ -360,7 +360,8 @@ namespace Evolution.Game
     /// umbrellas over the people standing about. Built once, the first time it's needed, then switched on and off.</summary>
     public class TownWeather : MonoBehaviour
     {
-        World world; Material roof; GameObject snow, rain, night; float check; int era;
+        World world; Material roof; GameObject snow, rain, night, leaves, blossom; float check; int era;
+        public static bool ForceAutumn, ForceSpring; public static int Leafed, Blossomed;
         public static int Lit;
         static Material snowMat, puddleMat;
         public static int Snowed, Rained;
@@ -374,6 +375,13 @@ namespace Evolution.Game
             if (wantRain && rain == null) BuildRain();
             if (snow != null) snow.SetActive(wantSnow);
             if (rain != null) rain.SetActive(wantRain);
+            // round eighteen: the season on the scene (fallen leaves in autumn, blossom in spring)
+            int doy = world.DayOfYear;
+            bool autumn = doy >= 255 && doy <= 330 && !wantSnow, spring = doy >= 80 && doy <= 140;
+            if ((autumn || ForceAutumn) && leaves == null) BuildLeaves();
+            if ((spring || ForceSpring) && blossom == null) BuildBlossom();
+            if (leaves != null) leaves.SetActive(autumn || ForceAutumn);
+            if (blossom != null) blossom.SetActive(spring || ForceSpring);
             // round seventeen: after dark the scene gets its lamps (a torch, a lantern, gas or electric by the age)
             bool dark = world.HourOfDay < 5.8f || world.HourOfDay > 19.6f || ForceNight;
             if (dark && night == null) BuildNight();
@@ -381,6 +389,54 @@ namespace Evolution.Game
         }
         /// <summary>For the visual test: the night lamps on whatever the hour.</summary>
         public static bool ForceNight;
+
+        Bounds SceneBounds()
+        {
+            var b = new Bounds(transform.position, Vector3.one);
+            foreach (var r in GetComponentsInChildren<Renderer>(true)) if (r.bounds.size.magnitude < 60f) b.Encapsulate(r.bounds);
+            return b;
+        }
+
+        /// <summary>Autumn: drifts of fallen leaves in orange, red and brown round the scene.</summary>
+        void BuildLeaves()
+        {
+            leaves = new GameObject("Leaves"); leaves.transform.SetParent(transform, false);
+            var b = SceneBounds(); float hx = Mathf.Clamp(b.extents.x + 2f, 3f, 16f), hz = Mathf.Clamp(b.extents.z + 2f, 3f, 16f);
+            Color[] cols = { new Color(0.85f, 0.42f, 0.1f), new Color(0.7f, 0.2f, 0.08f), new Color(0.55f, 0.35f, 0.15f), new Color(0.9f, 0.65f, 0.15f) };
+            var mats = new Material[cols.Length]; for (int i = 0; i < cols.Length; i++) mats[i] = StructureVisuals.Mat("clay_plaster", 2f, cols[i]);
+            var rnd = new System.Random(GetInstanceID());
+            for (int k = 0; k < 90; k++)
+            {
+                var at = b.center + new Vector3(((float)rnd.NextDouble() * 2f - 1f) * hx, 0, ((float)rnd.NextDouble() * 2f - 1f) * hz);
+                at.y = world.HeightAt(new Vec2(at.x, at.z)) + 0.02f;
+                var l = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(l.GetComponent<Collider>());
+                l.transform.SetParent(leaves.transform, true); l.transform.position = at; l.transform.rotation = Quaternion.Euler(0, (float)rnd.NextDouble() * 360f, 0);
+                l.transform.localScale = new Vector3(0.14f, 0.01f, 0.1f);
+                var r = l.GetComponent<Renderer>(); r.sharedMaterial = mats[k % mats.Length]; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            Leafed++;
+        }
+
+        /// <summary>Spring: pink and white blossom over the scene's leafy crowns and bushes, and petals on the ground.</summary>
+        void BuildBlossom()
+        {
+            blossom = new GameObject("Blossom"); blossom.transform.SetParent(transform, false);
+            var pink = StructureVisuals.Mat("clay_plaster", 2f, new Color(1.1f, 0.75f, 0.85f)); var white = StructureVisuals.Mat("clay_plaster", 2f, new Color(1.15f, 1.12f, 1.1f));
+            var rnd = new System.Random(GetInstanceID() + 7); int n = 0;
+            foreach (var r in GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (n > 160 || r.sharedMaterial == null || !r.sharedMaterial.name.Contains("Leaf") || r.transform.IsChildOf(blossom.transform)) continue;
+                var bb = r.bounds;
+                for (int k = 0; k < 3; k++)
+                {
+                    var at = bb.center + new Vector3(((float)rnd.NextDouble() - 0.5f) * bb.size.x, bb.extents.y * 0.6f, ((float)rnd.NextDouble() - 0.5f) * bb.size.z);
+                    var f = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(f.GetComponent<Collider>());
+                    f.transform.SetParent(blossom.transform, true); f.transform.position = at; f.transform.localScale = Vector3.one * 0.14f;
+                    var fr = f.GetComponent<Renderer>(); fr.sharedMaterial = k % 2 == 0 ? pink : white; fr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; n++;
+                }
+            }
+            Blossomed++;
+        }
 
         void BuildNight()
         {

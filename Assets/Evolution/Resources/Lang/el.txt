@@ -2766,3 +2766,27 @@ The cathedral of {0} is finished at last, after three lifetimes of building. Its
 Among the glass towers of {0} someone built a small white chapel, open to anyone who wants a quiet minute.	Ανάμεσα στους γυάλινους πύργους της φυλής {0} κάποιος έχτισε ένα μικρό λευκό εκκλησάκι, ανοιχτό σε όποιον θέλει ένα λεπτό ησυχίας.
 {0} raised a memorial to those who did not come back from the wars. Every name is cut into the stone.	Η φυλή {0} έστησε μνημείο για όσους δεν γύρισαν από τους πολέμους. Κάθε όνομα είναι χαραγμένο στην πέτρα.
 {0} and {1} signed a peace treaty. Church bells rang in both towns, and the soldiers came home.	Η φυλή {0} και η φυλή {1} υπέγραψαν συνθήκη ειρήνης. Οι καμπάνες χτύπησαν και στις δύο πόλεις, κι οι στρατιώτες γύρισαν σπίτι.
+the steam carriage in the square	η ατμάμαξα στην πλατεία
+the first car behind its red flag	το πρώτο αυτοκίνητο πίσω από την κόκκινη σημαία
+the flying machine's first hop	το πρώτο πήδημα της ιπτάμενης μηχανής
+the town hearing the first radio	η πόλη ακούει το πρώτο ραδιόφωνο
+the science fair	η έκθεση επιστήμης
+the flood in the streets	η πλημμύρα στους δρόμους
+digging in the rubble after the quake	σκάβουν στα ερείπια μετά τον σεισμό
+rebuilding after the disaster	ξαναχτίζουν μετά την καταστροφή
+the astronauts' parade	η παρέλαση των αστροναυτών
+the rocket works	το εργοστάσιο πυραύλων
+the space museum	το μουσείο του διαστήματος
+children launching model rockets	παιδιά εκτοξεύουν μοντέλα πυραύλων
+Town map	Χάρτης πόλης
+Fly close to a town of the bronze age or later to see its map.	Πέτα κοντά σε μια πόλη της εποχής του χαλκού ή αργότερα για να δεις τον χάρτη της.
+Point at a place to see what it is. Click to fly there. Big dots: going on now.	Δείξε ένα μέρος για να δεις τι είναι. Πάτα για να πετάξεις εκεί. Μεγάλες τελείες: γίνεται τώρα.
+An engineer of {0} drove a steam carriage through the square. It hissed, it shook, it went as fast as a walking man, and the whole town followed it.	Ένας μηχανικός της φυλής {0} οδήγησε μια ατμάμαξα στην πλατεία. Σφύριζε, τρανταζόταν, πήγαινε όσο γρήγορα περπατά ένας άνθρωπος, κι όλη η πόλη την ακολουθούσε.
+The first motor car in {0} coughed into life in the square. A man walked in front of it with a red flag, as the new law said.	Το πρώτο αυτοκίνητο της φυλής {0} πήρε μπρος βήχοντας στην πλατεία. Ένας άντρας περπατούσε μπροστά του με κόκκινη σημαία, όπως όριζε ο νέος νόμος.
+Over the fields of {0} a flying machine of wood and canvas left the ground for twelve seconds. The crowd threw their hats in the air.	Πάνω από τα χωράφια της φυλής {0} μια ιπτάμενη μηχανή από ξύλο και πανί σηκώθηκε από το έδαφος για δώδεκα δευτερόλεπτα. Ο κόσμος πέταξε τα καπέλα του στον αέρα.
+The whole of {0} stood round a loudspeaker in the square and heard a voice from a city two hundred miles away.	Όλη η φυλή {0} στάθηκε γύρω από ένα μεγάφωνο στην πλατεία κι άκουσε μια φωνή από μια πόλη τριακόσια χιλιόμετρα μακριά.
+The river burst its banks and ran through the streets of {0}. People rowed boats down the main street and carried the old ones out on their backs.	Το ποτάμι βγήκε από την κοίτη του και κύλησε στους δρόμους της φυλής {0}. Ο κόσμος κωπηλατούσε στον κεντρικό δρόμο και κουβαλούσε τους γέρους στην πλάτη.
+The quake brought houses down in {0}. Neighbours dug in the rubble with their hands, and from the morning the rescue teams came.	Ο σεισμός γκρέμισε σπίτια στη φυλή {0}. Οι γείτονες έσκαβαν στα ερείπια με τα χέρια, κι από το πρωί ήρθαν τα σωστικά συνεργεία.
+{0} builds rockets now, in a works the size of a cathedral. Every child in town has a cardboard one.	Η φυλή {0} φτιάχνει πια πυραύλους, σε ένα εργοστάσιο μεγάλο σαν καθεδρικός. Κάθε παιδί στην πόλη έχει έναν από χαρτόνι.
+The astronauts of {0} came home and rode through the town in an open car, waving, under a snow of paper.	Οι αστροναύτες της φυλής {0} γύρισαν σπίτι και διέσχισαν την πόλη σε ανοιχτό αυτοκίνητο, χαιρετώντας, κάτω από ένα χιόνι από χαρτάκια.
+{0} opened a museum of the space age, with a real rocket standing outside it, taller than the church.	Η φυλή {0} άνοιξε μουσείο της διαστημικής εποχής, μ' έναν αληθινό πύραυλο να στέκεται απ' έξω, ψηλότερο από την εκκλησία.

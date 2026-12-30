@@ -832,6 +832,7 @@ namespace Evolution.Game
         IEnumerator AgeGrid(EvolutionGame g, Camera cam, string tag, int lo, int hi, int maxTiles = 12, string only = null)
         {
             var world = g.Sim.world;
+            if (skipping) { log.AppendLine($"agelife {tag}: left to the other machine"); yield break; }      // nothing to draw: don't spend minutes going round the scenes
             AgeLife.TestAll = true;
             // wait for AgeLife to rebuild for this age (it checks once a second)
             for (int w = 0; w < 30; w++)
@@ -849,7 +850,7 @@ namespace Evolution.Game
             var al = AgeLife.Instance;
             if (al == null || al.Scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes (built {AgeLife.Built})"); AgeLife.TestAll = false; yield break; }
             // only the scenes new in this age (the older ones were seen in the grids before)
-            var scenes = al.Scenes.Where(v => ((v.lo >= lo && v.lo <= hi) || (only == "S" && lo >= 7 && v.name.StartsWith("S22")) || ((only == "T" || only == "U" || only == "V" || only == "W" || only == "X" || only == "Y" || only == "Z" || only == "Q" || only == "P" || only == "O") && v.hi >= lo && v.lo <= hi)) && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") && !v.name.StartsWith("S") && !v.name.StartsWith("T") && !v.name.StartsWith("U") && !v.name.StartsWith("V") && !v.name.StartsWith("W") && !v.name.StartsWith("X") && !v.name.StartsWith("Y") && !v.name.StartsWith("Z") && !v.name.StartsWith("Q") && !(v.name.Length > 1 && (v.name[0] == 'P' || v.name[0] == 'O') && char.IsDigit(v.name[1])) : v.name.StartsWith(only))).ToList();
+            var scenes = al.Scenes.Where(v => ((v.lo >= lo && v.lo <= hi) || (only == "S" && lo >= 7 && v.name.StartsWith("S22")) || ((only == "T" || only == "U" || only == "V" || only == "W" || only == "X" || only == "Y" || only == "Z" || only == "Q" || only == "P" || only == "O" || only == "N") && v.hi >= lo && v.lo <= hi)) && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") && !v.name.StartsWith("S") && !v.name.StartsWith("T") && !v.name.StartsWith("U") && !v.name.StartsWith("V") && !v.name.StartsWith("W") && !v.name.StartsWith("X") && !v.name.StartsWith("Y") && !v.name.StartsWith("Z") && !v.name.StartsWith("Q") && !(v.name.Length > 1 && (v.name[0] == 'P' || v.name[0] == 'O' || v.name[0] == 'N') && char.IsDigit(v.name[1])) : v.name.StartsWith(only))).ToList();
             if (scenes.Count > maxTiles) scenes = scenes.GetRange(0, maxTiles);
             if (scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes of ages {lo}-{hi} (built {AgeLife.Built})"); AgeLife.TestAll = false; cam.fieldOfView = fov0; yield break; }
             const int tw = 480, th = 270, cols = 5;
@@ -872,7 +873,7 @@ namespace Evolution.Game
                 // from the south-east, at the scene's own viewing distance
                 Vector3 look = v.look, dir = new Vector3(-0.62f, 0f, -0.78f);
                 // things that move along a street: look at where they are now
-                var dr = v.go.GetComponentInChildren<Driver>(); if (dr != null) look = dr.transform.position + Vector3.up * 1.2f;
+                var dr = v.go.GetComponentInChildren<Driver>(); if (dr != null) { look = dr.transform.position + Vector3.up * 1.2f; var fw = dr.transform.forward; fw.y = 0f; if (fw.sqrMagnitude > 0.01f) dir = fw.normalized; }      // street scenes: from behind, along the street (from the side we saw walls)
                 if (float.IsNaN(look.x + look.y + look.z) || Mathf.Abs(look.x) > 1e5f || Mathf.Abs(look.z) > 1e5f) { names.AppendLine($"  {v.name}: bad position {look}"); continue; }
                 Vector3 from = look - dir * v.view * 0.6f + Vector3.up * v.view * 0.25f;
                 // up out of the grass, and over any rise of the ground between the camera and the scene
@@ -974,7 +975,7 @@ namespace Evolution.Game
             // round seventeen: lamps after dark on a scene, who's who, and the documentary cutting to town life
             {
                 AgeLife.TestAll = true; var al = AgeLife.Instance; AgeLife.Vig nv = null;
-                if (al != null) foreach (var pick in new[] { "O8 ", "Q10", "Q7 ", "Z11", "O5 " }) { foreach (var v in al.Scenes) if (v != null && v.go != null && v.name.StartsWith(pick)) { nv = v; break; } if (nv != null) break; }
+                if (al != null) foreach (var pick in new[] { "Q12", "Q10", "O8 ", "Q7 ", "Z11", "O5 " }) { foreach (var v in al.Scenes) if (v != null && v.go != null && v.name.StartsWith(pick)) { nv = v; break; } if (nv != null) break; }
                 if (nv != null)
                 {
                     nv.go.SetActive(true); SetHour(world, 22.5f); world.raining = false; world.snow = 0f;
@@ -987,7 +988,22 @@ namespace Evolution.Game
                 }
                 g.UI.SetHidden(false); g.UI.OpenWhosWho(); for (int f = 0; f < 3; f++) yield return null;
                 log.AppendLine($"77a: who's who rows {ObserverUI.WhoRows}"); yield return Shot("77a_whos_who");
+                // round eighteen: the town map, then autumn and spring on a scene
+                g.UI.CloseWindow(); g.UI.OpenTownMap(); for (int f = 0; f < 3; f++) yield return null;
+                log.AppendLine($"78a: town map dots {ObserverUI.MapDots}"); yield return Shot("78a_town_map");
                 g.UI.CloseWindow(); g.UI.SetHidden(true);
+                if (nv != null)
+                {
+                    Vector3 dir2 = new Vector3(-0.62f, 0f, -0.78f), from2 = nv.look - dir2 * nv.view * 0.8f + Vector3.up * nv.view * 0.45f;
+                    from2.y = Mathf.Max(from2.y, world.HeightAt(new Vec2(from2.x, from2.z)) + 1.8f);
+                    LookAt(cam, world, nv.look, from2);
+                    TownWeather.ForceAutumn = true; for (int f = 0; f < 3; f++) yield return new WaitForSecondsRealtime(1f);
+                    var twc = nv.go.GetComponent<TownWeather>();
+                    log.AppendLine($"78b: {nv.name} leafed {TownWeather.Leafed}"); yield return Shot("78b_autumn_on_scene");
+                    TownWeather.ForceAutumn = false; TownWeather.ForceSpring = true; for (int f = 0; f < 3; f++) yield return new WaitForSecondsRealtime(1f);
+                    log.AppendLine($"78c: {nv.name} blossomed {TownWeather.Blossomed}"); yield return Shot("78c_spring_on_scene");
+                    TownWeather.ForceSpring = false;
+                }
                 var oc2 = cam.GetComponent<ObserverCamera>();
                 if (oc2 != null)
                 {

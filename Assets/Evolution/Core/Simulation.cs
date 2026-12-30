@@ -64,6 +64,9 @@ namespace Evolution.Core
         /// <summary>Round seventeen (saved, v26): tourism and faith stages, peace treaties signed, the war memorial; when the
         /// peace signing shows (not saved).</summary>
         public int tourism, faith, treaties; public bool warMemorial; [NonSerialized] public long peaceUntil;
+        /// <summary>Round eighteen (saved, v27): which inventions were shown off (bits), the space-age stage, the flood and
+        /// rubble times; what's being shown now (not saved).</summary>
+        public int shown, space; public long floodUntil, rubbleUntil, rebuildUntil; [NonSerialized] public long demoUntil, astroUntil; [NonSerialized] public string demoWhat;
         [NonSerialized] public long expeditionUntil; [NonSerialized] public Vec2 expeditionTo; [NonSerialized] public bool expeditionReached;
         [NonSerialized] public long pilgrimUntil; [NonSerialized] public Vec2 pilgrimTo; [NonSerialized] public int pilgrimFrom = -1;
         public readonly List<Myth> myths = new List<Myth>();
@@ -333,6 +336,7 @@ namespace Evolution.Core
             if (world.DayOfYear == World.DaysPerYear - 1 && world.minute % World.MinutesPerDay == 23 * 60 + 2) NewYearWake();
             if (world.minute % World.MinutesPerDay == 900) DailyKidsHelp();
             if (world.minute % World.MinutesPerDay == 1030) DailyGossip();
+            if (world.minute % World.MinutesPerDay == 1040) DailyRound18();
             if (Profiling) { long n0 = T0; Prof[0] += n0 - t; t = n0; }
             TickAnimals();
             if (Profiling) { long n0 = T0; Prof[1] += n0 - t; t = n0; }
@@ -1060,6 +1064,7 @@ namespace Evolution.Core
                 YearlyRound15();
                 YearlyRound16();
                 YearlyRound17();
+                YearlyRound18();
                 foreach (var t in tribes) if (!t.extinct) ChooseLeader(t);
             }
             membersMinute = -1;

@@ -297,6 +297,17 @@ After dark the newer scenes get their own lamps, from a torch to gas and electri
 town life as well, with a line saying where you are, and a new Who's who window lists the people of the town by what
 they do. Click a name and the camera goes to them.
 
+New inventions get shown off in the town. The first time a town has a steam engine, an engineer drives a steam
+carriage through the square with everyone following. The first motor car comes with a man walking in front of it
+holding a red flag. A flying machine of wood and canvas hops off its rail for a few seconds over the fields, and the
+whole town stands round a loudspeaker to hear the first radio. Once a year the children put on a science fair with a
+volcano, planets and ribbons. Disasters hit the towns themselves now. River towns flood, and people row boats down
+the main street. After a quake, neighbours and rescue teams dig in the rubble, and over the next months the houses go
+back up. In the space age there's a rocket works, children launching model rockets in the park, a parade for the
+astronauts under a snow of paper, and a space museum with a real rocket standing outside. The newer scenes get
+fallen leaves in autumn and blossom in spring. A new Town map window shows the streets from above with every place
+where something is going on, and clicking a dot flies you there.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.
