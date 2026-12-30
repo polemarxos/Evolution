@@ -19,7 +19,9 @@ namespace Evolution.Game
             GUILayout.BeginArea(area);
             // the town: the selected person's, else the one whose scenes are built, else the biggest
             var t = Game.Selected != null ? Sim.TribeOf(Game.Selected) : AgeLife.Instance?.Town;
-            if (t == null) t = Sim.tribes.Where(x => !x.extinct).OrderByDescending(x => x.townsfolk).FirstOrDefault();
+            // a town with nobody we follow in it (only its townsfolk count) has no one to list: take the people with most trades
+            if (t == null || !Sim.Members(t.id).Any(p => Sim.TownTrade(p) != null))
+                t = Sim.tribes.Where(x => !x.extinct).OrderByDescending(x => Sim.Members(x.id).Count(p => Sim.TownTrade(p) != null)).FirstOrDefault() ?? t;
             if (t == null) { GUILayout.EndArea(); return; }
             if (t.id != whoTribe || Time.unscaledTime - whoBuilt > 5f) Rebuild(t);
             GUILayout.Label($"<b>{Loc.T(t.name)}</b>", new GUIStyle(label) { richText = true, fontSize = label.fontSize + 3 });

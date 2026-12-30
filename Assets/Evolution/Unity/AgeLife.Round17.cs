@@ -228,10 +228,10 @@ namespace Evolution.Game
         void Airport()
         {
             var v = PlaceGood("O10 the airport", 7, 11, () => tribe.tourism >= 4 || TestAll, 150f, 450f, 30f, 30f, 6f); if (v == null || !Footprint(v, 40f, 20f)) return;
-            FaceFront(v); var tr = v.go.transform;
+            Paved(v, 30f); FaceFront(v); var tr = v.go.transform;
             var tarmac = Paint(new Color(0.22f, 0.22f, 0.24f), 0.2f); var line = Paint(new Color(1.15f, 1.15f, 1.1f), 0.2f);
-            P(tr, PrimitiveType.Cube, tarmac, new Vector3(0, 0.05f, 0), new Vector3(110f, 0.1f, 12f), default, false);      // the runway
-            for (int k = 0; k < 14; k++) P(tr, PrimitiveType.Cube, line, new Vector3(-50f + k * 7.5f, 0.11f, 0), new Vector3(4f, 0.01f, 0.4f), default, false);
+            P(tr, PrimitiveType.Cube, tarmac, new Vector3(0, 0.05f, 0), new Vector3(110f, 0.6f, 12f), default, false);      // the runway, raised a little over the grass
+            for (int k = 0; k < 14; k++) P(tr, PrimitiveType.Cube, line, new Vector3(-50f + k * 7.5f, 0.36f, 0), new Vector3(4f, 0.01f, 0.4f), default, false);
             P(tr, PrimitiveType.Cube, Paint(new Color(0.85f, 0.88f, 0.9f), 0.6f), new Vector3(0, 4f, 22f), new Vector3(40f, 8f, 10f));      // the terminal
             P(tr, PrimitiveType.Cube, Paint(new Color(0.3f, 0.45f, 0.55f), 0.95f), new Vector3(0, 4.5f, 16.95f), new Vector3(38f, 5f, 0.05f), default, false);
             P(tr, PrimitiveType.Cylinder, Paint(new Color(0.9f, 0.9f, 0.92f), 0.5f), new Vector3(26f, 9f, 20f), new Vector3(2.4f, 9f, 2.4f));      // the control tower

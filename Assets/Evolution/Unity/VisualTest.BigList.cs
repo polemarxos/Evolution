@@ -992,7 +992,7 @@ namespace Evolution.Game
                 if (oc2 != null)
                 {
                     oc2.enabled = true; bool ok = oc2.ForceTownShot(g);
-                    for (int f = 0; f < 20; f++) yield return null;
+                    for (int f = 0; f < 2; f++) yield return null;
                     log.AppendLine($"77b: town shot {ok} subtitle {oc2.Subtitle}"); yield return Shot("77b_documentary_town");
                     oc2.SetDirector(false); oc2.enabled = false;
                 }
