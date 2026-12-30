@@ -166,6 +166,9 @@ namespace Evolution.Game
             // explorers far from home, a play on the stone stage, a town burning, a hurricane on the coast.
             if (Time.unscaledTime - lastSpectacle > 70f && Spectacle(game)) { lastSpectacle = Time.unscaledTime; return; }
 
+            // 1c. Town life (round seventeen): now and then a scene of the nearest town, with its name as the subtitle.
+            if (Time.unscaledTime - lastTownShot > 45f && Random.value < 0.35f && TownShot(game)) { lastTownShot = Time.unscaledTime; return; }
+
             // 2. Two people together: an over-the-shoulder two-shot of a talk, a quarrel or lovers.
             var busy = new List<Person>();
             foreach (var p in sim.people) if (Interesting(p)) busy.Add(p);

@@ -849,7 +849,7 @@ namespace Evolution.Game
             var al = AgeLife.Instance;
             if (al == null || al.Scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes (built {AgeLife.Built})"); AgeLife.TestAll = false; yield break; }
             // only the scenes new in this age (the older ones were seen in the grids before)
-            var scenes = al.Scenes.Where(v => ((v.lo >= lo && v.lo <= hi) || (only == "S" && lo >= 7 && v.name.StartsWith("S22")) || ((only == "T" || only == "U" || only == "V" || only == "W" || only == "X" || only == "Y" || only == "Z" || only == "Q" || only == "P") && v.hi >= lo && v.lo <= hi)) && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") && !v.name.StartsWith("S") && !v.name.StartsWith("T") && !v.name.StartsWith("U") && !v.name.StartsWith("V") && !v.name.StartsWith("W") && !v.name.StartsWith("X") && !v.name.StartsWith("Y") && !v.name.StartsWith("Z") && !v.name.StartsWith("Q") && !(v.name.Length > 1 && v.name[0] == 'P' && char.IsDigit(v.name[1])) : v.name.StartsWith(only))).ToList();
+            var scenes = al.Scenes.Where(v => ((v.lo >= lo && v.lo <= hi) || (only == "S" && lo >= 7 && v.name.StartsWith("S22")) || ((only == "T" || only == "U" || only == "V" || only == "W" || only == "X" || only == "Y" || only == "Z" || only == "Q" || only == "P" || only == "O") && v.hi >= lo && v.lo <= hi)) && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") && !v.name.StartsWith("S") && !v.name.StartsWith("T") && !v.name.StartsWith("U") && !v.name.StartsWith("V") && !v.name.StartsWith("W") && !v.name.StartsWith("X") && !v.name.StartsWith("Y") && !v.name.StartsWith("Z") && !v.name.StartsWith("Q") && !(v.name.Length > 1 && (v.name[0] == 'P' || v.name[0] == 'O') && char.IsDigit(v.name[1])) : v.name.StartsWith(only))).ToList();
             if (scenes.Count > maxTiles) scenes = scenes.GetRange(0, maxTiles);
             if (scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes of ages {lo}-{hi} (built {AgeLife.Built})"); AgeLife.TestAll = false; cam.fieldOfView = fov0; yield break; }
             const int tw = 480, th = 270, cols = 5;
@@ -969,6 +969,33 @@ namespace Evolution.Game
                     world.raining = false;
                 }
                 else log.AppendLine("76: no scene for the weather shots");
+                AgeLife.TestAll = false;
+            }
+            // round seventeen: lamps after dark on a scene, who's who, and the documentary cutting to town life
+            {
+                AgeLife.TestAll = true; var al = AgeLife.Instance; AgeLife.Vig nv = null;
+                if (al != null) foreach (var pick in new[] { "O8 ", "Q10", "Q7 ", "Z11", "O5 " }) { foreach (var v in al.Scenes) if (v != null && v.go != null && v.name.StartsWith(pick)) { nv = v; break; } if (nv != null) break; }
+                if (nv != null)
+                {
+                    nv.go.SetActive(true); SetHour(world, 22.5f); world.raining = false; world.snow = 0f;
+                    Vector3 dir = new Vector3(-0.62f, 0f, -0.78f), from = nv.look - dir * nv.view * 0.7f + Vector3.up * nv.view * 0.3f;
+                    from.y = Mathf.Max(from.y, world.HeightAt(new Vec2(from.x, from.z)) + 1.8f);
+                    LookAt(cam, world, nv.look, from);
+                    for (int f = 0; f < 4; f++) yield return new WaitForSecondsRealtime(1f);
+                    log.AppendLine($"77: {nv.name} hour {world.HourOfDay:0.0} lit {TownWeather.Lit}"); yield return Shot("77_lamps_at_night");
+                    SetHour(world, 10.5f);
+                }
+                g.UI.OpenWhosWho(); for (int f = 0; f < 3; f++) yield return null;
+                log.AppendLine($"77a: who's who rows {ObserverUI.WhoRows}"); yield return Shot("77a_whos_who");
+                g.UI.CloseWindow();
+                var oc2 = cam.GetComponent<ObserverCamera>();
+                if (oc2 != null)
+                {
+                    oc2.enabled = true; bool ok = oc2.ForceTownShot(g);
+                    for (int f = 0; f < 20; f++) yield return null;
+                    log.AppendLine($"77b: town shot {ok} subtitle {oc2.Subtitle}"); yield return Shot("77b_documentary_town");
+                    oc2.SetDirector(false); oc2.enabled = false;
+                }
                 AgeLife.TestAll = false;
             }
         }

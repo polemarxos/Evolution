@@ -285,6 +285,18 @@ flats. The newer scenes get snow on their roofs in winter, and in the rain there
 umbrellas. If you click on a grown-up in town, it tells you what they do there: the baker, the teacher, a factory hand,
 the mayor, the champion.
 
+In the later ages, a war between towns comes home. There are trenches with sandbags and barbed wire, a tank rolling
+down the main street, and people hurrying into the air-raid shelter while searchlights sweep the sky. When it ends,
+the two sides sign a peace treaty at a table with both flags and photographers. A town that has been to war puts up a
+memorial with the names cut into the stone and wreaths at its foot. Bigger towns start getting visitors: tourists
+following a guide with a raised umbrella, a grand hotel with a doorman and a red carpet, souvenir stalls, a cruise
+ship at the quay and later an airport with planes taking off. Faith changes with the age too. First there are small
+shrines at the crossroads, then monks in a cloister with their beehives, then a cathedral with twin towers and a
+glowing rose window, pilgrims on the road, and in the end a small white chapel between the glass towers.
+After dark the newer scenes get their own lamps, from a torch to gas and electric light. The documentary now cuts to
+town life as well, with a line saying where you are, and a new Who's who window lists the people of the town by what
+they do. Click a name and the camera goes to them.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.

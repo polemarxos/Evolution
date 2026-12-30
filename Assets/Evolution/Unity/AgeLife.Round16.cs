@@ -22,8 +22,8 @@ namespace Evolution.Game
         {
             foreach (var v in vigs)
             {
-                if (v?.go == null || v.name.Length < 2 || "RSTUVWXYZQP".IndexOf(v.name[0]) < 0 || !char.IsDigit(v.name[1])) continue;
-                if (v.go.GetComponent<TownWeather>() == null) v.go.AddComponent<TownWeather>().Init(world, Roof);
+                if (v?.go == null || v.name.Length < 2 || "RSTUVWXYZQPO".IndexOf(v.name[0]) < 0 || !char.IsDigit(v.name[1])) continue;
+                if (v.go.GetComponent<TownWeather>() == null) v.go.AddComponent<TownWeather>().Init(world, Roof, era);
             }
         }
 
@@ -360,10 +360,11 @@ namespace Evolution.Game
     /// umbrellas over the people standing about. Built once, the first time it's needed, then switched on and off.</summary>
     public class TownWeather : MonoBehaviour
     {
-        World world; Material roof; GameObject snow, rain; float check;
+        World world; Material roof; GameObject snow, rain, night; float check; int era;
+        public static int Lit;
         static Material snowMat, puddleMat;
         public static int Snowed, Rained;
-        public void Init(World w, Material roofMat) { world = w; roof = roofMat; }
+        public void Init(World w, Material roofMat, int age) { world = w; roof = roofMat; era = age; }
 
         void Update()
         {
@@ -373,6 +374,37 @@ namespace Evolution.Game
             if (wantRain && rain == null) BuildRain();
             if (snow != null) snow.SetActive(wantSnow);
             if (rain != null) rain.SetActive(wantRain);
+            // round seventeen: after dark the scene gets its lamps (a torch, a lantern, gas or electric by the age)
+            bool dark = world.HourOfDay < 5.8f || world.HourOfDay > 19.6f || ForceNight;
+            if (dark && night == null) BuildNight();
+            if (night != null) night.SetActive(dark);
+        }
+        /// <summary>For the visual test: the night lamps on whatever the hour.</summary>
+        public static bool ForceNight;
+
+        void BuildNight()
+        {
+            night = new GameObject("Night"); night.transform.SetParent(transform, false);
+            Color warm = era <= 3 ? new Color(1f, 0.6f, 0.25f) : era <= 5 ? new Color(1f, 0.78f, 0.45f) : new Color(1f, 0.92f, 0.78f);
+            var b = new Bounds(transform.position, Vector3.one);
+            foreach (var r in GetComponentsInChildren<Renderer>(true)) if (r.bounds.size.magnitude < 60f) b.Encapsulate(r.bounds);
+            float hx = Mathf.Clamp(b.extents.x, 2f, 14f), hz = Mathf.Clamp(b.extents.z, 2f, 14f);
+            var corners = new[] { new Vector3(-hx - 0.8f, 0, -hz - 0.8f), new Vector3(hx + 0.8f, 0, -hz - 0.8f) };
+            var pole = StructureVisuals.Mat(era <= 3 ? "rough_wood" : "rusty_metal_02", 1f, era <= 3 ? new Color(0.6f, 0.5f, 0.4f) : new Color(0.2f, 0.22f, 0.2f), 0.3f);
+            var glowM = new Material(Shader.Find("Evolution/Glow")) { name = "NightLamp" }; glowM.SetColor("_Color", warm); glowM.SetFloat("_Intensity", 3f);
+            foreach (var c in corners)
+            {
+                var at = b.center + c; at.y = world.HeightAt(new Vec2(at.x, at.z));
+                var p = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(p.GetComponent<Collider>());
+                p.transform.SetParent(night.transform, true); p.transform.position = at + Vector3.up * 1.6f; p.transform.localScale = new Vector3(0.1f, 1.6f, 0.1f);
+                p.GetComponent<Renderer>().sharedMaterial = pole;
+                var bulb = GameObject.CreatePrimitive(era <= 3 ? PrimitiveType.Sphere : PrimitiveType.Cube); Destroy(bulb.GetComponent<Collider>());
+                bulb.transform.SetParent(night.transform, true); bulb.transform.position = at + Vector3.up * 3.3f; bulb.transform.localScale = era <= 3 ? Vector3.one * 0.35f : new Vector3(0.3f, 0.4f, 0.3f);
+                bulb.GetComponent<Renderer>().sharedMaterial = glowM;
+                var l = new GameObject("Lamp").AddComponent<Light>(); l.transform.SetParent(night.transform, true); l.transform.position = at + Vector3.up * 3.1f;
+                l.type = LightType.Point; l.range = era <= 3 ? 8f : 12f; l.intensity = era <= 3 ? 1.4f : 1.8f; l.color = warm;
+            }
+            Lit++;
         }
 
         void BuildSnow()

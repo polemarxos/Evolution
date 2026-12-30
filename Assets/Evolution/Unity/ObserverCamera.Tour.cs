@@ -75,6 +75,29 @@ namespace Evolution.Game
             Simulation.WatchPoint = new Vec2(look.x, look.z);
         }
 
+        float lastTownShot = -999f;
+        /// <summary>For the visual test: the documentary on, cutting straight to a town scene.</summary>
+        public bool ForceTownShot(EvolutionGame game) { SetDirector(true); bool ok = TownShot(game); shotTime = 0f; return ok; }
+        public static int TownShots;
+        /// <summary>The documentary's town shot: one of the town's scenes on show, circled slowly from above.</summary>
+        bool TownShot(EvolutionGame game)
+        {
+            var al = AgeLife.Instance; if (al == null || al.Town == null) return false;
+            var shown = new List<AgeLife.Vig>();
+            foreach (var v in al.Scenes) if (v != null && v.go != null && v.go.activeInHierarchy && v.view < 45f) shown.Add(v);
+            if (shown.Count == 0) return false;
+            var pick = shown[Random.Range(0, shown.Count)];
+            shotCenter = pick.look; shotTrack = null; shotKind = 7;
+            shotRadius = pick.view * 0.85f; shotHeight = pick.view * 0.35f; shotFov = 50f; shotLength = 12f;
+            shotAngle = BestAngle(game, shotCenter, shotRadius, shotHeight);
+            Say(Lead(al.Town.name) + Caption(pick.name).ToLowerInvariant());
+            TownShots++;
+            return true;
+        }
+        static readonly string[] Leads = { "Meanwhile in {0}:", "In {0}:", "A day in {0}:" };
+        /// <summary>A short lead for the narration, already in the game's language (the subtitle text is shown as is).</summary>
+        static string Lead(string town) => Loc.T(string.Format(Leads[Random.Range(0, Leads.Length)], town)) + " ";
+
         /// <summary>"Z8 the disco" → "the disco": the scene's name without its test prefix, for the caption.</summary>
         public static string Caption(string name)
         {

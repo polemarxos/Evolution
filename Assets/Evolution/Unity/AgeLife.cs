@@ -141,6 +141,7 @@ namespace Evolution.Game
             foreach (var b in Round14Builders()) yield return b;
             foreach (var b in Round15Builders()) yield return b;
             foreach (var b in Round16Builders()) yield return b;
+            foreach (var b in Round17Builders()) yield return b;
             foreach (var b in ModernBuilders()) yield return b;
             foreach (var b in SkyBuilders()) yield return b;
         }
@@ -331,6 +332,14 @@ namespace Evolution.Game
             if (streets != null && streets.Count > 0)
             {
                 var best = streets[Mathf.Abs(pick) % streets.Count];
+                // the space-age maglev runs over the longest straight street: keep street scenes off that one (the
+                // camera saw them from under the deck)
+                if (era >= (int)Era.SpaceAge && streets.Count > 1)
+                {
+                    List<Vector3> longest = null; float ll = 0f;
+                    foreach (var st in streets) { float len = st.Count >= 2 ? Vector3.Distance(st[0], st[st.Count - 1]) : 0f; if (len > ll) { ll = len; longest = st; } }
+                    if (best == longest) best = streets[(Mathf.Abs(pick) + 1) % streets.Count];
+                }
                 if (best.Count >= 2) return best;
             }
             float a = pick * 1.3f;

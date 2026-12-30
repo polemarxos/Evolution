@@ -2735,3 +2735,34 @@ Masked men robbed the bank of {0} and fled in a car. The police chased them thro
 Masked men robbed the bank of {0} and got away. The detectives are still looking, and the town talks of nothing else.	Μασκοφόροι λήστεψαν την τράπεζα της φυλής {0} και ξέφυγαν. Οι ντετέκτιβ ακόμα ψάχνουν, κι η πόλη δεν μιλάει για τίποτε άλλο.
 {0} climbed over the wall of the prison of {1} on a rope of knotted sheets, and was caught again before morning.	Ο/Η {0} σκαρφάλωσε στον τοίχο της φυλακής της φυλής {1} με ένα σκοινί από δεμένα σεντόνια, και πιάστηκε ξανά πριν ξημερώσει.
 {0} broke out of the prison of {1} on a rope of knotted sheets and was never caught.	Ο/Η {0} απέδρασε από τη φυλακή της φυλής {1} με ένα σκοινί από δεμένα σεντόνια και δεν πιάστηκε ποτέ.
+the trenches	τα χαρακώματα
+a tank in the street	ένα τανκ στον δρόμο
+into the air-raid shelter	στο αντιαεροπορικό καταφύγιο
+the peace treaty signed	η υπογραφή της ειρήνης
+the war memorial	το μνημείο των πεσόντων
+tourists behind their guide	τουρίστες πίσω από τον ξεναγό
+the grand hotel	το μεγάλο ξενοδοχείο
+souvenir stalls	πάγκοι με σουβενίρ
+the cruise ship in port	το κρουαζιερόπλοιο στο λιμάνι
+the airport	το αεροδρόμιο
+a wayside shrine	ένα εικονοστάσι στον δρόμο
+monks in the cloister	μοναχοί στο μοναστήρι
+the cathedral	ο καθεδρικός ναός
+pilgrims on the road	προσκυνητές στον δρόμο
+a quiet chapel among the towers	ένα ήσυχο εκκλησάκι ανάμεσα στους πύργους
+Who's who	Ποιος είναι ποιος
+What the grown-ups do in town. Click a name to go to them.	Τι κάνουν οι μεγάλοι στην πόλη. Πάτα ένα όνομα για να πας σε αυτόν.
+This people has no trades yet. Trades come once they live in a town of the bronze age or later.	Αυτός ο λαός δεν έχει ακόμα επαγγέλματα. Έρχονται όταν ζουν σε πόλη της εποχής του χαλκού ή αργότερα.
+Meanwhile in {0}:	Την ίδια ώρα, στη φυλή {0}:
+In {0}:	Στη φυλή {0}:
+A day in {0}:	Μια μέρα στη φυλή {0}:
+Travellers stop in {0} now, and an inn with a painted sign gives them a bed and a hot supper.	Οι ταξιδιώτες σταματούν πια στη φυλή {0}, κι ένα πανδοχείο με ζωγραφιστή ταμπέλα τους δίνει κρεβάτι και ζεστό δείπνο.
+Visitors come to {0} just to look at it. There is a grand hotel, and stalls selling little copies of the temple.	Επισκέπτες έρχονται στη φυλή {0} μόνο για να τη δουν. Υπάρχει μεγάλο ξενοδοχείο και πάγκοι που πουλάνε μικρά ομοιώματα του ναού.
+The first cruise ship called at {0}. Two thousand visitors came down the gangway, bought everything and were gone by night.	Το πρώτο κρουαζιερόπλοιο έπιασε στη φυλή {0}. Δύο χιλιάδες επισκέπτες κατέβηκαν, αγόρασαν τα πάντα κι έφυγαν πριν νυχτώσει.
+{0} opened an airport. You can be at the other end of the world by tomorrow, and people from there are here today.	Η φυλή {0} άνοιξε αεροδρόμιο. Μπορείς να είσαι στην άλλη άκρη του κόσμου αύριο, κι άνθρωποι από εκεί είναι εδώ σήμερα.
+Little shrines stand at the crossroads round {0} now. People leave flowers and a lamp burning.	Μικρά εικονοστάσια στέκονται πια στα σταυροδρόμια γύρω από τη φυλή {0}. Ο κόσμος αφήνει λουλούδια κι ένα καντήλι αναμμένο.
+Monks built a monastery above {0}. They keep bees, copy books and ring a bell seven times a day.	Μοναχοί έχτισαν μοναστήρι πάνω από τη φυλή {0}. Έχουν μελίσσια, αντιγράφουν βιβλία και χτυπούν την καμπάνα εφτά φορές τη μέρα.
+The cathedral of {0} is finished at last, after three lifetimes of building. Its towers can be seen from the sea.	Ο καθεδρικός ναός της φυλής {0} τελείωσε επιτέλους, ύστερα από τρεις ζωές χτισίματος. Οι πύργοι του φαίνονται από τη θάλασσα.
+Among the glass towers of {0} someone built a small white chapel, open to anyone who wants a quiet minute.	Ανάμεσα στους γυάλινους πύργους της φυλής {0} κάποιος έχτισε ένα μικρό λευκό εκκλησάκι, ανοιχτό σε όποιον θέλει ένα λεπτό ησυχίας.
+{0} raised a memorial to those who did not come back from the wars. Every name is cut into the stone.	Η φυλή {0} έστησε μνημείο για όσους δεν γύρισαν από τους πολέμους. Κάθε όνομα είναι χαραγμένο στην πέτρα.
+{0} and {1} signed a peace treaty. Church bells rang in both towns, and the soldiers came home.	Η φυλή {0} και η φυλή {1} υπέγραψαν συνθήκη ειρήνης. Οι καμπάνες χτύπησαν και στις δύο πόλεις, κι οι στρατιώτες γύρισαν σπίτι.
