@@ -288,7 +288,7 @@ namespace Evolution.Game
             var panel = Wood; var dark = StructureVisuals.Mat("rough_wood", 0.8f, new Color(0.45f, 0.32f, 0.22f));
             P(tr, PrimitiveType.Cube, Whitewash, new Vector3(0, 2.5f, 4f), new Vector3(10f, 5f, 0.3f));
             for (int s = 0; s < 2; s++) P(tr, PrimitiveType.Cube, Whitewash, new Vector3(s == 0 ? -5f : 5f, 2.5f, 1f), new Vector3(0.3f, 5f, 6f));
-            P(tr, PrimitiveType.Cube, Planks, new Vector3(0, 0.02f, 1f), new Vector3(10f, 0.04f, 6f), default, false);
+            P(tr, PrimitiveType.Cube, Planks, new Vector3(0, -0.1f, 1f), new Vector3(10f, 0.24f, 6f), default, false);
             P(tr, PrimitiveType.Cube, dark, new Vector3(0, 0.8f, 3.2f), new Vector3(4f, 1.6f, 1f));      // the bench, raised
             P(tr, PrimitiveType.Cube, dark, new Vector3(0, 1.25f, 3.7f), new Vector3(1.2f, 0.1f, 0.6f));
             Person(tr, "Sitting_Idle_Loop", new Vector3(0, 1.3f, 3.65f), 180f);      // the judge
@@ -391,7 +391,7 @@ namespace Evolution.Game
 
         void BuildRain()
         {
-            puddleMat ??= StructureVisuals.Mat("clay_plaster", 3f, new Color(0.25f, 0.28f, 0.32f), 0.95f);
+            puddleMat ??= StructureVisuals.Mat("clay_plaster", 3f, new Color(0.5f, 0.56f, 0.62f), 0.97f);
             rain = new GameObject("Rain"); rain.transform.SetParent(transform, false);
             for (int k = 0; k < 4; k++)
             {
