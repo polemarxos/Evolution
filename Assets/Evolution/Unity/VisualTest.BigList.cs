@@ -985,15 +985,15 @@ namespace Evolution.Game
                     log.AppendLine($"77: {nv.name} hour {world.HourOfDay:0.0} lit {TownWeather.Lit}"); yield return Shot("77_lamps_at_night");
                     SetHour(world, 10.5f);
                 }
-                g.UI.OpenWhosWho(); for (int f = 0; f < 3; f++) yield return null;
+                g.UI.SetHidden(false); g.UI.OpenWhosWho(); for (int f = 0; f < 3; f++) yield return null;
                 log.AppendLine($"77a: who's who rows {ObserverUI.WhoRows}"); yield return Shot("77a_whos_who");
-                g.UI.CloseWindow();
+                g.UI.CloseWindow(); g.UI.SetHidden(true);
                 var oc2 = cam.GetComponent<ObserverCamera>();
                 if (oc2 != null)
                 {
                     oc2.enabled = true; bool ok = oc2.ForceTownShot(g);
                     for (int f = 0; f < 2; f++) yield return null;
-                    log.AppendLine($"77b: town shot {ok} subtitle {oc2.Subtitle}"); yield return Shot("77b_documentary_town");
+                    log.AppendLine($"77b: town shot {ok} subtitle {oc2.Subtitle}"); g.UI.SetHidden(false); yield return Shot("77b_documentary_town"); g.UI.SetHidden(true);
                     oc2.SetDirector(false); oc2.enabled = false;
                 }
                 AgeLife.TestAll = false;
