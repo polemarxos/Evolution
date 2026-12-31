@@ -831,6 +831,19 @@ namespace Evolution.Game
         /// <summary>Every everyday scene AgeLife built for the town of this age, each from close by, in one grid image.</summary>
         IEnumerator AgeGrid(EvolutionGame g, Camera cam, string tag, int lo, int hi, int maxTiles = 12, string only = null)
         {
+            // round twenty: the mills and industry towns' grids of round seventeen on are drawn by the fourth late machine
+            // (the first ran out of its three hours before reaching them)
+            bool recent = false;
+            { int ri = tag.IndexOf("_round"); if (ri > 0 && (tag.StartsWith("mills") || tag.StartsWith("industry")) && int.TryParse(tag.Substring(ri + 6), out int rn)) recent = rn >= 17; }
+            if (late && latePart == 1 && recent) { log.AppendLine($"agelife {tag}: left to late part 4"); yield break; }
+            bool drawOnce = late && latePart == 4 && recent && skipping;
+            if (drawOnce) DrawFor(cam, true);
+            yield return AgeGridBody(g, cam, tag, lo, hi, maxTiles, only);
+            if (drawOnce) DrawFor(cam, false);
+        }
+
+        IEnumerator AgeGridBody(EvolutionGame g, Camera cam, string tag, int lo, int hi, int maxTiles , string only)
+        {
             var world = g.Sim.world;
             if (skipping) { log.AppendLine($"agelife {tag}: left to the other machine"); yield break; }      // nothing to draw: don't spend minutes going round the scenes
             AgeLife.TestAll = true;

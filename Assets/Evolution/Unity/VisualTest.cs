@@ -33,6 +33,7 @@ namespace Evolution.Game
         bool skipping;
         int keepMask; Rect keepRect;
         void BeginSkip(Camera cam) { skipping = true; keepMask = cam.cullingMask; keepRect = cam.rect; cam.cullingMask = 0; cam.rect = new Rect(0, 0, 0.02f, 0.02f); log.AppendLine("the shots before this part are run without drawing"); }
+        void DrawFor(Camera cam, bool on) { if (on) { skipping = false; cam.cullingMask = keepMask; cam.rect = keepRect; } else { skipping = true; cam.cullingMask = 0; cam.rect = new Rect(0, 0, 0.02f, 0.02f); } }
         void EndSkip(Camera cam) { if (!skipping || holdSkip) return; skipping = false; cam.cullingMask = keepMask; cam.rect = keepRect; log.AppendLine("drawing from here"); }
 
         public static bool TryStart(GameObject host)
@@ -48,7 +49,7 @@ namespace Evolution.Game
                     int pi = System.Array.IndexOf(args, "-evopart");
                     if (pi >= 0 && pi + 1 < args.Length && args[pi + 1].Length > 0) part = char.ToLowerInvariant(args[pi + 1][0]);
                     int li = System.Array.IndexOf(args, "-evolatepart");
-                    if (li >= 0 && li + 1 < args.Length) latePart = args[li + 1] == "3" ? 3 : args[li + 1] == "2" ? 2 : 1;
+                    if (li >= 0 && li + 1 < args.Length) latePart = args[li + 1] == "4" ? 4 : args[li + 1] == "3" ? 3 : args[li + 1] == "2" ? 2 : 1;
                     noBig = System.Array.IndexOf(args, "-evonobig") >= 0;
                     return true;
                 }
@@ -2878,6 +2879,13 @@ namespace Evolution.Game
             }
             if (late && name == LateMid && latePart == 2) { holdSkip = false; var c = Camera.main; if (c != null) EndSkip(c); }
             if (late && name == LateMid3 && latePart == 3) { holdSkip = false; var c3 = Camera.main; if (c3 != null) EndSkip(c3); }
+            if (late && name == LateMid3 && latePart == 4)
+            {
+                log.AppendLine("late part 4: done (the mills and industry towns' newer scene grids)");
+                File.WriteAllText(Path.Combine(dir, "report.txt"), log.ToString());
+                Application.Quit(0);
+                yield break;
+            }
             if (!late && name == EarlyMid && part == 'b')
             {
                 log.AppendLine("part b: stops here, part c takes the rest");
