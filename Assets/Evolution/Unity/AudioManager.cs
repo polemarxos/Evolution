@@ -625,6 +625,10 @@ namespace Evolution.Game
             // the tribe nearest the camera
             Tribe near = null; float nd = 140f * 140f;
             foreach (var t in sim.tribes) { if (t.extinct) continue; float d = Vec2.SqrDist(t.home, c2); if (d < nd) { nd = d; near = t; } }
+            // round twenty: the town scenes' own sounds and voices follow the town in view, not the tribe's home (in a big
+            // town most scenes are hundreds of metres from it, and they were silent)
+            var townNear = AgeLife.Instance != null ? AgeLife.Instance.Town : null;
+            if (townNear != null) { RoundTwelveSounds(cp, townNear, dt, hour); RoundNineteenSounds(cp, townNear, dt, hour); TownVoices(cp, townNear, dt); }
             if (near == null) return;
             var home = WorldView.ToWorld(world, near.home, 1.5f);
             // a feast: hands clapping to the music
@@ -643,9 +647,6 @@ namespace Evolution.Game
             int shk = sh != null ? sh.who * 100 + (int)sh.idea : -1;
             if (sh != null && shk != lastShowing && sim.world.minute > sh.until - 70) { lastShowing = shk; PlaySynth(SfxSynth.Cheer(2), WorldView.ToWorld(world, sh.at, 1.5f), 0.35f, 1.15f, 90f); Cheers++; }
             RoundEightSounds(cp, near, home, dt, hour);
-            RoundTwelveSounds(cp, near, dt, hour);
-            RoundNineteenSounds(cp, near, dt, hour);
-            TownVoices(cp, near, dt);
             // hooves on the road
             hoofTimer -= dt;
             if (hoofTimer <= 0f)

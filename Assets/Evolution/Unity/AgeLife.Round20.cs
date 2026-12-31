@@ -104,7 +104,7 @@ namespace Evolution.Game
         void BathingMachines()
         {
             if (!In(4, 5) || !CoastSpot(220f, out var shore, out var dir)) return;
-            var v = V("L5 bathing machines at the water's edge", 4, 5, () => sim.SeasideDay(tribe) || TestAll, G(shore), 600f); if (v == null || Crowded(v, 10f)) return;
+            var v = V("L5 bathing machines at the water's edge", 4, 5, () => sim.SeasideDay(tribe) || TestAll, G(shore), 600f); if (v == null || Crowded(v, 28f)) return;
             var tr = v.go.transform; tr.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y));
             // little wooden huts on big wheels, striped, pulled into the shallows; bathers in long costumes on the steps
             var huts = new List<Transform>();
@@ -127,7 +127,7 @@ namespace Evolution.Game
         void DeckchairsAndPuppets()
         {
             if (!In(5, 10) || !CoastSpot(-230f, out var shore, out var dir)) return;
-            var v = V("L6 deckchairs and the puppet show on the sand", 5, 10, () => sim.SeasideDay(tribe) || TestAll, G(shore), 600f); if (v == null || Crowded(v, 10f)) return;
+            var v = V("L6 deckchairs and the puppet show on the sand", 5, 10, () => sim.SeasideDay(tribe) || TestAll, G(shore), 600f); if (v == null || Crowded(v, 28f)) return;
             var tr = v.go.transform; tr.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y));
             // rows of striped deckchairs facing the sea, beach huts behind
             for (int k = 0; k < 10; k++)
@@ -175,8 +175,8 @@ namespace Evolution.Game
 
         void Sandcastles()
         {
-            if (!In(4, 10) || !CoastSpot(-300f, out var shore, out var dir)) return;
-            var v = V("L8 children building sandcastles", 4, 10, () => sim.SeasideDay(tribe) || TestAll, G(shore), 600f); if (v == null || Crowded(v, 8f)) return;
+            if (!In(4, 10) || !CoastSpot(-420f, out var shore, out var dir)) return;
+            var v = V("L8 children building sandcastles", 4, 10, () => sim.SeasideDay(tribe) || TestAll, G(shore), 600f); if (v == null || Crowded(v, 28f)) return;
             var tr = v.go.transform; tr.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y));
             var sand = Paint(new Color(0.92f, 0.8f, 0.58f), 0.1f);
             // a castle of buckets-full with a moat, towers and a little flag
@@ -190,7 +190,7 @@ namespace Evolution.Game
             for (int i = 0; i < 5; i++) { float a = i * 1.25f; Person(tr, i % 2 == 0 ? "Kneeling_Loop" : "Crouch_Idle_Loop", new Vector3(Mathf.Cos(a) * 1.6f, 0, 1f + Mathf.Sin(a) * 1.6f), 270f - a * Mathf.Rad2Deg, true); }
             Person(tr, "Sitting_Idle_Loop", new Vector3(-3.5f, 0.02f, -2f), 40f);      // a parent watching from a towel
             P(tr, PrimitiveType.Cube, Cloth(new Color(0.3f, 0.6f, 0.95f)), new Vector3(-3.5f, 0.02f, -2f), new Vector3(1f, 0.02f, 1.9f), default, false);
-            v.look = v.at + tr.forward * 1f + Vector3.up * 0.5f; v.view = 7f;
+            v.look = v.at + tr.forward * 1f + Vector3.up * 0.5f; v.view = 9f;
         }
 
         // ------------------------------------------------------------ the old folk

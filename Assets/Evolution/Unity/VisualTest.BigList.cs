@@ -1014,7 +1014,7 @@ namespace Evolution.Game
                     TownWeather.ForceAutumn = true; for (int f = 0; f < 3; f++) yield return new WaitForSecondsRealtime(1f);
                     var twc = nv.go.GetComponent<TownWeather>();
                     log.AppendLine($"78b: {nv.name} leafed {TownWeather.Leafed}"); yield return Shot("78b_autumn_on_scene");
-                    TownWeather.ForceAutumn = false; TownWeather.ForceSpring = true; for (int f = 0; f < 3; f++) yield return new WaitForSecondsRealtime(1f);
+                    TownWeather.ForceAutumn = false; { var fs = nv.look - dir2 * nv.view * 1.3f + Vector3.up * nv.view * 0.55f; fs.y = Mathf.Max(fs.y, world.HeightAt(new Vec2(fs.x, fs.z)) + 1.8f); LookAt(cam, world, nv.look, fs); } TownWeather.ForceSpring = true; for (int f = 0; f < 3; f++) yield return new WaitForSecondsRealtime(1f);
                     log.AppendLine($"78c: {nv.name} blossomed {TownWeather.Blossomed}"); yield return Shot("78c_spring_on_scene");
                     TownWeather.ForceSpring = false;
                     // round nineteen: a hot summer afternoon on the same scene

@@ -51,6 +51,7 @@ static class FutureTest
         Console.WriteLine($"animals {sim.world.animals.Count(a => a.alive)}, far {sim.world.animals.Count(a => a.alive && a.far)}, wild {sim.world.animals.Count(a => a.alive && a.ownerTribe < 0)}, people {sim.people.Count(p => p.alive)}");
         Console.WriteLine($"far ticks {Simulation.FarTicks}, near ticks {Simulation.NearTicks}, lod2 minutes {Simulation.Lod2Minutes}, minutes {sim.world.minute}");
         Console.WriteLine($"r13: holidays {sim.HolidaysKept}, story hours {sim.StoryHours}, birthdays {sim.Birthdays}, kids {sim.KidsHelping}, processions {sim.Processions}, walks {sim.EveningWalks}, nights {sim.NightsOut}");
+        Console.WriteLine($"r20: day notes {sim.DayNotes}; a day: {sim.DayInTown(sim.Members(sim.tribes[0].id).FirstOrDefault(x => x.dayLog != null && x.dayLog.Count > 2)) ?? "(none)"}");
         {
             // a long game must save and load whole
             var sw2 = System.Diagnostics.Stopwatch.StartNew();
