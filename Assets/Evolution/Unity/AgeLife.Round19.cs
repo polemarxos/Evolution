@@ -83,7 +83,7 @@ namespace Evolution.Game
             for (int i = 0; i < 8; i++) Person(v.go.transform, i % 2 == 0 ? "Idle_Talking_Loop" : "Idle_Loop", path[Mathf.Min(path.Count - 1, 2 + i)] - v.go.transform.position + new Vector3(Lane + 3f, 0, 0), 270f, i == 5);
             float t = 0f;
             v.tick = dt => { t += dt; for (int c = 0; c < cans.Count; c++) cans[c].localPosition = new Vector3(cans[c].localPosition.x, 0.1f + Mathf.Abs(Mathf.Sin(t * 11f + c * 1.7f)) * 0.12f, cans[c].localPosition.z); };
-            LookAtWalker(v, car, 1.4f); v.view = 11f;
+            LookAtWalker(v, car, 1.4f); v.view = 16f;
         }
 
         void NewBabyHome()
@@ -111,7 +111,7 @@ namespace Evolution.Game
         void FuneralGoingBy()
         {
             var v = V("M4 the funeral going by", 4, 10, () => sim.Funeral(tribe) || TestAll, G(centre), 300f); if (v == null) return;
-            var path = Street(173); ClearPath(path);
+            var path = Street(168); ClearPath(path);
             var hearse = new GameObject("Hearse"); hearse.transform.SetParent(v.go.transform, false); var ht = hearse.transform;
             var black = Paint(Black, 0.8f);
             if (era <= 5)
@@ -130,11 +130,11 @@ namespace Evolution.Game
             }
             P(ht, PrimitiveType.Cube, Wood, new Vector3(0, 1.2f, -0.2f), new Vector3(0.6f, 0.4f, 2f), default, false);      // the coffin
             for (int f = 0; f < 3; f++) P(ht, PrimitiveType.Sphere, Cloth(f == 1 ? new Color(1.05f, 1.05f, 1f) : new Color(0.9f, 0.2f, 0.25f)), new Vector3(-0.15f + f * 0.15f, 1.45f, -0.2f + f * 0.4f), Vector3.one * 0.2f, default, false);      // flowers on it
-            Walk(hearse, path, 0.8f, Lane, 0.4f);
-            var priest = Walker(v, "Walk_Formal_Loop", path, 0.8f, 0.412f); Dress(priest, Cloth(Black), true);
-            for (int i = 0; i < 12; i++) { var m = Walker(v, "Walk_Formal_Loop", path, 0.8f, 0.392f - (i / 3) * 0.004f, i == 7); Dress(m, Cloth(Black), i % 2 == 0); }      // mourners in black, slowly
-            for (int i = 0; i < 6; i++) Person(v.go.transform, "Idle_Loop", path[Mathf.Min(path.Count - 1, 3 + i)] - v.go.transform.position + new Vector3(Lane + 3f, 0, 0), 270f);      // people stopping on the pavement, hats off
-            LookAtWalker(v, hearse, 1.6f); v.view = 12f;
+            Walk(hearse, path, 0.8f, Lane, 0.2f);
+            var priest = Walker(v, "Walk_Formal_Loop", path, 0.8f, 0.212f); Dress(priest, Cloth(Black), true);
+            for (int i = 0; i < 12; i++) { var m = Walker(v, "Walk_Formal_Loop", path, 0.8f, 0.192f - (i / 3) * 0.004f, i == 7); Dress(m, Cloth(Black), i % 2 == 0); }      // mourners in black, slowly
+            for (int i = 0; i < 6; i++) Person(v.go.transform, "Idle_Loop", path[Mathf.Min(path.Count - 1, path.Count / 5 + i)] - v.go.transform.position + new Vector3(Lane + 3f, 0, 0), 270f);      // people stopping on the pavement, hats off
+            LookAtWalker(v, hearse, 1.6f); v.view = 17f;
         }
 
         // ------------------------------------------------------------ markets and trade
@@ -249,11 +249,11 @@ namespace Evolution.Game
         void WalkToSchool()
         {
             var v = V("M9 children walking to school", 4, 10, () => sim.SchoolRun(tribe) || TestAll, G(centre), 300f); if (v == null) return;
-            var path = Street(179); ClearPath(path);
+            var path = Street(169); ClearPath(path);
             GameObject first = null;
             for (int i = 0; i < 12; i++)
             {
-                var k = Walker(v, i % 5 == 4 ? "Jog_Fwd_Loop" : "Walk_Loop", path, 1.1f, 0.4f - (i / 2) * 0.006f - (i % 2) * 0.002f, i % 6 != 5);
+                var k = Walker(v, i % 5 == 4 ? "Jog_Fwd_Loop" : "Walk_Loop", path, 1.1f, 0.6f - (i / 2) * 0.006f - (i % 2) * 0.002f, i % 6 != 5);
                 if (k == null) continue; if (first == null) first = k;
                 P(k.transform, PrimitiveType.Cube, Paint(era <= 5 ? new Color(0.4f, 0.25f, 0.15f) : Banner[i % Banner.Length], 0.4f), new Vector3(0, 0.75f, -0.15f), new Vector3(0.3f, 0.35f, 0.14f), default, false);      // satchels on their backs
             }
@@ -264,8 +264,8 @@ namespace Evolution.Game
                 if (lady != null) { P(lady.transform, PrimitiveType.Cylinder, Paint(new Color(1.1f, 1.05f, 0.95f), 0.3f), new Vector3(0, 1.1f, 0), new Vector3(0.5f, 0.45f, 0.4f), default, false); P(lady.transform, PrimitiveType.Cylinder, Paint(new Color(0.95f, 0.95f, 0.95f), 0.4f), new Vector3(0.3f, 1.6f, 0.15f), new Vector3(0.04f, 0.6f, 0.04f), default, false); P(lady.transform, PrimitiveType.Cylinder, Paint(new Color(1.1f, 0.9f, 0.1f), 0.4f), new Vector3(0.3f, 2.3f, 0.15f), new Vector3(0.6f, 0.02f, 0.6f), new Vector3(90f, 0, 0), false); }
                 for (int s = 0; s < 6; s++) { var a = path[Mathf.Min(path.Count - 1, 4)] - v.go.transform.position; P(v.go.transform, PrimitiveType.Cube, Paint(new Color(1.1f, 1.1f, 1.1f), 0.3f), a + new Vector3(-Lane - 1f + s * (Lane * 2f + 2f) / 5f, 0.03f, 0), new Vector3(0.5f, 0.02f, 2.5f), default, false); }      // the zebra crossing
             }
-            for (int p = 0; p < 3; p++) Walker(v, "Walk_Loop", path, 1.1f, 0.396f - p * 0.012f);      // a parent or two
-            if (first != null) LookAtWalker(v, first, 1f); v.view = 9f;
+            for (int p = 0; p < 3; p++) Walker(v, "Walk_Loop", path, 1.1f, 0.596f - p * 0.012f);      // a parent or two
+            if (first != null) LookAtWalker(v, first, 1f); v.view = 13f;
         }
 
         void SchoolYard()

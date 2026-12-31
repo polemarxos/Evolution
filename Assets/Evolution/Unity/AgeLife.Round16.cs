@@ -28,7 +28,7 @@ namespace Evolution.Game
         }
 
         /// <summary>Indoor and paved scenes: no grass growing through the floor.</summary>
-        void Paved(Vig v, float r) { GetComponent<WorldView>()?.ClearGroundCover(new Vec2(v.at.x, v.at.z), r); }
+        void Paved(Vig v, float r) { GetComponent<WorldView>()?.ClearGroundCover(new Vec2(v.at.x, v.at.z), r); GrassField.Pave(v.at.x, v.at.z, r); }      // round nineteen: the grass blades too (they came up through floors)
 
         static Material TeamCloth(int id) => Cloth(Banner[(id + 3) % Banner.Length]);
 
@@ -435,7 +435,7 @@ namespace Evolution.Game
         void BuildBlossom()
         {
             blossom = new GameObject("Blossom"); blossom.transform.SetParent(transform, false);
-            var pink = StructureVisuals.Mat("clay_plaster", 2f, new Color(1.2f, 0.62f, 0.85f)); var white = StructureVisuals.Mat("clay_plaster", 2f, new Color(1.15f, 1.12f, 1.1f));
+            var pink = StructureVisuals.Mat("clay_plaster", 2f, new Color(1.3f, 0.92f, 1.02f)); var white = StructureVisuals.Mat("clay_plaster", 2f, new Color(1.35f, 1.3f, 1.3f));
             var rnd = new System.Random(GetInstanceID() + 7); int n = 0;
             foreach (var r in GetComponentsInChildren<MeshRenderer>(true))
             {
@@ -482,7 +482,7 @@ namespace Evolution.Game
         void BuildSummer()
         {
             summer = new GameObject("Summer"); summer.transform.SetParent(transform, false);
-            var sb = SceneBounds(); float hx = Mathf.Clamp(sb.extents.x, 2f, 14f), hz = Mathf.Clamp(sb.extents.z, 2f, 14f);
+            var sb = SceneBounds(); float hx = Mathf.Clamp(sb.extents.x, 2f, 7f), hz = Mathf.Clamp(sb.extents.z, 2f, 7f);
             Material M(Color c) => StructureVisuals.Mat("clay_plaster", 2f, c);
             GameObject Prim(PrimitiveType t, Material m, Vector3 pos, Vector3 scale)
             {
