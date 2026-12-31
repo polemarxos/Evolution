@@ -17,7 +17,7 @@ namespace Evolution.Game
         public class Vig
         {
             public string name; public int lo, hi; public Func<bool> when; public GameObject go; public Action<float> tick;
-            public Vector3 at; public float range = 220f; public Vector3 look; public float view = 12f;
+            public Vector3 at; public float range = 220f; public Vector3 look; public float view = 12f; public bool low;
         }
 
         Simulation sim; World world; CreatureView cv;
@@ -146,6 +146,7 @@ namespace Evolution.Game
             foreach (var b in Round16Builders()) yield return b;
             foreach (var b in Round17Builders()) yield return b;
             foreach (var b in Round18Builders()) yield return b;
+            foreach (var b in Round19Builders()) yield return b;
             foreach (var b in ModernBuilders()) yield return b;
             foreach (var b in SkyBuilders()) yield return b;
         }
@@ -313,9 +314,11 @@ namespace Evolution.Game
             go.transform.localPosition = local; go.transform.localRotation = Quaternion.Euler(0, yaw, 0);
             float ph = (float)rnd.NextDouble();
             cv.PlayExtra(go, clip, ph);
-            var ec = go.AddComponent<ExtraClip>(); ec.clip = clip; ec.phase = ph;
+            var ec = go.AddComponent<ExtraClip>(); ec.clip = clip; ec.phase = ph; ec.child = child;
             return go;
         }
+        /// <summary>For the town weather: a person of this town's age added to a scene.</summary>
+        public GameObject MakePerson(Transform parent, string clip, Vector3 local, float yaw, bool child = false) => Person(parent, clip, local, yaw, child);
 
         /// <summary>A path on the ground: a loop round c, or a line out from the town.</summary>
         List<Vector3> Loop(Vec2 c, float r, int n = 14)

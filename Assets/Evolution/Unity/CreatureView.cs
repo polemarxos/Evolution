@@ -3433,7 +3433,7 @@ namespace Evolution.Game
     /// <summary>Keeps a town-scene person in their clip (sitting, kneeling, dancing) each time the scene is shown again.</summary>
     public class ExtraClip : MonoBehaviour
     {
-        public string clip; public float phase;
+        public string clip; public float phase; public bool child;
         bool pending;
         void OnEnable() { pending = true; }      // (the Animation below starts its default clip as it wakes: play ours after it)
         void LateUpdate()

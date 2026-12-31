@@ -850,7 +850,7 @@ namespace Evolution.Game
             var al = AgeLife.Instance;
             if (al == null || al.Scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes (built {AgeLife.Built})"); AgeLife.TestAll = false; yield break; }
             // only the scenes new in this age (the older ones were seen in the grids before)
-            var scenes = al.Scenes.Where(v => ((v.lo >= lo && v.lo <= hi) || (only == "S" && lo >= 7 && v.name.StartsWith("S22")) || ((only == "T" || only == "U" || only == "V" || only == "W" || only == "X" || only == "Y" || only == "Z" || only == "Q" || only == "P" || only == "O" || only == "N") && v.hi >= lo && v.lo <= hi)) && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") && !v.name.StartsWith("S") && !v.name.StartsWith("T") && !v.name.StartsWith("U") && !v.name.StartsWith("V") && !v.name.StartsWith("W") && !v.name.StartsWith("X") && !v.name.StartsWith("Y") && !v.name.StartsWith("Z") && !v.name.StartsWith("Q") && !(v.name.Length > 1 && (v.name[0] == 'P' || v.name[0] == 'O' || v.name[0] == 'N') && char.IsDigit(v.name[1])) : v.name.StartsWith(only))).ToList();
+            var scenes = al.Scenes.Where(v => ((v.lo >= lo && v.lo <= hi) || (only == "S" && lo >= 7 && v.name.StartsWith("S22")) || ((only == "T" || only == "U" || only == "V" || only == "W" || only == "X" || only == "Y" || only == "Z" || only == "Q" || only == "P" || only == "O" || only == "N" || only == "M") && v.hi >= lo && v.lo <= hi)) && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") && !v.name.StartsWith("S") && !v.name.StartsWith("T") && !v.name.StartsWith("U") && !v.name.StartsWith("V") && !v.name.StartsWith("W") && !v.name.StartsWith("X") && !v.name.StartsWith("Y") && !v.name.StartsWith("Z") && !v.name.StartsWith("Q") && !(v.name.Length > 1 && (v.name[0] == 'P' || v.name[0] == 'O' || v.name[0] == 'N' || v.name[0] == 'M') && char.IsDigit(v.name[1])) : v.name.StartsWith(only))).ToList();
             if (scenes.Count > maxTiles) scenes = scenes.GetRange(0, maxTiles);
             if (scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes of ages {lo}-{hi} (built {AgeLife.Built})"); AgeLife.TestAll = false; cam.fieldOfView = fov0; yield break; }
             const int tw = 480, th = 270, cols = 5;
@@ -877,6 +877,7 @@ namespace Evolution.Game
                 if (float.IsNaN(look.x + look.y + look.z) || Mathf.Abs(look.x) > 1e5f || Mathf.Abs(look.z) > 1e5f) { names.AppendLine($"  {v.name}: bad position {look}"); continue; }
                 // in the tall cities of the later ages, look down from higher up (lower, the scenes were hidden behind towers)
                 float upK = AgeLife.Instance != null && AgeLife.Instance.Town != null && AgeLife.Instance.Town.era >= Era.Information ? 0.6f : 0.25f;
+                if (v.low) upK = 0.12f;      // tall things (the museum's rocket): from lower down, or we only see a roof
                 Vector3 from = look - dir * v.view * 0.6f + Vector3.up * v.view * upK;
                 // up out of the grass, and over any rise of the ground between the camera and the scene
                 from.y = Mathf.Max(from.y, world.HeightAt(new Vec2(from.x, from.z)) + 1.8f);
@@ -985,6 +986,16 @@ namespace Evolution.Game
                     from.y = Mathf.Max(from.y, world.HeightAt(new Vec2(from.x, from.z)) + 1.8f);
                     LookAt(cam, world, nv.look, from);
                     for (int f = 0; f < 4; f++) yield return new WaitForSecondsRealtime(1f);
+                    // round nineteen: look at the lamps themselves, from a few metres off (from far away the shot was all dark)
+                    var nightT = nv.go.transform.Find("Night");
+                    if (nightT != null && nightT.childCount >= 6)
+                    {
+                        Vector3 l1 = nightT.GetChild(0).position, l2 = nightT.GetChild(3).position, mid = (l1 + l2) * 0.5f;
+                        Vector3 outDir = mid - nv.go.transform.position; outDir.y = 0f; outDir = outDir.sqrMagnitude > 0.01f ? outDir.normalized : -dir;
+                        Vector3 lfrom = mid + outDir * 7f + Vector3.up * 2.2f; lfrom.y = Mathf.Max(lfrom.y, world.HeightAt(new Vec2(lfrom.x, lfrom.z)) + 1.8f);
+                        LookAt(cam, world, mid + Vector3.up * 0.4f, lfrom);
+                        for (int f = 0; f < 2; f++) yield return new WaitForSecondsRealtime(1f);
+                    }
                     log.AppendLine($"77: {nv.name} hour {world.HourOfDay:0.0} lit {TownWeather.Lit}"); yield return Shot("77_lamps_at_night");
                     SetHour(world, 10.5f);
                 }
@@ -1005,7 +1016,15 @@ namespace Evolution.Game
                     TownWeather.ForceAutumn = false; TownWeather.ForceSpring = true; for (int f = 0; f < 3; f++) yield return new WaitForSecondsRealtime(1f);
                     log.AppendLine($"78c: {nv.name} blossomed {TownWeather.Blossomed}"); yield return Shot("78c_spring_on_scene");
                     TownWeather.ForceSpring = false;
+                    // round nineteen: a hot summer afternoon on the same scene
+                    TownWeather.ForceSummer = true; for (int f = 0; f < 3; f++) yield return new WaitForSecondsRealtime(1f);
+                    log.AppendLine($"78d: {nv.name} summered {TownWeather.Summered}"); yield return Shot("78d_summer_on_scene");
+                    TownWeather.ForceSummer = false;
                 }
+                // round nineteen: the town map with its legend, one kind hidden
+                g.UI.SetHidden(false); g.UI.OpenTownMap(); g.UI.MapHideKind(0); for (int f = 0; f < 3; f++) yield return null;
+                log.AppendLine($"78e: town map dots {ObserverUI.MapDots} landmarks {ObserverUI.MapLandmarks} (everyday life hidden)"); yield return Shot("78e_town_map_filtered");
+                g.UI.CloseWindow(); g.UI.SetHidden(true);
                 AgeLife.TestOnly = null;
                 var oc2 = cam.GetComponent<ObserverCamera>();
                 if (oc2 != null)

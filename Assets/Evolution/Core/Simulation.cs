@@ -66,7 +66,7 @@ namespace Evolution.Core
         public int tourism, faith, treaties; public bool warMemorial; [NonSerialized] public long peaceUntil;
         /// <summary>Round eighteen (saved, v27): which inventions were shown off (bits), the space-age stage, the flood and
         /// rubble times; what's being shown now (not saved).</summary>
-        public int shown, space; public long floodUntil, rubbleUntil, rebuildUntil; [NonSerialized] public long demoUntil, astroUntil; [NonSerialized] public string demoWhat;
+        public int shown, space, market; [NonSerialized] public long babyUntil, funeralUntil; [NonSerialized] public string babyName, funeralName; public long floodUntil, rubbleUntil, rebuildUntil; [NonSerialized] public long demoUntil, astroUntil; [NonSerialized] public string demoWhat;
         [NonSerialized] public long expeditionUntil; [NonSerialized] public Vec2 expeditionTo; [NonSerialized] public bool expeditionReached;
         [NonSerialized] public long pilgrimUntil; [NonSerialized] public Vec2 pilgrimTo; [NonSerialized] public int pilgrimFrom = -1;
         public readonly List<Myth> myths = new List<Myth>();
@@ -337,6 +337,7 @@ namespace Evolution.Core
             if (world.minute % World.MinutesPerDay == 900) DailyKidsHelp();
             if (world.minute % World.MinutesPerDay == 1030) DailyGossip();
             if (world.minute % World.MinutesPerDay == 1040) DailyRound18();
+            if (world.minute % World.MinutesPerDay == 1045) DailyRound19();
             if (Profiling) { long n0 = T0; Prof[0] += n0 - t; t = n0; }
             TickAnimals();
             if (Profiling) { long n0 = T0; Prof[1] += n0 - t; t = n0; }
@@ -944,6 +945,7 @@ namespace Evolution.Core
             p.causeOfDeath = cause;
             p.diedDay = world.Day;
             deaths++;
+            FuneralFor(p);
             string age = p.AgeYears < 1 ? $"{(int)(p.ageDays)} days old" : $"aged {(int)p.AgeYears}";
             chronicle.Add(world, EventKind.Death, $"{p.name} died of {cause}, {age}.", p);
             MaybeStatue(p);
@@ -1065,6 +1067,7 @@ namespace Evolution.Core
                 YearlyRound16();
                 YearlyRound17();
                 YearlyRound18();
+                YearlyRound19();
                 foreach (var t in tribes) if (!t.extinct) ChooseLeader(t);
             }
             membersMinute = -1;
@@ -1275,6 +1278,7 @@ namespace Evolution.Core
             child.hunger = 0.1f; child.thirst = 0.1f;
             child.immunity = mother.immunity * 0.5f;      // carried over in her milk for the first years
             births++;
+            BabyHome(mother, child);
 
             var namesake = NamedAfter(child, mother, father);
             string parents = father != null ? $"{mother.name} and {father.name}" : mother.name;

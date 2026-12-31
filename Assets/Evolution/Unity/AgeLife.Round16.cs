@@ -22,7 +22,7 @@ namespace Evolution.Game
         {
             foreach (var v in vigs)
             {
-                if (v?.go == null || v.name.Length < 2 || "RSTUVWXYZQPON".IndexOf(v.name[0]) < 0 || !char.IsDigit(v.name[1])) continue;
+                if (v?.go == null || v.name.Length < 2 || "RSTUVWXYZQPONM".IndexOf(v.name[0]) < 0 || !char.IsDigit(v.name[1])) continue;
                 if (v.go.GetComponent<TownWeather>() == null) v.go.AddComponent<TownWeather>().Init(world, Roof, era);
             }
         }
@@ -360,8 +360,8 @@ namespace Evolution.Game
     /// umbrellas over the people standing about. Built once, the first time it's needed, then switched on and off.</summary>
     public class TownWeather : MonoBehaviour
     {
-        World world; Material roof; GameObject snow, rain, night, leaves, blossom; float check; int era;
-        public static bool ForceAutumn, ForceSpring; public static int Leafed, Blossomed;
+        World world; Material roof; GameObject snow, rain, night, leaves, blossom, summer; float check; int era;
+        public static bool ForceAutumn, ForceSpring, ForceSummer; public static int Leafed, Blossomed, Summered;
         public static int Lit;
         static Material snowMat, puddleMat;
         public static int Snowed, Rained;
@@ -382,6 +382,11 @@ namespace Evolution.Game
             if ((spring || ForceSpring) && blossom == null) BuildBlossom();
             if (leaves != null) leaves.SetActive(autumn || ForceAutumn);
             if (blossom != null) blossom.SetActive(spring || ForceSpring);
+            // round nineteen: a hot summer afternoon (a parasol, people resting in its shade, the ice-cream cart, sun hats)
+            float hr = world.HourOfDay;
+            bool hot = doy >= 160 && doy <= 250 && hr > 11f && hr < 18.5f && !world.raining && world.TemperatureAt(new Vec2(transform.position.x, transform.position.z)) >= 26f;
+            if ((hot || ForceSummer) && summer == null) BuildSummer();
+            if (summer != null) summer.SetActive(hot || ForceSummer);
             // round seventeen: after dark the scene gets its lamps (a torch, a lantern, gas or electric by the age)
             bool dark = world.HourOfDay < 5.8f || world.HourOfDay > 19.6f || ForceNight;
             if (dark && night == null) BuildNight();
@@ -402,17 +407,26 @@ namespace Evolution.Game
         {
             leaves = new GameObject("Leaves"); leaves.transform.SetParent(transform, false);
             var b = SceneBounds(); float hx = Mathf.Clamp(b.extents.x + 2f, 3f, 16f), hz = Mathf.Clamp(b.extents.z + 2f, 3f, 16f);
-            Color[] cols = { new Color(0.85f, 0.42f, 0.1f), new Color(0.7f, 0.2f, 0.08f), new Color(0.55f, 0.35f, 0.15f), new Color(0.9f, 0.65f, 0.15f) };
+            Color[] cols = { new Color(1.1f, 0.55f, 0.12f), new Color(1f, 0.3f, 0.1f), new Color(0.8f, 0.5f, 0.2f), new Color(1.15f, 0.85f, 0.2f) };
             var mats = new Material[cols.Length]; for (int i = 0; i < cols.Length; i++) mats[i] = StructureVisuals.Mat("clay_plaster", 2f, cols[i]);
             var rnd = new System.Random(GetInstanceID());
-            for (int k = 0; k < 90; k++)
+            for (int k = 0; k < 240; k++)
             {
                 var at = b.center + new Vector3(((float)rnd.NextDouble() * 2f - 1f) * hx, 0, ((float)rnd.NextDouble() * 2f - 1f) * hz);
                 at.y = world.HeightAt(new Vec2(at.x, at.z)) + 0.02f;
                 var l = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(l.GetComponent<Collider>());
                 l.transform.SetParent(leaves.transform, true); l.transform.position = at; l.transform.rotation = Quaternion.Euler(0, (float)rnd.NextDouble() * 360f, 0);
-                l.transform.localScale = new Vector3(0.14f, 0.01f, 0.1f);
+                l.transform.localScale = new Vector3(0.32f, 0.012f, 0.24f);
                 var r = l.GetComponent<Renderer>(); r.sharedMaterial = mats[k % mats.Length]; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            // and a few raked heaps
+            for (int h = 0; h < 4; h++)
+            {
+                var at = b.center + new Vector3((h % 2 == 0 ? -1 : 1) * hx * 0.8f, 0, (h < 2 ? -1 : 1) * hz * 0.8f);
+                at.y = world.HeightAt(new Vec2(at.x, at.z));
+                var heap = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(heap.GetComponent<Collider>());
+                heap.transform.SetParent(leaves.transform, true); heap.transform.position = at; heap.transform.localScale = new Vector3(1.4f, 0.5f, 1.1f);
+                heap.GetComponent<Renderer>().sharedMaterial = mats[h % mats.Length];
             }
             Leafed++;
         }
@@ -421,25 +435,111 @@ namespace Evolution.Game
         void BuildBlossom()
         {
             blossom = new GameObject("Blossom"); blossom.transform.SetParent(transform, false);
-            var pink = StructureVisuals.Mat("clay_plaster", 2f, new Color(1.1f, 0.75f, 0.85f)); var white = StructureVisuals.Mat("clay_plaster", 2f, new Color(1.15f, 1.12f, 1.1f));
+            var pink = StructureVisuals.Mat("clay_plaster", 2f, new Color(1.2f, 0.62f, 0.85f)); var white = StructureVisuals.Mat("clay_plaster", 2f, new Color(1.15f, 1.12f, 1.1f));
             var rnd = new System.Random(GetInstanceID() + 7); int n = 0;
             foreach (var r in GetComponentsInChildren<MeshRenderer>(true))
             {
-                if (n > 160 || r.sharedMaterial == null || !r.sharedMaterial.name.Contains("Leaf") || r.transform.IsChildOf(blossom.transform)) continue;
+                if (n > 300 || r.sharedMaterial == null || !r.sharedMaterial.name.Contains("Leaf") || r.transform.IsChildOf(blossom.transform)) continue;
                 var bb = r.bounds;
-                for (int k = 0; k < 3; k++)
+                for (int k = 0; k < 6; k++)
                 {
                     var at = bb.center + new Vector3(((float)rnd.NextDouble() - 0.5f) * bb.size.x, bb.extents.y * 0.6f, ((float)rnd.NextDouble() - 0.5f) * bb.size.z);
                     var f = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(f.GetComponent<Collider>());
-                    f.transform.SetParent(blossom.transform, true); f.transform.position = at; f.transform.localScale = Vector3.one * 0.14f;
+                    f.transform.SetParent(blossom.transform, true); f.transform.position = at; f.transform.localScale = Vector3.one * 0.28f;
                     var fr = f.GetComponent<Renderer>(); fr.sharedMaterial = k % 2 == 0 ? pink : white; fr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; n++;
+                }
+            }
+            // two small trees in flower at the back corners of the scene
+            var sb = SceneBounds(); float hx = Mathf.Clamp(sb.extents.x, 2f, 14f), hz = Mathf.Clamp(sb.extents.z, 2f, 14f);
+            var bark = StructureVisuals.Mat("rough_wood", 1f, new Color(0.45f, 0.35f, 0.28f));
+            for (int c = 0; c < 2; c++)
+            {
+                var at = sb.center + new Vector3((c == 0 ? -1 : 1) * (hx + 1.5f), 0, hz * 0.6f); at.y = world.HeightAt(new Vec2(at.x, at.z));
+                var trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(trunk.GetComponent<Collider>());
+                trunk.transform.SetParent(blossom.transform, true); trunk.transform.position = at + Vector3.up * 1.2f; trunk.transform.localScale = new Vector3(0.22f, 1.2f, 0.22f);
+                trunk.GetComponent<Renderer>().sharedMaterial = bark;
+                for (int k = 0; k < 5; k++)
+                {
+                    var crown = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(crown.GetComponent<Collider>());
+                    crown.transform.SetParent(blossom.transform, true);
+                    crown.transform.position = at + new Vector3(Mathf.Cos(k * 1.3f) * 0.8f, 2.8f + (k % 2) * 0.5f, Mathf.Sin(k * 1.3f) * 0.8f);
+                    crown.transform.localScale = Vector3.one * (1.4f - (k % 3) * 0.2f);
+                    crown.GetComponent<Renderer>().sharedMaterial = k % 3 == 2 ? white : pink;
+                }
+                for (int k = 0; k < 18; k++)
+                {
+                    var pt = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(pt.GetComponent<Collider>());
+                    pt.transform.SetParent(blossom.transform, true);
+                    var q = at + new Vector3(((float)rnd.NextDouble() - 0.5f) * 3f, 0, ((float)rnd.NextDouble() - 0.5f) * 3f); q.y = world.HeightAt(new Vec2(q.x, q.z)) + 0.02f;
+                    pt.transform.position = q; pt.transform.localScale = new Vector3(0.12f, 0.01f, 0.1f); pt.GetComponent<Renderer>().sharedMaterial = pink;      // petals on the ground
                 }
             }
             Blossomed++;
         }
 
+        /// <summary>A hot summer afternoon: a big striped parasol with two people resting in its shade, the ice-cream cart
+        /// from the factory age, and sun hats on the people standing about.</summary>
+        void BuildSummer()
+        {
+            summer = new GameObject("Summer"); summer.transform.SetParent(transform, false);
+            var sb = SceneBounds(); float hx = Mathf.Clamp(sb.extents.x, 2f, 14f), hz = Mathf.Clamp(sb.extents.z, 2f, 14f);
+            Material M(Color c) => StructureVisuals.Mat("clay_plaster", 2f, c);
+            GameObject Prim(PrimitiveType t, Material m, Vector3 pos, Vector3 scale)
+            {
+                var g = GameObject.CreatePrimitive(t); Destroy(g.GetComponent<Collider>());
+                g.transform.SetParent(summer.transform, true); g.transform.position = pos; g.transform.localScale = scale; g.GetComponent<Renderer>().sharedMaterial = m; return g;
+            }
+            // the parasol at one front corner, with a bench under it
+            var at = sb.center + new Vector3(-hx - 1.8f, 0, -hz * 0.3f); at.y = world.HeightAt(new Vec2(at.x, at.z));
+            Prim(PrimitiveType.Cylinder, M(new Color(0.9f, 0.9f, 0.9f)), at + Vector3.up * 1.2f, new Vector3(0.06f, 1.2f, 0.06f));
+            Prim(PrimitiveType.Sphere, M(new Color(1.1f, 0.3f, 0.25f)), at + Vector3.up * 2.4f, new Vector3(3f, 0.45f, 3f));
+            Prim(PrimitiveType.Sphere, M(new Color(1.15f, 1.12f, 1.05f)), at + Vector3.up * 2.5f, new Vector3(2.2f, 0.42f, 2.2f));
+            Prim(PrimitiveType.Cube, StructureVisuals.Mat("rough_wood", 1f, new Color(0.7f, 0.55f, 0.4f)), at + new Vector3(0, 0.45f, 0.5f), new Vector3(1.8f, 0.08f, 0.45f));
+            var al = AgeLife.Instance;
+            if (al != null)
+            {
+                al.MakePerson(summer.transform, "Sitting_Idle_Loop", summer.transform.InverseTransformPoint(at + new Vector3(-0.4f, 0.05f, 0.5f)), 180f);
+                al.MakePerson(summer.transform, "Sitting_Idle_Loop", summer.transform.InverseTransformPoint(at + new Vector3(0.4f, 0.05f, 0.5f)), 180f, true);
+            }
+            // the ice-cream cart at the other corner
+            if (era >= 5)
+            {
+                var ct = sb.center + new Vector3(hx + 1.8f, 0, -hz * 0.3f); ct.y = world.HeightAt(new Vec2(ct.x, ct.z));
+                Prim(PrimitiveType.Cube, M(new Color(1.15f, 1.12f, 1.05f)), ct + Vector3.up * 0.8f, new Vector3(1.6f, 0.9f, 0.9f));
+                Prim(PrimitiveType.Cube, M(new Color(0.5f, 0.75f, 1.1f)), ct + Vector3.up * 2.1f, new Vector3(1.9f, 0.08f, 1.2f));      // the canopy
+                for (int l = 0; l < 2; l++) Prim(PrimitiveType.Cylinder, M(new Color(0.8f, 0.8f, 0.85f)), ct + new Vector3(l == 0 ? -0.8f : 0.8f, 1.65f, 0), new Vector3(0.04f, 0.45f, 0.04f));
+                for (int w = 0; w < 2; w++) { var wh = Prim(PrimitiveType.Cylinder, M(new Color(0.2f, 0.2f, 0.2f)), ct + new Vector3(w == 0 ? -0.6f : 0.6f, 0.3f, 0.5f), new Vector3(0.5f, 0.04f, 0.5f)); wh.transform.rotation = Quaternion.Euler(90f, 0, 0); }
+                if (al != null)
+                {
+                    al.MakePerson(summer.transform, "Idle_Talking_Loop", summer.transform.InverseTransformPoint(ct + new Vector3(0, 0, 0.9f)), 180f);      // the vendor
+                    for (int k = 0; k < 3; k++)
+                    {
+                        var kid = al.MakePerson(summer.transform, "Idle_Loop", summer.transform.InverseTransformPoint(ct + new Vector3(-0.6f + k * 0.6f, 0, -1f)), 0f, true);
+                        if (kid != null)
+                        {
+                            var cone = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(cone.GetComponent<Collider>()); cone.transform.SetParent(kid.transform, false);
+                            cone.transform.localPosition = new Vector3(0.22f, 1.0f, 0.2f); cone.transform.localScale = new Vector3(0.07f, 0.08f, 0.07f); cone.GetComponent<Renderer>().sharedMaterial = M(new Color(0.85f, 0.6f, 0.3f));
+                            var scoop = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(scoop.GetComponent<Collider>()); scoop.transform.SetParent(kid.transform, false);
+                            scoop.transform.localPosition = new Vector3(0.22f, 1.12f, 0.2f); scoop.transform.localScale = Vector3.one * 0.11f; scoop.GetComponent<Renderer>().sharedMaterial = M(k == 0 ? new Color(1.15f, 0.7f, 0.8f) : k == 1 ? new Color(1.15f, 1.1f, 0.95f) : new Color(0.55f, 0.35f, 0.2f));
+                        }
+                    }
+                }
+            }
+            // straw or cotton sun hats on up to five people standing about
+            int n = 0; var straw = M(new Color(1.1f, 0.95f, 0.6f));
+            foreach (var ec in GetComponentsInChildren<ExtraClip>(true))
+            {
+                if (n >= 5 || ec.child || ec.transform.IsChildOf(summer.transform) || ec.clip.StartsWith("Sitting")) continue;
+                var h = new GameObject("Sun hat"); h.transform.SetParent(ec.transform, false); h.transform.localPosition = new Vector3(0, 1.78f, 0);
+                var brim = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(brim.GetComponent<Collider>()); brim.transform.SetParent(h.transform, false); brim.transform.localScale = new Vector3(0.55f, 0.012f, 0.55f); brim.GetComponent<Renderer>().sharedMaterial = straw;
+                var top = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(top.GetComponent<Collider>()); top.transform.SetParent(h.transform, false); top.transform.localPosition = new Vector3(0, 0.06f, 0); top.transform.localScale = new Vector3(0.26f, 0.06f, 0.26f); top.GetComponent<Renderer>().sharedMaterial = straw;
+                n++;
+            }
+            Summered++;
+        }
+
         static Material poolMat;
-        static Material PoolMat(Color c) { if (poolMat == null) { poolMat = new Material(Shader.Find("Evolution/Glow")) { name = "NightPool" }; poolMat.SetColor("_Color", c * 0.5f); poolMat.SetFloat("_Intensity", 0.35f); } return poolMat; }
+        static Material PoolMat(Color c) { if (poolMat == null) { poolMat = new Material(Shader.Find("Evolution/Glow")) { name = "NightPool" }; poolMat.SetColor("_Color", c * 0.7f); poolMat.SetFloat("_Intensity", 0.8f); } return poolMat; }
 
         void BuildNight()
         {
@@ -463,7 +563,7 @@ namespace Evolution.Game
                 // no real light: a town at night has a hundred and more of these, and that many point lights stalled the
                 // frame (the test machines took a quarter of an hour a shot). A faint pool of light on the ground instead.
                 var pool = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(pool.GetComponent<Collider>());
-                pool.transform.SetParent(night.transform, true); pool.transform.position = at + Vector3.up * 0.03f; pool.transform.localScale = new Vector3(5f, 0.005f, 5f);
+                pool.transform.SetParent(night.transform, true); pool.transform.position = at + Vector3.up * 0.03f; pool.transform.localScale = new Vector3(6f, 0.005f, 6f);
                 var pr = pool.GetComponent<Renderer>(); pr.sharedMaterial = PoolMat(warm); pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             Lit++;

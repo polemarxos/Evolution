@@ -12,7 +12,7 @@ namespace Evolution.Core
     public static class SaveGame
     {
         const int Magic = 0x45564F31;   // "EVO1"
-        const int Version = 27;
+        const int Version = 28;
 
         public class Info
         {
@@ -136,6 +136,8 @@ namespace Evolution.Core
                 foreach (var t in sim.tribes) { w.Write(t.watch); w.Write(t.processions); w.Write(t.greatTemple); w.Write(t.zoo); }
                 w.Write(sim.outlaws.Count);
                 foreach (var o in sim.outlaws) { w.Write(o.name ?? ""); w.Write(o.tribe); w.Write(o.from); w.Write(o.until); w.Write(o.female); w.Write(o.end ?? ""); }
+                // v28: market stage per tribe
+                foreach (var t in sim.tribes) w.Write(t.market);
                 // v27: inventions shown, space stage, flood/rubble/rebuild times per tribe
                 foreach (var t in sim.tribes) { w.Write(t.shown); w.Write(t.space); w.Write(t.floodUntil); w.Write(t.rubbleUntil); w.Write(t.rebuildUntil); }
                 // v26: tourism, faith, treaties, war memorial per tribe
@@ -404,6 +406,8 @@ namespace Evolution.Core
                     for (int i = 0; i < no; i++) sim.outlaws.Add(new Outlaw { name = r.ReadString(), tribe = r.ReadInt32(), from = r.ReadInt32(), until = r.ReadInt32(), female = r.ReadBoolean(), end = r.ReadString() });
                 }
                 else foreach (var t in sim.tribes) t.watch = Simulation.WatchFor(t);      // an old save: the watch they would have by now, without the news of it
+                if (version >= 28)
+                    foreach (var t in sim.tribes) t.market = r.ReadInt32();
                 if (version >= 27)
                     foreach (var t in sim.tribes) { t.shown = r.ReadInt32(); t.space = r.ReadInt32(); t.floodUntil = r.ReadInt64(); t.rubbleUntil = r.ReadInt64(); t.rebuildUntil = r.ReadInt64(); }
                 if (version >= 26)

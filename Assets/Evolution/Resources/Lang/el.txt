@@ -2790,3 +2790,29 @@ The quake brought houses down in {0}. Neighbours dug in the rubble with their ha
 {0} builds rockets now, in a works the size of a cathedral. Every child in town has a cardboard one.	Η φυλή {0} φτιάχνει πια πυραύλους, σε ένα εργοστάσιο μεγάλο σαν καθεδρικός. Κάθε παιδί στην πόλη έχει έναν από χαρτόνι.
 The astronauts of {0} came home and rode through the town in an open car, waving, under a snow of paper.	Οι αστροναύτες της φυλής {0} γύρισαν σπίτι και διέσχισαν την πόλη σε ανοιχτό αυτοκίνητο, χαιρετώντας, κάτω από ένα χιόνι από χαρτάκια.
 {0} opened a museum of the space age, with a real rocket standing outside it, taller than the church.	Η φυλή {0} άνοιξε μουσείο της διαστημικής εποχής, μ' έναν αληθινό πύραυλο να στέκεται απ' έξω, ψηλότερο από την εκκλησία.
+the wedding party on the church steps	ο γάμος στα σκαλιά της εκκλησίας
+the wedding car with tin cans	το αυτοκίνητο των νεόνυμφων με τα τενεκεδάκια
+a new baby brought home	ένα νεογέννητο έρχεται σπίτι
+the funeral going by	η κηδεία περνά
+market day in the square	μέρα λαϊκής στην πλατεία
+traders from another town at the fair	έμποροι από άλλη πόλη στο παζάρι
+the livestock auction	η δημοπρασία ζώων
+the stock exchange floor	η αίθουσα του χρηματιστηρίου
+children walking to school	παιδιά πηγαίνουν στο σχολείο
+the school yard at break	η αυλή του σχολείου στο διάλειμμα
+a lesson in the classroom	μάθημα στην τάξη
+sports day	η αθλητική μέρα του σχολείου
+Everyday life	Καθημερινή ζωή
+Work, trades and shops	Δουλειά, τέχνες και μαγαζιά
+Food, feasts and music	Φαγητό, γιορτές και μουσική
+Law and crime, the later ages	Νόμος και έγκλημα, οι νεότερες εποχές
+War, politics, faith, visitors	Πόλεμος, πολιτική, πίστη, επισκέπτες
+Science, schools, medicine	Επιστήμη, σχολεία, ιατρική
+Births, weddings, funerals	Γεννήσεις, γάμοι, κηδείες
+Markets and trade	Αγορές και εμπόριο
+Kinds of places (click to hide or show)	Είδη τόπων (πάτα για να κρύψεις ή να δείξεις)
+Only what's going on now	Μόνο ό,τι γίνεται τώρα
+Show all	Δείξε όλα
+{0} holds a trade fair every autumn now. Merchants come from {1} with their wagons, and for three days the whole town is a market.	Η φυλή {0} κάνει πια παζάρι κάθε φθινόπωρο. Έμποροι έρχονται από τη φυλή {1} με τα κάρα τους, και για τρεις μέρες όλη η πόλη γίνεται αγορά.
+{0} opened a stock exchange. Men in dark suits shout prices at each other all day, and fortunes are made and lost before lunch.	Η φυλή {0} άνοιξε χρηματιστήριο. Άντρες με σκούρα κοστούμια φωνάζουν τιμές ο ένας στον άλλον όλη μέρα, και περιουσίες γίνονται και χάνονται πριν το μεσημέρι.
+The trade fair opened in {0}. The traders of {1} set up their stalls in the square.	Το παζάρι άνοιξε στη φυλή {0}. Οι έμποροι της φυλής {1} έστησαν τους πάγκους τους στην πλατεία.

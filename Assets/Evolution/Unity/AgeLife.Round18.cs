@@ -36,7 +36,7 @@ namespace Evolution.Game
             Person(ct, "Sitting_Idle_Loop", new Vector3(0, 0.98f, -0.8f), 0f);      // the engineer at the tiller
             Walk(car, path, 1.3f, Lane, 0.4f);
             for (int i = 0; i < 12; i++) Walker(v, i % 3 == 0 ? "Jog_Fwd_Loop" : "Walk_Loop", path, 1.3f, 0.392f - (i % 4) * 0.004f - (i / 4) * 0.003f, i % 3 == 1);      // the town following it
-            LookAtWalker(v, car, 1.6f); v.view = 11f;
+            LookAtWalker(v, car, 2f); v.view = 13f;
         }
 
         void FirstCar()
@@ -251,7 +251,7 @@ namespace Evolution.Game
             for (int b = 0; b < 4; b++) P(tr, PrimitiveType.Cube, Paint(new Color(0.15f, 0.15f, 0.18f), 0.5f), new Vector3(8f + Mathf.Cos(b * 1.57f) * 1.8f, 2f, 2f + Mathf.Sin(b * 1.57f) * 1.8f), new Vector3(0.2f, 4f, 1.6f), new Vector3(0, -b * 90f, 0));      // fins
             P(tr, PrimitiveType.Cylinder, Paint(new Color(0.15f, 0.15f, 0.18f), 0.5f), new Vector3(8f, 24f, 2f), new Vector3(3.05f, 1f, 3.05f), default, false);
             for (int i = 0; i < 12; i++) { var p = Person(tr, i % 3 == 0 ? "Walk_Loop" : "Idle_Loop", new Vector3(-6f + i * 1.3f, 0, -2.5f - (i % 2) * 1.2f), i % 2 == 0 ? 0f : 160f, i % 3 == 1); if (p != null && i % 4 == 0) P(p.transform, PrimitiveType.Cube, Paint(new Color(0.1f, 0.1f, 0.1f), 0.6f), new Vector3(0.12f, 1.25f, 0.2f), new Vector3(0.14f, 0.1f, 0.06f), default, false); }
-            v.look = L(v, new Vector3(2f, 8f, 1f)); v.view = 34f;
+            v.look = L(v, new Vector3(3f, 5f, -1f)); v.view = 30f; v.low = true;
         }
 
         void ModelRockets()

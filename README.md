@@ -308,6 +308,21 @@ astronauts under a snow of paper, and a space museum with a real rocket standing
 fallen leaves in autumn and blossom in spring. A new Town map window shows the streets from above with every place
 where something is going on, and clicking a dot flies you there.
 
+The lives of the people you follow show up in the streets too. A wedding party stands on the church steps throwing
+rice, and later the couple drive off with tin cans rattling behind the car. When a baby is born, the pram comes home
+to a ribbon on the door and the neighbours come to look. When someone dies, the funeral goes slowly down the main
+street, a hearse with black plumes and horses in the older ages, a black car later, with the mourners walking behind.
+There's a weekly market in the square, and from the mills age on, a trade fair every autumn where wagons (later
+lorries) come in from another town. There's a livestock auction round a ring of rails, and in big modern towns a
+stock exchange with a board of prices flashing red and green. On school days children walk to school with satchels,
+past a lollipop lady once there are cars. You can see them skipping and chasing round the yard at break, sitting in
+rows at their desks (slates, then exercise books, then tablets), and once a year at sports day doing a sack race
+while the parents cheer. On hot summer afternoons the scenes get a striped parasol with people resting in its shade,
+an ice-cream cart, and sun hats. The town map now has a legend you can click to hide or show each kind of place,
+a switch for only what's going on now, and the big landmarks written on it. A lot of the newer scenes have their own
+sounds now as well: the steam carriage puffing, the first radio crackling, church bells at weddings, sirens at the
+flood, kids shouting in the school yard.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.

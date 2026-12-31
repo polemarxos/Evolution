@@ -644,6 +644,7 @@ namespace Evolution.Game
             if (sh != null && shk != lastShowing && sim.world.minute > sh.until - 70) { lastShowing = shk; PlaySynth(SfxSynth.Cheer(2), WorldView.ToWorld(world, sh.at, 1.5f), 0.35f, 1.15f, 90f); Cheers++; }
             RoundEightSounds(cp, near, home, dt, hour);
             RoundTwelveSounds(cp, near, dt, hour);
+            RoundNineteenSounds(cp, near, dt, hour);
             // hooves on the road
             hoofTimer -= dt;
             if (hoofTimer <= 0f)
@@ -748,6 +749,34 @@ namespace Evolution.Game
                 else if (n.StartsWith("Z12") && chantTimer <= 0f) { chantTimer = Random.Range(3f, 6f); PlaySynth(SfxSynth.Bleat(Random.Range(0, 3)), v.look, 0.35f, 1.1f, 50f); RoundTwelve++; }
                 else if (n.StartsWith("Z13") && hornTimer <= 0f) { hornTimer = Random.Range(8f, 15f); PlaySynth(SfxSynth.Whinny(Random.Range(0, 3)), v.look, 0.35f, 1f, 80f); RoundTwelve++; }
                 else if (n.StartsWith("X13") && busTimer <= 0f) { busTimer = 2f; var bus = v.go.transform.Find("Bus"); PlaySynth(SfxSynth.Engine(true), bus != null ? bus.position : v.look, 0.35f, 0.8f, 80f); RoundTwelve++; }
+            }
+        }
+
+        float steamTimer, crackleTimer, cheerTimer, yardTimer, auctionTimer, quakeTimer;
+        public static int RoundNineteen;
+        /// <summary>Round nineteen: sounds for the scenes of rounds eighteen and nineteen near the camera: the steam
+        /// carriage puffing, the first car's engine, the crackle of the first radio, cheers at the fair, the parade and sports
+        /// day, sirens at the flood and in the rubble, children at break, the school bell, the wedding bells, the auctioneer's
+        /// gavel, the noise of the exchange floor.</summary>
+        void RoundNineteenSounds(Vector3 cp, Tribe near, float dt, float hour)
+        {
+            var al = AgeLife.Instance; if (al == null) return;
+            steamTimer -= dt; crackleTimer -= dt; cheerTimer -= dt; yardTimer -= dt; auctionTimer -= dt; quakeTimer -= dt;
+            foreach (var v in al.Scenes)
+            {
+                if (v == null || v.go == null || !v.go.activeInHierarchy) continue;
+                if ((v.look - cp).sqrMagnitude > 110f * 110f) continue;
+                string n = v.name;
+                if (n.StartsWith("N1 ") && steamTimer <= 0f) { steamTimer = 1.9f; var d = v.go.GetComponentInChildren<Driver>(); PlaySynth(SfxSynth.Chuff(), d != null ? d.transform.position : v.look, 0.4f, 1f, 70f); RoundNineteen++; }
+                else if ((n.StartsWith("N2 ") || n.StartsWith("M2 ")) && steamTimer <= 0f) { steamTimer = 2f; var d = v.go.GetComponentInChildren<Driver>(); PlaySynth(SfxSynth.Engine(false), d != null ? d.transform.position : v.look, 0.3f, n.StartsWith("N2 ") ? 0.8f : 1.1f, 60f); RoundNineteen++; }
+                else if (n.StartsWith("N4 ") && crackleTimer <= 0f) { crackleTimer = 2.9f; PlaySynth(SfxSynth.RadioCrackle(), v.look + Vector3.up * 3f, 0.35f, 1f, 50f); RoundNineteen++; }
+                else if ((n.StartsWith("N5 ") || n.StartsWith("N9 ") || n.StartsWith("M6 ") || n.StartsWith("M12")) && cheerTimer <= 0f) { cheerTimer = Random.Range(4f, 7f); PlaySynth(n.StartsWith("M6 ") ? SfxSynth.Crowd() : SfxSynth.Cheer(Random.Range(0, 3)), v.look, 0.4f, Random.Range(0.95f, 1.1f), 110f); RoundNineteen++; }
+                else if ((n.StartsWith("N6 ") || n.StartsWith("N7 ")) && quakeTimer <= 0f && near.era >= Era.EnginesAndWires) { quakeTimer = Random.Range(15f, 30f); PlaySynth(SfxSynth.Siren(near.era >= Era.Modern ? 1 : 0), v.look, 0.3f, 1f, 250f); RoundNineteen++; }
+                else if (n.StartsWith("M10") && yardTimer <= 0f) { yardTimer = 5.5f; PlaySynth(SfxSynth.Playground(), v.look, 0.35f, 1.45f, 90f); RoundNineteen++; }
+                else if (n.StartsWith("M9 ") && yardTimer <= 0f && hour < 9f) { yardTimer = 30f; PlaySynth(SfxSynth.Bell(), v.look + Vector3.up * 5f, 0.25f, 2.4f, 140f); RoundNineteen++; }
+                else if (n.StartsWith("M1 ") && cheerTimer <= 0f) { cheerTimer = 6f; PlaySynth(SfxSynth.Bell(), v.look + Vector3.up * 8f, 0.35f, Random.Range(1f, 1.3f), 250f); RoundNineteen++; }
+                else if (n.StartsWith("M7 ") && auctionTimer <= 0f) { auctionTimer = Random.Range(3f, 6f); PlaySynth(SfxSynth.Knap(Random.Range(0, 3)), v.look + Vector3.up, 0.35f, 0.6f, 50f); RoundNineteen++; }
+                else if ((n.StartsWith("M8 ") || n.StartsWith("M5 ")) && auctionTimer <= 0f) { auctionTimer = 5.8f; PlaySynth(SfxSynth.Crowd(), v.look, n.StartsWith("M8 ") ? 0.45f : 0.3f, n.StartsWith("M8 ") ? 1.1f : 1f, 80f); RoundNineteen++; }
             }
         }
 

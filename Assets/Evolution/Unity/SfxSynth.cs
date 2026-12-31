@@ -795,6 +795,36 @@ namespace Evolution.Game
             }, 9300 + (big ? 1 : 0));
         }
 
+        /// <summary>A steam engine puffing: a chuff of steam every half second and a hiss under it.</summary>
+        public static AudioClip Chuff()
+        {
+            const float len = 2f, rate = 2.2f;
+            var puff = new Filter(700f, 900f); var hiss = new Filter(4200f, 3000f);
+            return Make("chuff", len, (i, r) =>
+            {
+                float t = i / (float)Rate, u = (t * rate) % 1f, n = Noise(r);
+                return puff.Run(n) * Mathf.Exp(-u * 7f) * 3f + hiss.Run(n) * 0.25f;
+            }, 9400);
+        }
+
+        /// <summary>An early wireless: crackle and whistle round a faint voice-like hum.</summary>
+        public static AudioClip RadioCrackle()
+        {
+            const float len = 3f;
+            var band = new Filter(900f, 500f);
+            return Make("radiocrackle", len, (i, r) =>
+            {
+                float t = i / (float)Rate, n = Noise(r);
+                float voice = band.Run(n) * (0.6f + 0.4f * Mathf.Sin(t * 2f * Mathf.PI * 3.3f)) * 2f;
+                float crack = r.NextDouble() < 0.0015 ? Noise(r) * 2f : 0f;
+                float whistle = Mathf.Sin(2f * Mathf.PI * (1400f + 300f * Mathf.Sin(t * 0.9f)) * t) * 0.08f;
+                return voice + crack + whistle + n * 0.08f;
+            }, 9410);
+        }
+
+        /// <summary>Children playing: a crowd pitched high and quick (played with a higher pitch).</summary>
+        public static AudioClip Playground() => Crowd();
+
         /// <summary>A ship's horn: two low notes together, a deep steady blast of four seconds.</summary>
         public static AudioClip ShipHorn()
         {
