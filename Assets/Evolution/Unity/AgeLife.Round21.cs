@@ -33,7 +33,7 @@ namespace Evolution.Game
             for (int s = 0; s < 8; s++)
             {
                 var c = new Vector3(-6f + (s % 4) * 4f, 0, -1f - (s / 4) * 3f);
-                for (int k = 0; k < 4; k++) P(tr, PrimitiveType.Cylinder, Straw, c + new Vector3(Mathf.Cos(k * 1.57f) * 0.18f, 0.55f, Mathf.Sin(k * 1.57f) * 0.18f), new Vector3(0.22f, 0.55f, 0.22f), new Vector3(Mathf.Sin(k * 1.57f) * 12f, 0, -Mathf.Cos(k * 1.57f) * 12f));
+                for (int k = 0; k < 5; k++) P(tr, PrimitiveType.Cylinder, Straw, c + new Vector3(Mathf.Cos(k * 1.257f) * 0.22f, 0.55f, Mathf.Sin(k * 1.257f) * 0.22f), new Vector3(0.32f, 0.55f, 0.32f), new Vector3(-Mathf.Sin(k * 1.257f) * 10f, 0, Mathf.Cos(k * 1.257f) * 10f));      // sheaves leaning in on each other
             }
             // reapers bent at the edge of the standing wheat, binders behind them, a jug in the shade
             for (int i = 0; i < 4; i++) { var p = Person(tr, "Crouch_Idle_Loop", new Vector3(-5f + i * 3f, 0, 2.2f), 0f); if (p != null) P(p.transform, PrimitiveType.Cube, Metal(new Color(0.7f, 0.7f, 0.72f)), new Vector3(0.35f, 0.6f, 0.4f), new Vector3(0.04f, 0.02f, 0.5f), new Vector3(0, 40f, 0), false); }      // sickles
@@ -45,7 +45,7 @@ namespace Evolution.Game
         void Beekeeper()
         {
             var v = PlaceGood("K2 the beekeeper at his hives", 2, 8, () => (Day && Dry && D > 100 && D < 280) || TestAll, 40f, 220f, 7f, 7f, 3f); if (v == null) return;
-            FaceFront(v); var tr = v.go.transform;
+            Paved(v, 6f); FaceFront(v); var tr = v.go.transform;
             // a row of hives (straw skeps in the old ages, white boxes later) among flowers, the keeper in his veil with a smoker
             for (int h = 0; h < 6; h++)
             {
@@ -169,13 +169,13 @@ namespace Evolution.Game
             P(tr, PrimitiveType.Cube, GlowMat(new Color(1f, 0.7f, 0.2f), 1.6f), new Vector3(0, 2.6f, 4.9f), new Vector3(5f, 1f, 0.06f), default, false);      // the departures board
             for (int b = 0; b < 2; b++)
             {
-                var c = new Vector3(-4f + b * 8f, 0, -1.5f);
+                var c = new Vector3(b == 0 ? -7.2f : 7.2f, 0, 0.5f);      // nose in at each end, so the queues between them stay in view
                 var body = Paint(b == 0 ? new Color(0.85f, 0.25f, 0.15f) : new Color(0.2f, 0.45f, 0.8f), 0.6f);
-                P(tr, PrimitiveType.Cube, body, c + new Vector3(0, 1.7f, 0), new Vector3(2.5f, 2.8f, 7f), new Vector3(0, 90f, 0));
-                P(tr, PrimitiveType.Cube, Paint(new Color(0.3f, 0.4f, 0.5f), 0.95f), c + new Vector3(0, 2.3f, 1.27f), new Vector3(6.6f, 1f, 0.04f), default, false);
-                for (int w = 0; w < 4; w++) P(tr, PrimitiveType.Cylinder, Paint(new Color(0.08f, 0.08f, 0.08f), 0.2f), c + new Vector3(w % 2 == 0 ? -2.4f : 2.4f, 0.45f, w < 2 ? -1.2f : 1.2f), new Vector3(0.9f, 0.15f, 0.9f), new Vector3(90f, 0, 0), false);
+                P(tr, PrimitiveType.Cube, body, c + new Vector3(0, 1.7f, 0), new Vector3(2.5f, 2.8f, 7f));
+                P(tr, PrimitiveType.Cube, Paint(new Color(0.3f, 0.4f, 0.5f), 0.95f), c + new Vector3(b == 0 ? 1.27f : -1.27f, 2.3f, 0), new Vector3(0.04f, 1f, 6.6f), default, false);
+                for (int w = 0; w < 4; w++) P(tr, PrimitiveType.Cylinder, Paint(new Color(0.08f, 0.08f, 0.08f), 0.2f), c + new Vector3(w % 2 == 0 ? -1.2f : 1.2f, 0.45f, w < 2 ? -2.4f : 2.4f), new Vector3(0.9f, 0.15f, 0.9f), new Vector3(0, 0, 90f), false);
             }
-            for (int i = 0; i < 12; i++) { var p = Person(tr, i % 4 == 0 ? "Idle_Talking_Loop" : "Idle_Loop", new Vector3(-6f + (i % 6) * 0.7f + (i / 6) * 8f, 0, 1.8f), 180f, i == 4 || i == 9); if (p != null && i % 3 == 0) P(p.transform, PrimitiveType.Cube, Paint(Banner[i % Banner.Length], 0.5f), new Vector3(0.3f, 0.4f, 0), new Vector3(0.25f, 0.4f, 0.5f), default, false); }      // queues with bags
+            for (int i = 0; i < 12; i++) { var p = Person(tr, i % 4 == 0 ? "Idle_Talking_Loop" : "Idle_Loop", new Vector3(-4.5f + (i % 6) * 0.7f + (i / 6) * 5f, 0, 1.8f), 180f, i == 4 || i == 9); if (p != null && i % 3 == 0) P(p.transform, PrimitiveType.Cube, Paint(Banner[i % Banner.Length], 0.5f), new Vector3(0.3f, 0.4f, 0), new Vector3(0.25f, 0.4f, 0.5f), default, false); }      // queues with bags
             v.look = L(v, new Vector3(0, 1.5f, 0.5f)); v.view = 14f;
         }
 

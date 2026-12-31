@@ -62,9 +62,9 @@ namespace Evolution.Game
             foreach (var q in StreetPoints(40f, 24, 1))
             {
                 var at = new Vector3(q.x, world.HeightAt(new Vec2(q.x, q.z)) + 0.8f, q.z);
-                var ps = Smoke(moodFog.transform, moodFog.transform.InverseTransformPoint(at), 1.2f, 9f, new Color(0.9f, 0.92f, 0.95f, 0.35f), 14f, 0.15f);
+                var ps = Smoke(moodFog.transform, moodFog.transform.InverseTransformPoint(at), 1.2f, 9f, new Color(0.92f, 0.94f, 0.97f, 0.55f), 14f, 0.15f);
                 var sh = ps.shape; sh.angle = 80f; sh.radius = 4f;
-                var main = ps.main; main.gravityModifier = 0f; main.maxParticles = 30;
+                var main = ps.main; main.gravityModifier = 0f; main.maxParticles = 30; main.prewarm = true; main.loop = true; main.useUnscaledTime = true;      // there at once, and drifting even while the game is paused
             }
             MoodFog++;
         }
@@ -77,7 +77,7 @@ namespace Evolution.Game
             foreach (var q in StreetPoints(22f, 40, 2))
             {
                 float side = ((float)rr.NextDouble() - 0.5f) * roadW * 0.8f;
-                var at = new Vector3(q.x + side, world.HeightAt(new Vec2(q.x + side, q.z)) + 0.04f, q.z);
+                var at = new Vector3(q.x + side, Mathf.Max(q.y, world.HeightAt(new Vec2(q.x + side, q.z))) + 0.08f, q.z);      // on the road surface (it sits above the ground)
                 var p = P(moodPuddles.transform, PrimitiveType.Cylinder, water, moodPuddles.transform.InverseTransformPoint(at), new Vector3(1.2f + (float)rr.NextDouble() * 1.6f, 0.004f, 0.8f + (float)rr.NextDouble() * 1.2f), new Vector3(0, (float)rr.NextDouble() * 180f, 0), false);
                 if (rings.Count < 40) rings.Add(P(moodPuddles.transform, PrimitiveType.Cylinder, ring, moodPuddles.transform.InverseTransformPoint(at + Vector3.up * 0.005f), new Vector3(0.2f, 0.002f, 0.2f), default, false).transform);
             }
@@ -90,7 +90,7 @@ namespace Evolution.Game
             var sky = Paint(new Color(0.75f, 0.85f, 1f), 0.99f);
             foreach (var q in StreetPoints(60f, 14, 3))
             {
-                var at = new Vector3(q.x, world.HeightAt(new Vec2(q.x, q.z)) + 0.03f, q.z);
+                var at = new Vector3(q.x, Mathf.Max(q.y, world.HeightAt(new Vec2(q.x, q.z))) + 0.07f, q.z);
                 P(moodMirage.transform, PrimitiveType.Cube, sky, moodMirage.transform.InverseTransformPoint(at), new Vector3(Mathf.Max(2f, roadW * 0.8f), 0.004f, 7f), default, false);      // a sheet of "water" on the hot road, the sky in it
             }
             MoodHeat++;
