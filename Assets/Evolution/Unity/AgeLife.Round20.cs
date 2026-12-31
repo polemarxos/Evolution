@@ -148,7 +148,7 @@ namespace Evolution.Game
             for (int i = 0; i < 7; i++) Person(tr, "Sitting_Idle_Loop", booth + new Vector3(-1.5f + (i % 4) * 1f, 0.02f, -2f - (i / 4) * 0.9f), 0f, true);
             float t = 0f;
             v.tick = dt => { t += dt; pup1.localPosition = booth + new Vector3(-0.35f + Mathf.Sin(t * 2f) * 0.15f, 2.4f + Mathf.Abs(Mathf.Sin(t * 5f)) * 0.15f, -0.65f); pup2.localPosition = booth + new Vector3(0.35f - Mathf.Sin(t * 2f) * 0.15f, 2.4f + Mathf.Abs(Mathf.Sin(t * 5f + 1.5f)) * 0.15f, -0.65f); };
-            v.look = v.at + tr.right * 2f + Vector3.up * 1f; v.view = 16f;
+            v.look = v.at + Vector3.up * 0.6f; v.view = 13f;
         }
 
         void PierFair()
@@ -170,7 +170,7 @@ namespace Evolution.Game
             for (int b = 0; b < 8; b++) P(tr, PrimitiveType.Sphere, GlowMat(Banner[b % Banner.Length] * 0.6f + new Color(0.5f, 0.5f, 0.4f), 1.6f), new Vector3(b % 2 == 0 ? -3.4f : 3.4f, deck + 1.3f, 2f + b * 5.5f), Vector3.one * 0.25f, default, false);      // strings of bulbs
             float t = 0f;
             v.tick = dt => { t += dt; wheel.localRotation = Quaternion.Euler(0, 0, t * 6f); for (int c = 0; c < wheel.childCount; c++) if (c % 2 == 1) wheel.GetChild(c).rotation = Quaternion.LookRotation(tr.forward); };
-            v.look = v.at + tr.forward * 18f + Vector3.up * (deck + 3f); v.view = 34f; v.low = true;
+            v.look = v.at + tr.forward * 30f + Vector3.up * (deck + 6f); v.view = 42f; v.low = true;
         }
 
         void Sandcastles()

@@ -2850,3 +2850,21 @@ with friends	με φίλους
 dancing	χορός
 looking after the sick	φροντίζει αρρώστους
 with the children	με τα παιδιά
+reapers and sheaves in the wheat	θεριστές και δεμάτια στο σιτάρι
+the beekeeper at his hives	ο μελισσοκόμος στις κυψέλες του
+the steam threshing machine	η ατμοκίνητη αλωνιστική μηχανή
+milking time in the cowshed	ώρα αρμέγματος στον στάβλο
+changing horses at the coaching inn	αλλαγή αλόγων στο πανδοχείο των αμαξών
+goodbyes on the railway platform	αποχαιρετισμοί στην αποβάθρα του σταθμού
+queues at the bus station	ουρές στο σταθμό των λεωφορείων
+the airport departure lounge	η αίθουσα αναχωρήσεων του αεροδρομίου
+the carpenter's workshop	το εργαστήρι του μαραγκού
+twisting rope on the rope walk	στρίβοντας σκοινί στο σχοινοποιείο
+the cooper hooping barrels	ο βαρελάς βάζει στεφάνια στα βαρέλια
+the glassblower at the furnace	ο υαλουργός στο καμίνι
+On now	Τι γίνεται τώρα
+Fly close to a town of the bronze age or later to see what's on in it.	Πέτα κοντά σε μια πόλη από την εποχή του χαλκού και μετά για να δεις τι γίνεται εκεί.
+Nothing special is going on right now. Try another hour.	Τίποτα ιδιαίτερο δεν γίνεται τώρα. Δοκίμασε άλλη ώρα.
+morning	πρωί
+afternoon	απόγευμα
+evening	βράδυ

@@ -9,7 +9,7 @@ namespace Evolution.Game
     public partial class ObserverUI : MonoBehaviour
     {
         public static int DayShown;
-        enum Window { None, People, FamilyTree, Population, Knowledge, AI, Help, Mind, Tools, Words, Saves, History, Tribes, Beliefs, Timeline, Settings, Photo, Exit, World, Now, Greats, WhosWho, TownMap }
+        enum Window { None, People, FamilyTree, Population, Knowledge, AI, Help, Mind, Tools, Words, Saves, History, Tribes, Beliefs, Timeline, Settings, Photo, Exit, World, Now, Greats, WhosWho, TownMap, OnNow }
         Window window = Window.None;
 
         public bool MouseOverUI { get; private set; }
@@ -108,6 +108,7 @@ namespace Evolution.Game
                 case Window.Greats: GreatsWindow(W, H); break;
                 case Window.WhosWho: WhosWhoWindow(W, H); break;
                 case Window.TownMap: TownMapWindow(W, H); break;
+                case Window.OnNow: OnNowWindow(W, H); break;
                 case Window.Tribes: TribesWindow(W, H); break;
                 case Window.Beliefs: BeliefsWindow(W, H); break;
                 case Window.Timeline: TimelineWindow(W, H); break;
@@ -343,7 +344,7 @@ namespace Evolution.Game
             void B(string text, Window win, float width) { string tt = Loc.T(text); if (GUILayout.Button(tt, window == win ? menuBtnOn : menuBtn, GUILayout.Width(Wd(tt, width)))) Toggle(win); }
             B("Now", Window.Now, 50); B("People", Window.People, 62); B("Family", Window.FamilyTree, 62); B("Graph", Window.Population, 56); B("Knowledge", Window.Knowledge, 80);
             B("Minds", Window.Mind, 56); B("Tools", Window.Tools, 52); B("Words", Window.Words, 56); B("Tribes", Window.Tribes, 58);
-            B("Beliefs", Window.Beliefs, 62); B("History", Window.History, 62); B("Great minds", Window.Greats, 80); B("Who's who", Window.WhosWho, 76); B("Town map", Window.TownMap, 74); B("Real history", Window.Timeline, 92); B("World", Window.World, 56);
+            B("Beliefs", Window.Beliefs, 62); B("History", Window.History, 62); B("Great minds", Window.Greats, 80); B("Who's who", Window.WhosWho, 76); B("Town map", Window.TownMap, 74); B("On now", Window.OnNow, 62); B("Real history", Window.Timeline, 92); B("World", Window.World, 56);
             GUILayout.FlexibleSpace();
             if (GUILayout.Button(Loc.T("Big moments (,)"), menuBtn, GUILayout.Width(Wd(Loc.T("Big moments (,)"), 116)))) NextMoment();
             if (GUILayout.Button(Loc.T("Town tour"), Game.Cam.Tour ? menuBtnOn : menuBtn, GUILayout.Width(Wd(Loc.T("Town tour"), 80)))) Game.Cam.SetTour(!Game.Cam.Tour);

@@ -336,6 +336,17 @@ rooms get lamps hanging inside. If you follow someone in a town, their panel now
 weddings, "Φρέσκο ψάρι!" at the market, kids shouting in the yard. During the town tour you can read what they just
 said above the caption.
 
+The countryside around the towns has more going on now: reapers bent over the wheat with stooks of sheaves behind
+them, a beekeeper in his veil among the hives, a steam traction engine driving a threshing machine with a long belt,
+and milking time in the cowshed (stools and pails, then milking machines). There are places for setting off too:
+fresh horses being put to the coach in an inn's yard, people waving handkerchiefs on a railway platform while the
+train lets off steam, queues at the bus station, and an airport lounge with a plane waiting outside the big window.
+And some crafts up close: a carpenter planing a board while the shavings pile up, a rope walk where the spinners walk
+backwards paying out hemp, a cooper hammering hoops down a barrel, and a glassblower turning a glowing gather on his
+pipe. Whole towns get weather moods now: mist creeping along the streets on cold mornings, puddles shining in the
+roads after rain with rings spreading on them, and a mirage lying on the hot roads on summer afternoons. A new "On
+now" window lists what's happening in the town in view right now, nearest first, and takes you there with one click.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.

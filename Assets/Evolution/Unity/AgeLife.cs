@@ -28,6 +28,10 @@ namespace Evolution.Game
         public static AgeLife Instance { get; private set; }
         /// <summary>For the visual test: every scene shows whatever the hour and season.</summary>
         public static bool TestAll;
+        /// <summary>The streets of the town in view (for tests and the weather moods).</summary>
+        public List<List<Vector3>> Streets => streets;
+        /// <summary>Round twenty-one: the scene's own moment has come (its hour, day or event), not merely \"always there\".</summary>
+        public bool Happening(Vig v) { if (v == null || v.when == null) return false; bool keep = TestAll; TestAll = false; try { return v.when(); } finally { TestAll = keep; } }
         /// <summary>For the visual test: only the scene whose name starts with this is shown (night shots with every scene lit were far too slow).</summary>
         public static string TestOnly;
         public static int Shown, Built;
@@ -92,6 +96,7 @@ namespace Evolution.Game
                 }
             }
             BuildSome(TestAll ? 100 : 2);
+            UpdateMood();
             float dt = Mathf.Min(Time.deltaTime, 0.25f);
             foreach (var v in vigs) if (v.tick != null && v.go != null && v.go.activeSelf) v.tick(dt);
         }
@@ -148,6 +153,7 @@ namespace Evolution.Game
             foreach (var b in Round18Builders()) yield return b;
             foreach (var b in Round19Builders()) yield return b;
             foreach (var b in Round20Builders()) yield return b;
+            foreach (var b in Round21Builders()) yield return b;
             foreach (var b in ModernBuilders()) yield return b;
             foreach (var b in SkyBuilders()) yield return b;
         }

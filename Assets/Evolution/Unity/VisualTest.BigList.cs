@@ -863,7 +863,7 @@ namespace Evolution.Game
             var al = AgeLife.Instance;
             if (al == null || al.Scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes (built {AgeLife.Built})"); AgeLife.TestAll = false; yield break; }
             // only the scenes new in this age (the older ones were seen in the grids before)
-            var scenes = al.Scenes.Where(v => ((v.lo >= lo && v.lo <= hi) || (only == "S" && lo >= 7 && v.name.StartsWith("S22")) || ((only == "T" || only == "U" || only == "V" || only == "W" || only == "X" || only == "Y" || only == "Z" || only == "Q" || only == "P" || only == "O" || only == "N" || only == "M" || only == "L") && v.hi >= lo && v.lo <= hi)) && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") && !v.name.StartsWith("S") && !v.name.StartsWith("T") && !v.name.StartsWith("U") && !v.name.StartsWith("V") && !v.name.StartsWith("W") && !v.name.StartsWith("X") && !v.name.StartsWith("Y") && !v.name.StartsWith("Z") && !v.name.StartsWith("Q") && !(v.name.Length > 1 && (v.name[0] == 'P' || v.name[0] == 'O' || v.name[0] == 'N' || v.name[0] == 'M' || v.name[0] == 'L') && char.IsDigit(v.name[1])) : v.name.StartsWith(only))).ToList();
+            var scenes = al.Scenes.Where(v => ((v.lo >= lo && v.lo <= hi) || (only == "S" && lo >= 7 && v.name.StartsWith("S22")) || ((only == "T" || only == "U" || only == "V" || only == "W" || only == "X" || only == "Y" || only == "Z" || only == "Q" || only == "P" || only == "O" || only == "N" || only == "M" || only == "L" || only == "K") && v.hi >= lo && v.lo <= hi)) && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") && !v.name.StartsWith("S") && !v.name.StartsWith("T") && !v.name.StartsWith("U") && !v.name.StartsWith("V") && !v.name.StartsWith("W") && !v.name.StartsWith("X") && !v.name.StartsWith("Y") && !v.name.StartsWith("Z") && !v.name.StartsWith("Q") && !(v.name.Length > 1 && (v.name[0] == 'P' || v.name[0] == 'O' || v.name[0] == 'N' || v.name[0] == 'M' || v.name[0] == 'L' || v.name[0] == 'K') && char.IsDigit(v.name[1])) : v.name.StartsWith(only))).ToList();
             if (scenes.Count > maxTiles) scenes = scenes.GetRange(0, maxTiles);
             if (scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes of ages {lo}-{hi} (built {AgeLife.Built})"); AgeLife.TestAll = false; cam.fieldOfView = fov0; yield break; }
             const int tw = 480, th = 270, cols = 5;
@@ -893,7 +893,7 @@ namespace Evolution.Game
                 if (v.low) upK = 0.12f;
                 if (dr != null) upK = Mathf.Max(upK, 0.5f);      // round twenty: street scenes from higher up, over the houses on a bend      // tall things (the museum's rocket): from lower down, or we only see a roof
                 Vector3 from = look - dir * v.view * 0.6f + Vector3.up * v.view * upK;
-                if (dr != null) from = look - dir * v.view * 0.35f + Vector3.up * Mathf.Max(v.view * 1.1f, 16f);      // street scenes: steeply from above, over the houses (from lower the camera ended up inside a block)
+                if (dr != null) from = look - dir * v.view * 0.45f + Vector3.up * Mathf.Max(v.view * 0.8f, 12f);      // street scenes: steeply from above, over the houses (from lower the camera ended up inside a block)
                 // up out of the grass, and over any rise of the ground between the camera and the scene
                 from.y = Mathf.Max(from.y, world.HeightAt(new Vec2(from.x, from.z)) + 1.8f);
                 for (int up = 0; up < 10; up++)
@@ -1062,6 +1062,43 @@ namespace Evolution.Game
                     if (who != null) { g.Selected = who; g.UI.SetHidden(false); for (int f = 0; f < 3; f++) yield return null; yield return Shot("79b_day_in_town"); g.UI.SetHidden(true); g.Selected = null; }
                 }
                 AgeLife.TestOnly = null;
+                // round twenty-one: run the game unpaused for a few seconds beside a scene with voices, to see that the town's
+                // sounds, voices and the day log really happen (everything else in the test runs paused)
+                {
+                    AgeLife.Vig sv = null;
+                    if (al != null) foreach (var v in al.Scenes) if (v != null && v.go != null && (v.name.StartsWith("M5 ") || v.name.StartsWith("M10") || v.name.StartsWith("L9 ") || v.name.StartsWith("M1 "))) { sv = v; break; }
+                    if (sv != null)
+                    {
+                        sv.go.SetActive(true);
+                        Vector3 d4 = new Vector3(-0.62f, 0f, -0.78f), f4 = sv.look - d4 * 9f + Vector3.up * 4f; f4.y = Mathf.Max(f4.y, world.HeightAt(new Vec2(f4.x, f4.z)) + 1.8f);
+                        LookAt(cam, world, sv.look, f4);
+                        int said0 = AudioManager.TownSaid, r19 = AudioManager.RoundNineteen, r12 = AudioManager.RoundTwelve, notes0 = g.Sim.DayNotes;
+                        bool st0 = g.started; int sp0 = g.speedIndex; g.started = true; g.speedIndex = 2;
+                        for (int f = 0; f < 10; f++) yield return new WaitForSecondsRealtime(1f);
+                        g.speedIndex = sp0; g.started = st0;
+                        log.AppendLine($"80a: unpaused 10 s by {sv.name}: voices said {AudioManager.TownSaid - said0} (last «{AudioManager.LastLine}»), scene sounds {AudioManager.RoundNineteen - r19 + AudioManager.RoundTwelve - r12}, day notes {g.Sim.DayNotes - notes0}");
+                    }
+                    else log.AppendLine("80a: no scene with voices");
+                    g.UI.SetHidden(false); g.UI.OpenOnNow(); for (int f = 0; f < 3; f++) yield return null;
+                    log.AppendLine($"80b: on now rows {ObserverUI.OnNowRows}"); yield return Shot("80b_on_now"); g.UI.CloseWindow(); g.UI.SetHidden(true);
+                    // the weather moods on the town: fog in the streets, wet roads, a mirage on a hot afternoon
+                    var sts = al != null ? al.Streets : null;
+                    if (sts != null && sts.Count > 0)
+                    {
+                        List<Vector3> longest = sts[0]; foreach (var st in sts) if (st.Count >= 2 && Vector3.Distance(st[0], st[st.Count - 1]) > Vector3.Distance(longest[0], longest[longest.Count - 1])) longest = st;
+                        Vector3 a0 = longest[0], a1 = longest[longest.Count - 1], mid = Vector3.Lerp(a0, a1, 0.35f), along = (a1 - a0).normalized;
+                        Vector3 eye = mid - along * 6f + Vector3.up * 7f; eye.y = Mathf.Max(eye.y, world.HeightAt(new Vec2(eye.x, eye.z)) + 6f);
+                        Vector3 at5 = mid + along * 30f; at5.y = world.HeightAt(new Vec2(at5.x, at5.z)) + 1f;
+                        LookAt(cam, world, at5, eye);
+                        AgeLife.ForceFog = true; SetHour(world, 7f); for (int f = 0; f < 4; f++) yield return new WaitForSecondsRealtime(1f);
+                        log.AppendLine($"80c: street fog built {AgeLife.MoodFog}"); yield return Shot("80c_street_fog"); AgeLife.ForceFog = false;
+                        AgeLife.ForceWet = true; world.raining = true; world.wet = 1f; SetHour(world, 11f); for (int f = 0; f < 3; f++) yield return new WaitForSecondsRealtime(1f);
+                        log.AppendLine($"80d: puddles built {AgeLife.MoodWet}"); yield return Shot("80d_wet_streets"); AgeLife.ForceWet = false; world.raining = false; world.wet = 0f;
+                        AgeLife.ForceHeat = true; SetHour(world, 14.5f); for (int f = 0; f < 3; f++) yield return new WaitForSecondsRealtime(1f);
+                        log.AppendLine($"80e: mirage built {AgeLife.MoodHeat}"); yield return Shot("80e_hot_road"); AgeLife.ForceHeat = false; SetHour(world, 10.5f);
+                    }
+                    else log.AppendLine("80c: no streets");
+                }
                 var oc2 = cam.GetComponent<ObserverCamera>();
                 if (oc2 != null)
                 {

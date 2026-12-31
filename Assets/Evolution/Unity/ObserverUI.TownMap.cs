@@ -115,6 +115,41 @@ namespace Evolution.Game
             GUILayout.EndArea();
         }
 
+        // ------------------------------------------------------------ round twenty-one: what's on now
+        public static int OnNowRows;
+        Vector2 onNowScroll;
+        /// <summary>The scenes of the town in view that are happening right now (their own hour, day or event has come,
+        /// not just "always there"), nearest first. Click one to fly there.</summary>
+        void OnNowWindow(float W, float H)
+        {
+            var area = CenterWindow(W, H, 440f, Mathf.Min(560f, H * 0.8f), "On now");
+            GUILayout.BeginArea(area);
+            var al = AgeLife.Instance; var t = al?.Town;
+            if (al == null || t == null) { GUILayout.Label(Loc.T("Fly close to a town of the bronze age or later to see what's on in it."), small); GUILayout.EndArea(); return; }
+            GUILayout.Label($"<b>{Loc.T(t.name)}</b> · " + Loc.T(Sim.world.HourOfDay < 12f ? "morning" : Sim.world.HourOfDay < 18f ? "afternoon" : "evening") + $" {(int)Sim.world.HourOfDay:00}:{(int)(Sim.world.HourOfDay * 60f) % 60:00}", new GUIStyle(label) { richText = true });
+            var cp = Game.Cam.transform.position;
+            var on = new List<AgeLife.Vig>();
+            foreach (var v in al.Scenes) if (v != null && v.go != null && al.Happening(v)) on.Add(v);
+            on.Sort((a, b) => (a.at - cp).sqrMagnitude.CompareTo((b.at - cp).sqrMagnitude));
+            OnNowRows = on.Count;
+            if (on.Count == 0) GUILayout.Label(Loc.T("Nothing special is going on right now. Try another hour."), small);
+            onNowScroll = GUILayout.BeginScrollView(onNowScroll);
+            foreach (var v in on)
+            {
+                GUILayout.BeginHorizontal();
+                var chip = GUILayoutUtility.GetRect(12, 12, GUILayout.Width(12), GUILayout.Height(18));
+                GUI.color = KindOf(v.name); GUI.DrawTexture(new Rect(chip.x, chip.y + 4, 10, 10), Texture2D.whiteTexture); GUI.color = Color.white;
+                int m = Mathf.RoundToInt(Vector3.Distance(v.at, cp));
+                if (GUILayout.Button(ObserverCamera.Caption(v.name) + $"  <color=#999>{m} m</color>", new GUIStyle(button) { richText = true, alignment = TextAnchor.MiddleLeft }))
+                { Game.Cam.SetTour(false); Game.Cam.SetDirector(false); Game.Cam.FocusOn(new Vec2(v.at.x, v.at.z), Sim.world, false); window = Window.None; }
+                GUILayout.EndHorizontal();
+            }
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
+        }
+        /// <summary>For the visual test.</summary>
+        public void OpenOnNow() { window = Window.OnNow; }
+
         /// <summary>For the visual test.</summary>
         public void OpenTownMap() { window = Window.TownMap; }
         /// <summary>For the visual test: hide one kind of place on the map.</summary>
