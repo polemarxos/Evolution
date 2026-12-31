@@ -2816,3 +2816,37 @@ Show all	Δείξε όλα
 {0} holds a trade fair every autumn now. Merchants come from {1} with their wagons, and for three days the whole town is a market.	Η φυλή {0} κάνει πια παζάρι κάθε φθινόπωρο. Έμποροι έρχονται από τη φυλή {1} με τα κάρα τους, και για τρεις μέρες όλη η πόλη γίνεται αγορά.
 {0} opened a stock exchange. Men in dark suits shout prices at each other all day, and fortunes are made and lost before lunch.	Η φυλή {0} άνοιξε χρηματιστήριο. Άντρες με σκούρα κοστούμια φωνάζουν τιμές ο ένας στον άλλον όλη μέρα, και περιουσίες γίνονται και χάνονται πριν το μεσημέρι.
 The trade fair opened in {0}. The traders of {1} set up their stalls in the square.	Το παζάρι άνοιξε στη φυλή {0}. Οι έμποροι της φυλής {1} έστησαν τους πάγκους τους στην πλατεία.
+the apothecary and his herb garden	ο φαρμακοποιός και ο κήπος με τα βότανα
+the doctor on his rounds	ο γιατρός στις επισκέψεις του
+the hospital ward	ο θάλαμος του νοσοκομείου
+fathers at the newborns' window	οι πατεράδες στο τζάμι των νεογέννητων
+bathing machines at the water's edge	καμπίνες μπάνιου στην ακροθαλασσιά
+deckchairs and the puppet show on the sand	σεζλόνγκ και κουκλοθέατρο στην άμμο
+the pier and its fair	η προβλήτα και το λούνα παρκ της
+children building sandcastles	παιδιά χτίζουν κάστρα στην άμμο
+old men playing cards at the café	γέροι παίζουν χαρτιά στο καφενείο
+the garden of the old people's home	ο κήπος του γηροκομείου
+grandmothers on the doorstep	γιαγιάδες στο κατώφλι
+the afternoon tea dance	ο απογευματινός χορός
+Today: 	Σήμερα: 
+the clinic	το ιατρείο
+the works	το εργοστάσιο
+the fields	τα χωράφια
+teaching at the school	διδάσκει στο σχολείο
+the shop	το μαγαζί
+work	η δουλειά
+kindergarten	το νηπιαγωγείο
+school	το σχολείο
+the market	η λαϊκή
+the shops	τα μαγαζιά
+the park	το πάρκο
+the café	το καφενείο
+the beach	η παραλία
+a walk	βόλτα
+out with friends	έξω με φίλους
+home, asleep	σπίτι, για ύπνο
+home, a meal	σπίτι, φαγητό
+with friends	με φίλους
+dancing	χορός
+looking after the sick	φροντίζει αρρώστους
+with the children	με τα παιδιά

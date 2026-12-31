@@ -645,6 +645,7 @@ namespace Evolution.Game
             RoundEightSounds(cp, near, home, dt, hour);
             RoundTwelveSounds(cp, near, dt, hour);
             RoundNineteenSounds(cp, near, dt, hour);
+            TownVoices(cp, near, dt);
             // hooves on the road
             hoofTimer -= dt;
             if (hoofTimer <= 0f)
@@ -780,6 +781,55 @@ namespace Evolution.Game
             }
         }
 
+        // ------------------------------------------------------------ round twenty: Greek voices in the town scenes
+        /// <summary>Short lines people say in the town scenes: the Greek text (shown under the tour's caption), how it
+        /// sounds (for the voice), and who says it (0 man, 1 woman, 2 child).</summary>
+        static readonly Dictionary<string, (string greek, string sound, int voice)[]> townLines = new Dictionary<string, (string, string, int)[]>
+        {
+            ["M1"] = new[] { ("Να ζήσετε!", "na zisete", 1), ("Να ζήσετε, να γεράσετε!", "na zisete na gerasete", 0), ("Βίβα οι νεόνυμφοι!", "viva i neonimfi", 0) },
+            ["M2"] = new[] { ("Να ζήσετε!", "na zisete", 1), ("Καλό ταξίδι!", "kalo taksidi", 0) },
+            ["M3"] = new[] { ("Να σας ζήσει!", "na sas zisi", 1), ("Τι όμορφο μωρό!", "ti omorfo moro", 1) },
+            ["M4"] = new[] { ("Θεός σχωρέσ' τον.", "theos sxoreston", 0), ("Καλό του ταξίδι.", "kalo tu taksidi", 1) },
+            ["M5"] = new[] { ("Ντομάτες, φρέσκες ντομάτες!", "domates freskes domates", 0), ("Ελάτε, ελάτε!", "elate elate", 0), ("Φρέσκο ψάρι!", "fresko psari", 0), ("Πόσο το κιλό;", "poso to kilo", 1) },
+            ["M6"] = new[] { ("Καλή τιμή, κυρία μου!", "kali timi kiria mu", 0), ("Από μακριά ήρθαμε!", "apo makria irthame", 0) },
+            ["M7"] = new[] { ("Ποιος δίνει περισσότερα;", "pios dini perisotera", 0), ("Πουλήθηκε!", "pulithike", 0) },
+            ["M8"] = new[] { ("Αγοράζω!", "agorazo", 0), ("Πουλάω!", "pulao", 0) },
+            ["M9"] = new[] { ("Περίμενε με!", "perimene me", 2), ("Άργησα!", "argisa", 2) },
+            ["M10"] = new[] { ("Πάσα, πάσα!", "pasa pasa", 2), ("Δεν με πιάνεις!", "den me pianis", 2), ("Τρέξε!", "trekse", 2) },
+            ["M11"] = new[] { ("Ησυχία, παιδιά!", "isixia pedia", 1), ("Κυρία, κυρία!", "kiria kiria", 2) },
+            ["M12"] = new[] { ("Μπράβο!", "bravo", 1), ("Τρέξε, τρέξε!", "trekse trekse", 0) },
+            ["L2"] = new[] { ("Καλημέρα, γιατρέ!", "kalimera giatre", 1) },
+            ["L3"] = new[] { ("Πώς είστε σήμερα;", "pos iste simera", 1) },
+            ["L4"] = new[] { ("Αυτός είναι ο δικός μου!", "aftos ine o dikos mu", 0) },
+            ["L6"] = new[] { ("Πίσω σου!", "piso su", 2), ("Μπράβο!", "bravo", 2) },
+            ["L7"] = new[] { ("Πάμε στη ρόδα!", "pame sti roda", 2), ("Ένα μαλλί της γριάς!", "ena mali tis grias", 2) },
+            ["L8"] = new[] { ("Μαμά, κοίτα!", "mama kita", 2), ("Κι άλλη άμμο!", "ki ali amo", 2) },
+            ["L9"] = new[] { ("Πόρτες!", "portes", 0), ("Σου 'πα!", "supa", 0), ("Ένα κάφε, Γιώργο!", "ena kafe giorgo", 0) },
+            ["L11"] = new[] { ("Καλησπέρα, κυρά Μαρία!", "kalispera kira maria", 1), ("Τι κάνουν τα παιδιά;", "ti kanun ta pedia", 1) },
+            ["L12"] = new[] { ("Πάμε ένα βαλς;", "pame ena vals", 0) },
+        };
+        float voiceTimer;
+        public static int TownSaid; public static string LastLine; public static float LastLineAt = -99f;
+        void TownVoices(Vector3 cp, Tribe near, float dt)
+        {
+            voiceTimer -= dt; if (voiceTimer > 0f) return;
+            var al = AgeLife.Instance; if (al == null) return;
+            AgeLife.Vig best = null; float bd = 45f * 45f;
+            foreach (var v in al.Scenes)
+            {
+                if (v == null || v.go == null || !v.go.activeInHierarchy) continue;
+                float d2 = (v.look - cp).sqrMagnitude; if (d2 > bd) continue;
+                int sp = v.name.IndexOf(' '); if (sp < 2 || !townLines.ContainsKey(v.name.Substring(0, sp))) continue;
+                bd = d2; best = v;
+            }
+            if (best == null) { voiceTimer = 1f; return; }
+            var lines = townLines[best.name.Substring(0, best.name.IndexOf(' '))];
+            var l = lines[Random.Range(0, lines.Length)];
+            PlaySynth(VoiceSynth.Phrase(l.sound, l.voice, Random.Range(0, 5)), best.look, 0.55f, 1f, 45f);
+            LastLine = l.greek; LastLineAt = Time.unscaledTime; TownSaid++;
+            voiceTimer = Random.Range(5f, 9f);
+        }
+
         public static float OldTownLevel, TramLevel;
         void Fade(AudioSource s, float target)
         {
@@ -867,6 +917,25 @@ namespace Evolution.Game
             'a' => (800, 1250, 2600), 'e' => (480, 1850, 2550), 'i' => (300, 2300, 3000),
             'o' => (500, 900, 2500), 'u' => (330, 800, 2300), 'y' => (300, 2000, 2800), _ => (500, 1500, 2500)
         };
+
+        /// <summary>Round twenty: a short spoken line, word after word with little breaths between, the last word
+        /// falling. The words are written in Latin letters the way they sound (Greek "na zisete" for "Να ζήσετε").</summary>
+        public static AudioClip Phrase(string line, int voice, int variant)
+        {
+            string key = "phrase|" + line + voice + variant;
+            if (cache.TryGetValue(key, out var clip)) return clip;
+            var all = new List<float>();
+            foreach (var w in line.Split(' '))
+            {
+                if (w.Length == 0) continue;
+                var c = Word(w, voice, variant); var d = new float[c.samples]; c.GetData(d, 0);
+                all.AddRange(d);
+                for (int i = 0; i < Rate * 0.03f; i++) all.Add(0f);
+            }
+            if (all.Count == 0) all.Add(0f);
+            clip = AudioClip.Create("Phrase_" + line, all.Count, 1, Rate, false); clip.SetData(all.ToArray(), 0);
+            cache[key] = clip; return clip;
+        }
 
         /// <param name="voice">0 man, 1 woman, 2 child</param>
         public static AudioClip Word(string word, int voice, int variant)

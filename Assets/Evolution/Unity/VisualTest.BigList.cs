@@ -850,7 +850,7 @@ namespace Evolution.Game
             var al = AgeLife.Instance;
             if (al == null || al.Scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes (built {AgeLife.Built})"); AgeLife.TestAll = false; yield break; }
             // only the scenes new in this age (the older ones were seen in the grids before)
-            var scenes = al.Scenes.Where(v => ((v.lo >= lo && v.lo <= hi) || (only == "S" && lo >= 7 && v.name.StartsWith("S22")) || ((only == "T" || only == "U" || only == "V" || only == "W" || only == "X" || only == "Y" || only == "Z" || only == "Q" || only == "P" || only == "O" || only == "N" || only == "M") && v.hi >= lo && v.lo <= hi)) && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") && !v.name.StartsWith("S") && !v.name.StartsWith("T") && !v.name.StartsWith("U") && !v.name.StartsWith("V") && !v.name.StartsWith("W") && !v.name.StartsWith("X") && !v.name.StartsWith("Y") && !v.name.StartsWith("Z") && !v.name.StartsWith("Q") && !(v.name.Length > 1 && (v.name[0] == 'P' || v.name[0] == 'O' || v.name[0] == 'N' || v.name[0] == 'M') && char.IsDigit(v.name[1])) : v.name.StartsWith(only))).ToList();
+            var scenes = al.Scenes.Where(v => ((v.lo >= lo && v.lo <= hi) || (only == "S" && lo >= 7 && v.name.StartsWith("S22")) || ((only == "T" || only == "U" || only == "V" || only == "W" || only == "X" || only == "Y" || only == "Z" || only == "Q" || only == "P" || only == "O" || only == "N" || only == "M" || only == "L") && v.hi >= lo && v.lo <= hi)) && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") && !v.name.StartsWith("S") && !v.name.StartsWith("T") && !v.name.StartsWith("U") && !v.name.StartsWith("V") && !v.name.StartsWith("W") && !v.name.StartsWith("X") && !v.name.StartsWith("Y") && !v.name.StartsWith("Z") && !v.name.StartsWith("Q") && !(v.name.Length > 1 && (v.name[0] == 'P' || v.name[0] == 'O' || v.name[0] == 'N' || v.name[0] == 'M' || v.name[0] == 'L') && char.IsDigit(v.name[1])) : v.name.StartsWith(only))).ToList();
             if (scenes.Count > maxTiles) scenes = scenes.GetRange(0, maxTiles);
             if (scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes of ages {lo}-{hi} (built {AgeLife.Built})"); AgeLife.TestAll = false; cam.fieldOfView = fov0; yield break; }
             const int tw = 480, th = 270, cols = 5;
@@ -877,7 +877,8 @@ namespace Evolution.Game
                 if (float.IsNaN(look.x + look.y + look.z) || Mathf.Abs(look.x) > 1e5f || Mathf.Abs(look.z) > 1e5f) { names.AppendLine($"  {v.name}: bad position {look}"); continue; }
                 // in the tall cities of the later ages, look down from higher up (lower, the scenes were hidden behind towers)
                 float upK = AgeLife.Instance != null && AgeLife.Instance.Town != null && AgeLife.Instance.Town.era >= Era.Information ? 0.6f : 0.25f;
-                if (v.low) upK = 0.12f;      // tall things (the museum's rocket): from lower down, or we only see a roof
+                if (v.low) upK = 0.12f;
+                if (dr != null) upK = Mathf.Max(upK, 0.5f);      // round twenty: street scenes from higher up, over the houses on a bend      // tall things (the museum's rocket): from lower down, or we only see a roof
                 Vector3 from = look - dir * v.view * 0.6f + Vector3.up * v.view * upK;
                 // up out of the grass, and over any rise of the ground between the camera and the scene
                 from.y = Mathf.Max(from.y, world.HeightAt(new Vec2(from.x, from.z)) + 1.8f);
@@ -1025,6 +1026,27 @@ namespace Evolution.Game
                 g.UI.SetHidden(false); g.UI.OpenTownMap(); g.UI.MapHideKind(0); for (int f = 0; f < 3; f++) yield return null;
                 log.AppendLine($"78e: town map dots {ObserverUI.MapDots} landmarks {ObserverUI.MapLandmarks} (everyday life hidden)"); yield return Shot("78e_town_map_filtered");
                 g.UI.CloseWindow(); g.UI.SetHidden(true);
+                // round twenty: a cut-open room at night (lights inside, windows lit), and a person's day in town
+                {
+                    AgeLife.Vig iv = null;
+                    if (al != null) foreach (var pick in new[] { "L3 ", "M11", "M8 ", "L12", "Q10", "Z7 " }) { foreach (var v in al.Scenes) if (v != null && v.go != null && v.name.StartsWith(pick)) { iv = v; break; } if (iv != null) break; }
+                    if (iv != null)
+                    {
+                        AgeLife.TestOnly = iv.name; iv.go.SetActive(true); SetHour(world, 22.5f);
+                        Vector3 d3 = new Vector3(-0.62f, 0f, -0.78f), f3 = iv.look - d3 * iv.view * 0.6f + Vector3.up * iv.view * 0.3f;
+                        f3.y = Mathf.Max(f3.y, world.HeightAt(new Vec2(f3.x, f3.z)) + 1.8f);
+                        LookAt(cam, world, iv.look, f3);
+                        for (int f = 0; f < 4; f++) yield return new WaitForSecondsRealtime(1f);
+                        log.AppendLine($"79a: {iv.name} inside lit {TownWeather.InsideLit} windows {TownWeather.WindowsLit}"); yield return Shot("79a_room_at_night");
+                        SetHour(world, 10.5f);
+                    }
+                    else log.AppendLine("79a: no room scene");
+                    var tw = g.Sim.tribes[0]; Person who = null; int bestN = 0;
+                    foreach (var p in g.Sim.Members(tw.id)) { int n = p.dayLog != null && p.dayOf == g.Sim.world.Day ? p.dayLog.Count : 0; if (n > bestN) { bestN = n; who = p; } }
+                    if (who == null) foreach (var p in g.Sim.Members(tw.id)) { who = p; break; }
+                    log.AppendLine($"79b: {(who != null ? who.name : "nobody")} day {g.Sim.DayInTown(who) ?? "(nothing yet)"}; notes {g.Sim.DayNotes}; town voices said {AudioManager.TownSaid}");
+                    if (who != null) { g.Selected = who; g.UI.SetHidden(false); for (int f = 0; f < 3; f++) yield return null; yield return Shot("79b_day_in_town"); g.UI.SetHidden(true); g.Selected = null; }
+                }
                 AgeLife.TestOnly = null;
                 var oc2 = cam.GetComponent<ObserverCamera>();
                 if (oc2 != null)

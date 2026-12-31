@@ -22,7 +22,7 @@ namespace Evolution.Game
         {
             foreach (var v in vigs)
             {
-                if (v?.go == null || v.name.Length < 2 || "RSTUVWXYZQPONM".IndexOf(v.name[0]) < 0 || !char.IsDigit(v.name[1])) continue;
+                if (v?.go == null || v.name.Length < 2 || "RSTUVWXYZQPONML".IndexOf(v.name[0]) < 0 || !char.IsDigit(v.name[1])) continue;
                 if (v.go.GetComponent<TownWeather>() == null) v.go.AddComponent<TownWeather>().Init(world, Roof, era);
             }
         }
@@ -391,6 +391,8 @@ namespace Evolution.Game
             bool dark = world.HourOfDay < 5.8f || world.HourOfDay > 19.6f || ForceNight;
             if (dark && night == null) BuildNight();
             if (night != null) night.SetActive(dark);
+            // round twenty: windows light up from inside after dark
+            if (night != null && dark != windowsLit) LightWindows(dark);
         }
         /// <summary>For the visual test: the night lamps on whatever the hour.</summary>
         public static bool ForceNight;
@@ -435,7 +437,7 @@ namespace Evolution.Game
         void BuildBlossom()
         {
             blossom = new GameObject("Blossom"); blossom.transform.SetParent(transform, false);
-            var pink = StructureVisuals.Mat("clay_plaster", 2f, new Color(1.3f, 0.92f, 1.02f)); var white = StructureVisuals.Mat("clay_plaster", 2f, new Color(1.35f, 1.3f, 1.3f));
+            var pink = StructureVisuals.Mat("clay_plaster", 2f, new Color(1.35f, 0.78f, 1.3f)); var white = StructureVisuals.Mat("clay_plaster", 2f, new Color(1.35f, 1.3f, 1.3f));
             var rnd = new System.Random(GetInstanceID() + 7); int n = 0;
             foreach (var r in GetComponentsInChildren<MeshRenderer>(true))
             {
@@ -566,7 +568,53 @@ namespace Evolution.Game
                 pool.transform.SetParent(night.transform, true); pool.transform.position = at + Vector3.up * 0.03f; pool.transform.localScale = new Vector3(6f, 0.005f, 6f);
                 var pr = pool.GetComponent<Renderer>(); pr.sharedMaterial = PoolMat(warm); pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
+            // round twenty: cut-open rooms get warm lights hanging inside and a glow on the floor
+            if (IsInterior(name)) BuildInsideLights(b);
             Lit++;
+        }
+
+        static readonly string[] interiorWords = { "classroom", "lesson", "ward", "floor", "hall", "tea dance", "exchange", "factory", "clerks", "screens", "concert", "disco", "trial", "weavers", "newborns", "museum", "workshop", "rocket works", "café", "laboratory", "cinema", "library" };
+        static bool IsInterior(string n) { n = n.ToLowerInvariant(); foreach (var w in interiorWords) if (n.Contains(w)) return true; return false; }
+        public static int InsideLit, WindowsLit;
+        void BuildInsideLights(Bounds b)
+        {
+            var warm = new Material(Shader.Find("Evolution/Glow")) { name = "InsideLamp" }; warm.SetColor("_Color", new Color(1f, 0.85f, 0.6f)); warm.SetFloat("_Intensity", 3.5f);
+            float hx = Mathf.Clamp(b.extents.x * 0.6f, 1f, 6f);
+            for (int k = -1; k <= 1; k++)
+            {
+                var at = b.center + new Vector3(k * hx, 0, 0); float floor = world.HeightAt(new Vec2(at.x, at.z));
+                var bulb = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(bulb.GetComponent<Collider>());
+                bulb.transform.SetParent(night.transform, true); bulb.transform.position = new Vector3(at.x, floor + 2.9f, at.z); bulb.transform.localScale = Vector3.one * 0.28f;
+                bulb.GetComponent<Renderer>().sharedMaterial = warm;
+                var cord = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(cord.GetComponent<Collider>());
+                cord.transform.SetParent(night.transform, true); cord.transform.position = new Vector3(at.x, floor + 3.4f, at.z); cord.transform.localScale = new Vector3(0.02f, 0.4f, 0.02f);
+                cord.GetComponent<Renderer>().sharedMaterial = warm;
+                var pool = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(pool.GetComponent<Collider>());
+                pool.transform.SetParent(night.transform, true); pool.transform.position = new Vector3(at.x, floor + 0.1f, at.z); pool.transform.localScale = new Vector3(3.4f, 0.004f, 3.4f);
+                var pr = pool.GetComponent<Renderer>(); pr.sharedMaterial = PoolMat(new Color(1f, 0.85f, 0.6f)); pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            InsideLit++;
+        }
+
+        bool windowsLit; List<(Renderer r, Material day)> windows;
+        static Material windowGlow;
+        /// <summary>Glass (glossy, cool grey-blue) glows a warm yellow after dark, and goes back to glass by day.</summary>
+        void LightWindows(bool on)
+        {
+            windowsLit = on;
+            if (windows == null)
+            {
+                windows = new List<(Renderer, Material)>();
+                foreach (var r in GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var m = r.sharedMaterial; if (m == null || !m.HasProperty("_Color") || !m.HasProperty("_Glossiness")) continue;
+                    var c = m.GetColor("_Color");
+                    if (m.GetFloat("_Glossiness") >= 0.9f && c.b > c.r + 0.05f && c.b < 0.95f && c.r < 0.6f) windows.Add((r, m));
+                }
+                if (windows.Count > 0) WindowsLit++;
+            }
+            if (windowGlow == null) { windowGlow = new Material(Shader.Find("Evolution/Glow")) { name = "WindowGlow" }; windowGlow.SetColor("_Color", new Color(1f, 0.82f, 0.5f)); windowGlow.SetFloat("_Intensity", 1.6f); }
+            foreach (var (r, day) in windows) if (r != null) r.sharedMaterial = on ? windowGlow : day;
         }
 
         void BuildSnow()

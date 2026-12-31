@@ -527,6 +527,7 @@ namespace Evolution.Core
             // Keep doing the same kind of thing instead of re-targeting every few minutes.
             if (p.action.kind == a.kind && p.action.kind != ActionKind.Idle) return;
             p.action = a;
+            NoteDay(p, a);
             if (!string.IsNullOrEmpty(a.reason)) p.Think(world.minute, a.reason, a.kind + a.reason);
         }
 

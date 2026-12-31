@@ -143,6 +143,9 @@ namespace Evolution.Core
         public int offences, exiledUntil;
         [NonSerialized] public bool jailed;      // in prison (round nine; a save brings them back as exiled)
         [NonSerialized] public float lastInjury;
+        /// <summary>Round twenty: today's places in town (minute of the day, where), not saved.</summary>
+        [NonSerialized] public System.Collections.Generic.List<(int minute, string where)> dayLog;
+        [NonSerialized] public int dayOf = -1;
         public float bodyHeat = 0f;    // accumulated chill 0-1
 
         // Pregnancy

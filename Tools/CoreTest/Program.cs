@@ -45,6 +45,7 @@ for (int s = first; s < first + seeds; s++)
     Console.WriteLine($"   r17: tourism {sim.TourismSteps}, faith {sim.FaithSteps}, treaties {sim.Treaties}, memorials {sim.Memorials17}");
     Console.WriteLine($"   r18: demos {sim.Demos}, floods {sim.TownFloods}, quakes {sim.TownQuakes}, space {sim.SpaceSteps}");
     Console.WriteLine($"   r19: babies {sim.NewBabies}, funerals {sim.Funerals}, fairs {sim.TradeFairs}, fair days {sim.FairDays}, exchanges {sim.Exchanges}");
+    Console.WriteLine($"   r20: day notes {sim.DayNotes}");
 }
 Console.WriteLine("wolves took: " + string.Join(" ", Enumerable.Range(0, 10).Where(i => Simulation.WolfKills[i] > 0).Select(i => (Species)i + ":" + Simulation.WolfKills[i])) + "  born: " + string.Join(" ", Enumerable.Range(0, 10).Where(i => Simulation.Births[i] > 0).Select(i => (Species)i + ":" + Simulation.Births[i])));
 Console.WriteLine("hunted: " + string.Join(" ", Enumerable.Range(0, 10).Where(i => Simulation.HuntKills[i] > 0).Select(i => (Species)i + ":" + Simulation.HuntKills[i])));

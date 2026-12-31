@@ -8,6 +8,7 @@ namespace Evolution.Game
     /// <summary>The observer's screens: time controls, chronicle, person details, family tree, graphs, knowledge map.</summary>
     public partial class ObserverUI : MonoBehaviour
     {
+        public static int DayShown;
         enum Window { None, People, FamilyTree, Population, Knowledge, AI, Help, Mind, Tools, Words, Saves, History, Tribes, Beliefs, Timeline, Settings, Photo, Exit, World, Now, Greats, WhosWho, TownMap }
         Window window = Window.None;
 
@@ -361,6 +362,7 @@ namespace Evolution.Game
             tourStyle ??= new GUIStyle(label) { fontSize = 26, alignment = TextAnchor.LowerCenter, fontStyle = FontStyle.Italic, wordWrap = true, normal = { textColor = new Color(1f, 0.95f, 0.82f) } };
             tourShadow ??= new GUIStyle(tourStyle) { normal = { textColor = new Color(0, 0, 0, 0.85f) } };
             string town = Game.Cam.TourTown; if (!string.IsNullOrEmpty(town)) text += "\n<size=17>" + Loc.T(town) + "</size>";
+            if (AudioManager.LastLine != null && Time.unscaledTime - AudioManager.LastLineAt < 3.5f) text = "<size=19>«" + AudioManager.LastLine + "»</size>\n" + text;      // round twenty: what someone in the scene just said
             tourStyle.richText = tourShadow.richText = true;
             var r = new Rect(W * 0.15f, H - 170f, W * 0.7f, 120f);
             GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), text, tourShadow);
@@ -515,6 +517,15 @@ namespace Evolution.Game
             string roleText = tribe.leaderId == p.id ? "Leader" : p.role.ToString();
             GUILayout.Label(Loc.T($"Role: <b>{roleText}</b> · {Looks(p)}" + (p.onBoat ? " · <color=#9cf>at sea in a canoe</color>" : "")), new GUIStyle(label) { richText = true });
             { var trade = Sim.TownTrade(p); if (trade != null) GUILayout.Label(Loc.T("In town: ") + "<b>" + Loc.T(trade) + "</b>", new GUIStyle(label) { richText = true }); }
+            // round twenty: where they have been today, in town
+            if (p.dayLog != null && p.dayOf == Sim.world.Day && p.dayLog.Count > 0)
+            {
+                var sb = new System.Text.StringBuilder();
+                int from = Mathf.Max(0, p.dayLog.Count - 8);
+                for (int i = from; i < p.dayLog.Count; i++) { var (m, w) = p.dayLog[i]; if (sb.Length > 0) sb.Append(" · "); sb.Append($"{m / 60:00}:{m % 60:00} ").Append(Loc.T(w)); }
+                GUILayout.Label(Loc.T("Today: ") + sb, new GUIStyle(small) { richText = true, wordWrap = true });
+                DayShown = p.dayLog.Count;
+            }
             GUILayout.Label(Loc.T("Character: " + Character(p)), small);
             if (!string.IsNullOrEmpty(p.nameMeaning)) GUILayout.Label(Loc.T($"In their tongue, \"{p.name}\" means \"{p.nameMeaning}\"."), small);
             GUILayout.Label(Loc.T($"Mother: {NameLink(p.motherId)} · Father: {NameLink(p.fatherId)} · Mate: {NameLink(p.partnerId)}"), small);

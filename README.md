@@ -323,6 +323,19 @@ a switch for only what's going on now, and the big landmarks written on it. A lo
 sounds now as well: the steam carriage puffing, the first radio crackling, church bells at weddings, sirens at the
 flood, kids shouting in the school yard.
 
+Doctors and hospitals change with the age too: an apothecary bending over his herb beds, the doctor walking his
+rounds with his black bag and hat, a hospital ward with rows of beds and nurses in white (monitors in the later
+ages), and new fathers crowding the window of the newborns' room. Towns by the sea go on holiday in summer. Early on
+there are bathing machines on big wheels pulled into the shallows, later rows of striped deckchairs and a puppet show
+for the kids, a pier on iron legs with a big wheel turning at the end, and children building sandcastles with a moat.
+The old folk have their places as well: old men playing cards and backgammon outside the café, the garden of the old
+people's home with a wheelchair going up and down the path, grandmothers in black on low chairs at their door
+shelling beans, and an afternoon tea dance. After dark, the windows in the scenes light up warm, and the cut-open
+rooms get lamps hanging inside. If you follow someone in a town, their panel now shows where they've been today
+(school, work, the market, home) with the times. People in the scenes also say things now, in Greek: "Να ζήσετε!" at
+weddings, "Φρέσκο ψάρι!" at the market, kids shouting in the yard. During the town tour you can read what they just
+said above the caption.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.
