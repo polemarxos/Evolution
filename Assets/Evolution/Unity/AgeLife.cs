@@ -28,6 +28,8 @@ namespace Evolution.Game
         public static AgeLife Instance { get; private set; }
         /// <summary>For the visual test: every scene shows whatever the hour and season.</summary>
         public static bool TestAll;
+        /// <summary>For the visual test: only the scene whose name starts with this is shown (night shots with every scene lit were far too slow).</summary>
+        public static string TestOnly;
         public static int Shown, Built;
         public IReadOnlyList<Vig> Scenes => vigs;
         /// <summary>The town whose scenes are built now.</summary>
@@ -84,6 +86,7 @@ namespace Evolution.Game
                 foreach (var v in vigs)
                 {
                     bool on = (TestAll || v.when == null || v.when()) && (v.at - cp).sqrMagnitude < v.range * v.range;
+                    if (TestOnly != null && !v.name.StartsWith(TestOnly)) on = false;
                     if (v.go.activeSelf != on) v.go.SetActive(on);
                     if (on) Shown++;
                 }

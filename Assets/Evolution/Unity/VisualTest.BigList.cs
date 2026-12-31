@@ -931,17 +931,17 @@ namespace Evolution.Game
             {
                 var al = AgeLife.Instance; var v = al == null ? null : System.Linq.Enumerable.FirstOrDefault(al.Scenes, x => x != null && x.go != null && x.name.StartsWith(want[k]));
                 if (v == null) { log.AppendLine($"{shot[k]}: scene {want[k]} not built"); continue; }
-                v.go.SetActive(true);
+                AgeLife.TestOnly = want[k]; v.go.SetActive(true);
                 Vector3 look = v.look, dir = new Vector3(-0.62f, 0f, -0.78f);
                 Vector3 from = look - dir * v.view * 0.7f + Vector3.up * v.view * (k == 0 ? 0.05f : 0.25f);
                 from.y = Mathf.Max(from.y, world.HeightAt(new Vec2(from.x, from.z)) + 1.8f);
                 if (k == 0) { look = v.go.transform.TransformPoint(new Vector3(0, 18f, 6f)); from = look - dir * 42f + Vector3.down * 10f; from.y = Mathf.Max(from.y, world.HeightAt(new Vec2(from.x, from.z)) + 1.8f); }
                 LookAt(cam, world, look, from);
-                for (int f = 0; f < 40; f++) yield return null;      // let the bursts go off
+                yield return new WaitForSecondsRealtime(1.2f); for (int f = 0; f < (k == 0 ? 40 : 6); f++) yield return null;      // let the bursts go off
                 log.AppendLine($"{shot[k]}: {v.name} hour {world.HourOfDay:0.0} holiday {g.Sim.Holiday(g.Sim.tribes[0])}");
                 yield return Shot(shot[k]);
             }
-            Simulation.TestHoliday = null; AgeLife.TestAll = false; cam.fieldOfView = fov0;
+            Simulation.TestHoliday = null; AgeLife.TestAll = false; AgeLife.TestOnly = null; cam.fieldOfView = fov0;
             SetHour(world, 10.5f);
             // round fifteen: the town tour drifts from scene to scene by itself
             if (oc != null)
@@ -959,7 +959,7 @@ namespace Evolution.Game
                 AgeLife.TestAll = true;
                 var al = AgeLife.Instance; AgeLife.Vig sv = null;
                 if (al != null) foreach (var pick in new[] { "Q12", "Q10", "Z1 ", "Z14", "Q7 ", "Y19", "P2 " }) { foreach (var v in al.Scenes) if (v != null && v.go != null && v.name.StartsWith(pick)) { sv = v; break; } if (sv != null) break; }
-                if (sv != null) { sv.go.SetActive(true); if (sv.go.GetComponent<TownWeather>() == null) log.AppendLine("76: no TownWeather on " + sv.name); }
+                if (sv != null) { AgeLife.TestOnly = sv.name; sv.go.SetActive(true); if (sv.go.GetComponent<TownWeather>() == null) log.AppendLine("76: no TownWeather on " + sv.name); }
                 if (sv != null)
                 {
                     Vector3 dir = new Vector3(-0.62f, 0f, -0.78f), from = sv.look - dir * sv.view * 0.6f + Vector3.up * sv.view * 0.3f;
@@ -972,7 +972,7 @@ namespace Evolution.Game
                     world.raining = false;
                 }
                 else log.AppendLine("76: no scene for the weather shots");
-                AgeLife.TestAll = false;
+                AgeLife.TestAll = false; AgeLife.TestOnly = null;
             }
             // round seventeen: lamps after dark on a scene, who's who, and the documentary cutting to town life
             {
@@ -980,7 +980,7 @@ namespace Evolution.Game
                 if (al != null) foreach (var pick in new[] { "Q12", "Q10", "O8 ", "Q7 ", "Z11", "O5 " }) { foreach (var v in al.Scenes) if (v != null && v.go != null && v.name.StartsWith(pick)) { nv = v; break; } if (nv != null) break; }
                 if (nv != null)
                 {
-                    nv.go.SetActive(true); SetHour(world, 22.5f); world.raining = false; world.snow = 0f;
+                    AgeLife.TestOnly = nv.name; nv.go.SetActive(true); SetHour(world, 22.5f); world.raining = false; world.snow = 0f;
                     Vector3 dir = new Vector3(-0.62f, 0f, -0.78f), from = nv.look - dir * nv.view * 0.7f + Vector3.up * nv.view * 0.3f;
                     from.y = Mathf.Max(from.y, world.HeightAt(new Vec2(from.x, from.z)) + 1.8f);
                     LookAt(cam, world, nv.look, from);
@@ -1006,6 +1006,7 @@ namespace Evolution.Game
                     log.AppendLine($"78c: {nv.name} blossomed {TownWeather.Blossomed}"); yield return Shot("78c_spring_on_scene");
                     TownWeather.ForceSpring = false;
                 }
+                AgeLife.TestOnly = null;
                 var oc2 = cam.GetComponent<ObserverCamera>();
                 if (oc2 != null)
                 {
