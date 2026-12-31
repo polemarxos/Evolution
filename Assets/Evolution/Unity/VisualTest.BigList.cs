@@ -893,6 +893,7 @@ namespace Evolution.Game
                 if (v.low) upK = 0.12f;
                 if (dr != null) upK = Mathf.Max(upK, 0.5f);      // round twenty: street scenes from higher up, over the houses on a bend      // tall things (the museum's rocket): from lower down, or we only see a roof
                 Vector3 from = look - dir * v.view * 0.6f + Vector3.up * v.view * upK;
+                if (dr != null) from = look - dir * v.view * 0.35f + Vector3.up * Mathf.Max(v.view * 1.1f, 16f);      // street scenes: steeply from above, over the houses (from lower the camera ended up inside a block)
                 // up out of the grass, and over any rise of the ground between the camera and the scene
                 from.y = Mathf.Max(from.y, world.HeightAt(new Vec2(from.x, from.z)) + 1.8f);
                 for (int up = 0; up < 10; up++)

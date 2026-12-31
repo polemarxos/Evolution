@@ -590,9 +590,13 @@ namespace Evolution.Game
                 cord.transform.SetParent(night.transform, true); cord.transform.position = new Vector3(at.x, floor + 3.4f, at.z); cord.transform.localScale = new Vector3(0.02f, 0.4f, 0.02f);
                 cord.GetComponent<Renderer>().sharedMaterial = warm;
                 var pool = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(pool.GetComponent<Collider>());
-                pool.transform.SetParent(night.transform, true); pool.transform.position = new Vector3(at.x, floor + 0.1f, at.z); pool.transform.localScale = new Vector3(3.4f, 0.004f, 3.4f);
+                pool.transform.SetParent(night.transform, true); pool.transform.position = new Vector3(at.x, floor + 0.1f, at.z); pool.transform.localScale = new Vector3(2.2f, 0.004f, 2.2f);
                 var pr = pool.GetComponent<Renderer>(); pr.sharedMaterial = PoolMat(new Color(1f, 0.85f, 0.6f)); pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
+            // one soft real light for the room (only rooms get one, so a town at night has a handful, not hundreds)
+            var lg = new GameObject("Room light"); lg.transform.SetParent(night.transform, false);
+            lg.transform.position = new Vector3(b.center.x, world.HeightAt(new Vec2(b.center.x, b.center.z)) + 2.6f, b.center.z);
+            var li = lg.AddComponent<Light>(); li.type = LightType.Point; li.color = new Color(1f, 0.82f, 0.55f); li.range = Mathf.Clamp(b.extents.magnitude * 1.2f, 6f, 14f); li.intensity = 2.2f; li.shadows = LightShadows.None;
             InsideLit++;
         }
 
