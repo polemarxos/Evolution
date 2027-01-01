@@ -34,7 +34,8 @@ namespace Evolution.Game
         bool CoastAny(out Vec2 shore, out Vec2 dir, params float[] sides)
         {
             shore = default; dir = default;
-            foreach (var sd in sides) if (CoastSpot(sd, out shore, out dir)) return true;
+            // a low shore only: on a cliff top the boats at sea level were far below, out of sight
+            foreach (var sd in sides) if (CoastSpot(sd, out shore, out dir) && world.HeightAt(shore) < Sea + 4f) return true;
             return false;
         }
         /// <summary>Clears the trees off the line from the land to a sea scene, and says to look at it from there.</summary>
@@ -391,7 +392,7 @@ namespace Evolution.Game
         {
             var v = PlaceRetry("J10 marbles and knucklebones in the dust", 3, 6, () => (Day && Dry) || TestAll, 4f, 60f, 5f, 5f, 2.2f); if (v == null) return;
             Paved(v, 5f); FaceFront(v); var tr = v.go.transform;
-            P(tr, PrimitiveType.Cylinder, StructureVisuals.Mat("clay_plaster", 2f, new Color(0.95f, 0.82f, 0.62f), 0.05f), new Vector3(1.2f, 0.005f, 0f), new Vector3(8f, 0.005f, 5.5f), default, false);      // the dusty patch
+            P(tr, PrimitiveType.Cylinder, StructureVisuals.Mat("clay_plaster", 2f, new Color(0.92f, 0.86f, 0.74f), 0.05f), new Vector3(1.2f, 0.03f, 0f), new Vector3(8f, 0.03f, 5.5f), default, false);      // the dusty patch
             // a ring scratched in the dust, marbles of coloured glass (clay ones in the old ages), the shooter kneeling to flick
             var line = Paint(new Color(0.35f, 0.3f, 0.25f), 0.1f);
             for (int k = 0; k < 24; k++) { float a = k * Mathf.PI / 12f; P(tr, PrimitiveType.Cube, line, new Vector3(Mathf.Cos(a) * 1.2f, 0.01f, Mathf.Sin(a) * 1.2f), new Vector3(0.34f, 0.01f, 0.04f), new Vector3(0, -a * Mathf.Rad2Deg + 90f, 0), false); }

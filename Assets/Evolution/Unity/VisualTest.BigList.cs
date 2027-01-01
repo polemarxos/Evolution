@@ -937,6 +937,15 @@ namespace Evolution.Game
         }
 
         /// <summary>Round fourteen: the night scenes seen at night at last (the New Year fireworks were only ever shot at 10:30).</summary>
+        /// <summary>The same scene again if the town's scenes were rebuilt (its old object is gone); null if it's no longer there.</summary>
+        static AgeLife.Vig Refind(AgeLife.Vig v)
+        {
+            if (v == null || v.go != null) return v;
+            var al = AgeLife.Instance; if (al == null) return null;
+            foreach (var x in al.Scenes) if (x != null && x.go != null && x.name == v.name) { if (AgeLife.TestOnly == v.name) x.go.SetActive(true); return x; }
+            return null;
+        }
+
         IEnumerator NewYearNight(EvolutionGame g, Camera cam)
         {
             var world = g.Sim.world;
@@ -1004,8 +1013,9 @@ namespace Evolution.Game
                     from.y = Mathf.Max(from.y, world.HeightAt(new Vec2(from.x, from.z)) + 1.8f);
                     LookAt(cam, world, nv.look, from);
                     for (int f = 0; f < 4; f++) yield return new WaitForSecondsRealtime(1f);
+                    nv = Refind(nv);      // the town's scenes can be rebuilt while we wait (round twenty-two: the test once stopped here)
                     // round nineteen: look at the lamps themselves, from a few metres off (from far away the shot was all dark)
-                    var nightT = nv.go.transform.Find("Night");
+                    var nightT = nv != null && nv.go != null ? nv.go.transform.Find("Night") : null;
                     if (nightT != null && nightT.childCount >= 6)
                     {
                         Vector3 l1 = nightT.GetChild(0).position, l2 = nightT.GetChild(3).position, mid = (l1 + l2) * 0.5f;
@@ -1014,7 +1024,7 @@ namespace Evolution.Game
                         LookAt(cam, world, mid + Vector3.up * 0.4f, lfrom);
                         for (int f = 0; f < 2; f++) yield return new WaitForSecondsRealtime(1f);
                     }
-                    log.AppendLine($"77: {nv.name} hour {world.HourOfDay:0.0} lit {TownWeather.Lit}"); yield return Shot("77_lamps_at_night");
+                    log.AppendLine($"77: {nv?.name} hour {world.HourOfDay:0.0} lit {TownWeather.Lit}"); yield return Shot("77_lamps_at_night");
                     SetHour(world, 10.5f);
                 }
                 g.UI.SetHidden(false); g.UI.OpenWhosWho(); for (int f = 0; f < 3; f++) yield return null;
@@ -1023,13 +1033,14 @@ namespace Evolution.Game
                 g.UI.CloseWindow(); g.UI.OpenTownMap(); for (int f = 0; f < 3; f++) yield return null;
                 log.AppendLine($"78a: town map dots {ObserverUI.MapDots}"); yield return Shot("78a_town_map");
                 g.UI.CloseWindow(); g.UI.SetHidden(true);
+                nv = Refind(nv);
                 if (nv != null)
                 {
                     Vector3 dir2 = new Vector3(-0.62f, 0f, -0.78f), from2 = nv.look - dir2 * nv.view * 0.8f + Vector3.up * nv.view * 0.45f;
                     from2.y = Mathf.Max(from2.y, world.HeightAt(new Vec2(from2.x, from2.z)) + 1.8f);
                     LookAt(cam, world, nv.look, from2);
                     TownWeather.ForceAutumn = true; for (int f = 0; f < 3; f++) yield return new WaitForSecondsRealtime(1f);
-                    var twc = nv.go.GetComponent<TownWeather>();
+                    var twc = nv.go != null ? nv.go.GetComponent<TownWeather>() : null;
                     log.AppendLine($"78b: {nv.name} leafed {TownWeather.Leafed}"); yield return Shot("78b_autumn_on_scene");
                     TownWeather.ForceAutumn = false; { var fs = nv.look - dir2 * nv.view * 1.3f + Vector3.up * nv.view * 0.55f; fs.y = Mathf.Max(fs.y, world.HeightAt(new Vec2(fs.x, fs.z)) + 1.8f); LookAt(cam, world, nv.look, fs); } TownWeather.ForceSpring = true; for (int f = 0; f < 3; f++) yield return new WaitForSecondsRealtime(1f);
                     log.AppendLine($"78c: {nv.name} blossomed {TownWeather.Blossomed}"); yield return Shot("78c_spring_on_scene");
