@@ -59,10 +59,10 @@ namespace Evolution.Game
         void BuildStreetFog()
         {
             moodFog = new GameObject("Street fog"); moodFog.transform.SetParent(moodRoot.transform, false);
-            foreach (var q in StreetPoints(40f, 24, 1))
+            foreach (var q in StreetPoints(25f, 48, 1))
             {
                 var at = new Vector3(q.x, world.HeightAt(new Vec2(q.x, q.z)) + 0.8f, q.z);
-                var ps = Smoke(moodFog.transform, moodFog.transform.InverseTransformPoint(at), 1.2f, 9f, new Color(0.92f, 0.94f, 0.97f, 0.55f), 14f, 0.15f);
+                var ps = Smoke(moodFog.transform, moodFog.transform.InverseTransformPoint(at), 2f, 11f, new Color(0.95f, 0.96f, 0.98f, 0.8f), 14f, 0.15f);
                 var sh = ps.shape; sh.angle = 80f; sh.radius = 4f;
                 var main = ps.main; main.gravityModifier = 0f; main.maxParticles = 30; main.prewarm = true; main.loop = true; main.useUnscaledTime = true;      // there at once, and drifting even while the game is paused
             }
@@ -72,7 +72,7 @@ namespace Evolution.Game
         void BuildPuddles()
         {
             moodPuddles = new GameObject("Puddles"); moodPuddles.transform.SetParent(moodRoot.transform, false);
-            var water = Paint(new Color(0.42f, 0.46f, 0.5f), 0.98f); var ring = Paint(new Color(0.75f, 0.78f, 0.82f), 0.98f);
+            var water = Paint(new Color(0.12f, 0.14f, 0.17f), 0.98f); var ring = Paint(new Color(0.9f, 0.92f, 0.95f), 0.9f);      // dark, glassy water against the grey road, pale rings
             var rr = new System.Random(tribe.id * 17 + 5);
             foreach (var q in StreetPoints(22f, 40, 2))
             {
@@ -87,7 +87,7 @@ namespace Evolution.Game
         void BuildMirage()
         {
             moodMirage = new GameObject("Mirage"); moodMirage.transform.SetParent(moodRoot.transform, false);
-            var sky = Paint(new Color(0.75f, 0.85f, 1f), 0.99f);
+            var sky = GlowMat(new Color(0.78f, 0.88f, 1f), 0.9f);      // the sky seen "in" the road: bright, so it reads from far off
             foreach (var q in StreetPoints(60f, 14, 3))
             {
                 var at = new Vector3(q.x, Mathf.Max(q.y, world.HeightAt(new Vec2(q.x, q.z))) + 0.07f, q.z);
