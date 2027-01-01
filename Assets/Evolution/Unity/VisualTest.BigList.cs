@@ -905,6 +905,7 @@ namespace Evolution.Game
                 }
                 LookAt(cam, world, look, from);
                 Debug.Log($"[VT] tile {tag} {v.name} look {look} from {cam.transform.position}");
+                AgeLife.TestOnly = v.name;      // round twenty-one: only this scene shown (with every scene of every round alive at once the test machine ran out of memory)
                 v.go.SetActive(true);
                 yield return null;
                 v.go.SetActive(true);
@@ -929,8 +930,9 @@ namespace Evolution.Game
             Destroy(grid); rt.Release();
             log.AppendLine($"agelife {tag}: {scenes.Count} scenes of {AgeLife.Built} built, shown {AgeLife.Shown}\n{names}");
             File.WriteAllText(Path.Combine(dir, "report.txt"), log.ToString());
-            AgeLife.TestAll = false; cam.fieldOfView = fov0;
+            AgeLife.TestAll = false; AgeLife.TestOnly = null; cam.fieldOfView = fov0;
             world.raining = keepRain; world.fog = keepFog;
+            Resources.UnloadUnusedAssets(); System.GC.Collect();
         }
 
         /// <summary>Round fourteen: the night scenes seen at night at last (the New Year fireworks were only ever shot at 10:30).</summary>
