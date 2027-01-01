@@ -20,7 +20,7 @@ namespace Evolution.Game
         }
 
         bool Yuletide => D >= 340 || D <= 6;
-        static Material Fleece => StructureVisuals.Mat("clay_plaster", 3f, new Color(1.05f, 1.02f, 0.92f), 0.05f);
+        static Material Fleece => StructureVisuals.Mat("clay_plaster", 3f, new Color(1.4f, 1.38f, 1.3f), 0.05f);
 
         /// <summary>A sheep (there is no sheep model: a woolly body on four thin legs with a dark face), now and then
         /// lowering its head to graze.</summary>
@@ -66,7 +66,7 @@ namespace Evolution.Game
             var v = PlaceRetry("I2 the Christmas market", 5, 10, () => (Yuletide && (H > 15f || H < 0.5f)) || TestAll, 8f, 120f, 11f, 11f, 2f); if (v == null) return;
             Paved(v, 11f); FaceFront(v); var tr = v.go.transform;
             // the big tree hung with lights in the middle, wooden huts round it, strings of bulbs, a chestnut seller, a carousel from the modern age
-            var fir = Paint(new Color(0.12f, 0.32f, 0.16f), 0.2f);
+            var fir = Paint(new Color(0.3f, 0.55f, 0.3f), 0.2f);
             for (int k = 0; k < 4; k++) P(tr, PrimitiveType.Cylinder, fir, new Vector3(0, 1.5f + k * 1.6f, 0), new Vector3(3.6f - k * 0.85f, 0.9f, 3.6f - k * 0.85f));
             P(tr, PrimitiveType.Sphere, GlowMat(new Color(1f, 0.85f, 0.3f), 3f), new Vector3(0, 8.2f, 0), Vector3.one * 0.5f, default, false);      // the star
             Color[] bulbs = { new Color(1f, 0.3f, 0.25f), new Color(1f, 0.85f, 0.35f), new Color(0.35f, 0.6f, 1f), new Color(0.4f, 1f, 0.5f) };
@@ -104,7 +104,7 @@ namespace Evolution.Game
             for (int s = 0; s < 6; s++) { float x = -0.9f + (s % 3) * 0.9f; bool near = s < 3; Person(tr, s == 1 ? "Idle_Loop" : "Sitting_Idle_Loop", new Vector3(x, 0.1f, near ? -0.3f : 1.3f), near ? 0f : 180f, s == 2 || s == 4); }
             if (era >= 5)
             {
-                var fir = Paint(new Color(0.12f, 0.32f, 0.16f), 0.2f);
+                var fir = Paint(new Color(0.3f, 0.55f, 0.3f), 0.2f);
                 for (int k = 0; k < 3; k++) P(tr, PrimitiveType.Cylinder, fir, new Vector3(-2.3f, 0.5f + k * 0.5f, 1.8f), new Vector3(1f - k * 0.25f, 0.3f, 1f - k * 0.25f));
                 for (int b = 0; b < 10; b++) P(tr, PrimitiveType.Sphere, GlowMat(b % 2 == 0 ? new Color(1f, 0.3f, 0.25f) : new Color(1f, 0.85f, 0.35f), 2f), new Vector3(-2.3f + Mathf.Cos(b) * 0.4f, 0.5f + b * 0.12f, 1.8f + Mathf.Sin(b) * 0.4f), Vector3.one * 0.08f, default, false);
             }
@@ -158,7 +158,7 @@ namespace Evolution.Game
             var divers = new List<Transform>();
             for (int d = 0; d < 5; d++) { var p = Person(tr, "Jog_Fwd_Loop", new Vector3(-4f + d * 2f, sea - 0.9f, 6f + (d % 2) * 1.5f), 0f); if (p != null) divers.Add(p.transform); }
             for (int c = 0; c < 10; c++) Person(tr, c % 3 == 0 ? "Idle_Talking_Loop" : "Idle_Loop", new Vector3(-6f + c * 1.3f, 0, -3f - (c % 2) * 1.2f), 0f, c == 4);
-            var flag = P(tr, PrimitiveType.Cube, Cloth(new Color(0.2f, 0.4f, 0.85f)), new Vector3(-3f, 2.6f, -1.5f), new Vector3(0.8f, 0.5f, 0.02f), default, false);
+            var flag = P(tr, PrimitiveType.Cube, Paint(new Color(0.35f, 0.55f, 1.1f), 0.3f), new Vector3(-3f, 2.6f, -1.5f), new Vector3(0.8f, 0.5f, 0.02f), default, false);
             P(tr, PrimitiveType.Cylinder, Wood, new Vector3(-3.42f, 1.6f, -1.5f), new Vector3(0.04f, 1.6f, 0.04f), default, false);
             var dove = P(tr, PrimitiveType.Sphere, Paint(new Color(1.2f, 1.2f, 1.2f), 0.3f), Vector3.zero, new Vector3(0.18f, 0.15f, 0.3f), default, false).transform;
             float t = 0f;
@@ -274,9 +274,9 @@ namespace Evolution.Game
             var v = PlaceRetry("I9 the bouzouki night", 6, 8, () => (Night && (Wd == 5 || Wd == 6)) || TestAll, 10f, 120f, 9f, 9f, 2f); if (v == null || !Footprint(v, 7f, 5f)) return;
             Paved(v, 9f); FaceFront(v); var tr = v.go.transform;
             // a hall cut open: the stage with the band (bouzoukis, a singer at the microphone), tables crowded with bottles, plates flying, flowers thrown, a man dancing the zeibekiko
-            P(tr, PrimitiveType.Cube, Paint(new Color(0.22f, 0.12f, 0.1f), 0.5f), new Vector3(0, 0.05f, 0), new Vector3(12f, 0.1f, 9f));
-            P(tr, PrimitiveType.Cube, Paint(new Color(0.15f, 0.08f, 0.1f), 0.3f), new Vector3(0, 2f, 4.5f), new Vector3(12f, 4f, 0.2f));
-            P(tr, PrimitiveType.Cube, Paint(new Color(0.35f, 0.08f, 0.1f), 0.5f), new Vector3(0, 0.4f, 3f), new Vector3(6f, 0.6f, 2.6f));      // the stage
+            P(tr, PrimitiveType.Cube, Paint(new Color(0.6f, 0.4f, 0.32f), 0.5f), new Vector3(0, 0.05f, 0), new Vector3(12f, 0.1f, 9f));
+            P(tr, PrimitiveType.Cube, Paint(new Color(0.55f, 0.32f, 0.38f), 0.3f), new Vector3(0, 2f, 4.5f), new Vector3(12f, 4f, 0.2f));
+            P(tr, PrimitiveType.Cube, Paint(new Color(0.75f, 0.22f, 0.26f), 0.5f), new Vector3(0, 0.4f, 3f), new Vector3(6f, 0.6f, 2.6f));      // the stage
             for (int m = 0; m < 4; m++)
             {
                 var mu = Person(tr, m == 0 ? "Idle_Loop" : "Sitting_Idle_Loop", new Vector3(-2.2f + m * 1.5f, 0.7f, 3.3f), 180f);
@@ -326,8 +326,8 @@ namespace Evolution.Game
                     if ((r * 8 + c) % 3 != 2) Person(tr, (r + c) % 4 == 0 ? "Sitting_Talking_Loop" : "Sitting_Idle_Loop", at, 0f, (r + c) % 5 == 0);
                 }
             P(tr, PrimitiveType.Cube, Whitewash, new Vector3(0, 1.8f, -6.5f), new Vector3(2.5f, 3.6f, 2f));      // the projection box
-            var beam = GlowMat(new Color(0.55f, 0.6f, 0.75f), 0.35f);
-            var ray = P(tr, PrimitiveType.Cube, beam, new Vector3(0, 3.1f, 0.1f), new Vector3(1.2f, 0.9f, 13f), new Vector3(-2.5f, 0, 0), false).GetComponent<Renderer>();
+            var beam = GlowMat(new Color(0.55f, 0.6f, 0.75f), 0.12f);
+            var ray = P(tr, PrimitiveType.Cube, beam, new Vector3(0, 3.1f, 0.1f), new Vector3(0.5f, 0.4f, 13f), new Vector3(-2.5f, 0, 0), false).GetComponent<Renderer>();
             for (int f = 0; f < 18; f++) P(tr, PrimitiveType.Sphere, Paint(f % 2 == 0 ? new Color(1.2f, 1.2f, 1.15f) : new Color(1.1f, 0.35f, 0.75f), 0.2f), new Vector3(f < 9 ? -6.8f : 6.8f, 1f + (f % 3) * 0.6f, -5f + (f % 9) * 1.3f), new Vector3(0.3f, 0.5f, 0.6f), default, false);      // jasmine and bougainvillea
             var ice = Person(tr, "Walk_Loop", new Vector3(-6f, 0, 0), 0f);      // the boy selling drinks between the rows
             float t = 0f;
@@ -345,13 +345,13 @@ namespace Evolution.Game
             var v = PlaceRetry("I11 the kiosk late at night", 5, 10, () => Night || Dusk || TestAll, 4f, 50f, 5f, 5f, 2f); if (v == null) return;
             Paved(v, 5f); FaceFront(v); var tr = v.go.transform;
             // the little lit box on the corner hung all over with papers and sweets, the fridge glowing, the owner inside, a scooter and a customer buying cigarettes
-            var green = Paint(new Color(0.2f, 0.45f, 0.35f), 0.5f);
+            var green = Paint(new Color(0.35f, 0.7f, 0.5f), 0.5f);
             P(tr, PrimitiveType.Cube, green, new Vector3(0, 1.25f, 0.5f), new Vector3(1.8f, 2.5f, 1.6f));
             P(tr, PrimitiveType.Cube, green, new Vector3(0, 2.6f, 0.3f), new Vector3(2.6f, 0.15f, 2.4f));      // the overhanging roof
             P(tr, PrimitiveType.Cube, GlowMat(new Color(1f, 0.92f, 0.75f), 1.6f), new Vector3(0, 1.5f, -0.31f), new Vector3(1.4f, 1f, 0.02f), default, false);      // the lit window
             for (int m = 0; m < 14; m++) P(tr, PrimitiveType.Cube, Paint(Banner[m % Banner.Length] * 1.15f, 0.5f), new Vector3(-0.85f + (m % 7) * 0.28f, 0.5f + (m / 7) * 0.35f, -0.32f), new Vector3(0.22f, 0.28f, 0.02f), default, false);      // magazines and sweets
             for (int p = 0; p < 6; p++) P(tr, PrimitiveType.Cube, Paint(new Color(1.1f, 1.1f, 1.05f), 0.3f), new Vector3(0.93f, 0.6f + (p % 3) * 0.55f, 0.1f + (p / 3) * 0.7f), new Vector3(0.02f, 0.4f, 0.55f), default, false);      // newspapers on the side
-            P(tr, PrimitiveType.Cube, GlowMat(new Color(0.85f, 0.95f, 1.1f), 1.3f), new Vector3(-1.5f, 0.9f, 0.4f), new Vector3(0.7f, 1.8f, 0.6f), default, false);      // the fridge outside
+            P(tr, PrimitiveType.Cube, GlowMat(new Color(0.75f, 0.85f, 1f), 0.7f), new Vector3(-1.5f, 0.9f, 0.4f), new Vector3(0.7f, 1.8f, 0.6f), default, false);      // the fridge outside
             Person(tr, "Idle_Loop", new Vector3(0, 0.3f, 0.5f), 180f);
             Person(tr, "Idle_Talking_Loop", new Vector3(0.2f, 0, -1.1f), 0f);
             P(tr, PrimitiveType.Cube, Paint(new Color(0.75f, 0.15f, 0.12f), 0.6f), new Vector3(2f, 0.45f, -1f), new Vector3(0.35f, 0.5f, 1.4f)); foreach (float z in new[] { -1.6f, -0.4f }) P(tr, PrimitiveType.Cylinder, Paint(new Color(0.08f, 0.08f, 0.08f), 0.3f), new Vector3(2f, 0.22f, z), new Vector3(0.44f, 0.05f, 0.44f), new Vector3(0, 0, 90f), false);      // the scooter
