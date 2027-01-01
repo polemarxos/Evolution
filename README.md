@@ -359,6 +359,17 @@ stop and turn to watch when a wedding car, a parade or a funeral goes past. The 
 first, and "On now" leaves out the things that are always there. The railway round a town no longer runs through
 anyone's house: it goes round them, and where the sea leaves no room it goes into a tunnel under the houses.
 
+Winter has its own things now: kids going door to door with triangles singing the kalanta, a Christmas market with a
+big lit tree and chestnuts on the brazier, the family cutting the vasilopita at New Year while someone hunts for the
+coin, snowball fights and a snowman when it snows, and on Epiphany the priest throwing the cross into the sea with
+young men diving in after it. Up in the hills the flocks walk up to the summer pastures in spring and back down in
+autumn, shepherds milk in round stone folds, and there's a stone hut on the mountain with the cheese pot over the
+fire. At night there's the bouzouki club with plates flying and carnations raining down, the open-air cinema among
+the jasmine in summer, the kiosk on the corner lit up late, and in the modern towns a queue outside a club with a
+bouncer at the rope. On windy days washing flaps on lines across the streets, flags stream out, dust and leaves blow
+along and the trees sway. And when fireworks go off, a plane flies over low, a rocket goes up or a comet hangs in the
+sky, people look up at it.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.

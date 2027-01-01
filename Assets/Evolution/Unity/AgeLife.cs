@@ -104,7 +104,7 @@ namespace Evolution.Game
                 {
                     if (t.extinct || t.era < Era.BronzeAge) continue;
                     var c = CityView.Layout.TryGetValue(t.id, out var l) && CityView.HasCity(t.id) ? l.centre : t.home;
-                    float d = Vec2.SqrDist(c, c2) * (tribe != null && t.id == tribe.id ? 0.6f : 1f);      // stay with the town in view unless another is clearly nearer
+                    float d = Vec2.SqrDist(c, c2) * (tribe != null && t.id == tribe.id ? (TestAll ? 0.02f : 0.6f) : 1f);      // stay with the town in view unless another is clearly nearer (in the test grids: stay, a scene far out once made the town switch and rebuild mid-grid)
                     if (d < bd) { bd = d; best = t; bc = c; }
                 }
                 if (best == null) { if (root != null) root.SetActive(false); return; }
@@ -125,6 +125,7 @@ namespace Evolution.Game
             }
             BuildSome(TestAll ? 100 : 2);
             UpdateMood();
+            UpdateSky();
             float dt = Mathf.Min(Time.deltaTime, 0.25f);
             foreach (var v in vigs) if (v.tick != null && v.go != null && v.go.activeSelf) v.tick(dt);
         }
@@ -183,6 +184,7 @@ namespace Evolution.Game
             foreach (var b in Round20Builders()) yield return b;
             foreach (var b in Round21Builders()) yield return b;
             foreach (var b in Round22Builders()) yield return b;
+            foreach (var b in Round23Builders()) yield return b;
             foreach (var b in ModernBuilders()) yield return b;
             foreach (var b in SkyBuilders()) yield return b;
         }

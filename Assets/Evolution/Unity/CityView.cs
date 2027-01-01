@@ -1668,6 +1668,9 @@ namespace Evolution.Game
     /// <summary>An airliner crossing the sky in a straight line at cruising speed, then another a while later.</summary>
     public class Flyover : MonoBehaviour
     {
+        public static readonly List<Flyover> All = new List<Flyover>();
+        void OnEnable() { if (!All.Contains(this)) All.Add(this); }
+        void OnDisable() { All.Remove(this); }
         public Vector3 centre; public float speed = 220f; public bool contrail;
         Vector3 from, to; float t = 1f, wait; ParticleSystem trail; AudioSource roar;
         void Update()
@@ -1735,6 +1738,12 @@ namespace Evolution.Game
         Transform booster, upper, arm; bool parted; Vector3 fallV; float fallT; float armOpen;
         public bool Parted => parted;
         public static bool TestHold;
+        /// <summary>The rocket on its way up (people in town look up at it).</summary>
+        public bool Aloft => (phase == Phase.Ascent || phase == Phase.Countdown) && rocket != null;
+        public Vector3 RocketAt => rocket != null ? rocket.transform.position + Vector3.up * 20f : transform.position;
+        public static readonly List<Launcher> All = new List<Launcher>();
+        void OnEnable() { if (!All.Contains(this)) All.Add(this); }
+        void OnDisable() { All.Remove(this); }
         float state = -1f, timer, v, h, nextLaunch;
         enum Phase { Waiting, Countdown, Ascent, Gone, Landing }
         Phase phase = Phase.Waiting;

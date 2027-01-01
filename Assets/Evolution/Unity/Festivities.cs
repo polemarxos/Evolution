@@ -13,7 +13,7 @@ namespace Evolution.Game
     {
         public static bool TestShow;
         public static int Bursts;
-        public static Vector3 LastBurst;
+        public static Vector3 LastBurst; public static float LastBurstTime = -100f;
         public float spread = 40f;
 
         class Shell { public Vector3 p, v; public float t, fuse; public Color c; public int kind; }
@@ -107,7 +107,7 @@ namespace Evolution.Game
         /// <summary>Bursts a shell where it is now (the visual test calls this to freeze a burst in a still).</summary>
         void Burst(Shell s)
         {
-            Bursts++; LastBurst = s.p;
+            Bursts++; LastBurst = s.p; LastBurstTime = Time.unscaledTime;
             int count = s.kind == 2 ? 170 : 240;
             Vector3 ringN = Random.onUnitSphere;
             for (int k = 0; k < count; k++)

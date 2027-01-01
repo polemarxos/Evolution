@@ -863,7 +863,7 @@ namespace Evolution.Game
             var al = AgeLife.Instance;
             if (al == null || al.Scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes (built {AgeLife.Built})"); AgeLife.TestAll = false; yield break; }
             // only the scenes new in this age (the older ones were seen in the grids before)
-            var scenes = al.Scenes.Where(v => ((v.lo >= lo && v.lo <= hi) || (only == "S" && lo >= 7 && v.name.StartsWith("S22")) || ((only == "T" || only == "U" || only == "V" || only == "W" || only == "X" || only == "Y" || only == "Z" || only == "Q" || only == "P" || only == "O" || only == "N" || only == "M" || only == "L" || only == "K" || only == "J") && v.hi >= lo && v.lo <= hi)) && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") && !v.name.StartsWith("S") && !v.name.StartsWith("T") && !v.name.StartsWith("U") && !v.name.StartsWith("V") && !v.name.StartsWith("W") && !v.name.StartsWith("X") && !v.name.StartsWith("Y") && !v.name.StartsWith("Z") && !v.name.StartsWith("Q") && !(v.name.Length > 1 && (v.name[0] == 'P' || v.name[0] == 'O' || v.name[0] == 'N' || v.name[0] == 'M' || v.name[0] == 'L' || v.name[0] == 'K' || v.name[0] == 'J') && char.IsDigit(v.name[1])) : v.name.StartsWith(only))).ToList();
+            var scenes = al.Scenes.Where(v => ((v.lo >= lo && v.lo <= hi) || (only == "S" && lo >= 7 && v.name.StartsWith("S22")) || ((only == "T" || only == "U" || only == "V" || only == "W" || only == "X" || only == "Y" || only == "Z" || only == "Q" || only == "P" || only == "O" || only == "N" || only == "M" || only == "L" || only == "K" || only == "J" || only == "I") && v.hi >= lo && v.lo <= hi)) && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") && !v.name.StartsWith("S") && !v.name.StartsWith("T") && !v.name.StartsWith("U") && !v.name.StartsWith("V") && !v.name.StartsWith("W") && !v.name.StartsWith("X") && !v.name.StartsWith("Y") && !v.name.StartsWith("Z") && !v.name.StartsWith("Q") && !(v.name.Length > 1 && (v.name[0] == 'P' || v.name[0] == 'O' || v.name[0] == 'N' || v.name[0] == 'M' || v.name[0] == 'L' || v.name[0] == 'K' || v.name[0] == 'J' || v.name[0] == 'I') && char.IsDigit(v.name[1])) : v.name.StartsWith(only))).ToList();
             if (scenes.Count > maxTiles) scenes = scenes.GetRange(0, maxTiles);
             if (scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes of ages {lo}-{hi} (built {AgeLife.Built})"); AgeLife.TestAll = false; cam.fieldOfView = fov0; yield break; }
             const int tw = 480, th = 270, cols = 5;
@@ -1136,10 +1136,34 @@ namespace Evolution.Game
                         Vector3 eye = dv - dirR * 14f + sideR * 6f + Vector3.up * 6f; eye.y = Mathf.Max(eye.y, world.HeightAt(new Vec2(eye.x, eye.z)) + 4f);
                         LookAt(cam, world, dv + Vector3.up, eye);
                         for (int f = 0; f < 3; f++) yield return new WaitForSecondsRealtime(1f);
+                        pv = Refind(pv) ?? pv;
                         log.AppendLine($"80h: {pv.name} onlookers {AgeLife.Onlookers} turned to watch {AgeLife.Watching}"); yield return Shot("80h_onlookers");
                         AgeLife.TestOnly = null;
                     }
                     else log.AppendLine($"80h: no moving parade scene (onlookers {AgeLife.Onlookers})");
+                    // round twenty-three: wind along the street, then the town looking up at something in the sky
+                    if (sts != null && sts.Count > 0)
+                    {
+                        List<Vector3> lg = sts[0]; foreach (var st in sts) if (st.Count >= 2 && Vector3.Distance(st[0], st[st.Count - 1]) > Vector3.Distance(lg[0], lg[lg.Count - 1])) lg = st;
+                        Vector3 a0 = lg[0], a1 = lg[lg.Count - 1], mid = Vector3.Lerp(a0, a1, 0.35f), along = (a1 - a0).normalized;
+                        Vector3 eye = mid - along * 4f + Vector3.up * 6f; eye.y = Mathf.Max(eye.y, world.HeightAt(new Vec2(eye.x, eye.z)) + 5f);
+                        Vector3 at5 = mid + along * 18f; at5.y = world.HeightAt(new Vec2(at5.x, at5.z)) + 3f;
+                        LookAt(cam, world, at5, eye); AgeLife.ForceWind = true; for (int f = 0; f < 4; f++) yield return new WaitForSecondsRealtime(1f);
+                        log.AppendLine($"81a: wind built {AgeLife.MoodWind} crowns swaying {AgeLife.Swaying}"); yield return Shot("81a_wind_in_the_street"); AgeLife.ForceWind = false;
+                    }
+                    AgeLife.Vig lv = null;
+                    if (al != null) foreach (var v in al.Scenes) if (v != null && v.go != null && (v.name.StartsWith("I2 ") || v.name.StartsWith("J3 ") || v.name.StartsWith("M1 ") || v.name.StartsWith("L12"))) { lv = v; break; }
+                    if (lv != null)
+                    {
+                        AgeLife.TestOnly = lv.name; lv.go.SetActive(true);
+                        Vector3 dirL = new Vector3(-0.62f, 0f, -0.78f), fromL = lv.look - dirL * lv.view * 0.5f + Vector3.up * 2.5f; fromL.y = Mathf.Max(fromL.y, world.HeightAt(new Vec2(fromL.x, fromL.z)) + 1.8f);
+                        LookAt(cam, world, lv.look + Vector3.up * 0.5f, fromL);
+                        AgeLife.ForceSky = lv.look + dirL * 60f + Vector3.up * 90f;      // something high up behind the camera
+                        for (int f = 0; f < 4; f++) yield return new WaitForSecondsRealtime(1f);
+                        log.AppendLine($"81b: {lv.name} looking up {AgeLife.LookingUp} at {AgeLife.SkyWhat}"); yield return Shot("81b_looking_up");
+                        AgeLife.ForceSky = null; AgeLife.TestOnly = null;
+                    }
+                    else log.AppendLine("81b: no scene to look up from");
                     // the railway kept off the houses: how far it was moved, where it goes under ground
                     var rw0 = Railway.For(g.Sim.tribes[0].id);
                     log.AppendLine($"80i: railway {(rw0 != null ? "yes" : "none")} moved round things {Railway.Bumped} points, under ground {(rw0 != null ? rw0.UnderPoints : 0)}, portals {Railway.Portals}, old houses hidden on the line {WorldView.HiddenOnRails}; tour stops chosen for what's on {ObserverCamera.TourNowPicks}");

@@ -25,7 +25,7 @@ namespace Evolution.Game
         {
             for (int k = 0; k < 5; k++)
             {
-                var v = PlaceGood(name, lo, hi, when, r0 + k * 60f, r1 + k * 120f, clear, r, k < 2 ? rise : rise * 1.8f);
+                var v = PlaceGood(name, lo, hi, when, r0 + k * 30f, r1 + k * 50f, clear, r, k < 2 ? rise : rise * 1.8f);
                 if (v != null) return v;
                 if (era < lo || era > hi) return null;
             }
@@ -146,8 +146,11 @@ namespace Evolution.Game
             {
                 var at = new Vector3(-4.5f + m * 3f, 0.05f, 0.5f);
                 P(tr, PrimitiveType.Cube, mat, at, new Vector3(2.4f, 0.04f, 6f), default, false);
+                // a bumpy carpet of fruit over the mat (single dots read as polka dots), a few loose ones at the edges
+                var carpet = StructureVisuals.Mat("stacked_stone_wall", 7f, m == 3 ? new Color(0.78f, 0.62f, 0.42f) : new Color(0.42f, 0.26f, 0.16f), 0.35f);
+                P(tr, PrimitiveType.Cube, carpet, at + new Vector3(0, 0.035f, 0), new Vector3(2.1f, 0.03f, 5.6f), default, false);
                 var c = m == 3 ? fig : raisin;
-                for (int k = 0; k < 30; k++) P(tr, PrimitiveType.Sphere, c, at + new Vector3(-0.95f + (k % 6) * 0.38f, 0.05f, -2.6f + (k / 6) * 1.05f + (k % 2) * 0.25f), new Vector3(0.3f, 0.06f, 0.42f), default, false);
+                for (int k = 0; k < 8; k++) P(tr, PrimitiveType.Sphere, c, at + new Vector3(k % 2 == 0 ? -1.12f : 1.12f, 0.04f, -2.5f + (k / 2) * 1.5f), new Vector3(0.12f, 0.06f, 0.14f), default, false);
                 P(tr, PrimitiveType.Cylinder, mat, at + new Vector3(1.3f, 0.2f, 0), new Vector3(0.35f, 3f, 0.35f), new Vector3(90f, 0, 0), false);      // the rolled cover
             }
             var w = Person(tr, "Crouch_Idle_Loop", new Vector3(-1.5f, 0, -3f), 0f);

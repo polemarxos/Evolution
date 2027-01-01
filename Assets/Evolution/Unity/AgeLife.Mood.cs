@@ -51,7 +51,13 @@ namespace Evolution.Game
                 bool gold = ForceGold || WorldView.Golden > 0.3f;
                 if (gold && (moodGold == null || (camNow - goldAt).sqrMagnitude > 120f * 120f)) { if (moodGold != null) Destroy(moodGold); BuildGolden(camNow); }
                 if (moodGold != null) moodGold.SetActive(gold);
+                // round twenty-three: wind through the town: washing and flags flapping, dust and leaves blowing, crowns swaying
+                bool windy = ForceWind || world.wind > 0.4f;
+                if (windy && (moodWind == null || (camNow - windAt).sqrMagnitude > 120f * 120f)) { if (moodWind != null) Destroy(moodWind); BuildWind(camNow); }
+                if (moodWind != null) moodWind.SetActive(windy);
+                if (!windy) RestoreCrowns();
             }
+            if (moodWind != null && moodWind.activeSelf) WindTick(Time.unscaledDeltaTime);
             if (moodGold != null && moodGold.activeSelf) goldTick?.Invoke(Time.unscaledDeltaTime);
             // the mirage quivers: the sheets of "water" grow and shrink a little, out of step
             if (moodMirage != null && moodMirage.activeSelf)
@@ -110,6 +116,94 @@ namespace Evolution.Game
                 if (rings.Count < 40) rings.Add(P(moodPuddles.transform, PrimitiveType.Cylinder, ring, moodPuddles.transform.InverseTransformPoint(at + Vector3.up * 0.005f), new Vector3(0.2f, 0.002f, 0.2f), default, false).transform);
             }
             MoodWet++;
+        }
+
+        GameObject moodWind; Vector3 windAt; public static bool ForceWind; public static int MoodWind, Swaying;
+        readonly List<Transform> flaps = new List<Transform>(); readonly List<(Transform t, Quaternion rest)> crowns = new List<(Transform, Quaternion)>(); float windT;
+        float WindNow => ForceWind ? Mathf.Max(world.wind, 0.8f) : world.wind;
+
+        void BuildWind(Vector3 camNow)
+        {
+            moodWind = new GameObject("Wind"); moodWind.transform.SetParent(moodRoot.transform, false); windAt = camNow; flaps.Clear();
+            var rr = new System.Random(tribe.id * 13 + 7);
+            Color[] wash = { new Color(1.15f, 1.15f, 1.1f), new Color(0.35f, 0.5f, 0.85f), new Color(1.1f, 0.55f, 0.6f), new Color(1.1f, 1f, 0.55f), new Color(0.55f, 0.8f, 0.6f) };
+            var pole = Metal(new Color(0.35f, 0.35f, 0.37f)); var line = Paint(new Color(0.9f, 0.9f, 0.88f), 0.3f);
+            var pts = NearStreet(18f, 14, 5);
+            for (int i = 0; i < pts.Count; i++)
+            {
+                var q = pts[i];
+                // the way the street runs here
+                Vector3 dir = Vector3.forward; float bd = float.MaxValue;
+                foreach (var st in streets) for (int k = 0; k + 1 < st.Count; k++) { var m = (st[k] + st[k + 1]) * 0.5f; float d = (m - q).sqrMagnitude; if (d < bd && (st[k + 1] - st[k]).sqrMagnitude > 0.01f) { bd = d; dir = st[k + 1] - st[k]; } }
+                dir.y = 0f; dir.Normalize(); var side = Vector3.Cross(Vector3.up, dir);
+                float g = Mathf.Max(q.y, world.HeightAt(new Vec2(q.x, q.z)));
+                if (i % 2 == 0)
+                {
+                    // a washing line across the street between two poles, the clothes pegged along it
+                    var a = new Vector3(q.x, g, q.z) + side * (roadW * 0.5f + 1.6f); var b = new Vector3(q.x, g, q.z) - side * (roadW * 0.5f + 1.6f);
+                    foreach (var f in new[] { a, b }) P(moodWind.transform, PrimitiveType.Cylinder, pole, moodWind.transform.InverseTransformPoint(f + Vector3.up * 2.6f), new Vector3(0.08f, 2.6f, 0.08f), default, false);
+                    var top = (a + b) * 0.5f + Vector3.up * 5.1f; float len = Vector3.Distance(a, b);
+                    P(moodWind.transform, PrimitiveType.Cube, line, moodWind.transform.InverseTransformPoint(top), new Vector3(0.02f, 0.02f, len), new Vector3(0, Mathf.Atan2(side.x, side.z) * Mathf.Rad2Deg, 0), false);
+                    int n = Mathf.Clamp((int)(len / 1.1f), 3, 9);
+                    for (int c = 0; c < n; c++)
+                    {
+                        var pin = new GameObject("Peg").transform; pin.SetParent(moodWind.transform, false);
+                        pin.position = Vector3.Lerp(a, b, (c + 0.5f) / n) + Vector3.up * 5.1f; pin.rotation = Quaternion.LookRotation(side);
+                        float w = 0.5f + (float)rr.NextDouble() * 0.5f, h = 0.5f + (float)rr.NextDouble() * 0.5f;
+                        P(pin, PrimitiveType.Cube, Cloth(wash[rr.Next(wash.Length)]), new Vector3(0, -h * 0.5f, 0), new Vector3(0.02f, h, w), default, false);
+                        flaps.Add(pin);
+                    }
+                }
+                else
+                {
+                    // a flag on a pole at the kerb
+                    var f = new Vector3(q.x, g, q.z) + side * (roadW * 0.5f + 1.2f);
+                    P(moodWind.transform, PrimitiveType.Cylinder, pole, moodWind.transform.InverseTransformPoint(f + Vector3.up * 3.5f), new Vector3(0.07f, 3.5f, 0.07f), default, false);
+                    var hinge = new GameObject("Flag").transform; hinge.SetParent(moodWind.transform, false); hinge.position = f + Vector3.up * 6.4f;
+                    P(hinge, PrimitiveType.Cube, Cloth(Banner[i % Banner.Length]), new Vector3(0, 0, 0.6f), new Vector3(0.02f, 0.75f, 1.2f), default, false);
+                    flaps.Add(hinge);
+                }
+                if (i % 4 == 1)
+                {
+                    // dust and dry leaves skittering down the street with the wind
+                    var ps = Smoke(moodWind.transform, moodWind.transform.InverseTransformPoint(new Vector3(q.x, g + 0.4f, q.z)), 4f, 0.25f, new Color(0.75f, 0.6f, 0.4f, 0.8f), 3f, 0.2f);
+                    var main = ps.main; main.prewarm = true; main.loop = true; main.useUnscaledTime = true; main.maxParticles = 30; main.gravityModifier = 0.05f;
+                    var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
+                    float wd = world.windDir; vel.x = Mathf.Cos(wd) * 5f; vel.y = 0.3f; vel.z = Mathf.Sin(wd) * 5f;
+                }
+            }
+            // the leafy crowns of the shown scenes sway (found once, put back when the wind drops)
+            RestoreCrowns();
+            foreach (var r in root.GetComponentsInChildren<MeshRenderer>(false))
+                if (r.sharedMaterial == LeafMat && crowns.Count < 200 && (r.transform.position - camNow).sqrMagnitude < 150f * 150f) crowns.Add((r.transform, r.transform.localRotation));
+            Swaying = crowns.Count; MoodWind++;
+        }
+
+        void RestoreCrowns() { foreach (var (t, rest) in crowns) if (t != null) t.localRotation = rest; crowns.Clear(); }
+
+        void WindTick(float dt)
+        {
+            windT += dt; float w = Mathf.Clamp01(WindNow);
+            float wd = world.windDir; var wv = new Vector3(Mathf.Cos(wd), 0f, Mathf.Sin(wd));
+            for (int i = 0; i < flaps.Count; i++)
+            {
+                var f = flaps[i]; if (f == null) continue;
+                bool flag = f.name == "Flag";
+                if (flag)
+                {
+                    // the flag streams downwind and ripples
+                    var face = Quaternion.LookRotation(wv);
+                    f.rotation = face * Quaternion.Euler(0, Mathf.Sin(windT * 6f + i) * 18f * w, 0);
+                }
+                else
+                {
+                    // the washing swings out on its peg and shivers
+                    float swing = (25f + 45f * w) * w + Mathf.Sin(windT * (4f + w * 5f) + i * 1.3f) * 14f * w;
+                    var along = f.forward; along.y = 0f; along.Normalize();      // the line's direction (the swing turns about it)
+                    f.rotation = Quaternion.AngleAxis(swing * Mathf.Sign(Vector3.Dot(Vector3.Cross(along, Vector3.up), wv) + 0.001f), along) * Quaternion.LookRotation(along);
+                }
+            }
+            for (int i = 0; i < crowns.Count; i++) { var (t, rest) = crowns[i]; if (t == null) continue; t.localRotation = rest * Quaternion.Euler(Mathf.Sin(windT * 1.7f + i) * 5f * w, 0, Mathf.Cos(windT * 1.3f + i * 0.7f) * 6f * w); }
         }
 
         GameObject moodGold; Action<float> goldTick; Vector3 goldAt; public static bool ForceGold; public static int MoodGold;
