@@ -181,7 +181,14 @@ namespace Evolution.Game
 
         void DepartureLounge()
         {
-            var v = PlaceGood("K8 the airport departure lounge", 7, 10, () => true, 20f, 200f, 11f, 10f, 2f); if (v == null || !Footprint(v, 8f, 5f)) return;
+            // big towns leave little flat room near their streets: try further out, and on a slope up to 4 m
+            Vig v = null;
+            for (int k = 0; k < 5 && v == null; k++)
+            {
+                v = PlaceGood("K8 the airport departure lounge", 7, 10, () => true, 20f + k * 60f, 200f + k * 120f, 11f, 10f, k < 2 ? 2f : 4f);
+                if (v != null && !Footprint(v, 8f, 5f)) v = null;
+            }
+            if (v == null) return;
             Paved(v, 11f); FaceFront(v); var tr = v.go.transform;
             var white = Paint(new Color(0.92f, 0.93f, 0.95f), 0.4f);
             P(tr, PrimitiveType.Cube, white, new Vector3(0, 0.02f, 1f), new Vector3(16f, 0.04f, 8f), default, false);

@@ -1130,8 +1130,10 @@ namespace Evolution.Game
                 Vec2 q = centre + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * (maxR + 60f);
                 if (Buildable(q, 20f, t.home)) { edge = q; break; }
             }
+            Railway.Avoid.Remove(t.id);
             if (t.dirtyPower > 0.05f)
             {
+                Railway.Avoid[t.id] = new List<(Vec2, float)> { (edge, 34f) };
                 var plant = new GameObject("Power station"); plant.transform.SetParent(root.transform, false); plant.transform.position = Ground(edge, -1f);
                 Part(plant.transform, PrimitiveType.Cube, StructureVisuals.Mat("red_brick", 2.2f, Color.white), new Vector3(0, 9f, 0), new Vector3(40f, 20f, 24f));
                 int stacks = 1 + Mathf.RoundToInt(t.dirtyPower * 3f);
@@ -1423,7 +1425,7 @@ namespace Evolution.Game
                 {
                     float a = (float)rnd.NextDouble() * Mathf.PI * 2f;
                     Vec2 at = mid + new Vec2(Mathf.Cos(a), Mathf.Sin(a)) * (tnet.Reach + 14f);
-                    if (world.IsWaterAt(at) || !world.IsWalkable(at)) continue;
+                    if (world.IsWaterAt(at) || !world.IsWalkable(at) || Railway.NearAny(at, 20f)) continue;
                     var bsite = BuildingSite.Build(root, world, at, era, t.id * 71 + i);
                     if (bsite != null) { bsite.Tribe = t.id; made++; }
                 }

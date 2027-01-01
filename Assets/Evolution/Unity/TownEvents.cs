@@ -238,7 +238,7 @@ namespace Evolution.Game
                         for (int j = -2; j <= 2; j++)
                         {
                             var q = c + along * (i * 23f) + outw * (j * 21f);
-                            if (world.IsWaterAt(q) || Vec2.Dist(q, centre) < reach + 30f) { ok = false; break; }
+                            if (world.IsWaterAt(q) || Vec2.Dist(q, centre) < reach + 30f || Railway.NearAny(q, 16f)) { ok = false; break; }
                             float hgt = world.HeightAt(q); lo = Mathf.Min(lo, hgt); hi = Mathf.Max(hi, hgt);
                         }
                     if (ok && hi - lo < best) { best = hi - lo; bc = c; byaw = Mathf.Atan2(along.x, along.y) * Mathf.Rad2Deg; }

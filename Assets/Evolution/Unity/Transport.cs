@@ -71,20 +71,76 @@ namespace Evolution.Game
         public static Railway For(int tribe) => byTribe.TryGetValue(tribe, out var r) && r != null ? r : null;
         public Transform Engine => cars.Count > 0 ? cars[0] : null;
 
+        /// <summary>Big things put up round a town before its railway (the power station): the line keeps clear of them.</summary>
+        public static readonly Dictionary<int, List<(Vec2 c, float r)>> Avoid = new Dictionary<int, List<(Vec2, float)>>();
+        /// <summary>Other straight lines laid over the ground (the early line from the camp down to the landing).</summary>
+        public static readonly List<List<Vector3>> Lines = new List<List<Vector3>>();
+        readonly List<bool> under = new List<bool>();
+        Vector2 bmin, bmax;
+        public int UnderPoints { get { int k = 0; foreach (var b in under) if (b) k++; return k; } }
+        public static int Portals, Bumped;
+
+        /// <summary>Is any railway (on the surface) within r of this spot? Scenes, building sites, the stadium and the
+        /// airfield use it so nothing is put up across the rails.</summary>
+        public static bool NearAny(Vec2 q, float r)
+        {
+            float rr = r * r;
+            foreach (var rw in byTribe.Values)
+            {
+                if (rw == null || rw.track.Count < 2) continue;
+                if (q.x < rw.bmin.x - r || q.x > rw.bmax.x + r || q.y < rw.bmin.y - r || q.y > rw.bmax.y + r) continue;
+                for (int i = 1; i < rw.track.Count; i++)
+                {
+                    if (rw.under.Count >= i && rw.under[i - 1] && rw.under[Mathf.Min(i, rw.under.Count - 1)]) continue;
+                    if (SegSqr(q, rw.track[i - 1], rw.track[i]) < rr) return true;
+                }
+            }
+            foreach (var l in Lines) for (int i = 1; i < l.Count; i++) if (SegSqr(q, l[i - 1], l[i]) < rr) return true;
+            return false;
+        }
+        static float SegSqr(Vec2 q, Vector3 a3, Vector3 b3)
+        {
+            float ax = a3.x, az = a3.z, bx = b3.x - ax, bz = b3.z - az, px = q.x - ax, pz = q.y - az;
+            float L = bx * bx + bz * bz; float u = L > 0.0001f ? Mathf.Clamp01((px * bx + pz * bz) / L) : 0f;
+            float dx = px - bx * u, dz = pz - bz * u; return dx * dx + dz * dz;
+        }
+
         public static Railway Build(Transform root, World world, Vec2 centre, float radius, Era era, int seed, int tribe = -1)
         {
             int n = Mathf.Max(48, Mathf.CeilToInt(Mathf.PI * 2f * radius / 6f));
             var pts = new List<Vector3>(); int wet = 0;
             var rnd = new System.Random(seed);
             float ph = (float)rnd.NextDouble() * 6f;
-            // round the town, pulled in wherever the sea or a lake comes close
+            // what the line must not run through: every town's streets and the houses along them, big buildings put up
+            // round the town, and the old houses and workshops out in the country
+            var streets = new List<Vec2>();
+            foreach (var kv in CityView.Layout)
+                foreach (var ln in kv.Value.lines)
+                    for (int i = 0; i < ln.Count; i++)
+                    {
+                        streets.Add(new Vec2(ln[i].x, ln[i].z));
+                        if (i > 0) { var a = ln[i - 1]; var b = ln[i]; float L = Vector3.Distance(a, b); for (float d = 8f; d < L; d += 8f) { var m = Vector3.Lerp(a, b, d / L); streets.Add(new Vec2(m.x, m.z)); } }
+                    }
+            var big = new List<(Vec2 c, float r)>();
+            foreach (var kv in Avoid) big.AddRange(kv.Value);
+            foreach (var st in world.structures)
+                if (st.kind != StructureKind.Grave && st.kind != StructureKind.Painting && st.kind != StructureKind.Cave) big.Add((st.pos, st.kind == StructureKind.Factory || st.kind == StructureKind.Longhouse ? 12f : 8f));
+            bool Blocked(Vec2 q)
+            {
+                foreach (var sp in streets) if (Vec2.SqrDist(sp, q) < 19f * 19f) return true;
+                foreach (var (c, r) in big) if (Vec2.SqrDist(c, q) < r * r) return true;
+                return false;
+            }
+            bool Wet(Vec2 q, Vec2 dir2) => world.IsWaterAt(q) || world.IsWaterAt(q + dir2 * 8f);
+            // round the town, pulled in wherever the sea or a lake comes close (the wobble only ever goes outwards:
+            // inwards it once brought the line into the outer houses)
             var rs = new float[n];
             for (int i = 0; i < n; i++)
             {
                 float a = i / (float)n * Mathf.PI * 2f;
-                float r = radius * (1f + 0.06f * Mathf.Sin(a * 2f + ph));
+                float r = radius * (1.03f + 0.03f * Mathf.Sin(a * 2f + ph));
                 var dir2 = new Vec2(Mathf.Cos(a), Mathf.Sin(a));
-                while (r > radius * 0.55f && (world.IsWaterAt(centre + dir2 * r) || world.IsWaterAt(centre + dir2 * (r + 8f)))) r -= 6f;
+                while (r > radius * 0.55f && Wet(centre + dir2 * r, dir2)) r -= 6f;
                 rs[i] = r;
             }
             for (int pass = 0; pass < 6; pass++)
@@ -93,11 +149,44 @@ namespace Evolution.Game
                 for (int i = 0; i < n; i++) nr[i] = Mathf.Min(rs[i], (rs[(i + n - 1) % n] + rs[i] * 2f + rs[(i + 1) % n]) * 0.25f);
                 rs = nr;
             }
+            // round anything in the way: the nearest clear radius, in or out, then the neighbours eased towards it
+            for (int round = 0; round < 4; round++)
+            {
+                bool moved = false;
+                for (int i = 0; i < n; i++)
+                {
+                    float a = i / (float)n * Mathf.PI * 2f; var dir2 = new Vec2(Mathf.Cos(a), Mathf.Sin(a));
+                    if (!Blocked(centre + dir2 * rs[i])) continue;
+                    for (float k = 6f; k <= 150f; k += 6f)
+                    {
+                        float ro = rs[i] + k, ri = rs[i] - k; bool found = false;
+                        foreach (float r2 in new[] { ro, ri })
+                        {
+                            if (r2 < radius * 0.5f) continue;
+                            var q = centre + dir2 * r2;
+                            if (Wet(q, dir2) || Blocked(q)) continue;
+                            float was = rs[i]; rs[i] = r2;
+                            for (int j = 1; j <= 5; j++)
+                            {
+                                float w = 1f - j / 6f;
+                                int a1 = (i + j) % n, a2 = (i - j + n) % n;
+                                rs[a1] = Mathf.Lerp(rs[a1], r2, w * (Mathf.Abs(r2 - rs[a1]) > Mathf.Abs(r2 - was) ? 0.9f : 0.5f));
+                                rs[a2] = Mathf.Lerp(rs[a2], r2, w * (Mathf.Abs(r2 - rs[a2]) > Mathf.Abs(r2 - was) ? 0.9f : 0.5f));
+                            }
+                            found = moved = true; Bumped++; break;
+                        }
+                        if (found) break;
+                    }
+                }
+                if (!moved) break;
+            }
+            var block = new bool[n];
             for (int i = 0; i < n; i++)
             {
                 float a = i / (float)n * Mathf.PI * 2f;
                 var q = centre + new Vec2(Mathf.Cos(a) * rs[i], Mathf.Sin(a) * rs[i]);
                 if (world.IsWaterAt(q)) wet++;
+                block[i] = Blocked(q);
                 pts.Add(new Vector3(q.x, Mathf.Max(world.HeightAt(q), World.SeaLevel + 1.2f), q.y));
             }
             if (wet > n / 20) return null;
@@ -110,25 +199,63 @@ namespace Evolution.Game
                 for (int i = 0; i < n; i++) nh[i] = (hs[(i + n - 1) % n] + hs[i] * 2f + hs[(i + 1) % n]) * 0.25f;
                 hs = nh;
             }
-            for (int i = 0; i < n; i++) { var p = pts[i]; p.y = Mathf.Max(hs[i], p.y) + 0.25f; pts[i] = p; }
+            // where nothing else worked (the sea on one side, houses on the other) the line goes under ground: a tunnel
+            // 8 m down under the houses, eased in and out over about 60 m, with a portal at each end
+            var depth = new float[n]; bool anyUnder = false;
+            for (int i = 0; i < n; i++) if (block[i]) { anyUnder = true; for (int j = -2; j <= 2; j++) depth[(i + j + n) % n] = 8f; }
+            if (anyUnder)
+                for (int pass = 0; pass < 10; pass++)
+                {
+                    var nd = new float[n];
+                    for (int i = 0; i < n; i++) nd[i] = Mathf.Max(depth[i], (depth[(i + n - 1) % n] + depth[(i + 1) % n]) * 0.5f - 0.8f);
+                    depth = nd;
+                }
+            for (int i = 0; i < n; i++) { var p = pts[i]; p.y = Mathf.Max(hs[i], p.y) + 0.25f - depth[i]; pts[i] = p; }
 
             var go = new GameObject("Railway"); go.transform.SetParent(root, false);
             var rw = go.AddComponent<Railway>();
             rw.electric = era >= Era.Modern;
-            rw.Lay(pts, world);
+            rw.Lay(pts, world, depth);
             rw.MakeTrain(era, seed);
             Any = rw; if (tribe >= 0) byTribe[tribe] = rw;
             return rw;
         }
 
-        void Lay(List<Vector3> pts, World world)
+        void Lay(List<Vector3> pts, World world, float[] depth)
         {
             track.AddRange(pts); track.Add(pts[0]);
+            for (int i = 0; i < pts.Count; i++) under.Add(depth[i] > 3.5f); under.Add(depth[0] > 3.5f);
+            bmin = new Vector2(float.MaxValue, float.MaxValue); bmax = new Vector2(float.MinValue, float.MinValue);
+            foreach (var p in pts) { bmin = Vector2.Min(bmin, new Vector2(p.x, p.z)); bmax = Vector2.Max(bmax, new Vector2(p.x, p.z)); }
             dist.Add(0f);
             for (int i = 1; i < track.Count; i++) dist.Add(dist[i - 1] + (track[i] - track[i - 1]).magnitude);
             length = dist[dist.Count - 1];
             var wv = EvolutionGame.Instance != null ? EvolutionGame.Instance.WorldView : null;
-            if (wv != null) for (float d = 0f; d < length; d += 5f) { var p = At(d, out _); wv.ClearArea(new Vec2(p.x, p.z), 3.2f); }
+            if (wv != null) for (float d = 0f; d < length; d += 5f) { var p = At(d, out _); if (!Under(d)) wv.ClearArea(new Vec2(p.x, p.z), 3.2f); }
+            // old houses and huts still standing right on the line are hidden (the new ones check before they go up)
+            if (wv != null) wv.HideNearRails();
+            // tunnel portals: a stone face with a dark mouth where the line goes under, and a bank of earth over the slope
+            var portalM = Kit.Mat("Portal", new Color(0.55f, 0.52f, 0.47f), 0.1f);
+            var mouthM = Kit.Mat("TunnelMouth", new Color(0.01f, 0.01f, 0.012f), 0f);
+            var bankM = Kit.Mat("Bank", new Color(0.3f, 0.36f, 0.2f), 0.05f);
+            for (int i = 0; i + 1 < track.Count; i++)
+            {
+                float d0 = depth[i % depth.Length], d1 = depth[(i + 1) % depth.Length];
+                bool inn = d0 <= 0.6f && d1 > 0.6f, outn = d0 > 0.6f && d1 <= 0.6f;
+                if (!inn && !outn) continue;
+                var a = track[i]; var b = track[i + 1]; var f = (b - a); f.y = 0f; f.Normalize();
+                if (outn) f = -f;      // f always points into the tunnel
+                var at = inn ? a : b; var g = new Vector3(at.x, world.HeightAt(new Vec2(at.x, at.z)), at.z);
+                Portals++;
+                var po = new GameObject("Tunnel portal").transform; po.SetParent(transform, false);
+                po.SetPositionAndRotation(g, Quaternion.LookRotation(f));
+                foreach (float x in new[] { -1f, 1f }) Kit.Part(po, PrimitiveType.Cube, portalM, new Vector3(x * 4.15f, 3.2f, 1.5f), new Vector3(2.7f, 7.6f, 1.2f));
+                Kit.Part(po, PrimitiveType.Cube, portalM, new Vector3(0, 6.3f, 1.5f), new Vector3(5.7f, 2.2f, 1.2f));
+                Kit.Part(po, PrimitiveType.Cube, portalM, new Vector3(0, 7.4f, 1.3f), new Vector3(12f, 0.5f, 1.6f));
+                Kit.Part(po, PrimitiveType.Cube, mouthM, new Vector3(0, 2.2f, 7f), new Vector3(5.6f, 5.6f, 11f), default, false);
+                foreach (float x in new[] { -1f, 1f }) Kit.Part(po, PrimitiveType.Cube, portalM, new Vector3(x * 7.5f, 1.6f, -2f), new Vector3(0.9f, 3.2f, 7f), new Vector3(0, x * 18f, 0));
+                Kit.Part(po, PrimitiveType.Sphere, bankM, new Vector3(0, 0.3f, 16f), new Vector3(26f, 14f, 32f));
+            }
 
             // one mesh: ballast bed, sleepers every 65 cm, two rails 1.435 m apart
             var vb = new List<Vector3>(); var ib = new List<int>(); var vs = new List<Vector3>(); var isl = new List<int>(); var vr = new List<Vector3>(); var ir = new List<int>();
@@ -171,6 +298,24 @@ namespace Evolution.Game
             // the station: a platform, a canopy on posts, a lamp or two
             stationAt = length * 0.25f;
             {
+                float bestBend = float.MaxValue;
+                for (float d = 0f; d < length; d += 10f)
+                {
+                    bool ok = true;
+                    for (float e = -45f; e <= 45f && ok; e += 15f) if (Under(d + e)) ok = false;
+                    if (!ok) continue;
+                    var p0 = At(d, out var f0); var r0 = Vector3.Cross(Vector3.up, f0).normalized;
+                    var hq = p0 + r0 * 9f;
+                    bool hit = false;
+                    foreach (var kv in CityView.Layout) foreach (var ln in kv.Value.lines) foreach (var lp in ln) if ((new Vector2(lp.x - hq.x, lp.z - hq.z)).sqrMagnitude < 16f * 16f) { hit = true; break; }
+                    // how far the track strays from the platform's straight line over its length (it must stay clear of it)
+                    float bend = 0f;
+                    for (float e = -35f; e <= 35f; e += 7f) { var pe = At(d + e, out _); bend = Mathf.Max(bend, Vector3.Dot(pe - p0, r0)); }
+                    float score = bend + (hit ? 100f : 0f) + (world.IsWaterAt(new Vec2(hq.x, hq.z)) ? 100f : 0f);
+                    if (score < bestBend) { bestBend = score; stationAt = d; }
+                }
+            }
+            {
                 var p = At(stationAt, out var f); var r = Vector3.Cross(Vector3.up, f).normalized;
                 var st = new GameObject("Station"); st.transform.SetParent(transform, false);
                 st.transform.SetPositionAndRotation(p, Quaternion.LookRotation(f));
@@ -192,6 +337,7 @@ namespace Evolution.Game
                 for (float d = 0f; d < length; d += 40f)
                 {
                     var p = At(d, out var f); var r = Vector3.Cross(Vector3.up, f).normalized;
+                    if (Under(d) || Under(d + 40f)) { has = false; continue; }
                     var foot = p + r * 2.6f;
                     Kit.Bar(wires.transform, mastM, foot, foot + Vector3.up * 6.4f, 0.22f);
                     Kit.Bar(wires.transform, mastM, foot + Vector3.up * 6.1f, p + Vector3.up * 6.1f, 0.1f);
@@ -199,8 +345,18 @@ namespace Evolution.Game
                     if (has) Kit.Bar(wires.transform, wireM, last, wp, 0.025f);
                     last = wp; has = true;
                 }
-                if (has) Kit.Bar(wires.transform, wireM, last, At(0f, out _) + Vector3.up * 5.6f, 0.025f);
+                if (has && !Under(0f)) Kit.Bar(wires.transform, wireM, last, At(0f, out _) + Vector3.up * 5.6f, 0.025f);
             }
+        }
+
+        /// <summary>Is the track under ground (in the tunnel) this far round it?</summary>
+        public bool Under(float d)
+        {
+            if (under.Count == 0) return false;
+            d = Mathf.Repeat(d, length);
+            int lo = 0, hi = dist.Count - 1;
+            while (hi - lo > 1) { int mid = (lo + hi) / 2; if (dist[mid] <= d) lo = mid; else hi = mid; }
+            return under[lo] && under[Mathf.Min(hi, under.Count - 1)];
         }
 
         /// <summary>The point of the track a given distance round it, and the way it runs there.</summary>
@@ -329,7 +485,7 @@ namespace Evolution.Game
             }
             s = Mathf.Repeat(s + v * dt, length);
             Place();
-            if (smoke != null) { var e = smoke.emission; e.rateOverTime = wait > 0f ? 4f : 8f + v * 2f; }
+            if (smoke != null) { var e = smoke.emission; e.rateOverTime = Under(s) ? 0f : wait > 0f ? 4f : 8f + v * 2f; }
             if (chuff != null) chuff.volume = Mathf.Clamp01(v / maxV) * 0.25f * AudioManager.Level;
         }
 
@@ -399,7 +555,7 @@ namespace Evolution.Game
                             for (int w = -1; w <= 1; w++)
                             {
                                 var q = s0 + along * k + new Vec2(-along.y, along.x) * (w * 20f);
-                                if (world.IsWaterAt(q) || Vec2.Dist(q, centre) < reach + 60f) { ok = false; break; }
+                                if (world.IsWaterAt(q) || Vec2.Dist(q, centre) < reach + 60f || Railway.NearAny(q, 24f)) { ok = false; break; }
                                 float h = world.HeightAt(q); lo = Mathf.Min(lo, h); hi = Mathf.Max(hi, h);
                             }
                         if (ok && hi - lo < best) { best = hi - lo; bs = s0; bd = along; }

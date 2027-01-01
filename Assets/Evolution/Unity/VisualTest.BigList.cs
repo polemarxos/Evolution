@@ -863,7 +863,7 @@ namespace Evolution.Game
             var al = AgeLife.Instance;
             if (al == null || al.Scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes (built {AgeLife.Built})"); AgeLife.TestAll = false; yield break; }
             // only the scenes new in this age (the older ones were seen in the grids before)
-            var scenes = al.Scenes.Where(v => ((v.lo >= lo && v.lo <= hi) || (only == "S" && lo >= 7 && v.name.StartsWith("S22")) || ((only == "T" || only == "U" || only == "V" || only == "W" || only == "X" || only == "Y" || only == "Z" || only == "Q" || only == "P" || only == "O" || only == "N" || only == "M" || only == "L" || only == "K") && v.hi >= lo && v.lo <= hi)) && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") && !v.name.StartsWith("S") && !v.name.StartsWith("T") && !v.name.StartsWith("U") && !v.name.StartsWith("V") && !v.name.StartsWith("W") && !v.name.StartsWith("X") && !v.name.StartsWith("Y") && !v.name.StartsWith("Z") && !v.name.StartsWith("Q") && !(v.name.Length > 1 && (v.name[0] == 'P' || v.name[0] == 'O' || v.name[0] == 'N' || v.name[0] == 'M' || v.name[0] == 'L' || v.name[0] == 'K') && char.IsDigit(v.name[1])) : v.name.StartsWith(only))).ToList();
+            var scenes = al.Scenes.Where(v => ((v.lo >= lo && v.lo <= hi) || (only == "S" && lo >= 7 && v.name.StartsWith("S22")) || ((only == "T" || only == "U" || only == "V" || only == "W" || only == "X" || only == "Y" || only == "Z" || only == "Q" || only == "P" || only == "O" || only == "N" || only == "M" || only == "L" || only == "K" || only == "J") && v.hi >= lo && v.lo <= hi)) && !v.name.Contains("oil lamps ") && !v.name.Contains("chimney smoke ") && (only == null ? !v.name.StartsWith("R") && !v.name.StartsWith("S") && !v.name.StartsWith("T") && !v.name.StartsWith("U") && !v.name.StartsWith("V") && !v.name.StartsWith("W") && !v.name.StartsWith("X") && !v.name.StartsWith("Y") && !v.name.StartsWith("Z") && !v.name.StartsWith("Q") && !(v.name.Length > 1 && (v.name[0] == 'P' || v.name[0] == 'O' || v.name[0] == 'N' || v.name[0] == 'M' || v.name[0] == 'L' || v.name[0] == 'K' || v.name[0] == 'J') && char.IsDigit(v.name[1])) : v.name.StartsWith(only))).ToList();
             if (scenes.Count > maxTiles) scenes = scenes.GetRange(0, maxTiles);
             if (scenes.Count == 0) { log.AppendLine($"agelife {tag}: no scenes of ages {lo}-{hi} (built {AgeLife.Built})"); AgeLife.TestAll = false; cam.fieldOfView = fov0; yield break; }
             const int tw = 480, th = 270, cols = 5;
@@ -1097,9 +1097,40 @@ namespace Evolution.Game
                         AgeLife.ForceWet = true; world.raining = true; world.wet = 1f; SetHour(world, 11f); for (int f = 0; f < 3; f++) yield return new WaitForSecondsRealtime(1f);
                         log.AppendLine($"80d: puddles built {AgeLife.MoodWet}"); yield return Shot("80d_wet_streets"); AgeLife.ForceWet = false; world.raining = false; world.wet = 0f;
                         AgeLife.ForceHeat = true; SetHour(world, 14.5f); for (int f = 0; f < 3; f++) yield return new WaitForSecondsRealtime(1f);
-                        log.AppendLine($"80e: mirage built {AgeLife.MoodHeat}"); yield return Shot("80e_hot_road"); AgeLife.ForceHeat = false; SetHour(world, 10.5f);
+                        log.AppendLine($"80e: mirage built {AgeLife.MoodHeat}"); yield return Shot("80e_hot_road"); AgeLife.ForceHeat = false;
+                        // round twenty-two: the low gold light of sunset and dawn along the same street
+                        AgeLife.ForceGold = true; SetHour(world, 17.6f); for (int f = 0; f < 4; f++) yield return new WaitForSecondsRealtime(1f);
+                        log.AppendLine($"80f: sunset golden {WorldView.Golden:0.00} built {AgeLife.MoodGold}"); yield return Shot("80f_sunset_street");
+                        SetHour(world, 6.5f); for (int f = 0; f < 3; f++) yield return new WaitForSecondsRealtime(1f);
+                        log.AppendLine($"80g: dawn golden {WorldView.Golden:0.00}"); yield return Shot("80g_dawn_street");
+                        AgeLife.ForceGold = false; SetHour(world, 10.5f);
                     }
                     else log.AppendLine("80c: no streets");
+                    // onlookers stopping to watch something go by (a wedding car, a parade, a funeral)
+                    AgeLife.Vig pv = null;
+                    if (al != null) foreach (var v in al.Scenes) if (v != null && v.go != null && (v.name.StartsWith("M2 ") || v.name.StartsWith("P8 ") || v.name.StartsWith("Y9 ") || v.name.StartsWith("M4 ") || v.name.StartsWith("N9 ") || v.name.StartsWith("O2 ")) && v.go.GetComponentInChildren<Driver>(true) != null) { pv = v; break; }
+                    if (pv != null)
+                    {
+                        AgeLife.TestOnly = pv.name; pv.go.SetActive(true); for (int f = 0; f < 3; f++) yield return null;
+                        var dv = pv.go.GetComponentInChildren<Driver>(true).transform.position;
+                        Vector3 eye = dv + new Vector3(-9f, 5f, -11f); eye.y = Mathf.Max(eye.y, world.HeightAt(new Vec2(eye.x, eye.z)) + 4f);
+                        LookAt(cam, world, dv + Vector3.up, eye);
+                        for (int f = 0; f < 3; f++) yield return new WaitForSecondsRealtime(1f);
+                        log.AppendLine($"80h: {pv.name} onlookers {AgeLife.Onlookers} turned to watch {AgeLife.Watching}"); yield return Shot("80h_onlookers");
+                        AgeLife.TestOnly = null;
+                    }
+                    else log.AppendLine($"80h: no moving parade scene (onlookers {AgeLife.Onlookers})");
+                    // the railway kept off the houses: how far it was moved, where it goes under ground
+                    var rw0 = Railway.For(g.Sim.tribes[0].id);
+                    log.AppendLine($"80i: railway {(rw0 != null ? "yes" : "none")} moved round things {Railway.Bumped} points, under ground {(rw0 != null ? rw0.UnderPoints : 0)}, portals {Railway.Portals}, old houses hidden on the line {WorldView.HiddenOnRails}; tour stops chosen for what's on {ObserverCamera.TourNowPicks}");
+                    GameObject portal = GameObject.Find("Tunnel portal");
+                    if (portal != null)
+                    {
+                        var pp = portal.transform.position; var pf = portal.transform.forward;
+                        Vector3 eye = pp - pf * 22f + portal.transform.right * 8f + Vector3.up * 7f; eye.y = Mathf.Max(eye.y, world.HeightAt(new Vec2(eye.x, eye.z)) + 4f);
+                        LookAt(cam, world, pp + Vector3.up * 3f, eye); for (int f = 0; f < 2; f++) yield return new WaitForSecondsRealtime(1f);
+                        yield return Shot("80i_tunnel_portal");
+                    }
                 }
                 var oc2 = cam.GetComponent<ObserverCamera>();
                 if (oc2 != null)

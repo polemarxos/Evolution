@@ -24,22 +24,26 @@ namespace Evolution.Game
         }
 
         /// <summary>The next scene to visit: a shown one near where we are looking, not seen lately, nearest first.</summary>
+        public static int TourNowPicks;      // for the visual test: stops chosen because something was on there
         AgeLife.Vig NextTourStop()
         {
             var al = AgeLife.Instance; if (al == null) return null;
             Vector3 here = tourAt != null ? tourAt.look : transform.position;
             AgeLife.Vig best = null; float bestD = float.MaxValue;
-            for (int pass = 0; pass < 2 && best == null; pass++)
+            // what's on now first (a market, a wedding, the boats coming in), then the scenes that are always there
+            for (int pass = 0; pass < 3 && best == null; pass++)
             {
                 foreach (var v in al.Scenes)
                 {
                     if (v == null || v.go == null || !v.go.activeInHierarchy || v == tourAt) continue;
-                    if (pass == 0 && tourSeen.Contains(v.name)) continue;
+                    if (pass < 2 && tourSeen.Contains(v.name)) continue;
+                    if (pass == 0 && (!al.Happening(v) || al.AlwaysThere(v))) continue;
                     float d = (v.look - here).sqrMagnitude;
                     if (d > 900f * 900f) continue;
                     if (d < bestD) { bestD = d; best = v; }
                 }
-                if (best == null) tourSeen.Clear();
+                if (best != null && pass == 0) TourNowPicks++;
+                if (best == null && pass == 1) tourSeen.Clear();
             }
             return best;
         }

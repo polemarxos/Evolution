@@ -48,6 +48,7 @@ namespace Evolution.Game
                 float near = Mathf.Max(r * 1.6f + 3f, 16f);
                 foreach (var o in vigs) if ((new Vector2(o.at.x - q.x, o.at.z - q.y)).sqrMagnitude < near * near) { crowded = true; break; }
                 if (!crowded) foreach (var kv in CityView.Layout) { float rr = kv.Value.maxR + 4f + r; if (Vec2.SqrDist(kv.Value.centre, q) < rr * rr) { crowded = true; break; } }
+                if (!crowded && Railway.NearAny(q, r + 6f)) crowded = true;      // a scene once stood across the town's railway
                 if (crowded) continue;
                 bool wet = false;
                 for (int j = 0; j < 9 && !wet; j++) wet = world.IsWaterAt(new Vec2(q.x + (j % 3 - 1) * r, q.y + (j / 3 - 1) * r));

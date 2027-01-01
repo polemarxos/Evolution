@@ -129,7 +129,7 @@ namespace Evolution.Game
             GUILayout.Label($"<b>{Loc.T(t.name)}</b> · " + Loc.T(Sim.world.HourOfDay < 12f ? "morning" : Sim.world.HourOfDay < 18f ? "afternoon" : "evening") + $" {(int)Sim.world.HourOfDay:00}:{(int)(Sim.world.HourOfDay * 60f) % 60:00}", new GUIStyle(label) { richText = true });
             var cp = Game.Cam.transform.position;
             var on = new List<AgeLife.Vig>();
-            foreach (var v in al.Scenes) if (v != null && v.go != null && al.Happening(v)) on.Add(v);
+            foreach (var v in al.Scenes) if (v != null && v.go != null && al.Happening(v) && !al.AlwaysThere(v)) on.Add(v);
             on.Sort((a, b) => (a.at - cp).sqrMagnitude.CompareTo((b.at - cp).sqrMagnitude));
             OnNowRows = on.Count;
             if (on.Count == 0) GUILayout.Label(Loc.T("Nothing special is going on right now. Try another hour."), small);

@@ -758,7 +758,15 @@ namespace Evolution.Game
             if (best < 1200f)
             {
                 // the railway: sleepers and two iron rails laid over the ground from the camp to the landing
-                Vec2 start = home + dirSea * 35f, end = shore;
+                // start beyond the last house near the line, so the rails never run through one
+                float from = 35f, far = Vec2.Dist(home, shore);
+                foreach (var st in world.structures)
+                {
+                    if (st.kind == StructureKind.Grave || st.kind == StructureKind.Painting) continue;
+                    var rel = st.pos - home; float along = rel.x * dirSea.x + rel.y * dirSea.y, lat = Mathf.Abs(rel.x * dirSea.y - rel.y * dirSea.x);
+                    if (along > 0f && along < far && lat < 9f) from = Mathf.Max(from, along + 9f);
+                }
+                Vec2 start = home + dirSea * from, end = shore;
                 float len = Vec2.Dist(start, end);
                 if (len > 40f)
                 {
@@ -793,6 +801,7 @@ namespace Evolution.Game
                     for (int w = 0; w < 3; w++) for (int s2 = -1; s2 <= 1; s2 += 2) Wheel(body.transform, new Vector3(s2 * 0.78f, 0.55f, 1.4f - w * 1.3f), 0.5f, true);
                     var smokeP = Puff(body.transform, new Vector3(0, 2.7f, 1.6f), 1.2f, new Color(0.25f, 0.25f, 0.25f, 0.5f), 10f);
                     var sh = loco.AddComponent<Shuttle>(); sh.points = pts; sh.speed = 6f;
+                    Railway.Lines.Clear(); Railway.Lines.Add(pts);
                 }
                 // the paddle steamer, circling off the coast
                 Vec2 c = shore + dirSea * 90f;

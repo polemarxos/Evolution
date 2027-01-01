@@ -40,6 +40,7 @@ namespace Evolution.Game
                 float rr = kv.Value.maxR + 6f + Mathf.Max(hx, hz);
                 if (Vec2.SqrDist(kv.Value.centre, new Vec2(v.at.x, v.at.z)) < rr * rr) { vigs.Remove(v); Destroy(v.go); return false; }
             }
+            if (Railway.NearAny(new Vec2(v.at.x, v.at.z), Mathf.Sqrt(hx * hx + hz * hz) + 4f)) { vigs.Remove(v); Destroy(v.go); return false; }
             for (float x = -hx; x <= hx + 0.1f; x += 8f)
                 for (float z = -hz; z <= hz + 0.1f; z += 8f)
                 {

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Evolution.Core;
 using UnityEngine;
@@ -46,6 +47,17 @@ namespace Evolution.Game
                 if (moodFog != null) moodFog.SetActive(fog);
                 if (moodPuddles != null) moodPuddles.SetActive(wet);
                 if (moodMirage != null) moodMirage.SetActive(heat);
+                // round twenty-two: the golden hour on the town, with swifts screaming round the roofs and gold motes in the low sun
+                bool gold = ForceGold || WorldView.Golden > 0.3f;
+                if (gold && (moodGold == null || (camNow - goldAt).sqrMagnitude > 120f * 120f)) { if (moodGold != null) Destroy(moodGold); BuildGolden(camNow); }
+                if (moodGold != null) moodGold.SetActive(gold);
+            }
+            if (moodGold != null && moodGold.activeSelf) goldTick?.Invoke(Time.unscaledDeltaTime);
+            // the mirage quivers: the sheets of "water" grow and shrink a little, out of step
+            if (moodMirage != null && moodMirage.activeSelf)
+            {
+                float t = Time.unscaledTime;
+                for (int i = 0; i < shimmer.Count; i++) { var sh = shimmer[i]; if (sh == null) continue; var sc = sh.localScale; sc.z = 14f * (0.75f + 0.25f * Mathf.Sin(t * 2.3f + i * 1.7f)); sh.localScale = sc; }
             }
             // rain rings spreading on the puddles while it rains
             if (moodPuddles != null && moodPuddles.activeSelf && (world.raining || ForceWet))
@@ -100,16 +112,46 @@ namespace Evolution.Game
             MoodWet++;
         }
 
+        GameObject moodGold; Action<float> goldTick; Vector3 goldAt; public static bool ForceGold; public static int MoodGold;
+        void BuildGolden(Vector3 camNow)
+        {
+            moodGold = new GameObject("Golden hour"); moodGold.transform.SetParent(moodRoot.transform, false); goldAt = camNow;
+            var pts = NearStreet(25f, 6, 4); Action<float> all = null;
+            for (int i = 0; i < pts.Count; i++)
+            {
+                var q = pts[i]; var at = new Vector3(q.x, world.HeightAt(new Vec2(q.x, q.z)), q.z);
+                var ps = Smoke(moodGold.transform, moodGold.transform.InverseTransformPoint(at + Vector3.up * 2f), 1f, 6f, new Color(1f, 0.78f, 0.45f, 0.14f), 8f, 0.2f);
+                var main = ps.main; main.prewarm = true; main.loop = true; main.useUnscaledTime = true; main.maxParticles = 14; main.gravityModifier = 0f;
+                if (i < 3) all += Gulls(moodGold.transform, moodGold.transform.InverseTransformPoint(at + Vector3.up * 16f), 7, 14f, true);
+            }
+            goldTick = all; MoodGold++;
+        }
+        readonly List<Transform> shimmer = new List<Transform>();
         void BuildMirage()
         {
-            moodMirage = new GameObject("Mirage"); moodMirage.transform.SetParent(moodRoot.transform, false);
-            var sky = GlowMat(new Color(0.78f, 0.88f, 1f), 0.9f);      // the sky seen "in" the road: bright, so it reads from far off
+            moodMirage = new GameObject("Mirage"); moodMirage.transform.SetParent(moodRoot.transform, false); shimmer.Clear();
+            var sky = GlowMat(new Color(0.85f, 0.93f, 1.15f), 1.6f);      // the sky seen "in" the road: bright, so it reads from far off
             var camP = Camera.main != null ? Camera.main.transform.position : Vector3.zero; int mk = 0;
-            foreach (var q in NearStreet(20f, 60, 3))
+            foreach (var q in NearStreet(16f, 80, 3))
             {
-                if ((q - camP).sqrMagnitude < 35f * 35f || mk >= 10) continue; mk++;      // a mirage lies further down the road, never at your feet
+                if ((q - camP).sqrMagnitude < 30f * 30f || mk >= 18) continue; mk++;      // a mirage lies further down the road, never at your feet
+                // the way the street runs here, so the sheet lies along it
+                Vector3 dir = Vector3.forward; float bd = float.MaxValue;
+                foreach (var st in streets) for (int k = 0; k + 1 < st.Count; k++)
+                {
+                    var m = (st[k] + st[k + 1]) * 0.5f; float d = (m - q).sqrMagnitude;
+                    if (d < bd && (st[k + 1] - st[k]).sqrMagnitude > 0.01f) { bd = d; dir = st[k + 1] - st[k]; }
+                }
+                dir.y = 0f; dir.Normalize();
                 var at = new Vector3(q.x, Mathf.Max(q.y, world.HeightAt(new Vec2(q.x, q.z))) + 0.07f, q.z);
-                P(moodMirage.transform, PrimitiveType.Cube, sky, moodMirage.transform.InverseTransformPoint(at), new Vector3(Mathf.Max(2f, roadW * 0.8f), 0.004f, 7f), default, false);      // a sheet of "water" on the hot road, the sky in it
+                var sheet = P(moodMirage.transform, PrimitiveType.Cube, sky, moodMirage.transform.InverseTransformPoint(at), new Vector3(Mathf.Max(3f, roadW * 0.9f), 0.004f, 14f), new Vector3(0f, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, 0f), false);
+                shimmer.Add(sheet.transform);
+                // the air above the road quivering: a faint warm haze low over it
+                if (mk % 3 == 0)
+                {
+                    var ps = Smoke(moodMirage.transform, moodMirage.transform.InverseTransformPoint(at + Vector3.up * 0.6f), 0.5f, 5f, new Color(1f, 0.97f, 0.9f, 0.22f), 4f, 0.4f);
+                    var main = ps.main; main.prewarm = true; main.loop = true; main.useUnscaledTime = true; main.maxParticles = 20; main.gravityModifier = -0.02f;
+                }
             }
             MoodHeat++;
         }

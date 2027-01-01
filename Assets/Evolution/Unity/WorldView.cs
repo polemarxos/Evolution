@@ -1052,15 +1052,23 @@ namespace Evolution.Game
             bool hurricane = world.minute < world.hurricaneUntil && world.raining;
             if (hurricane) cloud = 0.85f;
 
+            // round twenty-two: the golden hour. With the sun low (about 2-16 degrees up) its light turns deep gold and is a
+            // little stronger than the plain fall-off gave, so towns glow warm at sunrise and sunset with long shadows,
+            // and the sky near the sun goes orange and pink
+            float golden = Mathf.Clamp01(1f - Mathf.Abs(elevation - 7f) / 9f) * (1f - cloud);
+            Golden = golden;
             Color sunCol = Color.Lerp(new Color(1f, 0.55f, 0.3f), new Color(1f, 0.96f, 0.88f), Mathf.InverseLerp(0, 30, elevation));
+            sunCol = Color.Lerp(sunCol, new Color(1f, 0.62f, 0.32f), golden * 0.55f);
             sun.color = sunCol;
-            sun.intensity = Mathf.Lerp(0f, 1.35f, day) * (1f - cloud * 0.7f) * (1f - world.ash * 0.6f) + flash * 2f;
+            sun.intensity = Mathf.Lerp(0f, 1.35f, day) * (1f - cloud * 0.7f) * (1f - world.ash * 0.6f) + flash * 2f + golden * 0.35f;
             sun.shadowStrength = 0.85f * (1 - cloud);
             sun.shadows = shadowsOn ? LightShadows.Soft : LightShadows.None;
 
             Color zenith = Color.Lerp(new Color(0.01f, 0.015f, 0.04f), new Color(0.24f, 0.45f, 0.82f), day);
             Color horizon = Color.Lerp(new Color(0.03f, 0.04f, 0.08f), new Color(0.72f, 0.82f, 0.93f), day);
             horizon = Color.Lerp(horizon, new Color(0.95f, 0.5f, 0.3f), dusk * 0.7f);
+            horizon = Color.Lerp(horizon, new Color(1f, 0.55f, 0.38f), golden * 0.35f);
+            zenith = Color.Lerp(zenith, new Color(0.38f, 0.36f, 0.62f), golden * 0.3f);      // a violet-pink blush overhead
             Color grey = Color.Lerp(new Color(0.05f, 0.05f, 0.06f), new Color(0.55f, 0.57f, 0.6f), day);
             if (hurricane) grey = new Color(grey.r * 0.68f, grey.g * 0.78f, grey.b * 0.74f);      // the green-black sky of a hurricane
             zenith = Color.Lerp(zenith, grey, cloud); horizon = Color.Lerp(horizon, grey * 1.1f, cloud);
@@ -1099,7 +1107,7 @@ namespace Evolution.Game
             Shader.SetGlobalColor("_EvoSkyHorizon", horizon);
 
             RenderSettings.ambientSkyColor = Color.Lerp(new Color(0.06f, 0.07f, 0.12f), zenith * 0.9f + new Color(0.1f, 0.1f, 0.1f), day);
-            RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.05f, 0.05f, 0.08f), horizon * 0.7f, day);
+            RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.05f, 0.05f, 0.08f), horizon * 0.7f, day) + new Color(0.09f, 0.05f, 0.02f) * golden;
             RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.03f, 0.03f, 0.03f), new Color(0.22f, 0.2f, 0.16f), day);
             // the orbital mirrors of the far future: the night is a silvery dusk
             if (AgeLife.Mirrors && day < 0.5f) { float k = (0.5f - day) * 2f; RenderSettings.ambientSkyColor += new Color(0.07f, 0.075f, 0.09f) * k; RenderSettings.ambientEquatorColor += new Color(0.05f, 0.05f, 0.06f) * k; RenderSettings.ambientGroundColor += new Color(0.03f, 0.03f, 0.03f) * k; }
@@ -2041,6 +2049,18 @@ namespace Evolution.Game
         static int HomeStyle(int era) => era < 5 ? (era >= 3 ? 1 : 0) : era <= 6 ? 2 : era <= 8 ? 3 : 4;
         public void TestRainbow() { rainbow = 1f; }
 
+        /// <summary>A house or workshop standing on a railway line (built before the line came) is not drawn.</summary>
+        static bool OnRails(Structure s) => s.kind != StructureKind.Cave && s.kind != StructureKind.Grave && s.kind != StructureKind.Painting
+            && Railway.NearAny(s.pos, s.kind == StructureKind.Factory || s.kind == StructureKind.Longhouse ? 9f : 6f);
+        public static int HiddenOnRails;
+        /// <summary>0-1: how golden the light is now (the sun low, a clear sky).</summary>
+        public static float Golden;
+        public void HideNearRails()
+        {
+            foreach (var s in world.structures)
+                if (structureObjects.TryGetValue(s.id, out var go) && go != null && go.activeSelf && OnRails(s)) { go.SetActive(false); HiddenOnRails++; }
+        }
+
         void SyncStructures()
         {
             ClearTradeRoads();
@@ -2099,6 +2119,7 @@ namespace Evolution.Game
                         if (tribe != null && tribe.extinct) { MakeRuin(go, s); ruined.Add(s.id); }
                     }
                     structureObjects[s.id] = go;
+                    if (OnRails(s)) { go.SetActive(false); HiddenOnRails++; }
                 }
                 if (go == null) continue;
                 if (s.kind != StructureKind.Painting && s.kind != StructureKind.Cave && s.kind != StructureKind.Grave && s.kind != StructureKind.Shelter && !ruined.Contains(s.id)) StageAndWeather(s, go);

@@ -2868,3 +2868,15 @@ Nothing special is going on right now. Try another hour.	Τίποτα ιδιαί
 morning	πρωί
 afternoon	απόγευμα
 evening	βράδυ
+grape pickers and the laden donkey	τρυγητές και το φορτωμένο γαϊδουράκι
+raisins and figs drying in the sun	σταφίδες και σύκα στον ήλιο
+the saint's-day feast	το πανηγύρι του αγίου
+the copper still in late autumn	το καζάνι του τσίπουρου
+the boats coming in at dawn	οι βάρκες γυρίζουν τα χαράματα
+octopus drying by the taverna	χταπόδια στον ήλιο έξω από την ταβέρνα
+the caique on the slipway	το καΐκι στο ταρσανά
+lamp fishing at night	πυροφάνι τη νύχτα
+the trawler unloading	η τράτα ξεφορτώνει
+marbles and knucklebones in the dust	βόλοι και κότσια στο χώμα
+children on their bikes	παιδιά με τα ποδήλατά τους
+the skate ramp, phones out	η ράμπα του σκέιτ, κινητά στο χέρι

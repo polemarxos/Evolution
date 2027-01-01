@@ -18,6 +18,8 @@ namespace Evolution.Game
         {
             public string name; public int lo, hi; public Func<bool> when; public GameObject go; public Action<float> tick;
             public Vector3 at; public float range = 220f; public Vector3 look; public float view = 12f; public bool low;
+            public int always;      // 0 not known yet, 1 there whatever the hour and season, 2 comes and goes
+            public bool seenOff;    // its time was seen to be over at least once
         }
 
         Simulation sim; World world; CreatureView cv;
@@ -41,7 +43,30 @@ namespace Evolution.Game
 
         public void Init(Simulation s) { sim = s; world = s.world; Instance = this; }
 
-        float H => world.HourOfDay; float D => world.DayOfYear; int Wd => world.Day % 7;
+        float H => probeH >= 0f ? probeH : world.HourOfDay; float D => probeD >= 0f ? probeD : world.DayOfYear; int Wd => probeWd >= 0 ? probeWd : world.Day % 7;
+        float probeH = -1f, probeD = -1f; int probeWd = -1;
+
+        /// <summary>Is this scene simply there, whatever the hour, the day of the week and the season (a cathedral, a
+        /// stall that never shuts)? Tried at eight made-up times; a scene seen to stop at least once always counts as
+        /// coming and going. The "On now" list and the tour leave the always-there ones out.</summary>
+        public bool AlwaysThere(Vig v)
+        {
+            if (v == null || v.when == null) return true;
+            if (v.seenOff) return false;
+            if (v.always == 0)
+            {
+                bool keep = TestAll; TestAll = false; bool all = true;
+                try
+                {
+                    float[] hs = { 3f, 8.5f, 11f, 14.5f, 17f, 21f, 23.5f, 6f }; float[] ds = { 20f, 110f, 200f, 290f, 350f, 160f, 60f, 250f };
+                    for (int i = 0; i < hs.Length && all; i++) { probeH = hs[i]; probeD = ds[i]; probeWd = i % 7; if (!v.when()) all = false; }
+                }
+                catch { all = false; }
+                finally { probeH = probeD = -1f; probeWd = -1; TestAll = keep; }
+                v.always = all ? 1 : 2;
+            }
+            return v.always == 1;
+        }
         bool Night => H < 5.8f || H > 19.8f; bool Dusk => H > 17.3f && H < 20.5f; bool Day => H > 7f && H < 18.5f;
         bool Summer => D > 150 && D < 245; bool Winter => D > 330 || D < 50; bool Spring => D > 70 && D < 150; bool Autumn => D >= 245 && D <= 330;
         bool Dry => !world.raining; float Temp => world.TemperatureAt(centre);
@@ -89,7 +114,9 @@ namespace Evolution.Game
                 Shown = 0;
                 foreach (var v in vigs)
                 {
-                    bool on = (TestAll || v.when == null || v.when()) && (v.at - cp).sqrMagnitude < v.range * v.range;
+                    bool now = v.when == null || TestAll || v.when();
+                    if (!TestAll && !now) v.seenOff = true;
+                    bool on = now && (v.at - cp).sqrMagnitude < v.range * v.range;
                     if (TestOnly != null && !v.name.StartsWith(TestOnly)) on = false;
                     if (v.go.activeSelf != on) v.go.SetActive(on);
                     if (on) Shown++;
@@ -121,7 +148,7 @@ namespace Evolution.Game
             if (pending == null) return;
             for (int i = 0; i < n; i++)
             {
-                if (!pending.MoveNext()) { pending = null; Building = false; Built = vigs.Count; DressForWeather(); return; }
+                if (!pending.MoveNext()) { pending = null; Building = false; Built = vigs.Count; try { AddOnlookers(); } catch (Exception e) { Debug.LogWarning($"AgeLife onlookers: {e.Message}"); } DressForWeather(); return; }
                 try { pending.Current(); }
                 catch (Exception e) { Debug.LogWarning($"AgeLife {vigs.Count}: {e.Message}"); }
             }
@@ -154,6 +181,7 @@ namespace Evolution.Game
             foreach (var b in Round19Builders()) yield return b;
             foreach (var b in Round20Builders()) yield return b;
             foreach (var b in Round21Builders()) yield return b;
+            foreach (var b in Round22Builders()) yield return b;
             foreach (var b in ModernBuilders()) yield return b;
             foreach (var b in SkyBuilders()) yield return b;
         }
@@ -186,6 +214,7 @@ namespace Evolution.Game
             foreach (var s in world.structures) if (Vec2.SqrDist(s.pos, q) < (r + 4f) * (r + 4f)) return false;
             foreach (var n in world.NodesNear(q, r + 2f)) if (n.alive && (n.kind == NodeKind.Field || n.kind == NodeKind.Tree)) return false;
             foreach (var v in vigs) if (Vec2.SqrDist(new Vec2(v.at.x, v.at.z), q) < (r + 3f) * (r + 3f)) return false;
+            if (Railway.NearAny(q, r + 5f)) return false;      // never across the railway
             return true;
         }
 
