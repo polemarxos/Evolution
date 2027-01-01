@@ -326,8 +326,7 @@ namespace Evolution.Game
                     if ((r * 8 + c) % 3 != 2) Person(tr, (r + c) % 4 == 0 ? "Sitting_Talking_Loop" : "Sitting_Idle_Loop", at, 0f, (r + c) % 5 == 0);
                 }
             P(tr, PrimitiveType.Cube, Whitewash, new Vector3(0, 1.8f, -6.5f), new Vector3(2.5f, 3.6f, 2f));      // the projection box
-            var beam = GlowMat(new Color(0.55f, 0.6f, 0.75f), 0.12f);
-            var ray = P(tr, PrimitiveType.Cube, beam, new Vector3(0, 3.1f, 0.1f), new Vector3(0.5f, 0.4f, 13f), new Vector3(-2.5f, 0, 0), false).GetComponent<Renderer>();
+            // (a solid beam read as a blue slab down the middle: the lit screen and the box are enough)
             for (int f = 0; f < 18; f++) P(tr, PrimitiveType.Sphere, Paint(f % 2 == 0 ? new Color(1.2f, 1.2f, 1.15f) : new Color(1.1f, 0.35f, 0.75f), 0.2f), new Vector3(f < 9 ? -6.8f : 6.8f, 1f + (f % 3) * 0.6f, -5f + (f % 9) * 1.3f), new Vector3(0.3f, 0.5f, 0.6f), default, false);      // jasmine and bougainvillea
             var ice = Person(tr, "Walk_Loop", new Vector3(-6f, 0, 0), 0f);      // the boy selling drinks between the rows
             float t = 0f;
