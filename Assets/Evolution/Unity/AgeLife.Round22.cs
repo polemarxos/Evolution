@@ -508,6 +508,8 @@ namespace Evolution.Game
 
         static readonly string[] Watched = { "46 ", "W5 ", "X4 ", "Y7 ", "Y9 ", "P8 ", "O2 ", "N9 ", "M1 ", "M2 ", "M4 ", "U7 ", "U8 ", "02 ", "24 " };
         public static int Onlookers, Watching;
+        /// <summary>For the visual test: the onlookers put by each scene.</summary>
+        public static readonly Dictionary<string, List<GameObject>> OnlookersOf = new Dictionary<string, List<GameObject>>();
 
         /// <summary>After a town's scenes are built: people on the pavement by every parade, procession, wedding, funeral
         /// and fire. They stroll about until it comes near, then stop and turn to watch it, and walk on once it has gone
@@ -554,6 +556,7 @@ namespace Evolution.Game
                     crowd.Add((p, at, side, drv == null, k * 0.7f));
                     Onlookers++;
                 }
+                OnlookersOf[v.name] = crowd.ConvertAll(c => c.go);
                 if (crowd.Count == 0) continue;
                 var old = v.tick; float t = 0f;
                 v.tick = dt =>

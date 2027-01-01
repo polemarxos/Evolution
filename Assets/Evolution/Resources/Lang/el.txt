@@ -2892,3 +2892,26 @@ the bouzouki night	βραδιά στα μπουζούκια
 the open-air cinema	ο θερινός κινηματογράφος
 the kiosk late at night	το περίπτερο αργά τη νύχτα
 the queue outside the club	η ουρά έξω από το κλαμπ
+dyeing the red eggs	βάφοντας τα κόκκινα αυγά
+the Epitaphios carried through the streets	ο Επιτάφιος στους δρόμους
+Christ is risen at midnight	το Χριστός Ανέστη τα μεσάνυχτα
+lambs on the spit on Easter Sunday	αρνιά στη σούβλα την Κυριακή του Πάσχα
+kites on Clean Monday	χαρταετοί την Καθαρά Δευτέρα
+mud bricks drying and the walls going up	πλιθιά στον ήλιο και οι τοίχοι ψηλώνουν
+the roof party on the new house	τα μπουγιουρντί στο καινούριο σπίτι
+the concrete frame going up	ο σκελετός από μπετόν ψηλώνει
+whitewashing the house before Easter	ασβέστωμα του σπιτιού πριν το Πάσχα
+the rag-and-bone cart	ο παλιατζής με το κάρο του
+hens and the rooster in the yard	κότες και ο κόκορας στην αυλή
+at the vet's	στον κτηνίατρο
+horses at the water trough	άλογα στη γούρνα
+Fly close to a town of the bronze age or later to see its calendar.	Πέτα κοντά σε μια πόλη από την εποχή του χαλκού και μετά για να δεις το ημερολόγιό της.
+the coming days	οι επόμενες μέρες
+today	σήμερα
+tomorrow	αύριο
+in {0} days	σε {0} μέρες
+Click one to run the days on quickly to it.	Πάτα ένα για να τρέξουν γρήγορα οι μέρες ως εκεί.
+the trade fair	η εμποροπανήγυρη
+the flock coming down from the mountain	το κοπάδι κατεβαίνει από το βουνό
+the Christmas market opens	ανοίγει η χριστουγεννιάτικη αγορά
+market day	μέρα λαϊκής

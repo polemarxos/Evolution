@@ -150,6 +150,85 @@ namespace Evolution.Game
         /// <summary>For the visual test.</summary>
         public void OpenOnNow() { window = Window.OnNow; }
 
+        // ------------------------------------------------------------ round twenty-four: the town's calendar
+        public static int CalendarRows; Vector2 calScroll;
+        long skipTo = -1; int skipFrom = 3;
+        /// <summary>The feasts, fairs and holidays coming up in the town in view over the next 60 days (what the town keeps,
+        /// by its age and what it has), soonest first. Click one to run the days on quickly to it.</summary>
+        void CalendarWindow(float W, float H)
+        {
+            var area = CenterWindow(W, H, 460f, Mathf.Min(580f, H * 0.82f), "Calendar");
+            GUILayout.BeginArea(area);
+            var al = AgeLife.Instance; var t = al?.Town;
+            if (t == null) { GUILayout.Label(Loc.T("Fly close to a town of the bronze age or later to see its calendar."), small); GUILayout.EndArea(); return; }
+            GUILayout.Label($"<b>{Loc.T(t.name)}</b> · " + Loc.T("the coming days"), new GUIStyle(label) { richText = true });
+            var rows = CalendarFor(t, 60);
+            CalendarRows = rows.Count;
+            calScroll = GUILayout.BeginScrollView(calScroll);
+            foreach (var (days, hour, what) in rows)
+            {
+                string when = days == 0 ? Loc.T("today") : days == 1 ? Loc.T("tomorrow") : string.Format(Loc.T("in {0} days"), days);
+                if (GUILayout.Button($"{Loc.T(what)}  <color=#999>{when} · {(int)hour:00}:{(int)(hour * 60f) % 60:00}</color>", new GUIStyle(button) { richText = true, alignment = TextAnchor.MiddleLeft }))
+                {
+                    long target = (long)(Sim.world.Day + days) * World.MinutesPerDay + (long)(hour * 60f);
+                    if (target > Sim.world.minute) { skipTo = target; skipFrom = Game.speedIndex == 0 ? 3 : Game.speedIndex; Game.started = true; }
+                    window = Window.None;
+                }
+            }
+            GUILayout.EndScrollView();
+            GUILayout.Label(Loc.T("Click one to run the days on quickly to it."), small);
+            GUILayout.EndArea();
+        }
+
+        /// <summary>Called every frame: while running on to a day from the calendar, fast until the day before, then
+        /// slower, then back to the speed you had.</summary>
+        void CalendarSkip()
+        {
+            if (skipTo < 0 || Sim == null) return;
+            long left = skipTo - Sim.world.minute;
+            if (left <= 0) { Game.speedIndex = skipFrom; skipTo = -1; return; }
+            Game.speedIndex = left > World.MinutesPerDay * 2 ? 6 : left > 120 ? 5 : 4;
+        }
+
+        /// <summary>The town's coming events: (days from now, hour, name).</summary>
+        public List<(int days, float hour, string what)> CalendarFor(Tribe t, int ahead)
+        {
+            var list = new List<(int, float, string)>();
+            int era = (int)t.era, today = Sim.world.DayOfYear; float now = Sim.world.HourOfDay;
+            void Add(int dayOfYear, float hour, string what, bool ok)
+            {
+                if (!ok) return;
+                int d = ((dayOfYear - today) % World.DaysPerYear + World.DaysPerYear) % World.DaysPerYear;
+                if (d == 0 && hour < now) d = World.DaysPerYear;
+                if (d <= ahead) list.Add((d, hour, what));
+            }
+            Add(World.DaysPerYear - 1, 23f, "the New Year at midnight", era >= 2);
+            Add(5, 10f, "the blessing of the waters at Epiphany", era >= 3);
+            Add(25, 10f, "the national day parade", era >= 5 && t.rule >= Rule.Kingdom);
+            Add(40, 21f, "the spring candles", era >= 2);
+            Add(54, 10f, "kites on Clean Monday", era >= 3);
+            Add(100, 9f, "dyeing the red eggs", era >= 3);
+            Add(101, 20f, "the Epitaphios carried through the streets", era >= 3);
+            Add(102, 23.5f, "Christ is risen at midnight", era >= 3);
+            Add(103, 10f, "lambs on the spit on Easter Sunday", era >= 3);
+            Add(120, 9f, "the science fair", era >= 5 && t.school >= 2);
+            Add(120, 8f, "the flock going up to the summer pastures", era >= 2 && era <= 6);
+            Add(165, 10f, "sports day", t.school >= 2);
+            Add(225, 19f, "the saint's-day feast", era >= 3 && era <= 8);
+            Add(255, 9f, "the trade fair", t.market >= 1);
+            Add(280, 8f, "the flock coming down from the mountain", era >= 2 && era <= 6);
+            Add(340, 15f, "carnival in the street", era >= 3);
+            Add(340, 16f, "the Christmas market opens", era >= 5);
+            Add(352, 11f, "carol singers at the doors", era >= 3);
+            // the weekly ones: the next market day and auction
+            for (int k = 0; k < 7; k++) { int dd = Sim.world.Day + k; if (dd % 7 == 2 && era >= 3 && (k > 0 || now < 13f)) { list.Add((k, 6.5f, "market day")); break; } }
+            for (int k = 0; k < 7; k++) { int dd = Sim.world.Day + k; if (dd % 7 == 4 && era >= 4 && era <= 6 && (k > 0 || now < 12f)) { list.Add((k, 9f, "the livestock auction")); break; } }
+            list.Sort((a, b) => a.Item1 != b.Item1 ? a.Item1.CompareTo(b.Item1) : a.Item2.CompareTo(b.Item2));
+            return list;
+        }
+        /// <summary>For the visual test.</summary>
+        public void OpenCalendar() { window = Window.Calendar; }
+
         /// <summary>For the visual test.</summary>
         public void OpenTownMap() { window = Window.TownMap; }
         /// <summary>For the visual test: hide one kind of place on the map.</summary>

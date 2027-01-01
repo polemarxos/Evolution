@@ -40,7 +40,7 @@ namespace Evolution.Game
 
         void CarolSingers()
         {
-            var v = V("I1 carol singers at the doors", 3, 10, () => ((D >= 357 && D <= 359) || D >= 364 || D <= 0 || D == 5) && (Day || Dusk) || TestAll, G(centre), 300f); if (v == null) return;
+            var v = V("I1 carol singers at the doors", 3, 10, () => ((D >= 352 && D <= 354) || D >= 359 || D <= 0 || D == 5) && (Day || Dusk) || TestAll, G(centre), 300f); if (v == null) return;
             var path = Street(233); ClearPath(path);
             // children going door to door with triangles, one with a paper boat or a lantern, a woman at her door with sweets
             GameObject first = null; var steel = Metal(new Color(0.85f, 0.85f, 0.88f));
@@ -197,7 +197,7 @@ namespace Evolution.Game
 
         void FlockUp()
         {
-            var v = PlaceRetry("I6 the flock going up to the summer pastures", 2, 6, () => ((D >= 120 && D <= 140) || (D >= 280 && D <= 300)) && Day || TestAll, 80f, 300f, 12f, 12f, 4f); if (v == null) return;
+            var v = PlaceRetry("I6 the flock going up to the summer pastures", 2, 10, () => ((D >= 120 && D <= 140) || (D >= 280 && D <= 300)) && Day || TestAll, 80f, 300f, 12f, 12f, 4f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
             // a path up the hill; the flock streaming along it with bells, the shepherd with his crook in front, dogs at the sides, mules with the gear
             var path = new List<Vector3>(); for (int k = 0; k <= 10; k++) path.Add(L(v, new Vector3(-12f + k * 2.4f, 0, Mathf.Sin(k * 0.6f) * 2f)));
@@ -225,7 +225,7 @@ namespace Evolution.Game
 
         void Sheepfold()
         {
-            var v = PlaceRetry("I7 milking in the stone sheepfold", 2, 7, () => (H > 5f && H < 8.5f) || (H > 17f && H < 19.5f) || TestAll, 60f, 260f, 9f, 9f, 3f); if (v == null) return;
+            var v = PlaceRetry("I7 milking in the stone sheepfold", 2, 10, () => (H > 5f && H < 8.5f) || (H > 17f && H < 19.5f) || TestAll, 60f, 260f, 9f, 9f, 3f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
             // a ring of dry-stone wall, the sheep crowded in, a narrow gap where two shepherds sit milking into pails
             var stone = StructureVisuals.Mat("stacked_stone_wall", 1.2f, new Color(1f, 0.95f, 0.88f), 0.08f);
@@ -244,8 +244,8 @@ namespace Evolution.Game
 
         void ShepherdHut()
         {
-            if (!In(2, 8) || !HighSpot(200f, 700f, out var hs)) return;
-            var v = V("I8 the shepherd's hut on the mountain", 2, 8, () => (D > 110 && D < 300) || TestAll, G(hs), 700f); if (v == null || !Settle(v, 7f, 3f)) return;
+            if (!In(2, 10) || !HighSpot(200f, 700f, out var hs)) return;
+            var v = V("I8 the shepherd's hut on the mountain", 2, 10, () => (D > 110 && D < 300) || TestAll, G(hs), 700f); if (v == null || !Settle(v, 7f, 3f)) return;
             FaceFront(v); var tr = v.go.transform;
             // a low stone hut with a roof of slabs, smoke from the fire inside, the copper pot for cheese, fleeces drying, bells on a nail
             var stone = StructureVisuals.Mat("stacked_stone_wall", 1.2f, new Color(1f, 0.95f, 0.88f), 0.08f);
@@ -377,7 +377,7 @@ namespace Evolution.Game
             for (int q = 0; q < 9; q++) { var p = Person(club, q % 3 == 0 ? "Idle_Talking_Loop" : "Idle_Loop", new Vector3(1.6f + q * 0.7f, 0, 1f), 270f + (q % 2) * 30f); if (p != null && era >= 8 && q % 3 == 1) P(p.transform, PrimitiveType.Cube, GlowMat(new Color(0.75f, 0.85f, 1f), 1.6f), new Vector3(0.05f, 1.45f, 0.35f), new Vector3(0.08f, 0.15f, 0.01f), default, false); }
             P(club, PrimitiveType.Cube, Paint(new Color(1.05f, 0.85f, 0.15f), 0.6f), new Vector3(3f, 0.75f, 3.2f), new Vector3(1.8f, 1.1f, 4.2f));      // the taxi at the kerb
             P(club, PrimitiveType.Cube, GlowMat(new Color(1f, 1f, 0.85f), 1.5f), new Vector3(3f, 1.42f, 3.2f), new Vector3(0.6f, 0.15f, 0.3f), default, false);
-            v.look = door + Vector3.up * 1.3f + side * 1.5f; v.view = 12f;
+            v.look = door + Vector3.up * 1.3f + side * 1.5f; v.view = 12f; v.camDir = d;      // seen along the street (from the usual corner the camera was inside a block)
         }
     }
 }

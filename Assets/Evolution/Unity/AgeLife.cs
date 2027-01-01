@@ -185,6 +185,7 @@ namespace Evolution.Game
             foreach (var b in Round21Builders()) yield return b;
             foreach (var b in Round22Builders()) yield return b;
             foreach (var b in Round23Builders()) yield return b;
+            foreach (var b in Round24Builders()) yield return b;
             foreach (var b in ModernBuilders()) yield return b;
             foreach (var b in SkyBuilders()) yield return b;
         }

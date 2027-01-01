@@ -370,6 +370,19 @@ bouncer at the rope. On windy days washing flaps on lines across the streets, fl
 along and the trees sway. And when fireworks go off, a plane flies over low, a rocket goes up or a comet hangs in the
 sky, people look up at it.
 
+Easter is in there now: the grandmothers dyeing the red eggs, the Epitaphios carried through the streets on Good
+Friday with everyone behind it holding candles, the churchyard full of candles and firecrackers at midnight for
+"Christ is risen", and the next day lambs turning on spits with the red eggs being cracked at the table. On Clean
+Monday the hillside fills with kites. Before Easter people whitewash their houses and the joints of the yard stones.
+Houses go up differently through the ages: mud bricks drying in rows while a man treads the mud, the roof party with
+a flag on the ridge of a new stone house, and later a concrete frame with rebar sticking out and the mixer lorry
+turning. Animals in town: a rag-and-bone man with his horse and cart shouting "Παλιατζής!", hens and a rooster in
+the back yard, the vet's with a dog on the table and a cat in a basket, horses drinking at the trough. When it rains
+in a town, people hurry along under umbrellas or with a coat over their heads, wait it out under shop awnings, the
+drainpipes pour and the gutters run. There's a calendar window with what's coming up in the town in view; click an
+event and the days run on quickly until it starts. The newer scenes make their own sounds (music at the feasts, the
+carols, sheep bells, gulls, firecrackers, the mixer, hens) and say a few more things in Greek.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.

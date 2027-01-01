@@ -418,6 +418,7 @@ namespace Evolution.Game
 
         void Update()
         {
+            CalendarSkip();
             TownWatchCamera();
             PhotoFocus();
             if (!timelapse || Game == null || Sim == null) return;

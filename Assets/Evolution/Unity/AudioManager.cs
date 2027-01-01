@@ -628,7 +628,7 @@ namespace Evolution.Game
             // round twenty: the town scenes' own sounds and voices follow the town in view, not the tribe's home (in a big
             // town most scenes are hundreds of metres from it, and they were silent)
             var townNear = AgeLife.Instance != null ? AgeLife.Instance.Town : null;
-            if (townNear != null) { RoundTwelveSounds(cp, townNear, dt, hour); RoundNineteenSounds(cp, townNear, dt, hour); TownVoices(cp, townNear, dt); }
+            if (townNear != null) { RoundTwelveSounds(cp, townNear, dt, hour); RoundNineteenSounds(cp, townNear, dt, hour); RoundTwentyFourSounds(cp, townNear, dt); TownVoices(cp, townNear, dt); }
             if (near == null) return;
             var home = WorldView.ToWorld(world, near.home, 1.5f);
             // a feast: hands clapping to the music
@@ -782,6 +782,64 @@ namespace Evolution.Game
             }
         }
 
+        // ------------------------------------------------------------ round twenty-four: sounds for the scenes of rounds 22-24
+        float musicTimer, bleatTimer, gullTimer24, workTimer24, bangTimer, beastTimer, windTimer;
+        public static int RoundTwentyFour;
+        void RoundTwentyFourSounds(Vector3 cp, Tribe near, float dt)
+        {
+            var al = AgeLife.Instance; if (al == null) return;
+            musicTimer -= dt; bleatTimer -= dt; gullTimer24 -= dt; workTimer24 -= dt; bangTimer -= dt; beastTimer -= dt; windTimer -= dt;
+            foreach (var v in al.Scenes)
+            {
+                if (v == null || v.go == null || !v.go.activeInHierarchy) continue;
+                if ((v.look - cp).sqrMagnitude > 110f * 110f) continue;
+                string n = v.name; int sp = n.IndexOf(' '); if (sp < 2) continue; string k = n.Substring(0, sp);
+                switch (k)
+                {
+                    case "J3": case "I9": case "H4":      // music for the feast, the bouzouki night, the Easter dance
+                        if (musicTimer <= 0f) { musicTimer = 3.2f; PlaySynth(SfxSynth.Tune(k == "I9" ? 2 : 1, Random.Range(0, 3)), v.look + Vector3.up, 0.35f, 1f, 90f); RoundTwentyFour++; }
+                        if (k == "I9" && bangTimer <= 0f) { bangTimer = Random.Range(2f, 4f); PlaySynth(SfxSynth.Knap(Random.Range(0, 3)), v.look, 0.4f, 1.6f, 60f); RoundTwentyFour++; }      // plates breaking
+                        break;
+                    case "I1":      // the carols and the triangle
+                        if (musicTimer <= 0f) { musicTimer = 2.8f; PlaySynth(SfxSynth.Tune(0, Random.Range(0, 3)), v.look, 0.3f, 1.2f, 60f); PlaySynth(SfxSynth.Bell(), v.look + Vector3.up, 0.12f, 3.2f, 40f); RoundTwentyFour++; }
+                        break;
+                    case "I2": case "I10": case "I12":      // the market crowd, the cinema audience, the club queue
+                        if (musicTimer <= 0f) { musicTimer = 5.5f; PlaySynth(SfxSynth.Crowd(), v.look, 0.25f, k == "I10" ? 0.85f : 1f, 80f); RoundTwentyFour++; }
+                        break;
+                    case "I6": case "I7": case "I8":      // sheep bleating and their bells
+                        if (bleatTimer <= 0f) { bleatTimer = Random.Range(1.5f, 3.5f); PlaySynth(SfxSynth.Bleat(Random.Range(0, 3)), v.look, 0.35f, Random.Range(0.9f, 1.2f), 80f); PlaySynth(SfxSynth.Bell(), v.look, 0.08f, Random.Range(2.6f, 3.4f), 60f); RoundTwentyFour++; }
+                        break;
+                    case "J5": case "J9": case "J6":      // gulls over the boats, the trawler's engine
+                        if (gullTimer24 <= 0f) { gullTimer24 = Random.Range(2f, 4.5f); PlaySynth(SfxSynth.Gull(Random.Range(0, 3)), v.look + Vector3.up * 8f, 0.35f, 1f, 120f); if (k == "J9") PlaySynth(SfxSynth.Engine(true), v.look, 0.25f, 0.7f, 90f); RoundTwentyFour++; }
+                        break;
+                    case "J12":      // the skateboard's wheels
+                        if (workTimer24 <= 0f) { workTimer24 = 1.6f; PlaySynth(SfxSynth.Scrape(Random.Range(0, 3)), v.look, 0.3f, 0.8f, 50f); RoundTwentyFour++; }
+                        break;
+                    case "I4": case "J10": case "J11":      // children playing
+                        if (workTimer24 <= 0f) { workTimer24 = 5.5f; PlaySynth(SfxSynth.Playground(), v.look, 0.3f, 1.45f, 70f); RoundTwentyFour++; }
+                        break;
+                    case "H3":      // the bells and the firecrackers at midnight
+                        if (bangTimer <= 0f) { bangTimer = Random.Range(0.8f, 2f); PlaySynth(SfxSynth.Firework(Random.Range(0, 3)), v.look + new Vector3(Random.Range(-5f, 5f), 0.5f, Random.Range(-3f, 3f)), 0.45f, Random.Range(1.2f, 1.6f), 150f); RoundTwentyFour++; }
+                        if (musicTimer <= 0f) { musicTimer = 2.5f; PlaySynth(SfxSynth.Bell(), v.look + Vector3.up * 9f, 0.4f, 1f, 250f); }
+                        break;
+                    case "H6": case "H7": case "H8": case "H9":      // building: trowels, hammers, the mixer
+                        if (workTimer24 <= 0f) { workTimer24 = Random.Range(1.2f, 2.5f); PlaySynth(k == "H8" ? SfxSynth.Engine(true) : k == "H9" ? SfxSynth.Scrape(Random.Range(0, 3)) : SfxSynth.Chop(Random.Range(0, 3)), v.look, 0.3f, k == "H8" ? 0.6f : 1f, 70f); RoundTwentyFour++; }
+                        break;
+                    case "H10": case "H13":      // the cart horse, the horses at the trough
+                        if (beastTimer <= 0f) { beastTimer = Random.Range(4f, 8f); PlaySynth(k == "H10" ? SfxSynth.Hooves(true) : SfxSynth.Whinny(Random.Range(0, 3)), v.look, 0.3f, 1f, 70f); RoundTwentyFour++; }
+                        break;
+                    case "H11":      // the hens clucking
+                        if (beastTimer <= 0f) { beastTimer = Random.Range(1.5f, 3f); PlaySynth(SfxSynth.Coo(Random.Range(0, 3)), v.look, 0.3f, 1.7f, 40f); RoundTwentyFour++; }
+                        break;
+                    case "H12":      // a dog at the vet's
+                        if (beastTimer <= 0f) { beastTimer = Random.Range(5f, 9f); PlaySynth(SfxSynth.Bark(Random.Range(0, 3)), v.look, 0.25f, 1.1f, 50f); RoundTwentyFour++; }
+                        break;
+                }
+            }
+            // the wind whistling round the town on windy days
+            if (windTimer <= 0f && (EvolutionGame.Instance?.Sim?.world?.wind ?? 0f) > 0.45f) { windTimer = Random.Range(5f, 9f); PlaySynth(SfxSynth.StormGust(Random.Range(0, 3)), cp + Random.onUnitSphere * 20f, 0.18f, 1.2f, 80f); RoundTwentyFour++; }
+        }
+
         // ------------------------------------------------------------ round twenty: Greek voices in the town scenes
         /// <summary>Short lines people say in the town scenes: the Greek text (shown under the tour's caption), how it
         /// sounds (for the voice), and who says it (0 man, 1 woman, 2 child).</summary>
@@ -808,6 +866,18 @@ namespace Evolution.Game
             ["L9"] = new[] { ("Πόρτες!", "portes", 0), ("Σου 'πα!", "supa", 0), ("Ένα κάφε, Γιώργο!", "ena kafe giorgo", 0) },
             ["L11"] = new[] { ("Καλησπέρα, κυρά Μαρία!", "kalispera kira maria", 1), ("Τι κάνουν τα παιδιά;", "ti kanun ta pedia", 1) },
             ["L12"] = new[] { ("Πάμε ένα βαλς;", "pame ena vals", 0) },
+            ["J3"] = new[] { ("Χρόνια πολλά!", "xronia pola", 0), ("Γεια μας!", "gia mas", 0), ("Ώπα!", "opa", 1) },
+            ["J5"] = new[] { ("Έρχονται οι βάρκες!", "erxonte i varkes", 1), ("Τι έπιασες σήμερα;", "ti epiases simera", 0) },
+            ["J11"] = new[] { ("Κράτα με!", "krata me", 2), ("Κοίτα, χωρίς χέρια!", "kita xoris xeria", 2) },
+            ["I1"] = new[] { ("Καλήν εσπέραν άρχοντες!", "kalin esperan arxontes", 2), ("Να τα πούμε;", "na ta pume", 2) },
+            ["I2"] = new[] { ("Ζεστά κάστανα!", "zesta kastana", 0), ("Καλά Χριστούγεννα!", "kala xristugena", 1) },
+            ["I3"] = new[] { ("Το φλουρί!", "to fluri", 2), ("Καλή χρονιά!", "kali xronia", 0) },
+            ["I9"] = new[] { ("Ώπα!", "opa", 0), ("Για σένα!", "gia sena", 0) },
+            ["I11"] = new[] { ("Ένα νερό, παρακαλώ.", "ena nero parakalo", 0), ("Καληνύχτα!", "kalinixta", 0) },
+            ["H3"] = new[] { ("Χριστός Ανέστη!", "xristos anesti", 0), ("Αληθώς Ανέστη!", "alithos anesti", 1) },
+            ["H4"] = new[] { ("Χρόνια πολλά!", "xronia pola", 0), ("Γύρνα τη σούβλα!", "girna ti suvla", 0) },
+            ["H5"] = new[] { ("Ψηλά, ψηλά!", "psila psila", 2), ("Άσε κι άλλο σπάγκο!", "ase ki alo spago", 0) },
+            ["H10"] = new[] { ("Παλιατζής! Παλιά πράγματα αγοράζω!", "paliatzis palia pragmata agorazo", 0) },
         };
         float voiceTimer;
         public static int TownSaid; public static string LastLine; public static float LastLineAt = -99f;

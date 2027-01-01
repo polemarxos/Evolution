@@ -56,6 +56,11 @@ namespace Evolution.Game
                 if (windy && (moodWind == null || (camNow - windAt).sqrMagnitude > 120f * 120f)) { if (moodWind != null) Destroy(moodWind); BuildWind(camNow); }
                 if (moodWind != null) moodWind.SetActive(windy);
                 if (!windy) RestoreCrowns();
+                // round twenty-four: rain changes the town: people hurry under umbrellas, shelter under awnings, water pours
+                // from the drainpipes and runs in the gutters
+                bool rainy = ForceRain || world.raining;
+                if (rainy && (moodRain == null || (camNow - rainAt).sqrMagnitude > 120f * 120f)) { if (moodRain != null) Destroy(moodRain); BuildRain(camNow); }
+                if (moodRain != null) moodRain.SetActive(rainy);
             }
             if (moodWind != null && moodWind.activeSelf) WindTick(Time.unscaledDeltaTime);
             if (moodGold != null && moodGold.activeSelf) goldTick?.Invoke(Time.unscaledDeltaTime);
@@ -116,6 +121,63 @@ namespace Evolution.Game
                 if (rings.Count < 40) rings.Add(P(moodPuddles.transform, PrimitiveType.Cylinder, ring, moodPuddles.transform.InverseTransformPoint(at + Vector3.up * 0.005f), new Vector3(0.2f, 0.002f, 0.2f), default, false).transform);
             }
             MoodWet++;
+        }
+
+        GameObject moodRain; Vector3 rainAt; public static bool ForceRain; public static int MoodRain, Sheltering, Hurrying;
+
+        void BuildRain(Vector3 camNow)
+        {
+            moodRain = new GameObject("Rain in town"); moodRain.transform.SetParent(moodRoot.transform, false); rainAt = camNow;
+            var rr = new System.Random(tribe.id * 29 + 3);
+            // the street nearest the camera: people hurrying along it under umbrellas, some running with a coat over the head
+            List<Vector3> near = null; float bd = float.MaxValue;
+            foreach (var st in streets) foreach (var q in st) { float d = (q - camNow).sqrMagnitude; if (d < bd && st.Count >= 2) { bd = d; near = st; } }
+            Color[] brolly = { new Color(0.1f, 0.1f, 0.12f), new Color(0.8f, 0.15f, 0.12f), new Color(0.2f, 0.35f, 0.75f), new Color(1.05f, 0.85f, 0.2f), new Color(0.2f, 0.5f, 0.3f) };
+            if (near != null)
+                for (int i = 0; i < 10; i++)
+                {
+                    var p = Person(moodRain.transform, i % 4 == 3 ? "Jog_Fwd_Loop" : "Walk_Loop", Vector3.zero, 0f, i % 5 == 4); if (p == null) continue;
+                    if (i % 4 != 3)
+                    {
+                        P(p.transform, PrimitiveType.Cylinder, Wood, new Vector3(0.15f, 1.55f, 0.1f), new Vector3(0.02f, 0.4f, 0.02f), default, false);
+                        P(p.transform, PrimitiveType.Sphere, Cloth(brolly[i % brolly.Length]), new Vector3(0.15f, 2.05f, 0.1f), new Vector3(1.1f, 0.35f, 1.1f), default, false);
+                    }
+                    else P(p.transform, PrimitiveType.Cube, Cloth(new Color(0.35f, 0.3f, 0.25f)), new Vector3(0, 1.75f, 0), new Vector3(0.6f, 0.08f, 0.45f), default, false);      // a coat held over the head
+                    Walk(p, near, i % 4 == 3 ? 3.2f : 1.7f, roadW * 0.5f + 1.1f, (float)rr.NextDouble());
+                    Hurrying++;
+                }
+            // people sheltering under awnings at shop fronts, water dripping off the edge; drainpipes pouring; the gutters running
+            var water = Paint(new Color(0.35f, 0.42f, 0.5f), 0.98f);
+            var pts = NearStreet(16f, 12, 6);
+            for (int i = 0; i < pts.Count; i++)
+            {
+                var q = pts[i];
+                Vector3 dir = Vector3.forward; float bd2 = float.MaxValue;
+                foreach (var st in streets) for (int k = 0; k + 1 < st.Count; k++) { var m = (st[k] + st[k + 1]) * 0.5f; float d = (m - q).sqrMagnitude; if (d < bd2 && (st[k + 1] - st[k]).sqrMagnitude > 0.01f) { bd2 = d; dir = st[k + 1] - st[k]; } }
+                dir.y = 0f; dir.Normalize(); var side = Vector3.Cross(Vector3.up, dir) * (i % 2 == 0 ? 1f : -1f);
+                float g = Mathf.Max(q.y, world.HeightAt(new Vec2(q.x, q.z)));
+                var front = new Vector3(q.x, g, q.z) + side * (roadW * 0.5f + 3.2f);
+                if (i % 3 != 2)
+                {
+                    var aw = new GameObject("Awning").transform; aw.SetParent(moodRain.transform, false); aw.position = front; aw.rotation = Quaternion.LookRotation(-side);
+                    P(aw, PrimitiveType.Cube, Cloth(Banner[i % Banner.Length]), new Vector3(0, 2.7f, 0.5f), new Vector3(3f, 0.06f, 1.4f), new Vector3(-15f, 0, 0), false);
+                    for (int k = 0; k < 3; k++) { Person(aw, k == 1 ? "Idle_Talking_Loop" : "Idle_FoldArms_Loop", new Vector3(-0.9f + k * 0.9f, 0, 0.2f), 0f, k == 2 && i % 2 == 0); Sheltering++; }
+                    var drip = Smoke(aw, new Vector3(0, 2.45f, 1.2f), 25f, 0.04f, new Color(0.8f, 0.88f, 1f, 0.6f), 0.6f, 0.2f);
+                    var dm = drip.main; dm.gravityModifier = 1.2f; dm.prewarm = true; dm.useUnscaledTime = true; var sh = drip.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(3f, 0.02f, 0.02f);
+                }
+                else
+                {
+                    // a drainpipe pouring onto the pavement, splashing
+                    var dp = front + dir * 1.5f;
+                    P(moodRain.transform, PrimitiveType.Cylinder, Metal(new Color(0.4f, 0.4f, 0.42f)), moodRain.transform.InverseTransformPoint(dp + Vector3.up * 3.5f), new Vector3(0.12f, 3.5f, 0.12f), default, false);
+                    var pour = Smoke(moodRain.transform, moodRain.transform.InverseTransformPoint(dp + Vector3.up * 0.4f - side * 0.2f), 40f, 0.08f, new Color(0.8f, 0.88f, 1f, 0.75f), 0.4f, 1.2f);
+                    var pm = pour.main; pm.gravityModifier = 1.5f; pm.prewarm = true; pm.useUnscaledTime = true;
+                }
+                // the gutter running along the kerb: a glossy strip of water
+                var gut = new Vector3(q.x, g + 0.06f, q.z) + side * (roadW * 0.5f - 0.3f);
+                P(moodRain.transform, PrimitiveType.Cube, water, moodRain.transform.InverseTransformPoint(gut), new Vector3(0.35f, 0.01f, 14f), new Vector3(0, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, 0), false);
+            }
+            MoodRain++;
         }
 
         GameObject moodWind; Vector3 windAt; public static bool ForceWind; public static int MoodWind, Swaying;
