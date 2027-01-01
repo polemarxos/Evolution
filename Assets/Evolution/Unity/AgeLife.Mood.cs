@@ -12,6 +12,18 @@ namespace Evolution.Game
         GameObject moodRoot, moodFog, moodPuddles, moodMirage; float moodCheck; readonly List<Transform> rings = new List<Transform>();
         public static bool ForceFog, ForceWet, ForceHeat; public static int MoodFog, MoodWet, MoodHeat;
 
+        /// <summary>The street points nearest the camera (the moods follow the camera about the town; spread over every
+        /// street of a big town, none was ever near enough to see).</summary>
+        List<Vector3> NearStreet(float step, int n, int salt)
+        {
+            var all = StreetPoints(step, 4000, salt);
+            var cam = Camera.main; if (cam == null) return all.Count > n ? all.GetRange(0, n) : all;
+            var cp = cam.transform.position;
+            all.Sort((a, b) => ((a - cp).sqrMagnitude).CompareTo((b - cp).sqrMagnitude));
+            return all.Count > n ? all.GetRange(0, n) : all;
+        }
+        Vector3 moodBuiltAt = new Vector3(1e6f, 0, 0);
+
         void UpdateMood()
         {
             moodCheck -= Time.unscaledDeltaTime;
@@ -24,6 +36,10 @@ namespace Evolution.Game
                 bool fog = ForceFog || world.fog > 0.25f || (h > 4.5f && h < 9f && (world.Season == Season.Autumn || world.Season == Season.Winter) && world.wind < 0.3f && !world.raining);
                 bool wet = ForceWet || world.wet > 0.35f;
                 bool heat = ForceHeat || (h > 12f && h < 17.5f && !world.raining && world.wind < 0.5f && Temp >= 30f);
+                var camNow = Camera.main != null ? Camera.main.transform.position : Vector3.zero;
+                if ((camNow - moodBuiltAt).sqrMagnitude > 120f * 120f && (moodFog != null || moodPuddles != null || moodMirage != null))
+                { if (moodFog != null) Destroy(moodFog); if (moodPuddles != null) Destroy(moodPuddles); if (moodMirage != null) Destroy(moodMirage); moodFog = moodPuddles = moodMirage = null; rings.Clear(); }
+                if ((fog && moodFog == null) || (wet && moodPuddles == null) || (heat && moodMirage == null)) moodBuiltAt = camNow;
                 if (fog && moodFog == null) BuildStreetFog();
                 if (wet && moodPuddles == null) BuildPuddles();
                 if (heat && moodMirage == null) BuildMirage();
@@ -59,7 +75,7 @@ namespace Evolution.Game
         void BuildStreetFog()
         {
             moodFog = new GameObject("Street fog"); moodFog.transform.SetParent(moodRoot.transform, false);
-            foreach (var q in StreetPoints(25f, 48, 1))
+            foreach (var q in NearStreet(14f, 24, 1))
             {
                 var at = new Vector3(q.x, world.HeightAt(new Vec2(q.x, q.z)) + 0.8f, q.z);
                 var ps = Smoke(moodFog.transform, moodFog.transform.InverseTransformPoint(at), 2f, 11f, new Color(0.95f, 0.96f, 0.98f, 0.8f), 14f, 0.15f);
@@ -74,7 +90,7 @@ namespace Evolution.Game
             moodPuddles = new GameObject("Puddles"); moodPuddles.transform.SetParent(moodRoot.transform, false);
             var water = Paint(new Color(0.12f, 0.14f, 0.17f), 0.98f); var ring = Paint(new Color(0.9f, 0.92f, 0.95f), 0.9f);      // dark, glassy water against the grey road, pale rings
             var rr = new System.Random(tribe.id * 17 + 5);
-            foreach (var q in StreetPoints(22f, 40, 2))
+            foreach (var q in NearStreet(7f, 40, 2))
             {
                 float side = ((float)rr.NextDouble() - 0.5f) * roadW * 0.8f;
                 var at = new Vector3(q.x + side, Mathf.Max(q.y, world.HeightAt(new Vec2(q.x + side, q.z))) + 0.08f, q.z);      // on the road surface (it sits above the ground)
@@ -88,8 +104,10 @@ namespace Evolution.Game
         {
             moodMirage = new GameObject("Mirage"); moodMirage.transform.SetParent(moodRoot.transform, false);
             var sky = GlowMat(new Color(0.78f, 0.88f, 1f), 0.9f);      // the sky seen "in" the road: bright, so it reads from far off
-            foreach (var q in StreetPoints(60f, 14, 3))
+            var camP = Camera.main != null ? Camera.main.transform.position : Vector3.zero; int mk = 0;
+            foreach (var q in NearStreet(20f, 60, 3))
             {
+                if ((q - camP).sqrMagnitude < 35f * 35f || mk >= 10) continue; mk++;      // a mirage lies further down the road, never at your feet
                 var at = new Vector3(q.x, Mathf.Max(q.y, world.HeightAt(new Vec2(q.x, q.z))) + 0.07f, q.z);
                 P(moodMirage.transform, PrimitiveType.Cube, sky, moodMirage.transform.InverseTransformPoint(at), new Vector3(Mathf.Max(2f, roadW * 0.8f), 0.004f, 7f), default, false);      // a sheet of "water" on the hot road, the sky in it
             }
