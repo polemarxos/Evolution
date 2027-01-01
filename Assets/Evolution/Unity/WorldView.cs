@@ -1107,7 +1107,7 @@ namespace Evolution.Game
             Shader.SetGlobalColor("_EvoSkyHorizon", horizon);
 
             RenderSettings.ambientSkyColor = Color.Lerp(new Color(0.06f, 0.07f, 0.12f), zenith * 0.9f + new Color(0.1f, 0.1f, 0.1f), day);
-            RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.05f, 0.05f, 0.08f), horizon * 0.7f, day) + new Color(0.09f, 0.05f, 0.02f) * golden;
+            RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.05f, 0.05f, 0.08f), horizon * 0.7f, day) + new Color(0.14f, 0.08f, 0.04f) * golden;
             RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.03f, 0.03f, 0.03f), new Color(0.22f, 0.2f, 0.16f), day);
             // the orbital mirrors of the far future: the night is a silvery dusk
             if (AgeLife.Mirrors && day < 0.5f) { float k = (0.5f - day) * 2f; RenderSettings.ambientSkyColor += new Color(0.07f, 0.075f, 0.09f) * k; RenderSettings.ambientEquatorColor += new Color(0.05f, 0.05f, 0.06f) * k; RenderSettings.ambientGroundColor += new Color(0.03f, 0.03f, 0.03f) * k; }

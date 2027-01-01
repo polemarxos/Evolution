@@ -885,6 +885,7 @@ namespace Evolution.Game
                 }
                 // from the south-east, at the scene's own viewing distance
                 Vector3 look = v.look, dir = new Vector3(-0.62f, 0f, -0.78f);
+                if (v.camDir.sqrMagnitude > 0.01f) dir = v.camDir.normalized;      // sea scenes: from the land, out to sea
                 // things that move along a street: look at where they are now
                 var dr = v.go.GetComponentInChildren<Driver>(); if (dr != null) { look = dr.transform.position + Vector3.up * 1.2f; var fw = dr.transform.forward; fw.y = 0f; if (fw.sqrMagnitude > 0.01f) dir = fw.normalized; }      // street scenes: from behind, along the street (from the side we saw walls)
                 if (float.IsNaN(look.x + look.y + look.z) || Mathf.Abs(look.x) > 1e5f || Mathf.Abs(look.z) > 1e5f) { names.AppendLine($"  {v.name}: bad position {look}"); continue; }
@@ -1112,8 +1113,16 @@ namespace Evolution.Game
                     if (pv != null)
                     {
                         AgeLife.TestOnly = pv.name; pv.go.SetActive(true); for (int f = 0; f < 3; f++) yield return null;
-                        var dv = pv.go.GetComponentInChildren<Driver>(true).transform.position;
-                        Vector3 eye = dv + new Vector3(-9f, 5f, -11f); eye.y = Mathf.Max(eye.y, world.HeightAt(new Vec2(eye.x, eye.z)) + 4f);
+                        // bring the parade to the middle of its route, where the onlookers stand, and look along the pavement
+                        var drv0 = pv.go.GetComponentInChildren<Driver>(true); var rp = drv0.points;
+                        float tot = 0f; for (int i = 1; i < rp.Count; i++) tot += Vector3.Distance(rp[i - 1], rp[i]);
+                        Vector3 dv = rp[0], dirR = rp[rp.Count - 1] - rp[0]; float run = 0f;
+                        for (int i = 1; i < rp.Count; i++) { float L = Vector3.Distance(rp[i - 1], rp[i]); if (run + L >= tot * 0.5f) { dv = Vector3.Lerp(rp[i - 1], rp[i], L > 0.01f ? (tot * 0.5f - run) / L : 0f); dirR = rp[i] - rp[i - 1]; break; } run += L; }
+                        dirR.y = 0f; dirR.Normalize();
+                        drv0.transform.position = dv; drv0.transform.rotation = Quaternion.LookRotation(dirR);
+                        for (int f = 0; f < 3; f++) yield return null;
+                        var sideR = Vector3.Cross(Vector3.up, dirR);
+                        Vector3 eye = dv - dirR * 14f + sideR * 6f + Vector3.up * 6f; eye.y = Mathf.Max(eye.y, world.HeightAt(new Vec2(eye.x, eye.z)) + 4f);
                         LookAt(cam, world, dv + Vector3.up, eye);
                         for (int f = 0; f < 3; f++) yield return new WaitForSecondsRealtime(1f);
                         log.AppendLine($"80h: {pv.name} onlookers {AgeLife.Onlookers} turned to watch {AgeLife.Watching}"); yield return Shot("80h_onlookers");

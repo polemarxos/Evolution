@@ -347,6 +347,18 @@ pipe. Whole towns get weather moods now: mist creeping along the streets on cold
 roads after rain with rings spreading on them, and a mirage lying on the hot roads on summer afternoons. A new "On
 now" window lists what's happening in the town in view right now, nearest first, and takes you there with one click.
 
+Late summer and autumn in the villages: pickers in the vines with a donkey carrying the baskets, raisins and figs
+drying on reed mats, the saint's-day feast in the middle of August with long tables, a lamb turning on the spit and
+a ring of dancers, and the copper still going in November with a few men and a plate of chestnuts. Down at the water
+the boats come in at dawn with the gulls behind them, octopus hang on a line outside the taverna while an old man
+beats a fresh one on a rock, a caique sits on the slipway with its ribs showing, little boats fish with lamps on
+calm nights, and later a steel trawler unloads its catch with a crane. Kids play marbles and knucklebones in the dust,
+ride their bikes up and down the street after school, and hang around the skate ramp with their phones. At sunrise
+and sunset the light goes gold and the shadows long, and swifts go screaming round the roofs. People on the pavement
+stop and turn to watch when a wedding car, a parade or a funeral goes past. The town tour now goes to whatever is on
+first, and "On now" leaves out the things that are always there. The railway round a town no longer runs through
+anyone's house: it goes round them, and where the sea leaves no room it goes into a tunnel under the houses.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.

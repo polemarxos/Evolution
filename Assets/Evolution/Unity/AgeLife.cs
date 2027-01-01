@@ -20,6 +20,7 @@ namespace Evolution.Game
             public Vector3 at; public float range = 220f; public Vector3 look; public float view = 12f; public bool low;
             public int always;      // 0 not known yet, 1 there whatever the hour and season, 2 comes and goes
             public bool seenOff;    // its time was seen to be over at least once
+            public Vector3 camDir;  // the way to look at it from, when it matters (out to sea from the shore); zero for any way
         }
 
         Simulation sim; World world; CreatureView cv;

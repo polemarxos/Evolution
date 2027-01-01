@@ -19,6 +19,32 @@ namespace Evolution.Game
             yield return Marbles; yield return Bikes; yield return SkateRamp;
         }
 
+        /// <summary>PlaceGood, tried further out and on rougher ground when a big town leaves no room near its streets
+        /// (the feast, the skate ramp and the airport lounge were not built in the test's modern town).</summary>
+        Vig PlaceRetry(string name, int lo, int hi, Func<bool> when, float r0, float r1, float clear, float r, float rise)
+        {
+            for (int k = 0; k < 5; k++)
+            {
+                var v = PlaceGood(name, lo, hi, when, r0 + k * 60f, r1 + k * 120f, clear, r, k < 2 ? rise : rise * 1.8f);
+                if (v != null) return v;
+                if (era < lo || era > hi) return null;
+            }
+            return null;
+        }
+        bool CoastAny(out Vec2 shore, out Vec2 dir, params float[] sides)
+        {
+            shore = default; dir = default;
+            foreach (var sd in sides) if (CoastSpot(sd, out shore, out dir)) return true;
+            return false;
+        }
+        /// <summary>Clears the trees off the line from the land to a sea scene, and says to look at it from there.</summary>
+        void SeaView(Vig v)
+        {
+            var f = v.go.transform.forward; f.y = 0f; v.camDir = f.normalized;
+            var wv = GetComponent<WorldView>(); if (wv == null) return;
+            for (float d = 0f; d < v.view + 10f; d += 4f) { var q = v.look - v.camDir * d; wv.ClearDecor(new Vec2(q.x, q.z), 5f); }
+        }
+
         bool VintageTime => (D >= 240 && D <= 290) || TestAll;
         static Material Copper => StructureVisuals.Mat("rusty_metal_02", 1f, new Color(1.05f, 0.55f, 0.3f), 0.75f);
         static readonly Color[] BoatPaint = { new Color(0.15f, 0.35f, 0.7f), new Color(0.8f, 0.2f, 0.15f), new Color(1.1f, 1.08f, 1f), new Color(0.2f, 0.55f, 0.4f), new Color(1.05f, 0.85f, 0.2f) };
@@ -73,16 +99,16 @@ namespace Evolution.Game
 
         void GrapePickers()
         {
-            var v = PlaceGood("J1 grape pickers and the laden donkey", 2, 6, () => (VintageTime && Day && Dry), 50f, 240f, 10f, 9f, 3f); if (v == null) return;
+            var v = PlaceRetry("J1 grape pickers and the laden donkey", 2, 6, () => (VintageTime && Day && Dry), 50f, 240f, 10f, 9f, 3f); if (v == null) return;
             FaceFront(v); var tr = v.go.transform;
-            var leaf = Paint(new Color(0.35f, 0.55f, 0.2f), 0.2f); var grape = Paint(new Color(0.35f, 0.12f, 0.35f), 0.6f);
+            var leaf = LeafMat; var grape = Paint(new Color(0.62f, 0.3f, 0.62f), 0.6f);
             // rows of vines on stakes, heavy with bunches
             for (int r = 0; r < 3; r++)
                 for (int k = 0; k < 7; k++)
                 {
                     var at = new Vector3(-6f + k * 2f, 0, 1.5f + r * 2.2f);
                     P(tr, PrimitiveType.Cylinder, Wood, at + new Vector3(0, 0.6f, 0), new Vector3(0.06f, 0.6f, 0.06f), default, false);
-                    P(tr, PrimitiveType.Sphere, leaf, at + new Vector3(0, 1f, 0), new Vector3(1.4f, 0.8f, 0.9f));
+                    P(tr, PrimitiveType.Sphere, leaf, at + new Vector3(0, 1f, 0), new Vector3(1.6f, 1.15f, 1.1f));
                     for (int b = 0; b < 3; b++) P(tr, PrimitiveType.Sphere, grape, at + new Vector3(-0.4f + b * 0.4f, 0.62f, -0.4f), new Vector3(0.16f, 0.24f, 0.16f), default, false);
                 }
             // pickers bent with knives and baskets, one carrying a full one to the donkey
@@ -111,16 +137,16 @@ namespace Evolution.Game
 
         void RaisinsDrying()
         {
-            var v = PlaceGood("J2 raisins and figs drying in the sun", 2, 6, () => (D >= 215 && D <= 270 && Day && Dry) || TestAll, 30f, 200f, 8f, 7f, 2f); if (v == null) return;
+            var v = PlaceRetry("J2 raisins and figs drying in the sun", 2, 6, () => (D >= 215 && D <= 270 && Day && Dry) || TestAll, 30f, 200f, 8f, 7f, 2f); if (v == null) return;
             Paved(v, 7f); FaceFront(v); var tr = v.go.transform;
-            var mat = StructureVisuals.Mat("rough_wood", 2.5f, new Color(1.05f, 0.9f, 0.6f)); var raisin = Paint(new Color(0.35f, 0.2f, 0.1f), 0.5f); var fig = Paint(new Color(0.55f, 0.4f, 0.25f), 0.3f);
+            var mat = StructureVisuals.Mat("rough_wood", 2.5f, new Color(1.05f, 0.9f, 0.6f)); var raisin = Paint(new Color(0.55f, 0.32f, 0.18f), 0.5f); var fig = Paint(new Color(0.75f, 0.58f, 0.38f), 0.3f);
             // long beds of reed matting on the ground, dark with grapes, one with split figs; the reed cover rolled up ready for rain
             for (int m = 0; m < 4; m++)
             {
                 var at = new Vector3(-4.5f + m * 3f, 0.05f, 0.5f);
                 P(tr, PrimitiveType.Cube, mat, at, new Vector3(2.4f, 0.04f, 6f), default, false);
                 var c = m == 3 ? fig : raisin;
-                for (int k = 0; k < 14; k++) P(tr, PrimitiveType.Sphere, c, at + new Vector3(-0.9f + (k % 4) * 0.6f, 0.06f, -2.5f + (k / 4) * 1.6f + (k % 2) * 0.3f), new Vector3(0.45f, 0.08f, 0.7f), default, false);
+                for (int k = 0; k < 30; k++) P(tr, PrimitiveType.Sphere, c, at + new Vector3(-0.95f + (k % 6) * 0.38f, 0.05f, -2.6f + (k / 6) * 1.05f + (k % 2) * 0.25f), new Vector3(0.3f, 0.06f, 0.42f), default, false);
                 P(tr, PrimitiveType.Cylinder, mat, at + new Vector3(1.3f, 0.2f, 0), new Vector3(0.35f, 3f, 0.35f), new Vector3(90f, 0, 0), false);      // the rolled cover
             }
             var w = Person(tr, "Crouch_Idle_Loop", new Vector3(-1.5f, 0, -3f), 0f);
@@ -131,14 +157,14 @@ namespace Evolution.Game
 
         void SaintsFeast()
         {
-            var v = PlaceGood("J3 the saint's-day feast", 3, 8, () => (D >= 225 && D <= 229 && (H > 18f || H < 1.5f)) || TestAll, 10f, 140f, 11f, 11f, 2f); if (v == null) return;
+            var v = PlaceRetry("J3 the saint's-day feast", 3, 8, () => (D >= 225 && D <= 229 && (H > 18f || H < 1.5f)) || TestAll, 10f, 140f, 11f, 11f, 2f); if (v == null) return;
             Paved(v, 11f); FaceFront(v); var tr = v.go.transform;
             // a little white chapel with a blue dome, a plane tree, long tables in white cloth, the lamb turning on the spit
             P(tr, PrimitiveType.Cube, Whitewash, new Vector3(0, 2f, 8f), new Vector3(5f, 4f, 4f));
             P(tr, PrimitiveType.Sphere, Paint(new Color(0.2f, 0.4f, 0.85f), 0.5f), new Vector3(0, 4.2f, 8f), new Vector3(2.8f, 2.4f, 2.8f));
             P(tr, PrimitiveType.Cube, Whitewash, new Vector3(2.8f, 3.4f, 7f), new Vector3(1f, 2.6f, 1f));      // the bell frame
             P(tr, PrimitiveType.Cylinder, Wood, new Vector3(-7f, 2.5f, 4f), new Vector3(0.9f, 2.5f, 0.9f));
-            P(tr, PrimitiveType.Sphere, Paint(new Color(0.28f, 0.45f, 0.2f), 0.2f), new Vector3(-7f, 6f, 4f), new Vector3(8f, 4.5f, 8f));
+            for (int c = 0; c < 4; c++) P(tr, PrimitiveType.Sphere, LeafMat, new Vector3(-7f + (c % 2 - 0.5f) * 2.2f, 5.6f + (c / 2) * 1.1f, 4f + (c / 2 - 0.5f) * 1.8f), new Vector3(4.2f, 3f, 4.2f));      // the plane tree's crown
             var cloth = Cloth(new Color(1.1f, 1.1f, 1.05f));
             for (int t0 = 0; t0 < 2; t0++)
             {
@@ -171,7 +197,7 @@ namespace Evolution.Game
 
         void CopperStill()
         {
-            var v = PlaceGood("J4 the copper still in late autumn", 3, 7, () => (D >= 285 && D <= 335 && (Day || Dusk)) || TestAll, 20f, 180f, 7f, 7f, 2f); if (v == null) return;
+            var v = PlaceRetry("J4 the copper still in late autumn", 3, 7, () => (D >= 285 && D <= 335 && (Day || Dusk)) || TestAll, 20f, 180f, 7f, 7f, 2f); if (v == null) return;
             Paved(v, 7f); FaceFront(v); var tr = v.go.transform;
             // the big copper pot bricked over its fire, the swan neck to the cooling barrel, the spirit dripping into a jug
             P(tr, PrimitiveType.Cube, Brick, new Vector3(0, 0.6f, 1f), new Vector3(2f, 1.2f, 2f));
@@ -195,7 +221,7 @@ namespace Evolution.Game
 
         void BoatsAtDawn()
         {
-            if (!In(3, 10) || !CoastSpot(350f, out var shore, out var dir)) return;
+            if (!In(3, 10) || !CoastAny(out var shore, out var dir, 350f, -700f, 820f)) return;
             var v = V("J5 the boats coming in at dawn", 3, 10, () => (H > 5f && H < 8.5f) || TestAll, G(shore), 600f); if (v == null || Crowded(v, 28f)) return;
             var tr = v.go.transform; tr.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y));
             float sea = Sea - v.at.y;
@@ -218,12 +244,12 @@ namespace Evolution.Game
                 }
                 gulls(dt);
             };
-            v.look = L(v, new Vector3(0, 1.5f, 8f)); v.view = 26f;
+            v.look = L(v, new Vector3(0, 1.5f, 8f)); v.view = 26f; SeaView(v);
         }
 
         void OctopusDrying()
         {
-            if (!In(2, 8) || !CoastSpot(-300f, out var shore, out var dir)) return;
+            if (!In(2, 8) || !CoastAny(out var shore, out var dir, -300f, 560f, -900f)) return;
             var v = V("J6 octopus drying by the taverna", 2, 8, () => (Day && Dry && !Winter) || TestAll, G(shore - dir * 6f), 500f); if (v == null || Crowded(v, 24f)) return;
             var tr = v.go.transform; tr.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y));
             Paved(v, 8f);
@@ -251,12 +277,12 @@ namespace Evolution.Game
             for (int a = 0; a < 5; a++) P(beat, PrimitiveType.Cylinder, octo, new Vector3(-0.15f + a * 0.08f, -0.35f, 0), new Vector3(0.05f, 0.35f, 0.05f), default, false);
             float t = 0f;
             v.tick = dt => { t += dt; float k = Mathf.Abs(Mathf.Sin(t * 2.4f)); beat.localPosition = new Vector3(5f, 0.8f + k * 1.2f, 3.3f); beat.localRotation = Quaternion.Euler(k * 80f, 0, 0); };
-            v.look = L(v, new Vector3(0, 1.4f, 2f)); v.view = 13f;
+            v.look = L(v, new Vector3(0, 1.4f, 2f)); v.view = 13f; SeaView(v);
         }
 
         void Boatyard()
         {
-            if (!In(3, 6) || !CoastSpot(480f, out var shore, out var dir)) return;
+            if (!In(3, 6) || !CoastAny(out var shore, out var dir, 480f, -620f, 980f)) return;
             var v = V("J7 the caique on the slipway", 3, 6, () => (Day && Wd < 6) || TestAll, G(shore - dir * 4f), 500f); if (v == null || Crowded(v, 26f)) return;
             var tr = v.go.transform; tr.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y));
             Paved(v, 9f);
@@ -285,13 +311,13 @@ namespace Evolution.Game
             if (wright != null) P(wright.transform, PrimitiveType.Cube, Metal(new Color(0.6f, 0.6f, 0.62f)), new Vector3(0.3f, 0.7f, 0.45f), new Vector3(0.1f, 0.04f, 0.3f), new Vector3(30f, 0, 0), false);
             Person(tr, "Walk_Carry_Loop", new Vector3(-3.5f, 0, 3f), 120f, true);
             Boat(tr, new Vector3(5f, 0, -2f), 20f, tribe.id + 2, 6f);      // a finished one waiting to be launched
-            v.look = L(v, new Vector3(0, 1.3f, 0f)); v.view = 14f;
+            v.look = L(v, new Vector3(0, 1.3f, 0f)); v.view = 14f; SeaView(v);
         }
 
         void LampFishing()
         {
-            if (!In(3, 7) || !CoastSpot(-520f, out var shore, out var dir)) return;
-            var v = V("J8 lamp fishing at night", 3, 7, () => (Night && world.wind < 0.45f && !world.raining) || TestAll, new Vector3(shore.x, Sea, shore.y) + new Vector3(dir.x, 0, dir.y) * 40f, 800f); if (v == null) return;
+            if (!In(3, 7) || !CoastAny(out var shore, out var dir, -520f, 700f, -1050f)) return;
+            var v = V("J8 lamp fishing at night", 3, 7, () => (Night && world.wind < 0.45f && !world.raining) || TestAll, G(shore), 800f); if (v == null || Crowded(v, 26f)) return;
             var tr = v.go.transform; tr.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y));
             // small boats spread out on the dark sea, each with a bright lamp on a pole out over the water and its glow on the sea
             var lampC = era >= 6 ? new Color(1f, 0.97f, 0.9f) : new Color(1f, 0.82f, 0.5f);
@@ -299,7 +325,7 @@ namespace Evolution.Game
             var boats = new List<Transform>();
             for (int b = 0; b < 5; b++)
             {
-                var at = new Vector3(-24f + b * 12f, 0, 10f + (b % 2) * 14f + b * 3f);
+                var at = new Vector3(-24f + b * 12f, Sea - v.at.y, 30f + (b % 2) * 14f + b * 3f);
                 var bt = Boat(tr, at, 90f + b * 25f, b + tribe.id, 5f, false);
                 P(bt, PrimitiveType.Cylinder, Wood, new Vector3(0.9f, 1.2f, 1.8f), new Vector3(0.05f, 0.9f, 0.05f), new Vector3(0, 0, -30f), false);
                 P(bt, PrimitiveType.Sphere, lamp, new Vector3(1.6f, 1.9f, 1.8f), Vector3.one * 0.45f, default, false);
@@ -308,13 +334,14 @@ namespace Evolution.Game
                 boats.Add(bt);
             }
             float t = 0f;
-            v.tick = dt => { t += dt; for (int b = 0; b < boats.Count; b++) { var p = boats[b].localPosition; p.y = Mathf.Sin(t * 0.8f + b) * 0.1f; boats[b].localPosition = p; } };
-            v.look = L(v, new Vector3(0, 1.5f, 18f)); v.view = 44f; v.low = true;
+            float sea0 = Sea - v.at.y;
+            v.tick = dt => { t += dt; for (int b = 0; b < boats.Count; b++) { var p = boats[b].localPosition; p.y = sea0 + Mathf.Sin(t * 0.8f + b) * 0.1f; boats[b].localPosition = p; } };
+            v.look = L(v, new Vector3(0, 1.5f, 38f)); v.view = 48f; v.low = true; SeaView(v);
         }
 
         void Trawler()
         {
-            if (!In(6, 10) || !CoastSpot(620f, out var shore, out var dir)) return;
+            if (!In(6, 10) || !CoastAny(out var shore, out var dir, 620f, -460f, 1100f)) return;
             var v = V("J9 the trawler unloading", 6, 10, () => (H > 4f && H < 10f) || TestAll, G(shore), 600f); if (v == null || Crowded(v, 30f)) return;
             var tr = v.go.transform; tr.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y));
             float sea = Sea - v.at.y;
@@ -355,15 +382,16 @@ namespace Evolution.Game
                 var bp = boat.localPosition; bp.y = sea + Mathf.Sin(t * 0.7f) * 0.15f; boat.localPosition = bp;
                 gulls(dt);
             };
-            v.look = L(v, new Vector3(0, 3f, 3f)); v.view = 30f;
+            v.look = L(v, new Vector3(0, 3f, 3f)); v.view = 30f; SeaView(v);
         }
 
         // ------------------------------------------------------------ children's games by age
 
         void Marbles()
         {
-            var v = PlaceGood("J10 marbles and knucklebones in the dust", 3, 6, () => (Day && Dry) || TestAll, 4f, 60f, 5f, 5f); if (v == null) return;
-            FaceFront(v); var tr = v.go.transform;
+            var v = PlaceRetry("J10 marbles and knucklebones in the dust", 3, 6, () => (Day && Dry) || TestAll, 4f, 60f, 5f, 5f, 2.2f); if (v == null) return;
+            Paved(v, 5f); FaceFront(v); var tr = v.go.transform;
+            P(tr, PrimitiveType.Cylinder, StructureVisuals.Mat("clay_plaster", 2f, new Color(0.95f, 0.82f, 0.62f), 0.05f), new Vector3(1.2f, 0.005f, 0f), new Vector3(8f, 0.005f, 5.5f), default, false);      // the dusty patch
             // a ring scratched in the dust, marbles of coloured glass (clay ones in the old ages), the shooter kneeling to flick
             var line = Paint(new Color(0.35f, 0.3f, 0.25f), 0.1f);
             for (int k = 0; k < 24; k++) { float a = k * Mathf.PI / 12f; P(tr, PrimitiveType.Cube, line, new Vector3(Mathf.Cos(a) * 1.2f, 0.01f, Mathf.Sin(a) * 1.2f), new Vector3(0.34f, 0.01f, 0.04f), new Vector3(0, -a * Mathf.Rad2Deg + 90f, 0), false); }
@@ -428,7 +456,7 @@ namespace Evolution.Game
 
         void SkateRamp()
         {
-            var v = PlaceGood("J12 the skate ramp, phones out", 7, 10, () => (Day || Dusk) && Dry || TestAll, 8f, 120f, 9f, 9f, 2f); if (v == null) return;
+            var v = PlaceRetry("J12 the skate ramp, phones out", 7, 10, () => (Day || Dusk) && Dry || TestAll, 8f, 120f, 9f, 9f, 2f); if (v == null) return;
             Paved(v, 10f); FaceFront(v); var tr = v.go.transform;
             // a half-pipe of smooth concrete (curved sides built up from tilted slabs), coping along its top edges
             var concrete = Paint(new Color(0.82f, 0.82f, 0.8f), 0.35f); var coping = Metal(new Color(0.7f, 0.7f, 0.72f));
@@ -498,11 +526,14 @@ namespace Evolution.Game
                     if (drv != null && drv.points != null && drv.points.Count >= 2)
                     {
                         // along the route, on both pavements
-                        var pts = drv.points; int i = Mathf.Clamp((int)((0.3f + 0.4f * k / (float)n) * (pts.Count - 1)), 0, pts.Count - 2);
-                        var dir = pts[i + 1] - pts[i]; dir.y = 0f; dir.Normalize();
+                        // spread along the middle of the route by distance (a street of two points once stacked them all up)
+                        var pts = drv.points; float total = 0f; for (int i = 1; i < pts.Count; i++) total += Vector3.Distance(pts[i - 1], pts[i]);
+                        float want = total * (0.5f + 0.08f * ((k / 2) - (n / 4f))), run = 0f; Vector3 pa = pts[0], pb = pts[1];
+                        for (int i = 1; i < pts.Count; i++) { float L = Vector3.Distance(pts[i - 1], pts[i]); if (run + L >= want || i == pts.Count - 1) { pa = Vector3.Lerp(pts[i - 1], pts[i], L > 0.01f ? Mathf.Clamp01((want - run) / L) : 0f); pb = pts[i]; break; } run += L; }
+                        var dir = pb - pa; if (dir.sqrMagnitude < 0.01f) dir = pts[pts.Count - 1] - pts[0]; dir.y = 0f; dir.Normalize();
                         side = Vector3.Cross(Vector3.up, dir) * (k % 2 == 0 ? 1f : -1f);
-                        at = Vector3.Lerp(pts[i], pts[i + 1], 0.5f) + side * (Lane + 2.4f);
-                        at.y = Mathf.Max(pts[i].y, world.HeightAt(new Vec2(at.x, at.z)));
+                        at = pa + side * (Lane + 2.4f) + dir * ((k % 2) * 1.3f);
+                        at.y = Mathf.Max(pa.y, world.HeightAt(new Vec2(at.x, at.z)));
                     }
                     else
                     {
@@ -536,6 +567,7 @@ namespace Evolution.Game
                             if (cv != null) cv.PlayExtra(go, near ? (c % 3 == 1 ? "Idle_Talking_Loop" : "Idle_Loop") : "Walk_Loop", ph);
                             var ec = go.GetComponent<ExtraClip>(); if (ec != null) ec.clip = near ? "Idle_Loop" : "Walk_Loop";
                             crowd[c] = (go, home, side, watching, ph);
+                            if (near) { var lk = focus - go.transform.position; lk.y = 0f; if (lk.sqrMagnitude > 0.01f) go.transform.rotation = Quaternion.LookRotation(lk); }      // they turn at once
                         }
                         Vector3 look;
                         if (watching) look = focus - go.transform.position;
