@@ -23,6 +23,7 @@ namespace Evolution.Game
             if (cv == null) return null;
             var h = new GameObject(kind).transform; h.SetParent(tr, false); h.localPosition = local; h.localRotation = Quaternion.Euler(0, yaw, 0);
             var b = cv.MakeBeast(h, kind, scale, tint); if (b != null) b.Keep(clip, 1f);
+            if (local.y < 0.15f) { bool big = kind == "horse" || kind == "cow" || kind == "bull" || kind == "stag" || kind == "alpaca"; ContactShadow(h, (big ? 1.1f : 0.6f) * scale, (big ? 2.6f : 1.1f) * scale); }
             return b;
         }
 

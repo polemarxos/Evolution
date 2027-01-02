@@ -831,6 +831,21 @@ namespace Evolution.Game
                     case "H11":      // the hens clucking
                         if (beastTimer <= 0f) { beastTimer = Random.Range(1.5f, 3f); PlaySynth(SfxSynth.Coo(Random.Range(0, 3)), v.look, 0.3f, 1.7f, 40f); RoundTwentyFour++; }
                         break;
+                    case "G2":      // the ferry's horn as it comes in
+                        if (beastTimer <= 0f) { beastTimer = Random.Range(18f, 30f); PlaySynth(SfxSynth.ShipHorn(), v.look + Vector3.up * 8f, 0.45f, 0.9f, 500f); RoundTwentyFour++; }
+                        break;
+                    case "G3":      // music at the beach bar
+                        if (musicTimer <= 0f) { musicTimer = 3f; PlaySynth(SfxSynth.Tune(4, Random.Range(0, 3)), v.look, 0.3f, 1.1f, 80f); RoundTwentyFour++; }
+                        break;
+                    case "G4":      // children and splashes
+                        if (workTimer24 <= 0f) { workTimer24 = Random.Range(1.5f, 3f); PlaySynth(Random.value < 0.5f ? SfxSynth.Plip(Random.Range(0, 3)) : SfxSynth.Playground(), v.look, 0.35f, Random.value < 0.5f ? 0.5f : 1.45f, 70f); RoundTwentyFour++; }
+                        break;
+                    case "G6": case "G7":      // the cleaver, the grinding wheel
+                        if (workTimer24 <= 0f) { workTimer24 = k == "G6" ? 0.9f : 1.2f; PlaySynth(k == "G6" ? SfxSynth.Chop(Random.Range(0, 3)) : SfxSynth.Scrape(Random.Range(0, 3)), v.look, 0.3f, k == "G6" ? 1f : 2.2f, 45f); RoundTwentyFour++; }
+                        break;
+                    case "G10": case "G12":      // coughs on sick days
+                        if (beastTimer <= 0f) { beastTimer = Random.Range(4f, 8f); PlaySynth(SfxSynth.Cough(Random.Range(0, 3)), v.look, 0.3f, k == "G12" ? 1.4f : 1f, 30f); RoundTwentyFour++; }
+                        break;
                     case "H12":      // a dog at the vet's
                         if (beastTimer <= 0f) { beastTimer = Random.Range(5f, 9f); PlaySynth(SfxSynth.Bark(Random.Range(0, 3)), v.look, 0.25f, 1.1f, 50f); RoundTwentyFour++; }
                         break;
@@ -878,6 +893,13 @@ namespace Evolution.Game
             ["H4"] = new[] { ("Χρόνια πολλά!", "xronia pola", 0), ("Γύρνα τη σούβλα!", "girna ti suvla", 0) },
             ["H5"] = new[] { ("Ψηλά, ψηλά!", "psila psila", 2), ("Άσε κι άλλο σπάγκο!", "ase ki alo spago", 0) },
             ["H10"] = new[] { ("Παλιατζής! Παλιά πράγματα αγοράζω!", "paliatzis palia pragmata agorazo", 0) },
+            ["G3"] = new[] { ("Ένα φραπέ, παρακαλώ!", "ena frape parakalo", 1), ("Φέρε κι άλλη ομπρέλα!", "fere ki ali obrela", 0) },
+            ["G4"] = new[] { ("Βουτιά!", "vutia", 2), ("Κοίτα με, μαμά!", "kita me mama", 2) },
+            ["G5"] = new[] { ("Ντομάτες, φρέσκες ντομάτες!", "domates freskes domates", 0), ("Δυο κιλά, παρακαλώ.", "dio kila parakalo", 1) },
+            ["G7"] = new[] { ("Ακονίζω μαχαίρια, ψαλίδια!", "akonizo maxeria psalidia", 0) },
+            ["G8"] = new[] { ("Κουλούρια, ζεστά κουλούρια!", "kuluria zesta kuluria", 0) },
+            ["G11"] = new[] { ("Κάτι για τον βήχα;", "kati gia ton vixa", 1), ("Περαστικά!", "perastika", 0) },
+            ["G12"] = new[] { ("Πού πονάει;", "pu ponai", 0), ("Πιες τη σουπίτσα σου.", "pies ti supitsa su", 1) },
         };
         float voiceTimer;
         public static int TownSaid; public static string LastLine; public static float LastLineAt = -99f;
@@ -896,7 +918,7 @@ namespace Evolution.Game
             if (best == null) { voiceTimer = 1f; return; }
             var lines = townLines[best.name.Substring(0, best.name.IndexOf(' '))];
             var l = lines[Random.Range(0, lines.Length)];
-            PlaySynth(VoiceSynth.Phrase(l.sound, l.voice, Random.Range(0, 5)), best.look, 0.55f, 1f, 45f);
+            PlaySynth(VoiceSynth.Say(l.sound, l.voice, Random.Range(0, 5), l.greek.EndsWith(";") || l.greek.EndsWith("?"), l.greek.EndsWith("!")), best.look, 0.6f, 1f, 45f);
             LastLine = l.greek; LastLineAt = Time.unscaledTime; TownSaid++;
             voiceTimer = Random.Range(5f, 9f);
         }
@@ -975,6 +997,8 @@ namespace Evolution.Game
     {
         const int Rate = 22050;
         static readonly Dictionary<string, AudioClip> cache = new Dictionary<string, AudioClip>();
+        /// <summary>The round twenty-five speech engine for single words too (the old buzzing one stays as a fallback).</summary>
+        public static bool UseEngine = true;
 
         struct Res
         {
@@ -991,20 +1015,16 @@ namespace Evolution.Game
 
         /// <summary>Round twenty: a short spoken line, word after word with little breaths between, the last word
         /// falling. The words are written in Latin letters the way they sound (Greek "na zisete" for "Να ζήσετε").</summary>
-        public static AudioClip Phrase(string line, int voice, int variant)
+        public static AudioClip Phrase(string line, int voice, int variant) => Say(line, voice, variant, false, false);
+
+        /// <summary>Round twenty-five: a whole line spoken as one breath by the formant synthesizer (`VoiceEngine`):
+        /// gliding sounds, stress on each word, the voice falling, or rising at a question, livelier when exclaimed.</summary>
+        public static AudioClip Say(string line, int voice, int variant, bool question, bool exclaim)
         {
-            string key = "phrase|" + line + voice + variant;
+            string key = "say|" + line + voice + variant + question + exclaim;
             if (cache.TryGetValue(key, out var clip)) return clip;
-            var all = new List<float>();
-            foreach (var w in line.Split(' '))
-            {
-                if (w.Length == 0) continue;
-                var c = Word(w, voice, variant); var d = new float[c.samples]; c.GetData(d, 0);
-                all.AddRange(d);
-                for (int i = 0; i < Rate * 0.03f; i++) all.Add(0f);
-            }
-            if (all.Count == 0) all.Add(0f);
-            clip = AudioClip.Create("Phrase_" + line, all.Count, 1, Rate, false); clip.SetData(all.ToArray(), 0);
+            var data = VoiceEngine.Speak(line, voice, variant, question, exclaim);
+            clip = AudioClip.Create("Say_" + line, data.Length, 1, VoiceEngine.Rate, false); clip.SetData(data, 0);
             cache[key] = clip; return clip;
         }
 
@@ -1013,6 +1033,12 @@ namespace Evolution.Game
         {
             string key = word + voice + variant;
             if (cache.TryGetValue(key, out var clip)) return clip;
+            if (UseEngine)
+            {
+                var d = VoiceEngine.Speak(word, voice, variant, false, false);
+                clip = AudioClip.Create("Word_" + word, d.Length, 1, VoiceEngine.Rate, false); clip.SetData(d, 0);
+                cache[key] = clip; return clip;
+            }
             var buf = new List<float>(Rate);
             var rnd = new System.Random(word.GetHashCode() ^ variant);
             float f0 = (voice == 0 ? 115f : voice == 1 ? 205f : 290f) * (0.94f + variant * 0.03f);

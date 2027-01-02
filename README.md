@@ -383,6 +383,17 @@ drainpipes pour and the gutters run. There's a calendar window with what's comin
 event and the days run on quickly until it starts. The newer scenes make their own sounds (music at the feasts, the
 carols, sheep bells, gulls, firecrackers, the mixer, hens) and say a few more things in Greek.
 
+Summer by the sea: sponge divers going over the side of a caique (a naked diver with a stone in the old days, a
+copper helmet and a hand pump later), the ferry backing into the harbour and dropping its ramp, sunbeds and a beach
+bar, kids running down the jetty and jumping in. On the street there's the grocer's crates of fruit under the
+awning, the butcher bringing his cleaver down, the knife grinder pedalling his wheel in a spray of sparks, the
+koulouri seller in the morning, the florist's buckets. And sick days: cupping glasses on a man's back by the old
+herb woman, the pharmacy with its blinking green cross, a child in bed with the flu and a bowl of soup. The voices
+are new: each line is now spoken as one breath by a small speech synthesizer written for the game, with the stress
+on the right syllable, the voice falling at the end and rising at a question. People who are talking turn to face
+each other and move their hands and heads while they talk, everyone has a soft shadow under their feet, and on wet
+nights the lights of the town stretch across the roads.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.

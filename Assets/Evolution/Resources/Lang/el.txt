@@ -2915,3 +2915,15 @@ the trade fair	η εμποροπανήγυρη
 the flock coming down from the mountain	το κοπάδι κατεβαίνει από το βουνό
 the Christmas market opens	ανοίγει η χριστουγεννιάτικη αγορά
 market day	μέρα λαϊκής
+the sponge divers' boat	το καΐκι των σφουγγαράδων
+the ferry coming in	το πλοίο δένει στο λιμάνι
+sunbeds and the beach bar	ξαπλώστρες και το μπιτς μπαρ
+children jumping off the jetty	παιδιά βουτάνε από την προβλήτα
+the grocer's crates on the pavement	τα τελάρα του μανάβη στο πεζοδρόμιο
+the butcher's shop	το χασάπικο
+the knife grinder on his bicycle	ο ακονιστής με το ποδήλατό του
+the koulouri seller in the morning	ο κουλουράς το πρωί
+the florist's buckets	οι κουβάδες του ανθοπώλη
+cupping glasses and the herb woman	βεντούζες και η πρακτική γιάτρισσα
+the pharmacy with its green cross	το φαρμακείο με τον πράσινο σταυρό
+a child in bed with the flu	ένα παιδί στο κρεβάτι με γρίπη

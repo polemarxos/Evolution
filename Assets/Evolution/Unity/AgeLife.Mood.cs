@@ -61,7 +61,12 @@ namespace Evolution.Game
                 bool rainy = ForceRain || world.raining;
                 if (rainy && (moodRain == null || (camNow - rainAt).sqrMagnitude > 120f * 120f)) { if (moodRain != null) Destroy(moodRain); BuildRain(camNow); }
                 if (moodRain != null) moodRain.SetActive(rainy);
+                // round twenty-five: on a wet night the lit windows, lamps and neon stretch out as reflections on the roads
+                bool shine = ForceShine || ((h > 19.8f || h < 5.8f) && (world.wet > 0.3f || world.raining));
+                if (shine && (moodShine == null || (camNow - shineAt).sqrMagnitude > 90f * 90f)) { if (moodShine != null) Destroy(moodShine); BuildShine(camNow); }
+                if (moodShine != null) moodShine.SetActive(shine);
             }
+            if (moodShine != null && moodShine.activeSelf) ShineTick(Time.unscaledDeltaTime);
             if (moodWind != null && moodWind.activeSelf) WindTick(Time.unscaledDeltaTime);
             if (moodGold != null && moodGold.activeSelf) goldTick?.Invoke(Time.unscaledDeltaTime);
             // the mirage quivers: the sheets of "water" grow and shrink a little, out of step
@@ -121,6 +126,43 @@ namespace Evolution.Game
                 if (rings.Count < 40) rings.Add(P(moodPuddles.transform, PrimitiveType.Cylinder, ring, moodPuddles.transform.InverseTransformPoint(at + Vector3.up * 0.005f), new Vector3(0.2f, 0.002f, 0.2f), default, false).transform);
             }
             MoodWet++;
+        }
+
+        GameObject moodShine; Vector3 shineAt; public static bool ForceShine; public static int MoodShine;
+        readonly List<Transform> shines = new List<Transform>();
+
+        void BuildShine(Vector3 camNow)
+        {
+            moodShine = new GameObject("Wet night reflections"); moodShine.transform.SetParent(moodRoot.transform, false); shineAt = camNow; shines.Clear();
+            var rr = new System.Random(tribe.id * 41 + 9);
+            Color[] warm = { new Color(1f, 0.78f, 0.45f), new Color(1f, 0.88f, 0.65f), new Color(0.95f, 0.7f, 0.4f) };
+            Color[] neon = { new Color(1f, 0.3f, 0.75f), new Color(0.3f, 0.8f, 1f), new Color(1f, 0.45f, 0.2f) };
+            foreach (var q in NearStreet(9f, 34, 7))
+            {
+                float g = Mathf.Max(q.y, world.HeightAt(new Vec2(q.x, q.z)));
+                for (int k = 0; k < 2; k++)
+                {
+                    bool n = era >= 7 && rr.NextDouble() < 0.3;
+                    var c = n ? neon[rr.Next(neon.Length)] : warm[rr.Next(warm.Length)];
+                    float side = (k == 0 ? -1f : 1f) * roadW * (0.2f + (float)rr.NextDouble() * 0.2f);
+                    var at = new Vector3(q.x + side * 0.7f, g + 0.07f, q.z + side * 0.7f);
+                    var st = P(moodShine.transform, PrimitiveType.Cube, GlowMat(c, n ? 0.55f : 0.4f), moodShine.transform.InverseTransformPoint(at), new Vector3(0.5f + (float)rr.NextDouble() * 0.4f, 0.004f, 5f + (float)rr.NextDouble() * 4f), default, false);
+                    shines.Add(st.transform);
+                }
+            }
+            MoodShine++;
+        }
+
+        void ShineTick(float dt)
+        {
+            var cam = Camera.main; if (cam == null) return; var cp = cam.transform.position; float t = Time.unscaledTime;
+            for (int i = 0; i < shines.Count; i++)
+            {
+                var s = shines[i]; if (s == null) continue;
+                // reflections stretch towards whoever looks at them, and shiver as the rain hits the water
+                var d = cp - s.position; d.y = 0f; if (d.sqrMagnitude > 0.01f) s.rotation = Quaternion.LookRotation(d.normalized);
+                var sc = s.localScale; sc.x = Mathf.Abs(sc.x) * (0.9f + 0.1f * Mathf.Sin(t * 9f + i * 1.3f)); s.localScale = sc;
+            }
         }
 
         GameObject moodRain; Vector3 rainAt; public static bool ForceRain; public static int MoodRain, Sheltering, Hurrying;

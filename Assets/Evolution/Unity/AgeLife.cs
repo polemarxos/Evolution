@@ -150,7 +150,7 @@ namespace Evolution.Game
             if (pending == null) return;
             for (int i = 0; i < n; i++)
             {
-                if (!pending.MoveNext()) { pending = null; Building = false; Built = vigs.Count; try { AddOnlookers(); } catch (Exception e) { Debug.LogWarning($"AgeLife onlookers: {e.Message}"); } DressForWeather(); return; }
+                if (!pending.MoveNext()) { pending = null; Building = false; Built = vigs.Count; try { AddOnlookers(); } catch (Exception e) { Debug.LogWarning($"AgeLife onlookers: {e.Message}"); } try { Conversations(); } catch (Exception e) { Debug.LogWarning($"AgeLife talk: {e.Message}"); } DressForWeather(); return; }
                 try { pending.Current(); }
                 catch (Exception e) { Debug.LogWarning($"AgeLife {vigs.Count}: {e.Message}"); }
             }
@@ -186,6 +186,7 @@ namespace Evolution.Game
             foreach (var b in Round22Builders()) yield return b;
             foreach (var b in Round23Builders()) yield return b;
             foreach (var b in Round24Builders()) yield return b;
+            foreach (var b in Round25Builders()) yield return b;
             foreach (var b in ModernBuilders()) yield return b;
             foreach (var b in SkyBuilders()) yield return b;
         }
@@ -355,6 +356,7 @@ namespace Evolution.Game
             float ph = (float)rnd.NextDouble();
             cv.PlayExtra(go, clip, ph);
             var ec = go.AddComponent<ExtraClip>(); ec.clip = clip; ec.phase = ph; ec.child = child;
+            if (local.y < 0.15f) ContactShadow(go.transform, child ? 0.6f : 0.85f);      // round twenty-five: standing on the ground, not floating over it
             return go;
         }
         /// <summary>For the town weather: a person of this town's age added to a scene.</summary>
