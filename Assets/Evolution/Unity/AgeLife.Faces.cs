@@ -71,15 +71,12 @@ namespace Evolution.Game
                 var f = FeelingOf(v.name);
                 foreach (var ec in v.go.GetComponentsInChildren<ExtraClip>(true))
                 {
+                    // round twenty-six: the face meshes (with their shapes) go on only near the camera: on every scene person
+                    // at once they filled the test machine's memory
                     var sf = ec.GetComponent<SceneFace>();
-                    if (sf == null || (sf.mouth == null && sf.brows == null))
-                    {
-                        if (!cv.GiveFace(ec.gameObject, out var mouth, out int s0, out var brows) && brows == null) continue;
-                        if (sf == null) sf = ec.gameObject.AddComponent<SceneFace>();
-                        sf.mouth = mouth; sf.shape0 = s0; sf.brows = brows;
-                        if (!sf.preset) sf.feel = f;
-                        Faced++;
-                    }
+                    if (sf == null) { sf = ec.gameObject.AddComponent<SceneFace>(); Faced++; }
+                    sf.cv = cv;
+                    if (!sf.preset) sf.feel = f;
                     sf.talky = (ec.clip ?? "").Contains("Talking");
                     sf.child = ec.child;
                 }
@@ -101,7 +98,6 @@ namespace Evolution.Game
             SceneFace best = null; int bs = -1;
             foreach (var sf in v.go.GetComponentsInChildren<SceneFace>())
             {
-                if (sf.mouth == null) continue;
                 var sx = sf.GetComponent<ExtraSex>();
                 bool female = sx != null && sx.female;
                 int score = (voice == 2 ? (sf.child ? 4 : 0) : (!sf.child && female == (voice == 1) ? 4 : 0)) + (sf.talky ? 2 : 0) + (sf.Speaking ? -5 : 0);
@@ -116,19 +112,45 @@ namespace Evolution.Game
     {
         public SkinnedMeshRenderer mouth, brows; public int shape0 = -1;
         public Vector4 feel; public bool preset, talky, child;
+        public CreatureView cv; public static int On;
+        Mesh mouthSrc, browSrc; bool faced;
+        /// <summary>Puts the face meshes on (near the camera) or gives the plain ones back (far off).</summary>
+        void SetFaced(bool on)
+        {
+            if (on == faced) return;
+            if (on)
+            {
+                if (cv == null) return;
+                var keep = new System.Collections.Generic.Dictionary<SkinnedMeshRenderer, Mesh>();
+                foreach (var smr in GetComponentsInChildren<SkinnedMeshRenderer>(true)) keep[smr] = smr.sharedMesh;
+                if (!cv.GiveFace(gameObject, out mouth, out shape0, out brows) && brows == null) { mouth = null; brows = null; return; }
+                mouthSrc = mouth != null ? keep[mouth] : null; browSrc = brows != null ? keep[brows] : null;
+                faced = true; On++;
+            }
+            else
+            {
+                if (mouth != null && mouthSrc != null) mouth.sharedMesh = mouthSrc;
+                if (brows != null && browSrc != null) brows.sharedMesh = browSrc;
+                mouth = brows = null; shape0 = -1; faced = false; On--;
+            }
+        }
+        void OnDestroy() { if (faced) On--; }
         float[] env; float envStart; float jaw, smile, frown; Vector3 brow; int seed; bool ready;
         Transform head;
         public bool Speaking => env != null && (Time.unscaledTime - envStart) * 100f < env.Length;
         public Vector3 Mouth => head != null ? head.position + Vector3.up * 0.02f : transform.position + Vector3.up * (child ? 1.1f : 1.6f);
 
-        public void Speak(float[] envelope) { env = envelope; envStart = Time.unscaledTime; AgeLife.LipSynced++; }
+        public void Speak(float[] envelope) { SetFaced(true); env = envelope; envStart = Time.unscaledTime; if (mouth != null) AgeLife.LipSynced++; }
         static Transform Find(Transform t, string n) { if (t.name == n) return t; for (int i = 0; i < t.childCount; i++) { var r = Find(t.GetChild(i), n); if (r != null) return r; } return null; }
 
         void Update()
         {
             var cam = Camera.main; if (cam == null) return;
             if (!ready) { ready = true; seed = GetInstanceID(); head = Find(transform, "Head"); }
-            if ((cam.transform.position - transform.position).sqrMagnitude > 40f * 40f && !Speaking) return;
+            float d2 = (cam.transform.position - transform.position).sqrMagnitude;
+            if (d2 > 45f * 45f && !Speaking) { SetFaced(false); return; }
+            if (d2 < 30f * 30f) SetFaced(true);
+            if (!faced) return;
             float t = Time.unscaledTime + (seed & 255) * 0.13f;
             float target = 0f;
             // chatter: in phrases, the jaw moving quickly while a point is made

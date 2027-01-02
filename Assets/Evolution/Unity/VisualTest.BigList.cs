@@ -969,6 +969,7 @@ namespace Evolution.Game
         {
             var al = AgeLife.Instance; var g = EvolutionGame.Instance; if (al == null || g == null) yield break;
             var world = g.Sim.world;
+            bool drawNow = late && latePart == 4 && skipping; if (drawNow) DrawFor(cam, true);      // late-4 draws the older towns' newer shots
             AgeLife.ForceChimneys = true; for (int f = 0; f < 3; f++) yield return new WaitForSecondsRealtime(1f);
             Vector3 best = Vector3.zero; bool any = false;
             foreach (var kv in CityView.Chimneys) foreach (var c in kv.Value) { float d = (c - cam.transform.position).sqrMagnitude; if (!any || d < (best - cam.transform.position).sqrMagnitude) { best = c; any = true; } }
@@ -979,7 +980,7 @@ namespace Evolution.Game
                 log.AppendLine($"{tag}: chimneys smoking {AgeLife.ChimneysSmoking} built {AgeLife.MoodChimneys}"); yield return Shot(tag + "_chimney_smoke");
             }
             else log.AppendLine($"{tag}: no chimney pots in this town");
-            AgeLife.ForceChimneys = false;
+            AgeLife.ForceChimneys = false; if (drawNow) DrawFor(cam, false);
         }
 
         IEnumerator NewYearNight(EvolutionGame g, Camera cam)
@@ -1278,13 +1279,13 @@ namespace Evolution.Game
                     if (fv != null)
                     {
                         AgeLife.TestOnly = fv.name; fv.go.SetActive(true); for (int f = 0; f < 2; f++) yield return null;
-                        SceneFace face = null; foreach (var sf in fv.go.GetComponentsInChildren<SceneFace>()) if (sf.mouth != null && (face == null || sf.feel.x > face.feel.x)) face = sf;
+                        SceneFace face = null; foreach (var sf in fv.go.GetComponentsInChildren<SceneFace>()) if (face == null || sf.feel.x > face.feel.x) face = sf;
                         if (face != null)
                         {
                             var mp = face.Mouth; var fw = face.transform.forward;
                             LookAt(cam, world, mp - Vector3.up * 0.1f, mp + fw * 1.6f + face.transform.right * 0.5f + Vector3.up * 0.1f);
                             for (int f = 0; f < 3; f++) yield return new WaitForSecondsRealtime(1f);
-                            log.AppendLine($"81g: {fv.name} face feel {face.feel}"); yield return Shot("81g_faces");
+                            log.AppendLine($"81g: {fv.name} face feel {face.feel} face mesh on {face.mouth != null}, faces on now {SceneFace.On}"); yield return Shot("81g_faces");
                         }
                         var fT = fv.look + new Vector3(0.62f, 0f, 0.78f) * -Mathf.Min(fv.view * 0.7f, 8f) + Vector3.up * 2f;
                         LookAt(cam, world, fv.look, fT); for (int f = 0; f < 2; f++) yield return new WaitForSecondsRealtime(1f);

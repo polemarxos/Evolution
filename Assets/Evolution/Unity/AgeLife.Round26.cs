@@ -32,9 +32,9 @@ namespace Evolution.Game
             Paved(v, 7f); FaceFront(v); var tr = v.go.transform;
             // the mill house open at the front; the fruit pressed by age: millstones turned by a horse, then the iron
             // hydraulic press with its stack of round mats, then steel tanks and a centrifuge; oil running green-gold into a vat
-            P(tr, PrimitiveType.Cube, Stone, new Vector3(0, 0.05f, 1f), new Vector3(9f, 0.1f, 7f));
-            P(tr, PrimitiveType.Cube, era >= 7 ? Whitewash : Stone, new Vector3(0, 2f, 4.4f), new Vector3(9f, 4f, 0.3f));
-            foreach (float x in new[] { -4.4f, 4.4f }) P(tr, PrimitiveType.Cube, era >= 7 ? Whitewash : Stone, new Vector3(x, 2f, 1.2f), new Vector3(0.3f, 4f, 6.6f));
+            P(tr, PrimitiveType.Cube, PaleStone, new Vector3(0, 0.05f, 1f), new Vector3(9f, 0.1f, 7f));
+            P(tr, PrimitiveType.Cube, era >= 7 ? Whitewash : PaleStone, new Vector3(0, 2f, 4.4f), new Vector3(9f, 4f, 0.3f));
+            foreach (float x in new[] { -4.4f, 4.4f }) P(tr, PrimitiveType.Cube, era >= 7 ? Whitewash : PaleStone, new Vector3(x, 2f, 1.2f), new Vector3(0.3f, 4f, 6.6f));
             P(tr, PrimitiveType.Cube, Roof, new Vector3(0, 4.2f, 1.6f), new Vector3(9.4f, 0.3f, 7.4f));
             var oil = GlowMat(new Color(0.75f, 0.7f, 0.15f), 0.6f);
             Transform turn = null;
@@ -106,7 +106,7 @@ namespace Evolution.Game
             Paved(v, 4f); FaceFront(v); var tr = v.go.transform;
             // the stationer's window full of exercise books, pencils and satchels hanging by the door, a mother and children
             // choosing, a boy trying a satchel on
-            P(tr, PrimitiveType.Cube, Paint(new Color(0.55f, 0.35f, 0.25f), 0.5f), new Vector3(0, 1.8f, 1.8f), new Vector3(5f, 3.6f, 0.3f));
+            P(tr, PrimitiveType.Cube, Paint(new Color(0.95f, 0.8f, 0.62f), 0.4f), new Vector3(0, 1.8f, 1.8f), new Vector3(5f, 3.6f, 0.3f));
             P(tr, PrimitiveType.Cube, Paint(new Color(0.8f, 0.9f, 0.95f), 0.95f), new Vector3(-0.8f, 1.5f, 1.64f), new Vector3(2.6f, 1.8f, 0.02f), default, false);
             for (int s = 0; s < 3; s++) for (int b = 0; b < 8; b++) P(tr, PrimitiveType.Cube, Paint(Banner[(b + s * 2) % Banner.Length] * 1.2f, 0.4f), new Vector3(-1.9f + b * 0.3f, 0.9f + s * 0.5f, 1.55f), new Vector3(0.22f, 0.3f, 0.03f), default, false);
             P(tr, PrimitiveType.Cube, Wood, new Vector3(1.4f, 1.1f, 1.62f), new Vector3(1f, 2.2f, 0.05f));      // the door
@@ -198,7 +198,7 @@ namespace Evolution.Game
             var sleeper = Wood; var rail = Metal(new Color(0.45f, 0.45f, 0.48f));
             for (int s = 0; s < 26; s++) P(tr, PrimitiveType.Cube, sleeper, new Vector3(-13f + s, 0.06f, 2f), new Vector3(0.25f, 0.1f, 2.4f), default, false);
             foreach (float z in new[] { 1.3f, 2.7f }) P(tr, PrimitiveType.Cube, rail, new Vector3(0, 0.16f, z), new Vector3(26f, 0.1f, 0.08f), default, false);
-            P(tr, PrimitiveType.Cube, Paint(new Color(0.5f, 0.48f, 0.45f), 0.2f), new Vector3(0, 0.04f, 0f), new Vector3(3.6f, 0.06f, 12f), default, false);      // the lane across
+            P(tr, PrimitiveType.Cube, Paint(new Color(0.85f, 0.82f, 0.76f), 0.2f), new Vector3(0, 0.04f, 0f), new Vector3(3.6f, 0.06f, 12f), default, false);      // the lane across
             P(tr, PrimitiveType.Cube, Whitewash, new Vector3(3.6f, 1.2f, -1.4f), new Vector3(1.8f, 2.4f, 1.8f));      // the keeper's hut
             P(tr, PrimitiveType.Cube, Roof, new Vector3(3.6f, 2.5f, -1.4f), new Vector3(2.2f, 0.2f, 2.2f));
             var keeper = Person(tr, "Idle_Loop", new Vector3(2.6f, 0.05f, -1f), 270f); if (keeper != null) Dress(keeper, Cloth(new Color(0.18f, 0.2f, 0.3f)), false);

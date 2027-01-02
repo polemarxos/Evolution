@@ -456,17 +456,28 @@ namespace Evolution.Game
             var bark = StructureVisuals.Mat("rough_wood", 1f, new Color(0.45f, 0.35f, 0.28f));
             for (int c = 0; c < 2; c++)
             {
-                var at = sb.center + new Vector3((c == 0 ? -1 : 1) * (hx + 1.5f), 0, hz * 0.6f); at.y = world.HeightAt(new Vec2(at.x, at.z));
+                var at = sb.center + new Vector3((c == 0 ? -1 : 1) * (hx + 2f), 0, hz + 1.5f); at.y = world.HeightAt(new Vec2(at.x, at.z));      // round twenty-six: further back (they filled the camera)
                 var trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(trunk.GetComponent<Collider>());
                 trunk.transform.SetParent(blossom.transform, true); trunk.transform.position = at + Vector3.up * 1.2f; trunk.transform.localScale = new Vector3(0.22f, 1.2f, 0.22f);
                 trunk.GetComponent<Renderer>().sharedMaterial = bark;
-                for (int k = 0; k < 5; k++)
+                // round twenty-six: the crown as many small clumps of flowers on a few branches, not five big balls
+                for (int b = 0; b < 4; b++)
+                {
+                    var br = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(br.GetComponent<Collider>());
+                    br.transform.SetParent(blossom.transform, true); float ba = b * 1.57f + c;
+                    br.transform.position = at + new Vector3(Mathf.Cos(ba) * 0.45f, 2.6f, Mathf.Sin(ba) * 0.45f); br.transform.localScale = new Vector3(0.08f, 0.55f, 0.08f);
+                    br.transform.rotation = Quaternion.AngleAxis(40f, new Vector3(-Mathf.Sin(ba), 0f, Mathf.Cos(ba)));
+                    br.GetComponent<Renderer>().sharedMaterial = bark;
+                }
+                for (int k = 0; k < 28; k++)
                 {
                     var crown = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(crown.GetComponent<Collider>());
                     crown.transform.SetParent(blossom.transform, true);
-                    crown.transform.position = at + new Vector3(Mathf.Cos(k * 1.3f) * 0.8f, 2.8f + (k % 2) * 0.5f, Mathf.Sin(k * 1.3f) * 0.8f);
-                    crown.transform.localScale = Vector3.one * (1.4f - (k % 3) * 0.2f);
-                    crown.GetComponent<Renderer>().sharedMaterial = k % 3 == 2 ? white : pink;
+                    float a = (float)rnd.NextDouble() * Mathf.PI * 2f, rad = 0.3f + (float)rnd.NextDouble() * 1.1f;
+                    crown.transform.position = at + new Vector3(Mathf.Cos(a) * rad, 2.7f + (float)rnd.NextDouble() * 1.2f - rad * 0.3f, Mathf.Sin(a) * rad);
+                    float sc = 0.32f + (float)rnd.NextDouble() * 0.3f;
+                    crown.transform.localScale = new Vector3(sc, sc * 0.8f, sc);
+                    var cr = crown.GetComponent<Renderer>(); cr.sharedMaterial = k % 4 == 3 ? white : pink; cr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
                 for (int k = 0; k < 18; k++)
                 {
