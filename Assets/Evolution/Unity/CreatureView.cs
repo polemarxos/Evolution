@@ -122,6 +122,7 @@ namespace Evolution.Game
             float girth = 0.92f + (float)rnd.NextDouble() * 0.2f;      // slighter and stouter builds
             rig.model.localScale = new Vector3(rig.scale * girth, rig.scale, rig.scale * girth);
             rig.Play("Walk_Loop", 1f, 0f, (float)rnd.NextDouble());
+            rig.root.AddComponent<ExtraSex>().female = female;      // round twenty-six: so a woman's line is spoken by a woman
             extras.Add(rig);
             Accessorise(rig, era, female, rnd);
             return rig.root;
@@ -1266,6 +1267,69 @@ namespace Evolution.Game
             m.AddBlendShapeFrame("angry", 100f, angry, null, null);
             brows.sharedMesh = m;
             b.browShapes = true;
+        }
+
+        // ---- round twenty-six: faces for the people in the scenes (passers-by bodies)
+        static readonly Dictionary<Mesh, Mesh> extraBrows = new Dictionary<Mesh, Mesh>();
+        public static int FacesGiven;
+        /// <summary>Gives a scene person (a passer-by body) the same mouth shapes as the simulated people (shared per body
+        /// model) and brows that can lift, tilt and knit. False when no simulated body of that model has been built yet.</summary>
+        public bool GiveFace(GameObject extra, out SkinnedMeshRenderer mouth, out int shape0, out SkinnedMeshRenderer brows)
+        {
+            mouth = null; shape0 = -1; brows = null;
+            if (extra == null) return false;
+            foreach (var smr in extra.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var src = smr.sharedMesh; if (src == null) continue;
+                if (smr.name.StartsWith("Eyebrows"))
+                {
+                    if (!extraBrows.TryGetValue(src, out var bm))
+                    {
+                        bm = null;
+                        try { bm = BrowMesh(smr, extra.transform.right); } catch (System.Exception) { }
+                        extraBrows[src] = bm;
+                    }
+                    if (bm != null) { smr.sharedMesh = bm; brows = smr; }
+                    continue;
+                }
+                if (mouthMeshes.TryGetValue(src, out var mm) && (mouth == null || src.vertexCount > mouth.sharedMesh.vertexCount)) { smr.sharedMesh = mm; mouth = smr; shape0 = mouthShape0[src]; }
+                else if (mouthShape0.TryGetValue(src, out _) == false && MouthFor(src, out var done, out int first)) { smr.sharedMesh = done; mouth = smr; shape0 = first; }
+            }
+            if (mouth != null || brows != null) FacesGiven++;
+            return mouth != null;
+        }
+        /// <summary>A source mesh already swapped for its mouth mesh (the body was made after the swap).</summary>
+        static bool MouthFor(Mesh m, out Mesh done, out int first)
+        {
+            done = null; first = -1;
+            foreach (var kv in mouthMeshes) if (kv.Value == m) { done = m; first = mouthShape0[kv.Key]; return true; }
+            return false;
+        }
+        /// <summary>The brow shapes (raise, sad, angry) for a brows mesh, in its own mesh space.</summary>
+        static Mesh BrowMesh(SkinnedMeshRenderer brows, Vector3 modelRight)
+        {
+            var src = brows.sharedMesh;
+            if (src == null || src.blendShapeCount > 0 || !src.isReadable || brows.bones == null || brows.bones.Length == 0) return null;
+            var m = Instantiate(src); m.name = src.name + "_face";
+            var verts = m.vertices; if (verts.Length == 0 || verts.Length != m.vertexCount) return null;
+            var bw = m.boneWeights; var bind = m.bindposes;
+            int bone = bw.Length > 0 ? bw[0].boneIndex0 : 0;
+            if (bone >= brows.bones.Length || brows.bones[bone] == null) return null;
+            var toMesh = bind[bone].inverse * brows.bones[bone].worldToLocalMatrix;
+            Vector3 mUp = toMesh.MultiplyVector(Vector3.up * 0.0045f);
+            Vector3 mRight = toMesh.MultiplyVector(modelRight).normalized;
+            float cx = 0f; foreach (var v in verts) cx += Vector3.Dot(v, mRight); cx /= Mathf.Max(1, verts.Length);
+            float span = 0.0001f; foreach (var v in verts) span = Mathf.Max(span, Mathf.Abs(Vector3.Dot(v, mRight) - cx));
+            var raise = new Vector3[verts.Length]; var sad = new Vector3[verts.Length]; var angry = new Vector3[verts.Length];
+            for (int i = 0; i < verts.Length; i++)
+            {
+                float inner = 1f - Mathf.Clamp01(Mathf.Abs(Vector3.Dot(verts[i], mRight) - cx) / span);
+                raise[i] = mUp; sad[i] = mUp * (inner * 1.1f - (1f - inner) * 0.3f); angry[i] = mUp * (-inner * 1.2f + (1f - inner) * 0.25f);
+            }
+            m.AddBlendShapeFrame("raise", 100f, raise, null, null);
+            m.AddBlendShapeFrame("sad", 100f, sad, null, null);
+            m.AddBlendShapeFrame("angry", 100f, angry, null, null);
+            return m;
         }
 
         // ---- the mouth: shapes added once per body model (male, female) to the head of the body mesh
@@ -3457,4 +3521,10 @@ namespace Evolution.Game
             cv?.HoldExtra(gameObject, clip);
         }
     }
+}
+
+namespace Evolution.Game
+{
+    /// <summary>Round twenty-six: whether a passer-by body is a woman (a woman's line is spoken by a woman).</summary>
+    public class ExtraSex : MonoBehaviour { public bool female; }
 }

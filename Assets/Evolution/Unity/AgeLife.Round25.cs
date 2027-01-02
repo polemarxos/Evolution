@@ -58,7 +58,7 @@ namespace Evolution.Game
 
         void Ferry()
         {
-            if (!In(5, 10) || !CoastAny(out var shore, out var dir, -180f, 540f, -980f)) return;
+            if (!In(5, 10) || !CoastFree(out var shore, out var dir, 34f, -180f, 540f, -980f)) return;
             var v = V("G2 the ferry coming in", 5, 10, () => (H > 7f && H < 21f) || TestAll, G(shore), 700f); if (v == null || Crowded(v, 34f)) return;
             var tr = v.go.transform; tr.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y));
             float sea = Sea - v.at.y;
@@ -128,7 +128,7 @@ namespace Evolution.Game
 
         void JettyJumps()
         {
-            if (!In(4, 10) || !CoastAny(out var shore, out var dir, -420f, 720f, -1200f)) return;
+            if (!In(4, 10) || !CoastFree(out var shore, out var dir, 24f, -420f, 720f, -1200f)) return;
             var v = V("G4 children jumping off the jetty", 4, 10, () => (SeaSummer && Day && Dry) || TestAll, G(shore), 500f); if (v == null || Crowded(v, 24f)) return;
             var tr = v.go.transform; tr.rotation = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y));
             float sea = Sea - v.at.y;

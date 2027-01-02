@@ -65,7 +65,9 @@ namespace Evolution.Game
                 bool shine = ForceShine || ((h > 19.8f || h < 5.8f) && (world.wet > 0.3f || world.raining));
                 if (shine && (moodShine == null || (camNow - shineAt).sqrMagnitude > 90f * 90f)) { if (moodShine != null) Destroy(moodShine); BuildShine(camNow); }
                 if (moodShine != null) moodShine.SetActive(shine);
+                SkyMoods(camNow);      // round twenty-six: sunbeams after rain, smoking chimneys on cold days
             }
+            BeamsTick();
             if (moodShine != null && moodShine.activeSelf) ShineTick(Time.unscaledDeltaTime);
             if (moodWind != null && moodWind.activeSelf) WindTick(Time.unscaledDeltaTime);
             if (moodGold != null && moodGold.activeSelf) goldTick?.Invoke(Time.unscaledDeltaTime);

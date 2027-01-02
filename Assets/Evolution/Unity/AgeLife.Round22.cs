@@ -38,6 +38,21 @@ namespace Evolution.Game
             foreach (var sd in sides) if (CoastSpot(sd, out shore, out dir) && world.HeightAt(shore) < Sea + 4f) return true;
             return false;
         }
+        /// <summary>Round twenty-six: like CoastAny, but only a stretch of shore no other scene stands on (the ferry and the
+        /// jetty found their shore taken in the industry test town and gave up); tries a few more sides too.</summary>
+        bool CoastFree(out Vec2 shore, out Vec2 dir, float room, params float[] sides)
+        {
+            shore = default; dir = default; float rr = room * 0.6f;
+            var all = new List<float>(sides); foreach (var sd in sides) { all.Add(sd + 137f); all.Add(-sd * 0.7f); }
+            foreach (var sd in all)
+            {
+                if (!CoastSpot(sd, out shore, out dir) || world.HeightAt(shore) >= Sea + 4f) continue;
+                bool taken = false;
+                foreach (var o in vigs) if (o != null && (new Vector2(o.at.x - shore.x, o.at.z - shore.y)).sqrMagnitude < rr * rr) { taken = true; break; }
+                if (!taken) return true;
+            }
+            return false;
+        }
         /// <summary>Clears the trees off the line from the land to a sea scene, and says to look at it from there.</summary>
         void SeaView(Vig v)
         {

@@ -21,6 +21,8 @@ namespace Evolution.Game
         public static CityView Instance { get; private set; }
         /// <summary>Smoke over the town nearest the camera (0-1), for the fog.</summary>
         public static float Smog;
+        /// <summary>Round twenty-six: the tops of the chimney pots of each town (by tribe id), for the winter smoke.</summary>
+        public static readonly Dictionary<int, List<Vector3>> Chimneys = new Dictionary<int, List<Vector3>>();
         /// <summary>0 by day, 1 by night (lamps, windows, car lights).</summary>
         public static float NightNow;
         /// <summary>Where each town's middle is (for cameras and tests).</summary>
@@ -655,6 +657,7 @@ namespace Evolution.Game
             var root = new GameObject("City " + t.name); root.transform.SetParent(transform, false);
             var rnd = new System.Random(t.id * 131 + 7);
             var centre = sim.TownCentre(t); centres[t.id] = centre;
+            var chim = new List<Vector3>(); Chimneys[t.id] = chim;      // round twenty-six: where the chimney pots are (winter smoke)
             Era era = t.era;
             const float cell = 28f;
             float foot = era <= Era.EnginesAndWires ? 18f : 19f;
@@ -752,6 +755,7 @@ namespace Evolution.Game
                         b.Box(bc, pw - 0.2f, d, fl * storey + 3f, 0f, storey, oldRoofs[(int)((c.x * 7f + c.y * 13f + k * 5f) % 3f + 3f) % 3]);
                         // chimney pots
                         roof.Box(bc + new Vector3(pw * 0.25f, fl * storey + 3f, d * 0.3f), 0.8f, 1.6f, 1.6f, 0f, storey, null);
+                        chim.Add(bc + new Vector3(pw * 0.25f, fl * storey + 3f + 1.7f, d * 0.3f));
                     }
                 }
                 else

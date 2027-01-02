@@ -394,6 +394,19 @@ on the right syllable, the voice falling at the end and rising at a question. Pe
 each other and move their hands and heads while they talk, everyone has a soft shadow under their feet, and on wet
 nights the lights of the town stretch across the roads.
 
+Autumn: the olive mill in the olive weeks (a horse turning the millstones, then an iron press with its stack of mats,
+then steel tanks), green oil running into the vat and people waiting with their sacks; a man roasting chestnuts on
+the corner, buying exercise books and a new satchel before school starts, the must boiling in the copper for
+moustalevria. On the roads and the railway: men breaking stones by the road while a steam roller goes up and down,
+the level crossing with its barriers coming down for the train, the signalman pulling a lever and the signal arm
+dropping, the tram depot with a fitter under a tram, fresh asphalt being raked and rolled. Every fourth autumn there's
+an election: posters going up and getting torn, a rally under a balcony with the crowd cheering, the queue to vote in
+the school, and the count by lamplight with one side cheering and the other standing there with their arms folded.
+People in the scenes now show it on their faces (smiles at a wedding, sad at a funeral, mouths open at a first car),
+their lips move when they say their lines, and nobody stands with their feet in the ground any more. Some days the
+cloud breaks up and its shadows drift over the land, there are sunbeams in the streets after rain, and the chimneys of
+the older towns smoke when it's cold.
+
 Other stuff that's in there: tribes splitting off with their own language, trade and marriages between
 neighbours, alliances, raids, friendships and grudges, laws and exile, disease and healers, weather (fog banks, gales,
 blizzards, thunderstorms with real bolts, rainbows, northern lights on clear winter nights), floods, rockfalls, a volcano, wildfires, bears, wolves, boar, goats, eagles.

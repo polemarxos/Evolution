@@ -150,7 +150,7 @@ namespace Evolution.Game
             if (pending == null) return;
             for (int i = 0; i < n; i++)
             {
-                if (!pending.MoveNext()) { pending = null; Building = false; Built = vigs.Count; try { AddOnlookers(); } catch (Exception e) { Debug.LogWarning($"AgeLife onlookers: {e.Message}"); } try { Conversations(); } catch (Exception e) { Debug.LogWarning($"AgeLife talk: {e.Message}"); } DressForWeather(); return; }
+                if (!pending.MoveNext()) { pending = null; Building = false; Built = vigs.Count; try { AddOnlookers(); } catch (Exception e) { Debug.LogWarning($"AgeLife onlookers: {e.Message}"); } try { Conversations(); } catch (Exception e) { Debug.LogWarning($"AgeLife talk: {e.Message}"); } try { Grounding(); } catch (Exception e) { Debug.LogWarning($"AgeLife grounding: {e.Message}"); } try { Feelings(); } catch (Exception e) { Debug.LogWarning($"AgeLife faces: {e.Message}"); } DressForWeather(); return; }
                 try { pending.Current(); }
                 catch (Exception e) { Debug.LogWarning($"AgeLife {vigs.Count}: {e.Message}"); }
             }
@@ -187,6 +187,7 @@ namespace Evolution.Game
             foreach (var b in Round23Builders()) yield return b;
             foreach (var b in Round24Builders()) yield return b;
             foreach (var b in Round25Builders()) yield return b;
+            foreach (var b in Round26Builders()) yield return b;
             foreach (var b in ModernBuilders()) yield return b;
             foreach (var b in SkyBuilders()) yield return b;
         }

@@ -1099,7 +1099,8 @@ namespace Evolution.Game
             }
             sun.intensity *= 1f - eclipse * 0.92f;
             UpdateMoon(day, cloud);
-            SkyMaterial.SetFloat("_Cloud", 0.3f + cloud * 0.9f);
+            UpdateClouds(day, cloud);      // round twenty-six: broken cloud and its shadows, sunbeams after rain
+            SkyMaterial.SetFloat("_Cloud", 0.3f + cloud * 0.9f + Broken * 0.35f);
             SkyMaterial.SetFloat("_CloudDark", cloud);
             SkyMaterial.SetColor("_CloudLight", Color.Lerp(new Color(0.08f, 0.09f, 0.12f), Color.Lerp(Color.white, new Color(1f, 0.7f, 0.5f), dusk * 0.8f), day));
             SkyMaterial.SetFloat("_Ash", world.ash);
@@ -1207,6 +1208,7 @@ namespace Evolution.Game
                 fx.fogBase = World.SeaLevel + 4f;
                 fx.warmth = dusk * 0.9f - sSnow * 0.4f - (1f - day) * 0.6f;
                 fx.exposure = Mathf.Lerp(2.3f, 1.45f, day);
+                fx.shafts = 0.9f + Beams * 1.6f; fx.fogDensity += Beams * 0.0004f;      // moist air after rain: the sun's rays show
                 fx.saturation = Mathf.Lerp(0.8f, 1.03f, day) - cloud * 0.1f;
             }
 

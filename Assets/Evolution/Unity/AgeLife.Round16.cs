@@ -22,7 +22,7 @@ namespace Evolution.Game
         {
             foreach (var v in vigs)
             {
-                if (v?.go == null || v.name.Length < 2 || "RSTUVWXYZQPONMLKJIHG".IndexOf(v.name[0]) < 0 || !char.IsDigit(v.name[1])) continue;
+                if (v?.go == null || v.name.Length < 2 || "RSTUVWXYZQPONMLKJIHGF".IndexOf(v.name[0]) < 0 || !char.IsDigit(v.name[1])) continue;
                 if (v.go.GetComponent<TownWeather>() == null) v.go.AddComponent<TownWeather>().Init(world, Roof, era);
             }
         }

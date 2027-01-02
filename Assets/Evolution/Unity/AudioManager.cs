@@ -846,6 +846,30 @@ namespace Evolution.Game
                     case "G10": case "G12":      // coughs on sick days
                         if (beastTimer <= 0f) { beastTimer = Random.Range(4f, 8f); PlaySynth(SfxSynth.Cough(Random.Range(0, 3)), v.look, 0.3f, k == "G12" ? 1.4f : 1f, 30f); RoundTwentyFour++; }
                         break;
+                    // round twenty-six
+                    case "F1": case "F8":      // the mill horse's hooves, the depot's workshop
+                        if (beastTimer <= 0f) { beastTimer = Random.Range(3f, 6f); PlaySynth(k == "F1" && near.era <= Era.Industry ? SfxSynth.Hooves(false) : SfxSynth.Chop(Random.Range(0, 3)), v.look, 0.25f, k == "F8" ? 1.6f : 1f, 50f); RoundTwentyFour++; }
+                        break;
+                    case "F2": case "F4":      // the brazier and the fire crackling
+                        if (workTimer24 <= 0f) { workTimer24 = 1.4f; PlaySynth(SfxSynth.Knap(Random.Range(0, 3)), v.look, 0.15f, 2.6f, 30f); RoundTwentyFour++; }
+                        break;
+                    case "F5":      // stones broken with hammers, the steam roller
+                        if (workTimer24 <= 0f) { workTimer24 = 0.8f; PlaySynth(SfxSynth.Knap(Random.Range(0, 3)), v.look, 0.3f, 1.2f, 60f); RoundTwentyFour++; }
+                        if (beastTimer <= 0f && near.era >= Era.Industry) { beastTimer = 2f; PlaySynth(SfxSynth.Chuff(), v.look, 0.3f, 0.7f, 70f); }
+                        break;
+                    case "F6": case "F7":      // the crossing bell and the train going by; the signal box levers
+                        if (bangTimer <= 0f) { bangTimer = k == "F6" ? 1.1f : Random.Range(6f, 10f); PlaySynth(SfxSynth.Bell(), v.look + Vector3.up * 2f, k == "F6" ? 0.2f : 0.15f, k == "F6" ? 3f : 0.9f, 80f); RoundTwentyFour++; }
+                        if (k == "F6" && beastTimer <= 0f) { beastTimer = 2f; PlaySynth(near.era <= Era.EnginesAndWires ? SfxSynth.Chuff() : SfxSynth.Engine(true), v.look, 0.35f, 0.8f, 120f); }
+                        break;
+                    case "F9":      // the roller's engine and the rakes
+                        if (workTimer24 <= 0f) { workTimer24 = 2f; PlaySynth(SfxSynth.Engine(true), v.look, 0.3f, 0.65f, 70f); PlaySynth(SfxSynth.Scrape(Random.Range(0, 3)), v.look, 0.2f, 0.9f, 40f); RoundTwentyFour++; }
+                        break;
+                    case "F11": case "F13":      // the rally and the count: the crowd cheering
+                        if (musicTimer <= 0f) { musicTimer = Random.Range(3.5f, 6f); PlaySynth(SfxSynth.Cheer(Random.Range(0, 3)), v.look, 0.4f, Random.Range(0.95f, 1.1f), 120f); RoundTwentyFour++; }
+                        break;
+                    case "F10": case "F12":      // people talking by the posters, the queue
+                        if (musicTimer <= 0f) { musicTimer = 5.5f; PlaySynth(SfxSynth.Crowd(), v.look, 0.2f, 1f, 60f); RoundTwentyFour++; }
+                        break;
                     case "H12":      // a dog at the vet's
                         if (beastTimer <= 0f) { beastTimer = Random.Range(5f, 9f); PlaySynth(SfxSynth.Bark(Random.Range(0, 3)), v.look, 0.25f, 1.1f, 50f); RoundTwentyFour++; }
                         break;
@@ -900,6 +924,15 @@ namespace Evolution.Game
             ["G8"] = new[] { ("Κουλούρια, ζεστά κουλούρια!", "kuluria zesta kuluria", 0) },
             ["G11"] = new[] { ("Κάτι για τον βήχα;", "kati gia ton vixa", 1), ("Περαστικά!", "perastika", 0) },
             ["G12"] = new[] { ("Πού πονάει;", "pu ponai", 0), ("Πιες τη σουπίτσα σου.", "pies ti supitsa su", 1) },
+            ["F1"] = new[] { ("Πόσο λάδι βγάζει φέτος;", "poso ladi vgazi fetos", 0), ("Πράσινο, πικάντικο!", "prasino pikantiko", 0) },
+            ["F2"] = new[] { ("Ζεστά κάστανα!", "zesta kastana", 0), ("Ένα χωνάκι, παρακαλώ.", "ena xonaki parakalo", 1) },
+            ["F3"] = new[] { ("Μαμά, θέλω αυτή την τσάντα!", "mama thelo afti tin tsanta", 2), ("Τετράδια και μολύβια.", "tetradia ke molivia", 1) },
+            ["F4"] = new[] { ("Ανακάτευε, μην κολλήσει!", "anakateve min kolisi", 1), ("Μπορώ να δοκιμάσω;", "boro na dokimaso", 2) },
+            ["F5"] = new[] { ("Πέτρα πέτρα!", "petra petra", 0) },
+            ["F10"] = new[] { ("Αυτός θα βγει, λέω.", "aftos tha vgi leo", 0), ("Πάλι τα ίδια μας τάζουν.", "pali ta idia mas tazun", 1) },
+            ["F11"] = new[] { ("Συμπολίτες!", "simbolites", 0), ("Ζήτω!", "zito", 0) },
+            ["F12"] = new[] { ("Ποιος είναι ο τελευταίος;", "pios ine o teleftaios", 1), ("Την ταυτότητά σας, παρακαλώ.", "tin taftotita sas parakalo", 0) },
+            ["F13"] = new[] { ("Νίκη!", "niki", 0), ("Βγήκαμε!", "vgikame", 0) },
         };
         float voiceTimer;
         public static int TownSaid; public static string LastLine; public static float LastLineAt = -99f;
@@ -918,7 +951,11 @@ namespace Evolution.Game
             if (best == null) { voiceTimer = 1f; return; }
             var lines = townLines[best.name.Substring(0, best.name.IndexOf(' '))];
             var l = lines[Random.Range(0, lines.Length)];
-            PlaySynth(VoiceSynth.Say(l.sound, l.voice, Random.Range(0, 5), l.greek.EndsWith(";") || l.greek.EndsWith("?"), l.greek.EndsWith("!")), best.look, 0.6f, 1f, 45f);
+            var said = VoiceSynth.Say(l.sound, l.voice, Random.Range(0, 5), l.greek.EndsWith(";") || l.greek.EndsWith("?"), l.greek.EndsWith("!"));
+            // round twenty-six: the line comes from someone in the scene, whose lips move with it
+            var speaker = AgeLife.Speaker(best, l.voice);
+            if (speaker != null) speaker.Speak(VoiceSynth.Envelope(said));
+            PlaySynth(said, speaker != null ? speaker.Mouth : best.look, 0.6f, 1f, 45f);
             LastLine = l.greek; LastLineAt = Time.unscaledTime; TownSaid++;
             voiceTimer = Random.Range(5f, 9f);
         }
@@ -1026,6 +1063,20 @@ namespace Evolution.Game
             var data = VoiceEngine.Speak(line, voice, variant, question, exclaim);
             clip = AudioClip.Create("Say_" + line, data.Length, 1, VoiceEngine.Rate, false); clip.SetData(data, 0);
             cache[key] = clip; return clip;
+        }
+
+        static readonly Dictionary<AudioClip, float[]> envelopes = new Dictionary<AudioClip, float[]>();
+        /// <summary>Round twenty-six: how loud a spoken clip is, a hundred times a second (0..1), for the lips.</summary>
+        public static float[] Envelope(AudioClip c)
+        {
+            if (c == null) return null;
+            if (envelopes.TryGetValue(c, out var e)) return e;
+            var d = new float[c.samples * c.channels]; c.GetData(d, 0);
+            int step = Mathf.Max(1, c.frequency / 100), n = d.Length / step;
+            e = new float[Mathf.Max(1, n)]; float top = 1e-4f;
+            for (int i = 0; i < n; i++) { float s2 = 0f; for (int k = 0; k < step; k++) { float x = d[i * step + k]; s2 += x * x; } e[i] = Mathf.Sqrt(s2 / step); top = Mathf.Max(top, e[i]); }
+            for (int i = 0; i < e.Length; i++) { float v = e[i] / top; e[i] = v < 0.12f ? 0f : Mathf.Pow(v, 0.7f); }      // quiet gaps shut the mouth
+            envelopes[c] = e; return e;
         }
 
         /// <param name="voice">0 man, 1 woman, 2 child</param>

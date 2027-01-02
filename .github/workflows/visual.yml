@@ -3,7 +3,7 @@ name: Visual test
 # Builds a Linux copy of the game once, then runs it on three virtual screens at the same time:
 # "early-a" takes the cave, people, nature and crafts, "early-b" the children, ponds and animals (the newest
 # shots), "late" the later ages (floods, towns, cities, space, interiors, winter). Each part takes about an
-# hour on a normal runner. Nine machines: big-1 and big-2 (the newest shots), early-a, early-b, early-c, late-1, late-2, late-3 (the modern town's round-by-round scene grids and the night, tour, weather and window shots), late-4 (the mills and industry towns' grids of round 17 on). A commit message with [focus] leaves out the late parts, [late] runs only those, [quick] only the newest shots, [late3] only late-3.
+# hour on a normal runner. Ten machines: big-1 and big-2 (the newest shots), early-a, early-b, early-c, late-1, late-2, late-3 (the modern town's round-by-round scene grids and the night, tour, weather and window shots), late-4 (the mills and industry towns' grids of round 17 on), late-5 (the modern town's grids of rounds 6-15, taken off late-3 in round 26). A commit message with [focus] leaves out the late parts, [late] runs only those, [quick] only the newest shots, [late3] only late-3.
 on:
   push:
     branches: [visual]
@@ -49,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        half: [big-1, big-2, early-a, early-b, early-c, late-1, late-2, late-3, late-4]
+        half: [big-1, big-2, early-a, early-b, early-c, late-1, late-2, late-3, late-4, late-5]
     steps:
       - name: Skip the late half on a focus run
         id: gate
@@ -84,6 +84,7 @@ jobs:
             late-1) HALF="-evolate -evolatepart 1" ;;
             late-3) HALF="-evolate -evolatepart 3" ;;
             late-4) HALF="-evolate -evolatepart 4" ;;
+            late-5) HALF="-evolate -evolatepart 5" ;;
             *) HALF="-evolate -evolatepart 2" ;;
           esac
           ( while sleep 600; do free -m | sed -n 2p; done ) &
