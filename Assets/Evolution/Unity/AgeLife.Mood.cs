@@ -146,7 +146,7 @@ namespace Evolution.Game
                     var c = n ? neon[rr.Next(neon.Length)] : warm[rr.Next(warm.Length)];
                     float side = (k == 0 ? -1f : 1f) * roadW * (0.2f + (float)rr.NextDouble() * 0.2f);
                     var at = new Vector3(q.x + side * 0.7f, g + 0.07f, q.z + side * 0.7f);
-                    var st = P(moodShine.transform, PrimitiveType.Cube, GlowMat(c, n ? 0.55f : 0.4f), moodShine.transform.InverseTransformPoint(at), new Vector3(0.5f + (float)rr.NextDouble() * 0.4f, 0.004f, 5f + (float)rr.NextDouble() * 4f), default, false);
+                    var st = P(moodShine.transform, PrimitiveType.Cube, GlowMat(c * 0.7f, n ? 0.22f : 0.15f), moodShine.transform.InverseTransformPoint(at), new Vector3(0.25f + (float)rr.NextDouble() * 0.25f, 0.004f, 4f + (float)rr.NextDouble() * 4f), default, false);
                     shines.Add(st.transform);
                 }
             }
@@ -161,6 +161,7 @@ namespace Evolution.Game
                 var s = shines[i]; if (s == null) continue;
                 // reflections stretch towards whoever looks at them, and shiver as the rain hits the water
                 var d = cp - s.position; d.y = 0f; if (d.sqrMagnitude > 0.01f) s.rotation = Quaternion.LookRotation(d.normalized);
+                bool far = d.sqrMagnitude > 10f * 10f; if (s.gameObject.activeSelf != far) s.gameObject.SetActive(far);      // at your feet they only glared
                 var sc = s.localScale; sc.x = Mathf.Abs(sc.x) * (0.9f + 0.1f * Mathf.Sin(t * 9f + i * 1.3f)); s.localScale = sc;
             }
         }

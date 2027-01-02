@@ -144,7 +144,7 @@ namespace Evolution.Game
                 double g = segT < 0.65 ? 0 : (segT - 0.65) / 0.35; g = g * g * (3 - 2 * g);
                 double F1 = Lerp(p.f1 == 0 ? 500 : p.f1, nx.f1 == 0 ? 500 : nx.f1, g) * fs, F2 = Lerp(p.f2 == 0 ? 1500 : p.f2, nx.f2 == 0 ? 1500 : nx.f2, g) * fs;
                 double F3 = Lerp(p.f3 == 0 ? 2500 : p.f3, nx.f3 == 0 ? 2500 : nx.f3, g) * fs, F4 = 3500 * fs;
-                r1.Set(F1, 70 + F1 * 0.06); r2.Set(F2, 90 + F2 * 0.04); r3.Set(F3, 140); r4.Set(F4, 220);
+                if ((s & 15) == 0) { r1.Set(F1, 70 + F1 * 0.06); r2.Set(F2, 90 + F2 * 0.04); r3.Set(F3, 140); r4.Set(F4, 220); }      // the filters follow the glide every 0.5 ms (every sample was needlessly slow)
 
                 // pitch: falling over the line (declination), a bump on the stressed vowels, a rise at a question
                 double prog = t / Math.Max(0.1, starts[count]);
@@ -176,8 +176,9 @@ namespace Evolution.Game
                 if (p.dur > 0 && p.f1 == 0 && p.noise == 0 && !p.vowel) { voiceAmt = 0; hiss = 0; }      // a pause
                 double voiced = src * voiceAmt + noise * breath * voiceAmt * 2.5;
                 double y = r4.Run(r3.Run(r2.Run(r1.Run(voiced))));
-                if (p.nasal) { nas.Set(270 * fs, 100); y = y * 0.35 + nas.Run(voiced) * 0.5; }
-                if (hiss > 0) { rn.Set(p.noiseF * Math.Min(fs, 1.15), p.noiseBw); y += rn.Run(noise) * hiss * 0.9; }
+                if ((s & 15) == 0) { nas.Set(270 * fs, 100); rn.Set((p.noiseF > 0 ? p.noiseF : 2000) * Math.Min(fs, 1.15), p.noiseBw > 0 ? p.noiseBw : 1500); }
+                if (p.nasal) y = y * 0.35 + nas.Run(voiced) * 0.5;
+                if (hiss > 0) y += rn.Run(noise) * hiss * 0.9;
                 // loudness: stressed vowels louder, onsets and ends soft
                 env = (p.vowel ? (stressed[idx] ? 1.15 : 0.85) : p.nasal ? 0.6 : 0.75);
                 double edge = Math.Min(1, Math.Min(t / 0.03, (starts[count] - t) / 0.06 + 0.15));

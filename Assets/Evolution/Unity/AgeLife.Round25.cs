@@ -170,13 +170,13 @@ namespace Evolution.Game
             // the shop front with its striped awning, tiers of crates (tomatoes, oranges, peppers, lettuces, lemons), the hanging scale, the grocer weighing for a woman with a basket
             P(tr, PrimitiveType.Cube, Whitewash, new Vector3(0, 1.8f, 2f), new Vector3(6f, 3.6f, 0.3f));
             P(tr, PrimitiveType.Cube, Paint(new Color(0.12f, 0.1f, 0.08f), 0.2f), new Vector3(0, 1.2f, 1.84f), new Vector3(2f, 2.4f, 0.02f), default, false);      // the open door
-            for (int s = 0; s < 6; s++) P(tr, PrimitiveType.Cube, Cloth(s % 2 == 0 ? new Color(0.2f, 0.5f, 0.3f) : new Color(1.15f, 1.12f, 1.05f)), new Vector3(-2.5f + s, 2.9f, 1.2f), new Vector3(1f, 0.05f, 1.6f), new Vector3(-18f, 0, 0), false);
+            for (int s = 0; s < 6; s++) P(tr, PrimitiveType.Cube, Paint(s % 2 == 0 ? new Color(0.35f, 0.8f, 0.45f) : new Color(1.2f, 1.18f, 1.1f), 0.3f), new Vector3(-2.5f + s, 2.9f, 1.2f), new Vector3(1f, 0.05f, 1.6f), new Vector3(-18f, 0, 0), false);
             Color[] fruit = { new Color(1f, 0.15f, 0.1f), new Color(1.1f, 0.6f, 0.1f), new Color(0.3f, 0.7f, 0.2f), new Color(0.5f, 0.85f, 0.35f), new Color(1.15f, 1.05f, 0.25f), new Color(0.5f, 0.2f, 0.45f) };
             for (int c = 0; c < 12; c++)
             {
                 var at = new Vector3(-2.5f + (c % 6) * 0.95f, 0.25f + (c / 6) * 0.35f, 0.8f + (c / 6) * 0.45f);
                 P(tr, PrimitiveType.Cube, Planks, at, new Vector3(0.85f, 0.3f, 0.5f));
-                P(tr, PrimitiveType.Cube, StructureVisuals.Mat("stacked_stone_wall", 5f, fruit[c % fruit.Length], 0.45f), at + new Vector3(0, 0.17f, 0), new Vector3(0.78f, 0.06f, 0.44f), default, false);      // heaped fruit
+                P(tr, PrimitiveType.Cube, StructureVisuals.Mat("stacked_stone_wall", 5f, fruit[c % fruit.Length] * 1.35f, 0.45f), at + new Vector3(0, 0.17f, 0), new Vector3(0.78f, 0.06f, 0.44f), default, false);      // heaped fruit
             }
             P(tr, PrimitiveType.Cylinder, Metal(new Color(0.75f, 0.75f, 0.78f)), new Vector3(2.9f, 1.6f, 0.6f), new Vector3(0.35f, 0.02f, 0.35f), default, false);      // the scale's pan
             P(tr, PrimitiveType.Cylinder, Metal(new Color(0.4f, 0.4f, 0.42f)), new Vector3(2.9f, 2.2f, 0.6f), new Vector3(0.02f, 0.6f, 0.02f), default, false);
@@ -194,8 +194,8 @@ namespace Evolution.Game
             P(tr, PrimitiveType.Cube, Whitewash, new Vector3(0, 1.8f, 2.4f), new Vector3(5f, 3.6f, 0.3f));
             foreach (float x in new[] { -2.5f, 2.5f }) P(tr, PrimitiveType.Cube, Whitewash, new Vector3(x, 1.8f, 1.2f), new Vector3(0.3f, 3.6f, 2.5f));
             P(tr, PrimitiveType.Cube, Metal(new Color(0.6f, 0.6f, 0.62f)), new Vector3(0, 2.6f, 1.6f), new Vector3(4.2f, 0.05f, 0.05f), default, false);      // the rail
-            var meat = Paint(new Color(0.85f, 0.35f, 0.32f), 0.5f); var fat = Paint(new Color(1.1f, 1f, 0.9f), 0.4f);
-            for (int h = 0; h < 4; h++) { P(tr, PrimitiveType.Capsule, meat, new Vector3(-1.5f + h * 1f, 1.75f, 1.6f), new Vector3(0.45f, 0.75f, 0.3f)); P(tr, PrimitiveType.Capsule, fat, new Vector3(-1.5f + h * 1f, 1.8f, 1.48f), new Vector3(0.35f, 0.6f, 0.05f), default, false); }
+            var meat = Paint(new Color(1.05f, 0.55f, 0.5f), 0.5f); var fat = Paint(new Color(1.1f, 1f, 0.9f), 0.4f);
+            for (int h = 0; h < 4; h++) { P(tr, PrimitiveType.Capsule, meat, new Vector3(-1.5f + h * 1f, 1.9f, 1.6f), new Vector3(0.55f, 0.6f, 0.4f)); P(tr, PrimitiveType.Cylinder, meat, new Vector3(-1.5f + h * 1f, 1.3f, 1.6f), new Vector3(0.12f, 0.25f, 0.12f), default, false); P(tr, PrimitiveType.Capsule, fat, new Vector3(-1.5f + h * 1f, 1.8f, 1.48f), new Vector3(0.35f, 0.6f, 0.05f), default, false); }
             P(tr, PrimitiveType.Cylinder, Wood, new Vector3(0.6f, 0.45f, 0.4f), new Vector3(0.8f, 0.45f, 0.8f));      // the block
             P(tr, PrimitiveType.Cube, meat, new Vector3(0.6f, 0.95f, 0.4f), new Vector3(0.4f, 0.1f, 0.25f), default, false);
             var b = Person(tr, "Idle_Loop", new Vector3(0.6f, 0, 1.1f), 180f); if (b != null) Dress(b, Cloth(new Color(1.15f, 1.15f, 1.1f)), false);
